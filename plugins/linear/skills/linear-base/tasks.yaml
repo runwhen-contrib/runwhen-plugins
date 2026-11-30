@@ -1,0 +1,47 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable imports the key from the environment)
+defaults: { credentials: linear/api-key, timeout: 60s }
+settings:
+  maxPages: { type: integer, default: 10, min: 1, max: 100, description: "Pages of 100 issues poll-issues reads in one run; when more changed than that, the cursor stays behind the oldest issue read so the next run continues" }
+tasks:
+  - name: check
+    title: Check the API key
+    description: Calls Linear's GraphQL API with `viewer { id name }` and reports read access as granted when it answers. Linear reports no key scopes, so write is reported unverified. Returns the viewer, whose id the issue.changed trigger uses to tell the key's own changes from others. Read-only.
+    script: scripts/check.py
+    tags: [permission-check]
+    readOnly: true
+    timeout: 60s
+    inputs:
+      rules:
+        type: object[]
+        schema:   # any non-empty object: a rule that is not a Linear permission gets its own `unverified` entry
+          type: object
+          minProperties: 1
+        description: "Permissions to test, in the integration's permission shape; at most 500. The report has one entry per rule, in this order"
+    outputs:
+      access: { kind: rw.access.v1, description: "One entry per rule, in input order: hash, the rule, granted | unverified, and evidence" }
+      viewer: { schema: ./schemas/viewer.v1.json, description: "The user the key belongs to: id and name" }
+  - name: get-issue
+    title: Get an issue
+    description: Reads one issue by its id (the uuid in a webhook's data.id) or its identifier (ENG-123) and returns it. This is the re-fetch the platform makes for a trigger's record reference. Read-only.
+    script: scripts/get_issue.py
+    tags: [issue]
+    readOnly: true
+    idempotent: true
+    inputs:
+      id: { type: string, description: "The issue's id (uuid) or identifier (ENG-123)" }
+    outputs:
+      issue: { schema: ./schemas/issue.v1.json, description: "The issue: id, identifier, title, url, priority, state, team, assignee, labels, createdAt, updatedAt" }
+  - name: poll-issues
+    title: Poll issues changed since a cursor
+    description: Lists the issues created or changed after the cursor (an updatedAt timestamp), oldest first, as trigger envelopes (subject, kind, self, version, match, payload) and returns the next cursor (output nextCursor). With no cursor it reads nothing and returns the current time as the cursor, so a new trigger starts from now. Read-only.
+    script: scripts/poll_issues.py
+    tags: [issue, trigger]
+    readOnly: true
+    idempotent: true
+    timeout: 120s
+    inputs:
+      cursor: { type: string, default: "", description: "updatedAt of the newest issue the previous run returned (RFC 3339); empty on the first run" }
+    outputs:
+      events: { schema: ./schemas/events.v1.json, description: "One envelope per changed issue, oldest first" }
+      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor to pass to the next run: the newest updatedAt read (the oldest, minus 1 ms, when the run was cut by maxPages)" }
