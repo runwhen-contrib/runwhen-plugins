@@ -116,7 +116,10 @@ def test_poll_assigned_orders_events_oldest_first_and_sets_kind(instance):
     assert numbers(events) == ["INC0010001", "INC0010002"]  # INC0010003 is 8 days stale
     assert {e["kind"] for e in events} == {"created"}
     assert cursor == events[-1]["payload"]["sys_updated_on"]
-    assert polls.poll_assigned(instance, cursor, 5)[0] == []
+    # the boundary record is read again, with the same version, which the platform dedupes
+    again, same = polls.poll_assigned(instance, cursor, 5)
+    assert (numbers(again), same) == ([numbers(events)[-1]], cursor)
+    assert again[0]["version"] == events[-1]["version"]
 
 
 def test_self_is_the_connections_own_user_from_the_environment(instance, monkeypatch):
@@ -178,7 +181,10 @@ def test_poll_sla_warnings_use_the_threshold_and_report_the_percentage(instance)
     assert (events[0]["kind"], events[0]["payload"]["elapsed_pct"]) == ("updated", 76)
     assert events[0]["payload"]["sla_name"] == "Resolution time P1"
     assert events[0]["match"]["assignment_group"] == "CB-L2"
-    assert polls.poll_sla_warnings(instance, next_cursor, 5, 75)[0] == []
+    again, _ = polls.poll_sla_warnings(instance, next_cursor, 5, 75)
+    assert [e["version"] for e in again] == [e["version"] for e in events]
+    later = records.stamp(records.moment(next_cursor) + timedelta(seconds=1))
+    assert polls.poll_sla_warnings(instance, later, 5, 75)[0] == []
     assert polls.poll_sla_warnings(instance, cursor, 5, 90)[0] == []
 
 

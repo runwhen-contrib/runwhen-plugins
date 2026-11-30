@@ -54,7 +54,7 @@ def _incident_payloads(ctx, rows):
 
 
 def poll_assigned(ctx, cursor, max_pages, who=""):
-    """(envelopes oldest first, next cursor). Incidents with an assignment group updated after
+    """(envelopes oldest first, next cursor). Incidents with an assignment group updated at or after
     the cursor, `created` or, in a terminal state, `closed`. With no cursor it reads nothing and
     returns the current time. When maxPages cuts the run short, the incidents that share the
     newest update time read are held back to the next run (unless every one shares it), so
@@ -64,7 +64,7 @@ def poll_assigned(ctx, cursor, max_pages, who=""):
         return [], stamp(now)
     check_cursor(cursor)
     query = (
-        f"assignment_groupISNOTEMPTY^sys_updated_on>{cursor}^ORDERBYsys_updated_on^ORDERBYsys_id"
+        f"assignment_groupISNOTEMPTY^sys_updated_on>={cursor}^ORDERBYsys_updated_on^ORDERBYsys_id"
     )
     rows = client.paged(ctx, "incident", query, INCIDENT_FIELDS, max_pages)
     if not rows:
@@ -84,14 +84,14 @@ def poll_assigned(ctx, cursor, max_pages, who=""):
 
 def poll_sla_warnings(ctx, cursor, max_pages, threshold, who=""):
     """(envelopes oldest first, next cursor). One `updated` event per incident that has an active
-    SLA at or past `threshold` percent, updated after the cursor; the payload is the incident plus
+    SLA at or past `threshold` percent, updated at or after the cursor; the payload is the incident plus
     elapsed_pct and sla_name."""
     now = ctx.now()
     if not cursor:
         return [], stamp(now)
     check_cursor(cursor)
     query = (
-        f"active=true^percentage>={threshold}^sys_updated_on>{cursor}"
+        f"active=true^percentage>={threshold}^sys_updated_on>={cursor}"
         "^ORDERBYsys_updated_on^ORDERBYsys_id"
     )
     slas = client.paged(ctx, "task_sla", query, SLA_FIELDS, max_pages)
@@ -147,7 +147,7 @@ def poll_scheduled_changes(ctx, cursor, max_pages, who=""):
     events = []
     for row in rows:
         entered = value(row, "start_date") > entered_after
-        if not entered and value(row, "sys_updated_on") <= cursor:
+        if not entered and value(row, "sys_updated_on") < cursor:
             continue
         ci = value(row, "cmdb_ci")
         doc = {

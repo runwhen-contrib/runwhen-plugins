@@ -45,6 +45,6 @@ the Business Rule posts a sys_id to `incident.updated`.
 ## Limits
 
 Polls read at most `maxPages` pages of 100 records per run, oldest change first. Timestamps are
-UTC (`YYYY-MM-DD HH:MM:SS`, the Table API's own `value`, not the display time zone). A record
-updated in the same second as the cursor after the previous poll ran may be missed; the
-`incident.updated` webhook covers that for incidents the platform already follows.
+UTC (`YYYY-MM-DD HH:MM:SS`, the Table API's own `value`, not the display time zone). Polls read
+`sys_updated_on >= cursor`, so the record at the cursor is read again on the next run; its `version`
+(update time plus `sys_mod_count`) is unchanged and the platform drops the duplicate.
