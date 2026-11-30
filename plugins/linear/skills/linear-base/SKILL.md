@@ -36,5 +36,6 @@ connection's API key, which reaches curl through the environment and never appea
 
 ## Limits
 
-One run reads at most `maxPages` pages of 100 issues. When more changed than that, `nextCursor`
-stays just behind the oldest issue read, so the next run continues and may repeat a few issues.
+One run reads at most `maxPages` pages of 100 issues, starting from the oldest change. When more
+changed than that, `nextCursor` is the newest change emitted and the next run reads the rest;
+issues that share the newest `updatedAt` read are held back to the next run, so nothing is skipped.

@@ -8,13 +8,14 @@ header (`--expand-header`). A personal API key is sent without a `Bearer` prefix
 the trailing newline a key read from a file or Secret often has, which would otherwise end up
 inside the header.
 
-A failure raises RwError with a D64 code: permission_denied (401, 403, an authentication or
-forbidden GraphQL error), rate_limited (429, a ratelimited GraphQL error), not_found (an entity
+A failure raises RwError with a D64 code: permission_denied (no or an empty LINEAR_API_KEY, 401,
+403, an authentication or forbidden GraphQL error), rate_limited (429, a ratelimited GraphQL error), not_found (an entity
 that does not exist), unreachable (curl cannot connect, a 5xx), timeout, dependency (no curl) or
 internal.
 """
 
 import json
+import os
 import subprocess
 
 from .errors import RwError
@@ -23,6 +24,11 @@ URL = "https://api.linear.app/graphql"
 MAX_TIME = 30
 MESSAGE_LIMIT = 512
 _SLACK = 5.0
+KEY_ENV = "LINEAR_API_KEY"
+NO_KEY = (
+    f"{KEY_ENV} is empty or not set: the connection's API key did not reach this task; "
+    "check the connection's secret placement"
+)
 
 
 def _clip(text):
@@ -49,6 +55,8 @@ def _graphql_code(errors):
 
 def query(ctx, text, variables=None):
     """Run one GraphQL query and return its `data` object."""
+    if KEY_ENV in os.environ and not os.environ[KEY_ENV].strip():
+        raise RwError("permission_denied", NO_KEY)
     body = {"query": text}
     if variables:
         body["variables"] = variables
@@ -79,6 +87,9 @@ def query(ctx, text, variables=None):
         raise RwError("dependency", "curl is not installed in this runtime") from None
     if result.returncode != 0:
         stderr = _clip(result.stderr or "") or f"curl exited {result.returncode}"
+        # curl exits 2 ("variable expansion failure") when --variable names an unset variable.
+        if result.returncode == 2 and "variable" in (result.stderr or "").lower():
+            raise RwError("permission_denied", NO_KEY)
         if result.returncode == 127:
             raise RwError("dependency", stderr)
         if result.returncode == 28:

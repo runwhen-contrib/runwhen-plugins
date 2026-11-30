@@ -2,7 +2,7 @@ apiVersion: runwhen.com/tasks/v1
 runtime: universal@1          # universal@1 ships curl 8.3+ (--variable imports the key from the environment)
 defaults: { credentials: linear/api-key, timeout: 60s }
 settings:
-  maxPages: { type: integer, default: 10, min: 1, max: 100, description: "Pages of 100 issues poll-issues reads in one run; when more changed than that, the cursor stays behind the oldest issue read so the next run continues" }
+  maxPages: { type: integer, default: 10, min: 1, max: 100, description: "Pages of 100 issues poll-issues reads in one run, oldest change first; when more changed than that, the next run continues from the newest change emitted" }
 tasks:
   - name: check
     title: Check the API key
@@ -44,4 +44,4 @@ tasks:
       cursor: { type: string, default: "", description: "updatedAt of the newest issue the previous run returned (RFC 3339); empty on the first run" }
     outputs:
       events: { schema: ./schemas/events.v1.json, description: "One envelope per changed issue, oldest first" }
-      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor to pass to the next run: the newest updatedAt read (the oldest, minus 1 ms, when the run was cut by maxPages)" }
+      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor to pass to the next run: the newest updatedAt emitted (when maxPages cut the run, the issues sharing the newest updatedAt read are held back to the next run)" }

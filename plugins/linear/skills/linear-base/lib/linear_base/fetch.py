@@ -1,6 +1,6 @@
 """get-issue and poll-issues: the two reads the issue.changed trigger makes."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from .errors import RwError
 from .graphql import query
@@ -11,13 +11,13 @@ PAGE_SIZE = 100
 GET_QUERY = "query($id: String!) { issue(id: $id) {" + ISSUE_FIELDS + "} }"
 
 POLL_QUERY = (
-    "query($cursor: DateTimeOrDuration!, $after: String) {"
+    "query($cursor: DateTimeOrDuration!, $before: String) {"
     " viewer { id }"
-    " issues(filter: {updatedAt: {gt: $cursor}}, orderBy: updatedAt, first: "
+    " issues(filter: {updatedAt: {gt: $cursor}}, orderBy: updatedAt, last: "
     + str(PAGE_SIZE)
-    + ", after: $after) {"
+    + ", before: $before) {"
     " nodes {" + ISSUE_FIELDS + " creator { id } history(first: 1) { nodes { actor { id } } } }"
-    " pageInfo { hasNextPage endCursor } } }"
+    " pageInfo { hasPreviousPage startCursor } } }"
 )
 
 
@@ -49,10 +49,12 @@ def _actor(node):
 
 
 def poll_issues(ctx, cursor, max_pages):
-    """(envelopes oldest first, next cursor). Linear orders newest first, so a run read from the
-    newest page backwards. When maxPages cut it short the oldest issue read is not the oldest
-    that changed: the cursor then stays just behind it, and the next run reads the rest again
-    (a repeat has the same `version`)."""
+    """(envelopes oldest first, next cursor). `orderBy: updatedAt` lists newest first, so the
+    run pages from the oldest end (`last` / `before`): page 1 is the oldest 100 changes, each
+    next page is newer. The next cursor is the newest `updatedAt` emitted, so when maxPages cuts
+    the run short everything unread is newer than the cursor and the next run reads it. Issues
+    that share the newest `updatedAt` read may continue on the unread page, so a cut run holds
+    them back for the next run (unless every issue read shares it)."""
     now = ctx.now()
     if not cursor:
         return [], _stamp(now)
@@ -61,23 +63,24 @@ def poll_issues(ctx, cursor, max_pages):
     except ValueError:
         raise RwError("invalid_input", f"cursor must be an RFC 3339 timestamp, got {cursor!r}") from None
 
-    nodes, viewer_id, after, more = [], None, None, False
+    nodes, viewer_id, before, more = [], None, None, False
     for _ in range(max_pages):
-        data = query(ctx, POLL_QUERY, {"cursor": cursor, "after": after})
+        data = query(ctx, POLL_QUERY, {"cursor": cursor, "before": before})
         viewer_id = (data.get("viewer") or {}).get("id")
         page = data.get("issues") or {}
         nodes.extend(page.get("nodes") or [])
         info = page.get("pageInfo") or {}
-        more = bool(info.get("hasNextPage"))
-        after = info.get("endCursor")
+        before = info.get("startCursor")
+        more = bool(info.get("hasPreviousPage")) and bool(before)
         if not more:
             break
 
     if not nodes:
         return [], cursor
     nodes.sort(key=lambda n: (_moment(n["updatedAt"]), n["id"]))
-    events = [envelope(issue_from_node(n), _actor(n), viewer_id) for n in nodes]
     if more:
-        behind = _moment(nodes[0]["updatedAt"]) - timedelta(milliseconds=1)
-        return events, _stamp(behind)
+        newest = _moment(nodes[-1]["updatedAt"])
+        older = [n for n in nodes if _moment(n["updatedAt"]) < newest]
+        nodes = older or nodes
+    events = [envelope(issue_from_node(n), _actor(n), viewer_id) for n in nodes]
     return events, nodes[-1]["updatedAt"]
