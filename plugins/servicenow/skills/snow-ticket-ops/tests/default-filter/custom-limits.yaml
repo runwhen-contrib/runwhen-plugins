@@ -1,0 +1,81 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: servicenow/instances/demo
+inputs:
+  event:
+    subject:
+      type: incident
+      key: d1000000000000000000000000000002
+      external_id: INC0010002
+      title: Checkout latency regression
+      state: New
+    kind: updated
+    self: false
+    version: 2026-11-30 18:32:39#000000
+    match:
+      assignment_group: CB-L2
+      priority: 1 - Critical
+      category: software
+    payload:
+      sys_id: d1000000000000000000000000000002
+      number: INC0010002
+      short_description: Checkout latency regression
+      description: p95 checkout latency tripled after the last deploy.
+      state: New
+      priority: 1 - Critical
+      category: software
+      assignment_group: CB-L2
+      assigned_to: ''
+      caller: Casey Customer
+      cmdb_ci:
+        sys_id: c1000000000000000000000000000002
+        name: checkout-api
+      opened_at: '2026-11-30 18:32:39'
+      sys_created_on: '2026-11-30 18:32:39'
+      sys_updated_on: '2026-11-30 18:32:39'
+      sys_updated_by: customer
+      sys_mod_count: 0
+      close_code: ''
+      close_notes: ''
+      journal: []
+  maxAgeDays: 30
+  skipPriorities:
+  - 4 - Low
+now: '2026-11-30T19:33:15.455Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/change_request?sysparm_display_value=all&sysparm_limit=5&sysparm_offset=0&sysparm_query=cmdb_ci%3Dc1000000000000000000000000000002%5Esys_created_on%3E2026-11-23%2019%3A33%3A15%5EORDERBYDESCsys_created_on&sysparm_fields=number%2Cshort_description%2Cstate%2Cstart_date'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result": []}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    decision:
+      decision: accept
+      context:
+        ci: checkout-api
+        recent_changes: []

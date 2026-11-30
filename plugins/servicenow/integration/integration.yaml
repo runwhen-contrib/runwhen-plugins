@@ -1,0 +1,148 @@
+apiVersion: runwhen.com/integration/v1
+platform: servicenow
+title: ServiceNow
+docs: https://docs.runwhen.com/integrations/servicenow
+
+# --- what tools read (D38, D45) ---------------------------------------------
+# Both auth methods produce the same type, so every task is method-agnostic:
+#   SNOW_INSTANCE_URL  the instance (https://<name>.service-now.com)
+#   SNOW_USERNAME      the integration user: the connection's principal. A task compares it with
+#                      a record's sys_updated_by to set an event's `self` (the way Linear's poll
+#                      compares the viewer id)
+#   SNOW_AUTH          the whole Authorization header value, `Basic <base64>` or `Bearer <token>`
+# A task never puts SNOW_AUTH in argv: curl reads it from the environment (snow_ticket_ops/client.py).
+credentialTypes:
+  servicenow/api:
+    title: ServiceNow Table API access
+    description: "The instance URL, the integration user's name and the Authorization header value the Table API takes."
+    materialize:
+      env: [SNOW_INSTANCE_URL, SNOW_USERNAME, SNOW_AUTH]
+      nonSecret: [SNOW_INSTANCE_URL, SNOW_USERNAME]
+
+# --- how a credential reference becomes that type (D67) -----------------------
+authMethods:
+  basic:
+    title: Username and password
+    description: "A dedicated integration user with the itil and rest_api_explorer roles; the reference holds its username and password. The default."
+    produces: servicenow/api
+    accepts: [k8s-secret, vault, file]
+    script: auth/basic.py
+    inputs:
+      instanceUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The instance URL, https://<name>.service-now.com (http only for a fixture instance)" }
+    setup:
+      steps:
+        - { id: instance, type: input, inputs: [instanceUrl] }
+        - id: create-user
+          type: external-action
+          title: Create the integration user in ServiceNow
+          actor: ServiceNow admin
+          instructions: >-
+            In ServiceNow, open User Administration › Users › New. Create a user named
+            `runwhen-{{connection.name}}` with Web service access only enabled and a strong password, then
+            grant it the roles `itil` and `rest_api_explorer`. The user needs read access to incident,
+            task_sla, change_request, sys_user, sys_user_group and sys_journal_field, and write access to
+            incident for the skills that post notes or resolve.
+          confirm: I created the user
+        - { id: credentials, type: secret, keys: [{ name: username, title: Username }, { name: password, title: Password }] }
+        - { id: check, type: verify }
+  oauth-password:
+    title: OAuth (password grant)
+    description: "An OAuth client from the instance's Application Registry plus the integration user; the token is minted from /oauth_token.do with grant_type=password each time a task runs."
+    produces: servicenow/api
+    accepts: [k8s-secret, vault, file]
+    script: auth/oauth_password.py
+    inputs:
+      instanceUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The instance URL, https://<name>.service-now.com (http only for a fixture instance)" }
+    setup:
+      steps:
+        - { id: instance, type: input, inputs: [instanceUrl] }
+        - id: create-user
+          type: external-action
+          title: Create the integration user in ServiceNow
+          actor: ServiceNow admin
+          instructions: >-
+            In ServiceNow, open User Administration › Users › New. Create a user named
+            `runwhen-{{connection.name}}` with Web service access only enabled and a strong password, then
+            grant it the roles `itil` and `rest_api_explorer`.
+          confirm: I created the user
+        - id: create-oauth-client
+          type: external-action
+          title: Create the OAuth client in the Application Registry
+          actor: ServiceNow admin
+          instructions: >-
+            In ServiceNow, open System OAuth › Application Registry › New › Create an OAuth API endpoint
+            for external clients. Name it `runwhen-{{connection.name}}`, leave the redirect URL empty and
+            save. Copy the Client ID and the Client Secret it shows.
+          confirm: I created the OAuth client
+        - id: credentials
+          type: secret
+          keys:
+            - { name: clientId, title: Client ID }
+            - { name: clientSecret, title: Client secret }
+            - { name: username, title: Username }
+            - { name: password, title: Password }
+        - { id: check, type: verify }
+
+# --- what a task may declare and a connection verifies (CD3) ----------------
+permissions:
+  schema: ./schemas/snow-permission.json   # one permission = access to a table (D68)
+
+# --- how the platform plugs this integration in -------------------------------
+# No discovery: ServiceNow declares no topology (D135).
+entryPoints:
+  permissionCheck: { task: snow-base/check }
+
+# --- what the platform can react to (D143, D144) -----------------------------
+triggers:
+  incident.assigned:
+    title: Incident assigned to a group
+    description: "An incident with an assignment group was created or changed since the last poll; a Resolved, Closed or Canceled one arrives as closed."
+    deliveries: [schedule]
+    schedule: 1m
+    poll: snow-ticket-ops/poll-assigned
+    subject: { type: incident }
+    updates: incident.updated
+    payloadSchema: ./schemas/incident-event.v1.json
+  incident.updated:
+    title: Incident updated
+    description: "A Business Rule on incident posts the record's sys_id after every update; the record is re-fetched. Feeds the open runs of the incidents the other triggers delivered."
+    deliveries: [webhook]
+    refetch: snow-ticket-ops/get-incident-event
+    subject: { type: incident }
+    webhook:
+      secret: generated
+      scheme: { type: bearer }
+      recordRef: sys_id
+    payloadSchema: ./schemas/incident-event.v1.json
+    setup:
+      steps:
+        - id: business-rule
+          type: external-action
+          title: Create the Business Rule and the outbound REST message
+          actor: ServiceNow admin
+          instructions: >-
+            1. In ServiceNow, open System Web Services › Outbound › REST Message › New. Name it
+            `RunWhen incident updated`, set the endpoint to `{{trigger.webhook.url}}` and add an HTTP method
+            POST with the header `Authorization: Bearer <the secret shown with this step>` and the content
+            type `application/json`.
+            2. Open System Definition › Business Rules › New. Table: Incident. When: after, Insert and
+            Update, Advanced. Script: call the REST message with the body
+            `{"sys_id": "<current.sys_id>"}` (use `current.sys_id.toString()`).
+          confirm: I created the Business Rule
+  incident.sla_warning:
+    title: Incident SLA past 75%
+    description: "An active task_sla row of an incident reached 75% elapsed or more and was updated since the last poll."
+    deliveries: [schedule]
+    schedule: 5m
+    poll: snow-ticket-ops/poll-sla-warnings
+    subject: { type: incident }
+    updates: incident.updated
+    payloadSchema: ./schemas/incident-event.v1.json
+  change.scheduled:
+    title: Change starting within 2 hours
+    description: "A change request whose start date is within the next 2 hours."
+    deliveries: [schedule]
+    schedule: 15m
+    poll: snow-ticket-ops/poll-scheduled-changes
+    subject: { type: change }
+    payloadSchema: ./schemas/change-event.v1.json

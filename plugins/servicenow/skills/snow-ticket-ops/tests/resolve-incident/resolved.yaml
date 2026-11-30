@@ -1,0 +1,77 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: servicenow/instances/demo
+inputs:
+  id: INC0010001
+  closeCode: Solved (Permanently)
+  closeNotes: Raised max_connections and recycled the leaking pool; connections back to normal.
+now: '2026-11-30T19:33:34.349Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/incident?sysparm_display_value=false&sysparm_limit=1&sysparm_offset=0&sysparm_query=number%3DINC0010001&sysparm_fields=sys_id'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result": [{"sys_id": "d1000000000000000000000000000001"}]}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - PATCH
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/incident/d1000000000000000000000000000001?sysparm_display_value=all'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data
+  - '{"close_code":"Solved (Permanently)","close_notes":"Raised max_connections and recycled the leaking
+    pool; connections back to normal.","state":"6"}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result": {"sys_id": {"value": "d1000000000000000000000000000001", "display_value": "d1000000000000000000000000000001"}, "number": {"value": "INC0010001", "display_value": "INC0010001"}, "short_description": {"value": "Database connections exhausted on prod-db-01", "display_value": "Database connections exhausted on prod-db-01"}, "description": {"value": "Checkout reports 'too many connections' from prod-db-01.", "display_value": "Checkout reports 'too many connections' from prod-db-01."}, "state": {"value": "6", "display_value": "Resolved"}, "priority": {"value": "2", "display_value": "2 - High"}, "category": {"value": "database", "display_value": "database"}, "assignment_group": {"value": "a1000000000000000000000000000001", "display_value": "DB-Ops", "link": "/api/now/table/sys_user_group/a1000000000000000000000000000001"}, "assigned_to": {"value": "b1000000000000000000000000000003", "display_value": "Dana DBA", "link": "/api/now/table/sys_user/b1000000000000000000000000000003"}, "caller_id": {"value": "b1000000000000000000000000000002", "display_value": "Casey Customer", "link": "/api/now/table/sys_user/b1000000000000000000000000000002"}, "cmdb_ci": {"value": "c1000000000000000000000000000001", "display_value": "prod-db-01", "link": "/api/now/table/cmdb_ci/c1000000000000000000000000000001"}, "opened_at": {"value": "2026-11-30 16:32:39", "display_value": "2026-11-30 16:32:39"}, "opened_by": {"value": "b1000000000000000000000000000002", "display_value": "Casey Customer", "link": "/api/now/table/sys_user/b1000000000000000000000000000002"}, "active": {"value": "false", "display_value": "false"}, "sys_created_on": {"value": "2026-11-30 16:32:39", "display_value": "2026-11-30 16:32:39"}, "sys_created_by": {"value": "customer", "display_value": "customer"}, "sys_updated_on": {"value": "2026-11-30 19:33:34", "display_value": "2026-11-30 19:33:34"}, "sys_updated_by": {"value": "rw-integration", "display_value": "rw-integration"}, "sys_mod_count": {"value": "4", "display_value": "4"}, "close_code": {"value": "Solved (Permanently)", "display_value": "Solved (Permanently)"}, "close_notes": {"value": "Raised max_connections and recycled the leaking pool; connections back to normal.", "display_value": "Raised max_connections and recycled the leaking pool; connections back to normal."}}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    objects:
+    - kind: servicenow/incident
+      id: d1000000000000000000000000000001
+      title: INC0010001 resolved
+      action: closed
+      state: Resolved
