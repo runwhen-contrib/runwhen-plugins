@@ -4,7 +4,9 @@
 
 The API key never appears in argv: curl imports LINEAR_API_KEY from the environment the runner
 materialized (`--variable %LINEAR_API_KEY`, curl 8.3+) and expands it into the Authorization
-header (`--expand-header`). A personal API key is sent as is, without a `Bearer` prefix.
+header (`--expand-header`). A personal API key is sent without a `Bearer` prefix; `:trim` drops
+the trailing newline a key read from a file or Secret often has, which would otherwise end up
+inside the header.
 
 A failure raises RwError with a D64 code: permission_denied (401, 403, an authentication or
 forbidden GraphQL error), rate_limited (429, a ratelimited GraphQL error), not_found (an entity
@@ -63,7 +65,7 @@ def query(ctx, text, variables=None):
         "--variable",
         "%LINEAR_API_KEY",
         "--expand-header",
-        "Authorization: {{LINEAR_API_KEY}}",
+        "Authorization: {{LINEAR_API_KEY:trim}}",
         "--data",
         json.dumps(body, separators=(",", ":"), sort_keys=True),
         "-w",
