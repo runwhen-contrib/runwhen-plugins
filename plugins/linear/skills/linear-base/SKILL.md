@@ -1,16 +1,17 @@
 ---
 name: linear-base
 description: >-
-  The Linear integration's own skill, read-only. check verifies the API key (the
-  viewer query) and is the connection's permission check; get-issue reads one issue
-  by id or identifier; poll-issues lists the issues changed since a cursor as
-  trigger envelopes. Use to confirm a Linear connection works, to look at an
-  issue, or as the schedule delivery of the issue.changed trigger.
+  The Linear integration's own skill. check verifies the API key (the viewer query) and
+  is the connection's permission check; get-issue reads one issue by id or identifier;
+  poll-issues and get-issue-event deliver the issue.changed trigger (schedule and webhook
+  refetch); list-teams lists team keys; add-comment, update-comment and set-issue-state
+  write. Use to confirm a Linear connection works, to read or work an issue, or to keep a
+  status comment current.
 runwhen:
   role: [permission-check]
   appliesTo:
     types: [linear/workspace]
-  tags: [linear, issue, permission-check, trigger]
+  tags: [linear, issue, comment, permission-check, trigger]
 ---
 
 ## When to use
@@ -21,8 +22,14 @@ runs it itself when a connection is confirmed. `get-issue` returns one issue (st
 assignee, labels, priority, timestamps). `poll-issues` is what the `issue.changed` trigger runs
 every 2 minutes when the webhook is not (or not yet) delivering.
 
-All three tasks only read: GraphQL queries to `https://api.linear.app/graphql` with the
-connection's API key, which reaches curl through the environment and never appears in a command line.
+`get-issue-event` is the webhook's refetch: the same envelope as `poll-issues`, for one issue.
+`list-teams` returns the team keys. The writes post to Linear: `add-comment` creates a comment,
+`update-comment` rewrites one (so a status comment stays one comment), `set-issue-state` moves an
+issue to a named workflow state. Never close an issue without evidence the problem is gone.
+
+Every task talks to `https://api.linear.app/graphql` with the connection's API key, which reaches
+curl through the environment and never appears in a command line. The key needs Write access for
+the three writes.
 
 ## What each task tells you
 
@@ -38,8 +45,21 @@ connection's API key, which reaches curl through the environment and never appea
   changed since it was created, else `updated`. `self` is true when the key's own user made the
   last change. `version` is `updatedAt`; a repeated read of the same change has the same version.
 
+- `get-issue-event` returns `events` with one envelope. `kind` is `closed` or `updated` (a webhook
+  does not say whether the issue is new). `self` is true when the key's own user made the newest
+  change: the later of the issue's newest history entry (its actor) and newest comment (its
+  author), else the issue's creator. `version` is the issue's `updatedAt`, or the newest comment's
+  `updatedAt` when later, so a new comment is a new version.
+- `add-comment` and `update-comment` return `objects` with the `linear/comment` (`id`, `url`,
+  `title` = first 60 characters of the body, `action` created | updated). Take the id for
+  `update-comment` from the object `add-comment` returned.
+- `set-issue-state` takes the state's name (case-insensitive, among the issue's team's states) and
+  returns the `linear/issue` with `state` and `action` closed (a completed or canceled state) or
+  updated. An unknown name fails `invalid_input` and lists the team's states.
+- `list-teams` returns `values`, the team keys.
+
 ## Limits
 
-One run reads at most `maxPages` pages of 100 issues, starting from the oldest change. When more
+One run reads at most `maxPages` (5) pages of 100 issues, starting from the oldest change. When more
 changed than that, `nextCursor` is the newest change emitted and the next run reads the rest;
 issues that share the newest `updatedAt` read are held back to the next run, so nothing is skipped.
