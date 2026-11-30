@@ -1,0 +1,252 @@
+# Hand-written from Linear's documented GraphQL responses (no live key was used). `calls` holds what
+# curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+# maxPages 1 cuts the run: ENG-203 and ENG-204 share the newest updatedAt read, so they are held
+# back (one of them may continue on the unread page) and the cursor stops at ENG-202.
+resource: linear/workspaces/acme
+inputs:
+  cursor: '2026-11-30T11:00:00.000Z'
+settings:
+  maxPages: 1
+now: '2026-11-30T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - https://api.linear.app/graphql
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%LINEAR_API_KEY'
+  - --expand-header
+  - 'Authorization: {{LINEAR_API_KEY:trim}}'
+  - --data
+  - '{"query":"query($cursor: DateTimeOrDuration!, $before: String) { viewer { id } issues(filter: {updatedAt:
+    {gt: $cursor}}, orderBy: updatedAt, last: 100, before: $before) { nodes {\n  id identifier title url
+    priority createdAt updatedAt\n  state { name type }\n  team { key name }\n  assignee { id name email
+    }\n  labels { nodes { name } }\n creator { id } history(first: 1) { nodes { actor { id } } } } pageInfo
+    { hasPreviousPage startCursor } } }","variables":{"before":null,"cursor":"2026-11-30T11:00:00.000Z"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |
+    {
+     "data": {
+      "viewer": {
+       "id": "u-me"
+      },
+      "issues": {
+       "nodes": [
+        {
+         "id": "i-204",
+         "identifier": "ENG-204",
+         "title": "Issue 204",
+         "url": "https://linear.app/acme/issue/ENG-204",
+         "priority": 3,
+         "createdAt": "2026-11-01T09:00:00.000Z",
+         "updatedAt": "2026-11-30T11:20:00.000Z",
+         "state": {
+          "name": "In Progress",
+          "type": "started"
+         },
+         "team": {
+          "key": "ENG",
+          "name": "Engineering"
+         },
+         "assignee": null,
+         "labels": {
+          "nodes": []
+         },
+         "creator": {
+          "id": "u-b"
+         },
+         "history": {
+          "nodes": [
+           {
+            "actor": {
+             "id": "u-b"
+            }
+           }
+          ]
+         }
+        },
+        {
+         "id": "i-203",
+         "identifier": "ENG-203",
+         "title": "Issue 203",
+         "url": "https://linear.app/acme/issue/ENG-203",
+         "priority": 3,
+         "createdAt": "2026-11-01T09:00:00.000Z",
+         "updatedAt": "2026-11-30T11:20:00.000Z",
+         "state": {
+          "name": "In Progress",
+          "type": "started"
+         },
+         "team": {
+          "key": "ENG",
+          "name": "Engineering"
+         },
+         "assignee": null,
+         "labels": {
+          "nodes": []
+         },
+         "creator": {
+          "id": "u-b"
+         },
+         "history": {
+          "nodes": [
+           {
+            "actor": {
+             "id": "u-b"
+            }
+           }
+          ]
+         }
+        },
+        {
+         "id": "i-202",
+         "identifier": "ENG-202",
+         "title": "Issue 202",
+         "url": "https://linear.app/acme/issue/ENG-202",
+         "priority": 3,
+         "createdAt": "2026-11-01T09:00:00.000Z",
+         "updatedAt": "2026-11-30T11:15:00.000Z",
+         "state": {
+          "name": "In Progress",
+          "type": "started"
+         },
+         "team": {
+          "key": "ENG",
+          "name": "Engineering"
+         },
+         "assignee": null,
+         "labels": {
+          "nodes": []
+         },
+         "creator": {
+          "id": "u-b"
+         },
+         "history": {
+          "nodes": [
+           {
+            "actor": {
+             "id": "u-me"
+            }
+           }
+          ]
+         }
+        },
+        {
+         "id": "i-201",
+         "identifier": "ENG-201",
+         "title": "Issue 201",
+         "url": "https://linear.app/acme/issue/ENG-201",
+         "priority": 3,
+         "createdAt": "2026-11-01T09:00:00.000Z",
+         "updatedAt": "2026-11-30T11:10:00.000Z",
+         "state": {
+          "name": "In Progress",
+          "type": "started"
+         },
+         "team": {
+          "key": "ENG",
+          "name": "Engineering"
+         },
+         "assignee": null,
+         "labels": {
+          "nodes": []
+         },
+         "creator": {
+          "id": "u-b"
+         },
+         "history": {
+          "nodes": [
+           {
+            "actor": {
+             "id": "u-b"
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "pageInfo": {
+        "hasPreviousPage": true,
+        "startCursor": "c-204"
+       }
+      }
+     }
+    }
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+    - subject:
+        type: issue
+        key: i-201
+        external_id: ENG-201
+        title: Issue 201
+        state: In Progress
+      kind: updated
+      self: false
+      version: '2026-11-30T11:10:00.000Z'
+      match:
+        teamKey: ENG
+        assigneeEmail: null
+        priority: 3
+        labels: &id001 []
+      payload:
+        id: i-201
+        identifier: ENG-201
+        title: Issue 201
+        url: https://linear.app/acme/issue/ENG-201
+        priority: 3
+        createdAt: '2026-11-01T09:00:00.000Z'
+        updatedAt: '2026-11-30T11:10:00.000Z'
+        state:
+          name: In Progress
+          type: started
+        team:
+          key: ENG
+          name: Engineering
+        assignee: null
+        labels: *id001
+    - subject:
+        type: issue
+        key: i-202
+        external_id: ENG-202
+        title: Issue 202
+        state: In Progress
+      kind: updated
+      self: true
+      version: '2026-11-30T11:15:00.000Z'
+      match:
+        teamKey: ENG
+        assigneeEmail: null
+        priority: 3
+        labels: &id002 []
+      payload:
+        id: i-202
+        identifier: ENG-202
+        title: Issue 202
+        url: https://linear.app/acme/issue/ENG-202
+        priority: 3
+        createdAt: '2026-11-01T09:00:00.000Z'
+        updatedAt: '2026-11-30T11:15:00.000Z'
+        state:
+          name: In Progress
+          type: started
+        team:
+          key: ENG
+          name: Engineering
+        assignee: null
+        labels: *id002
+    nextCursor: '2026-11-30T11:15:00.000Z'
