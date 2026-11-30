@@ -1,5 +1,6 @@
 # Hand-written from Linear's documented GraphQL responses (no live key was used). `calls` holds what
 # curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: linear/workspaces/acme
 inputs:
   rules:
   - access: read
@@ -22,7 +23,7 @@ calls:
   - --expand-header
   - 'Authorization: {{LINEAR_API_KEY:trim}}'
   - --data
-  - '{"query":"query { viewer { id name } }"}'
+  - '{"query":"query { viewer { id name organization { id } } }"}'
   - -w
   - |2-
 
@@ -33,7 +34,10 @@ calls:
      "data": {
       "viewer": {
        "id": "u-me",
-       "name": "RunWhen Bot"
+       "name": "RunWhen Bot",
+       "organization": {
+        "id": "org-acme"
+       }
       }
      }
     }
@@ -47,6 +51,10 @@ expect:
       id: u-me
       name: RunWhen Bot
     access:
+      root:
+        canonicalKey:
+          name: organizationId
+          value: org-acme
       rules:
         $contains:
         - rule:

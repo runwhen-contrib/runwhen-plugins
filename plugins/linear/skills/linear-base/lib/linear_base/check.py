@@ -6,7 +6,7 @@ from .errors import RwError
 from .graphql import query
 
 MAX_RULES = 500
-VIEWER_QUERY = "query { viewer { id name } }"
+VIEWER_QUERY = "query { viewer { id name organization { id } } }"
 WRITE_EVIDENCE = (
     "Linear reports no key scopes and this check never mutates, so write access is not verified"
 )
@@ -44,7 +44,12 @@ def check(ctx, rules):
             entry.update(verdict="unverified", evidence="not evaluated: not a Linear permission")
         out.append(entry)
 
+    access = {"checkedAt": ctx.now().strftime("%Y-%m-%dT%H:%M:%SZ"), "rules": out}
+    org_id = (viewer.get("organization") or {}).get("id")
+    if org_id:
+        # The linear/workspace root's canonical key: the same whichever key reaches the workspace.
+        access["root"] = {"canonicalKey": {"name": "organizationId", "value": org_id}}
     return {
-        "access": {"checkedAt": ctx.now().strftime("%Y-%m-%dT%H:%M:%SZ"), "rules": out},
+        "access": access,
         "viewer": {"id": viewer["id"], "name": viewer.get("name") or ""},
     }

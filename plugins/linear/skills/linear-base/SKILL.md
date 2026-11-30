@@ -8,6 +8,8 @@ description: >-
   issue, or as the schedule delivery of the issue.changed trigger.
 runwhen:
   role: [permission-check]
+  appliesTo:
+    types: [linear/workspace]
   tags: [linear, issue, permission-check, trigger]
 ---
 
@@ -26,7 +28,9 @@ connection's API key, which reaches curl through the environment and never appea
 
 - `check` returns `access` (`read` granted once the viewer query answers; `write` is
   `unverified` because Linear reports no key scopes and the check never mutates) and `viewer`
-  (`id`, `name`). The trigger compares the viewer id with who made a change to set `self`.
+  (`id`, `name`). The trigger compares the viewer id with who made a change to set `self`. The
+  access report's `root.canonicalKey` is the Linear organization id (`organizationId`), which
+  papi keys the connection's `linear/workspace` root on.
 - `get-issue` returns `issue`. A missing issue is `not_found`.
 - `poll-issues` returns `events` (D144 envelopes, oldest first) and `nextCursor`. With no cursor
   it reads nothing and returns the current time, so a new trigger starts from now. `kind` is

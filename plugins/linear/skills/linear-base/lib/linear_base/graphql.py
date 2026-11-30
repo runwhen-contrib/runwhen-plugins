@@ -1,6 +1,6 @@
 """One call to Linear's GraphQL API through curl, so a recorded run replays it like any CLI call.
 
-    data = query(ctx, "query { viewer { id name } }")
+    data = query(ctx, "query { viewer { id name organization { id } } }")
 
 The API key never appears in argv: curl imports LINEAR_API_KEY from the environment the runner
 materialized (`--variable %LINEAR_API_KEY`, curl 8.3+) and expands it into the Authorization
