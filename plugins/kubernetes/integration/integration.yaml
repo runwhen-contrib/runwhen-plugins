@@ -32,6 +32,20 @@ authMethods:
       apiServer: { type: string, default: "https://${KUBERNETES_SERVICE_HOST}:${KUBERNETES_SERVICE_PORT}" }
       tokenPath: { type: string, default: /var/run/secrets/kubernetes.io/serviceaccount/token }
       serviceAccount: { type: string, derived: true }
+    setup:
+      steps:
+        - id: grant
+          type: external-action
+          title: Grant the runner's ServiceAccount read access to the cluster
+          actor: Cluster admin
+          instructions: >-
+            The runner runs as `{{runner.namespace}}:{{runner.serviceAccount}}`. Bind it to the built-in
+            `view` ClusterRole, or to a narrower role of your own, so this connection can read the cluster.
+          commands:
+            - title: Bind the view ClusterRole
+              template: kubectl create clusterrolebinding rw-{{connection.name}}-view --clusterrole=view --serviceaccount={{runner.namespace}}:{{runner.serviceAccount}}
+          confirm: I ran the command
+        - { id: check, type: verify }
   gke:
     title: GKE
     produces: kubernetes/kubeconfig
@@ -41,6 +55,22 @@ authMethods:
       project:  { type: string, required: true }
       location: { type: string, required: true }
       cluster:  { type: string, required: true }
+    setup:
+      steps:
+        - { id: cluster, type: input, inputs: [project, location, cluster] }
+        - { id: key, type: secret, content: gcp-sa-key }     # offers the runner's identity, RunWhen store, Secret, Vault, file
+        - id: grant
+          type: external-action
+          when: { step: key, equals: cloud-identity }
+          title: Let the runner's Google identity read the cluster
+          actor: GCP project admin
+          instructions: >-
+            The runner reports the Google identity `{{runner.cloudIdentity.principal}}`. Grant it read
+            access to `{{inputs.cluster}}`.
+          commands:
+            - title: Grant Kubernetes Engine Viewer
+              template: gcloud projects add-iam-policy-binding {{inputs.project}} --member=serviceAccount:{{runner.cloudIdentity.principal}} --role=roles/container.viewer
+          confirm: I ran the command
   # eks and aks (script methods, D67) are added with their auth/*.py scripts (CON-5, M3).
 
 # --- what a task may declare and a connection verifies (CD3) ----------------
