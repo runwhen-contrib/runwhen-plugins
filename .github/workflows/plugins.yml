@@ -11,8 +11,9 @@ permissions:
 env:
   # The runwhen-capability SDK (rwtask) the plugins are validated and replayed with. The
   # repo variable overrides the pin; bump the pin with the SDK the plugins target.
-  # runwhen-capability main with setup steps and triggers (runwhen-capability#52).
-  SDK_REF: ${{ vars.SDK_REF || 'a9a2c9408ae1c3eb3f0926b07e29c263d7525017' }}
+  # runwhen-capability agent-package/triggers (PR 53): trigger subject/updates, rw.events/filter/objects
+  # kinds, creates/actsOn, agent templates and `filter: {task, inputs}`.
+  SDK_REF: ${{ vars.SDK_REF || 'dc932a0284698bbb38f55cb5f2a82d3aa3d52f18' }}
 
 jobs:
   changed:
@@ -54,6 +55,13 @@ jobs:
           if [ -d "plugins/${{ matrix.plugin }}/tests/unit" ]; then
             pip install pytest pyyaml jsonschema
             python -m pytest "plugins/${{ matrix.plugin }}/tests/unit" -q
+          fi
+      - name: Fixture instance tests
+        run: |
+          set -euo pipefail
+          if [ -d "plugins/${{ matrix.plugin }}/tests/fixtures" ]; then
+            pip install pytest
+            python -m pytest "plugins/${{ matrix.plugin }}/tests/fixtures" -q
           fi
       - name: Validate
         if: env.SDK_REF != ''

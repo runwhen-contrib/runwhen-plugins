@@ -1,0 +1,22 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: servicenow/api, timeout: 60s }
+tasks:
+  - name: check
+    title: Check the connection
+    description: Reads sys_user for the integration user, and incident and task_sla with sysparm_limit=1 (plus any other table a read rule names), and reports read access as granted when the table answers, denied on an HTTP 403, with one verdict per rule. Write is reported unverified because the check never mutates. Returns the integration user, whose name the triggers compare with sys_updated_by to set `self`. Read-only.
+    script: scripts/check.py
+    tags: [permission-check]
+    readOnly: true
+    timeout: 60s
+    inputs:
+      rules:
+        type: object[]
+        schema:   # any non-empty object: a rule that is not a ServiceNow permission gets its own `unverified` entry
+          type: object
+          minProperties: 1
+        description: "Permissions to test, in the integration's permission shape; at most 500. The report has one entry per rule, in this order"
+      principal: { type: string, default: "", description: "The connection's user name when SNOW_USERNAME is not set (a recorded run)" }
+    outputs:
+      access: { kind: rw.access.v1, description: "One entry per rule, in input order: hash, the rule, granted | denied | unverified, and evidence" }
+      principal: { schema: ./schemas/principal.v1.json, description: "The integration user: user_name, name and sys_id" }

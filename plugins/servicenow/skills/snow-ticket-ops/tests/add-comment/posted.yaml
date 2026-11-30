@@ -1,0 +1,99 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: servicenow/instances/demo
+inputs:
+  id: INC0010001
+  text: We are investigating the connection exhaustion on prod-db-01 and will update you within the hour.
+now: '2026-11-30T19:48:19.548Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/incident?sysparm_display_value=false&sysparm_limit=1&sysparm_offset=0&sysparm_query=number%3DINC0010001&sysparm_fields=sys_id'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result": [{"sys_id": "d1000000000000000000000000000001"}]}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - PATCH
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/incident/d1000000000000000000000000000001?sysparm_display_value=all'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data
+  - '{"comments":"We are investigating the connection exhaustion on prod-db-01 and will update you within
+    the hour."}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result": {"sys_id": {"value": "d1000000000000000000000000000001", "display_value": "d1000000000000000000000000000001"}, "number": {"value": "INC0010001", "display_value": "INC0010001"}, "short_description": {"value": "Database connections exhausted on prod-db-01", "display_value": "Database connections exhausted on prod-db-01"}, "description": {"value": "Checkout reports 'too many connections' from prod-db-01.", "display_value": "Checkout reports 'too many connections' from prod-db-01."}, "state": {"value": "2", "display_value": "In Progress"}, "priority": {"value": "2", "display_value": "2 - High"}, "category": {"value": "database", "display_value": "database"}, "assignment_group": {"value": "a1000000000000000000000000000001", "display_value": "DB-Ops", "link": "/api/now/table/sys_user_group/a1000000000000000000000000000001"}, "assigned_to": {"value": "b1000000000000000000000000000003", "display_value": "Dana DBA", "link": "/api/now/table/sys_user/b1000000000000000000000000000003"}, "caller_id": {"value": "b1000000000000000000000000000002", "display_value": "Casey Customer", "link": "/api/now/table/sys_user/b1000000000000000000000000000002"}, "cmdb_ci": {"value": "c1000000000000000000000000000001", "display_value": "prod-db-01", "link": "/api/now/table/cmdb_ci/c1000000000000000000000000000001"}, "opened_at": {"value": "2026-11-30 16:44:27", "display_value": "2026-11-30 16:44:27"}, "opened_by": {"value": "b1000000000000000000000000000002", "display_value": "Casey Customer", "link": "/api/now/table/sys_user/b1000000000000000000000000000002"}, "active": {"value": "true", "display_value": "true"}, "sys_created_on": {"value": "2026-11-30 16:44:27", "display_value": "2026-11-30 16:44:27"}, "sys_created_by": {"value": "customer", "display_value": "customer"}, "sys_updated_on": {"value": "2026-11-30 19:48:20", "display_value": "2026-11-30 19:48:20"}, "sys_updated_by": {"value": "rw-integration", "display_value": "rw-integration"}, "sys_mod_count": {"value": "3", "display_value": "3"}}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/sys_journal_field?sysparm_display_value=false&sysparm_limit=1&sysparm_offset=0&sysparm_query=element_id%3Dd1000000000000000000000000000001%5Eelement%3Dcomments%5EORDERBYDESCsys_created_on%5EORDERBYDESCsys_id&sysparm_fields=sys_id%2Csys_created_on'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result": [{"sys_id": "eda1c5338ad44e87baba24d03ffb5ad6", "sys_created_on": "2026-11-30 19:48:20"}]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    objects:
+    - kind: servicenow/comment
+      id: eda1c5338ad44e87baba24d03ffb5ad6
+      title: Customer comment added to INC0010001
+      action: created

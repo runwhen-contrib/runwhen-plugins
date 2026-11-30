@@ -1,0 +1,104 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: servicenow/instances/demo
+inputs:
+  id: INC0010003
+  principal: rw-integration
+now: '2026-11-30T19:48:28.266Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/incident?sysparm_display_value=all&sysparm_limit=1&sysparm_offset=0&sysparm_query=number%3DINC0010003&sysparm_fields=sys_id%2Cnumber%2Cshort_description%2Cdescription%2Cstate%2Cpriority%2Ccategory%2Cassignment_group%2Cassigned_to%2Ccaller_id%2Ccmdb_ci%2Copened_at%2Csys_created_on%2Csys_updated_on%2Csys_updated_by%2Csys_mod_count%2Cclose_code%2Cclose_notes'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result": [{"sys_id": {"value": "d1000000000000000000000000000003", "display_value": "d1000000000000000000000000000003"}, "number": {"value": "INC0010003", "display_value": "INC0010003"}, "short_description": {"value": "Disk space warning on batch host", "display_value": "Disk space warning on batch host"}, "description": {"value": "/var is at 91% on batch-07.", "display_value": "/var is at 91% on batch-07."}, "state": {"value": "6", "display_value": "Resolved"}, "priority": {"value": "3", "display_value": "3 - Moderate"}, "category": {"value": "hardware", "display_value": "hardware"}, "assignment_group": {"value": "a1000000000000000000000000000001", "display_value": "DB-Ops", "link": "/api/now/table/sys_user_group/a1000000000000000000000000000001"}, "assigned_to": {"value": "b1000000000000000000000000000003", "display_value": "Dana DBA", "link": "/api/now/table/sys_user/b1000000000000000000000000000003"}, "caller_id": {"value": "b1000000000000000000000000000002", "display_value": "Casey Customer", "link": "/api/now/table/sys_user/b1000000000000000000000000000002"}, "cmdb_ci": {"value": "c1000000000000000000000000000001", "display_value": "prod-db-01", "link": "/api/now/table/cmdb_ci/c1000000000000000000000000000001"}, "opened_at": {"value": "2026-11-21 19:44:27", "display_value": "2026-11-21 19:44:27"}, "sys_created_on": {"value": "2026-11-21 19:44:27", "display_value": "2026-11-21 19:44:27"}, "sys_updated_on": {"value": "2026-11-30 19:48:22", "display_value": "2026-11-30 19:48:22"}, "sys_updated_by": {"value": "customer", "display_value": "customer"}, "sys_mod_count": {"value": "2", "display_value": "2"}, "close_code": {"value": "Solved (Permanently)", "display_value": "Solved (Permanently)"}, "close_notes": {"value": "The batch job finished and freed the disk", "display_value": "The batch job finished and freed the disk"}}]}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/sys_journal_field?sysparm_display_value=false&sysparm_limit=5&sysparm_offset=0&sysparm_query=element_idINd1000000000000000000000000000003%5EelementINcomments%2Cwork_notes%5EORDERBYDESCsys_created_on%5EORDERBYDESCsys_id&sysparm_fields=sys_id%2Celement%2Celement_id%2Cvalue%2Csys_created_on%2Csys_created_by'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result": [{"sys_id": "f1000000000000000000000000000003", "element": "work_notes", "element_id": "d1000000000000000000000000000003", "value": "Waiting for the batch window.", "sys_created_on": "2026-11-22 19:44:27", "sys_created_by": "dba.dana"}]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+    - subject:
+        type: incident
+        key: d1000000000000000000000000000003
+        external_id: INC0010003
+        title: Disk space warning on batch host
+        state: Resolved
+      kind: closed
+      self: false
+      version: 2026-11-30 19:48:22#000002
+      match:
+        assignment_group: DB-Ops
+        priority: 3 - Moderate
+        category: hardware
+      payload:
+        sys_id: d1000000000000000000000000000003
+        number: INC0010003
+        short_description: Disk space warning on batch host
+        description: /var is at 91% on batch-07.
+        state: Resolved
+        priority: 3 - Moderate
+        category: hardware
+        assignment_group: DB-Ops
+        assigned_to: Dana DBA
+        caller: Casey Customer
+        cmdb_ci:
+          sys_id: c1000000000000000000000000000001
+          name: prod-db-01
+        opened_at: '2026-11-21 19:44:27'
+        sys_created_on: '2026-11-21 19:44:27'
+        sys_updated_on: '2026-11-30 19:48:22'
+        sys_updated_by: customer
+        sys_mod_count: 2
+        close_code: Solved (Permanently)
+        close_notes: The batch job finished and freed the disk
+        journal:
+        - sys_id: f1000000000000000000000000000003
+          element: work_notes
+          value: Waiting for the batch window.
+          sys_created_on: '2026-11-22 19:44:27'
+          sys_created_by: dba.dana
