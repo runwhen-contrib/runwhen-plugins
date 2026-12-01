@@ -1075,9 +1075,8 @@ def test_a_warning_that_names_no_region_is_an_unknown_one_so_the_list_is_not_com
 
 
 class FakeCtx:
-    workdir = "."
-
-    def __init__(self):
+    def __init__(self, workdir):
+        self.workdir = workdir  # gcloud_env makes its CLOUDSDK_CONFIG under it: never the cwd
         self.timeouts = []
 
     def run(self, argv, timeout=None, env=None, check=None):
@@ -1087,8 +1086,8 @@ class FakeCtx:
         return subprocess.CompletedProcess(argv, 0, "[]", "")
 
 
-def test_every_call_is_clamped_to_what_is_left_of_the_budget():
-    ctx = FakeCtx()
+def test_every_call_is_clamped_to_what_is_left_of_the_budget(tmp_path):
+    ctx = FakeCtx(tmp_path)
     now = [100.0]
     clock = lambda: now[0]  # noqa: E731
     assert fnlist.clamp(60, None, clock) == 60 and fnlist.clamp(60, 130.0, clock) == 30.0
