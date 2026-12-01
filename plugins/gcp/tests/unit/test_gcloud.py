@@ -150,7 +150,12 @@ def done(stdout="", stderr="", rc=0):
     return subprocess.CompletedProcess([], rc, stdout, stderr)
 
 
-PROJECT_TARGET = {"type": "gcp/project", "path": "gcp/projects/shop-prod-1234"}
+# D160: the connection is the root; the project is a target identity field
+PROJECT_TARGET = {
+    "type": "gcp/connection",
+    "path": "gcp/connections/prod",
+    "project": "shop-prod-1234",
+}
 
 
 def ctx_for(tmp_path, result=None, resource=None, **kwargs):
@@ -173,7 +178,11 @@ def test_every_call_is_billed_to_the_targets_project(tmp_path):
     ctx = ctx_for(tmp_path, done("[]"), resource=PROJECT_TARGET)
     gcloud.gcloud_json(ctx, "storage", "buckets", "list", "--project=shop-prod-1234", "--raw")
     gcloud.gcloud_text(ctx, "auth", "print-access-token")
-    bucket = {"type": "gcp/bucket", "path": "gcp/projects/shop-prod-1234/buckets/b1x"}
+    bucket = {
+        "type": "gcp/bucket",
+        "path": "gcp/connections/prod/buckets/b1x",
+        "project": "shop-prod-1234",
+    }
     other = ctx_for(tmp_path, done("12  gs://b1x\n"), resource=bucket)
     gcloud.gcloud_text(other, "storage", "du", "--summarize", "gs://b1x")
     for call in ctx.calls + other.calls:
@@ -327,30 +336,36 @@ def test_a_service_account_key_is_neither_changed_nor_echoed(tmp_path, monkeypat
 # ---- the target -------------------------------------------------------------------------------
 
 
-def target(kind, path, **extra):
-    return {"type": kind, "path": path, **extra}
+def target(kind, path, project="shop-prod-1234", **extra):
+    return {"type": kind, "path": path, "project": project, **extra}
 
 
-def test_target_path_reads_a_project_or_a_bucket():
-    assert gcloud.target_path(target("gcp/project", "gcp/projects/shop-prod-1234")) == (
+def test_target_path_reads_a_connection_or_a_bucket():
+    assert gcloud.target_path(target("gcp/connection", "gcp/connections/prod")) == (
         "shop-prod-1234",
         None,
     )
-    path = "gcp/projects/shop-prod-1234/buckets/shop.assets_1"
+    path = "gcp/connections/prod/buckets/shop.assets_1"
     assert gcloud.target_path(target("gcp/bucket", path)) == ("shop-prod-1234", "shop.assets_1")
 
 
 def test_a_target_without_a_type_gets_it_from_its_path():
-    assert gcloud.target_path({"path": "gcp/projects/shop-prod-1234"}) == ("shop-prod-1234", None)
-    path = "gcp/projects/shop-prod-1234/buckets/b1x"
-    assert gcloud.target_path({"path": path}) == ("shop-prod-1234", "b1x")
+    assert gcloud.target_path({"path": "gcp/connections/prod", "project": "shop-prod-1234"}) == (
+        "shop-prod-1234",
+        None,
+    )
+    path = "gcp/connections/prod/buckets/b1x"
+    assert gcloud.target_path({"path": path, "project": "shop-prod-1234"}) == (
+        "shop-prod-1234",
+        "b1x",
+    )
     for bad in (
-        "kubernetes/clusters/k/namespaces/n",
+        "kubernetes/connections/k/namespaces/n",
         "gcp/projects/x",
-        "gcp/projects/shop-prod-1234/x/y/z",
+        "gcp/connections/prod/x/y/z",
     ):
         with pytest.raises(RwError) as caught:
-            gcloud.target_path({"path": bad})
+            gcloud.target_path({"path": bad, "project": "shop-prod-1234"})
         assert caught.value.code == "invalid_input"
 
 
@@ -359,20 +374,22 @@ def test_a_target_without_a_type_gets_it_from_its_path():
     [
         None,
         {},
-        target("kubernetes/namespace", "kubernetes/clusters/k/namespaces/n"),
-        target("gcp/project", "gcp/projects/Shop-Prod"),  # upper case
-        target("gcp/project", "gcp/projects/x"),  # too short
+        target("kubernetes/namespace", "kubernetes/connections/k/namespaces/n"),
+        target("gcp/connection", "gcp/connections/prod", project="Shop-Prod"),  # upper case
+        target("gcp/connection", "gcp/connections/prod", project="x"),  # too short
+        target("gcp/connection", "gcp/connections/prod", project=""),  # no project identity
         target(
-            "gcp/project", "gcp/projects/shop-prod-1234/buckets/b1"
-        ),  # a project path of a bucket
-        target("gcp/bucket", "gcp/projects/shop-prod-1234"),  # a bucket without a bucket
-        target("gcp/bucket", "gcp/projects/shop-prod-1234/buckets/UPPER"),
-        target("gcp/bucket", "gcp/projects/shop-prod-1234/buckets/a..b"),
-        target("gcp/bucket", "gcp/projects/shop-prod-1234/buckets/x y"),
-        target("gcp/bucket", "gcp/projects/shop-prod-1234/buckets/-bad"),
+            "gcp/connection", "gcp/connections/prod/buckets/b1"
+        ),  # a connection path of a bucket
+        target("gcp/bucket", "gcp/connections/prod"),  # a bucket without a bucket
+        target("gcp/bucket", "gcp/connections/prod/buckets/UPPER"),
+        target("gcp/bucket", "gcp/connections/prod/buckets/a..b"),
+        target("gcp/bucket", "gcp/connections/prod/buckets/x y"),
+        target("gcp/bucket", "gcp/connections/prod/buckets/-bad"),
     ],
 )
-def test_any_other_target_is_invalid_input_before_gcloud_runs(resource):
+def test_any_other_target_is_invalid_input_before_gcloud_runs(resource, monkeypatch):
+    monkeypatch.delenv("CLOUDSDK_CORE_PROJECT", raising=False)
     with pytest.raises(RwError) as caught:
         gcloud.target_path(resource)
     assert caught.value.code == "invalid_input"

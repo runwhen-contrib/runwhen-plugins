@@ -8,11 +8,27 @@ from types import SimpleNamespace
 import pytest
 from runwhen_capability.testing import make_context, run_main
 
-# At run time a skill's lib/ is on sys.path (CAP-12); its package is named after the skill.
-for lib in sorted((Path(__file__).parents[2] / "skills").glob("*/lib")):
-    sys.path.insert(0, str(lib))
-
 PLUGIN = Path(__file__).parents[2]
+KINDS = ("skills", "connectors", "discovery", "events")
+
+# At run time an item's own lib/ is on sys.path (D162: every skill and discovery folder carries its
+# own copy); its package is named after the item.
+for lib in sorted(PLUGIN.glob("*/*/lib")):
+    if lib.parent.parent.name in KINDS:
+        sys.path.insert(0, str(lib))
+
+
+def unit_dir(skill):
+    """The folder of a unit: the old gcp-base skill is now the discovery folder."""
+    return PLUGIN / "discovery" / "gcp" if skill == "gcp-base" else PLUGIN / "skills" / skill
+
+
+def unit_name(path):
+    """The unit a file under it belongs to, by its old skill name (gcp-base for the discovery folder)."""
+    kind, name = path.relative_to(PLUGIN).parts[:2]
+    return "gcp-base" if (kind, name) == ("discovery", "gcp") else name
+
+
 STUB = PLUGIN / "tests" / "stub"
 
 SETTINGS = {
@@ -25,16 +41,18 @@ SETTINGS = {
     "errorRateThreshold": 0.05,
     "latencyTimeoutRatio": 0.9,
 }
+# D160: the connection is the root; the project id is a target identity field, not a path part
 PROJECT = {
-    "path": "gcp/projects/shop-prod-1234",
-    "type": "gcp/project",
-    "name": "shop-prod-1234",
+    "path": "gcp/connections/prod-project",
+    "type": "gcp/connection",
+    "project": "shop-prod-1234",
+    "name": "prod-project",
 }
 
 
 def bucket_target(name, project="shop-prod-1234"):
     return {
-        "path": f"gcp/projects/{project}/buckets/{name}",
+        "path": f"gcp/connections/prod-project/buckets/{name}",
         "type": "gcp/bucket",
         "project": project,
         "name": name,
@@ -42,21 +60,21 @@ def bucket_target(name, project="shop-prod-1234"):
 
 
 def function_target(name, project="shop-prod-1234", region=None):
-    """A gcp/cloud-function target: `gcp/projects/<p>/regions/<region>/cloud-functions/<name>`, or
-    (no region) `gcp/projects/<p>/cloud-functions/<name>`, a target with no region ancestor."""
+    """A gcp/cloud-function target: `gcp/connections/<c>/regions/<region>/cloud-functions/<name>`, or
+    (no region) `gcp/connections/<c>/cloud-functions/<name>`, a target with no region ancestor."""
     target = {"type": "gcp/cloud-function", "project": project, "name": name}
     if region:
-        target["path"] = f"gcp/projects/{project}/regions/{region}/cloud-functions/{name}"
+        target["path"] = f"gcp/connections/prod-project/regions/{region}/cloud-functions/{name}"
         target["region"] = region  # the chain's `region` identity
     else:
-        target["path"] = f"gcp/projects/{project}/cloud-functions/{name}"
+        target["path"] = f"gcp/connections/prod-project/cloud-functions/{name}"
     return target
 
 
 def load_script(name, skill):
     spec = importlib.util.spec_from_file_location(
         f"{skill.replace('-', '_')}_{name.replace('-', '_')}",
-        PLUGIN / "skills" / skill / "scripts" / f"{name}.py",
+        unit_dir(skill) / "scripts" / f"{name}.py",
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

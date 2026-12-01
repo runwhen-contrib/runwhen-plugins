@@ -16,7 +16,7 @@ import yaml
 from runwhen_capability.contracts import validate
 
 PLUGIN = Path(__file__).parents[2]
-INTEGRATION = PLUGIN / "integration"
+INTEGRATION = PLUGIN / "connectors" / "gcp"
 SCRIPT = INTEGRATION / "auth" / "cloud-identity.py"
 EMAIL = "runner@shop-prod-1234.iam.gserviceaccount.com"
 CLOSED = "127.0.0.1:1"  # nothing listens on port 1
@@ -320,7 +320,7 @@ def test_the_reference_directory_is_never_read(tmp_path, metadata):
 
 
 def integration():
-    return yaml.safe_load((INTEGRATION / "integration.yaml").read_text())
+    return yaml.safe_load((INTEGRATION / "connector.yaml").read_text())
 
 
 def test_the_credential_type_is_one_file_that_gcloud_reads():
@@ -430,11 +430,11 @@ def test_the_script_runs_under_the_executors_auth_script_runner(tmp_path, metada
         "connection": "shop-prod", "integration": "gcp@0.1.0", "credentialType": "gcp/adc",
         "authMethod": "cloud-identity", "reference": {"kind": "cloud-identity"},
         "inputs": {"project": "shop-prod-1234", "serviceAccount": EMAIL},
-        "method": {"script": {"path": "auth/cloud-identity.py"}},
+        "method": {"script": {"path": "connectors/gcp/auth/cloud-identity.py"}},
         "materialize": doc["credentialTypes"]["gcp/adc"]["materialize"],
     }  # fmt: skip
     files = {
-        f"integration/{p.relative_to(INTEGRATION)}": p.read_bytes()
+        f"connectors/gcp/{p.relative_to(INTEGRATION)}": p.read_bytes()
         for p in INTEGRATION.rglob("*.py")
     }
     run = lambda work, plan=plan: auth.run_script_plan(  # noqa: E731

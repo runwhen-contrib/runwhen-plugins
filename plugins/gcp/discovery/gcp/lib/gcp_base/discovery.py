@@ -27,17 +27,17 @@ from .gcloud import gcloud_json, target_path
 PLATFORM = "gcp"
 SOURCE = "gcp-base/discover"
 BATCH = 500  # items per batch (rw.discovery.v1 itemsBatch)
-CANONICAL_KEY = "projectId"
 MAX_LABELS = 64
 LABEL_LIMIT = 255
 
 
 def target_project(resource):
-    """The project id from the run's target; discover runs on a gcp/project only."""
+    """The project id from the run's target; discover runs on a gcp/connection (the root) only."""
     project, bucket = target_path(resource)
     if bucket is not None:
         raise RwError(
-            "invalid_input", f"discover runs on a gcp/project, got {(resource or {}).get('type')!r}"
+            "invalid_input",
+            f"discover runs on a gcp/connection, got {(resource or {}).get('type')!r}",
         )
     return project
 
@@ -245,7 +245,7 @@ def partitions_of(path, buckets, functions):
     return out
 
 
-def summarize(counts, partitions, errors, duration_ms, project):
+def summarize(counts, partitions, errors, duration_ms):
     """The rw.discovery.summary.v1 value, also the commit's `summary`. The script builds it a
     second time after the push, with the push's errors and the partitions the platform accepted."""
     totals = {"complete": 0, "failed": 0, "forbidden": 0, "excluded": 0}
@@ -254,7 +254,6 @@ def summarize(counts, partitions, errors, duration_ms, project):
     summary = {"counts": dict(counts), "partitions": totals, "durationMs": duration_ms}
     if errors:
         summary["errors"] = list(errors)
-    summary["root"] = {"canonicalKey": {"name": CANONICAL_KEY, "value": project}}
     return summary
 
 
@@ -267,29 +266,17 @@ def labels_of(row):
     return {k[:LABEL_LIMIT]: v[:LABEL_LIMIT] for k, v in sorted(kept.items())[:MAX_LABELS]}
 
 
-def build_sync(path, project, project_facts, buckets, functions, summary, partitions):
-    """The rw.discovery.v1 document for one full sync of the project at `path`: the project, its
-    buckets, the regions that hold functions (or were unreachable) and the functions. A type whose
-    read failed has no items."""
-    root = {"type": "project", "name": project}
-    root_item = {
-        "identity": {"platform": PLATFORM, "chain": [root]},
-        "displayName": (project_facts["displayName"] or project)[:255],
-        "document": {
-            k: v
-            for k, v in project_facts.items()
-            if v is not None and k in ("projectId", "projectNumber", "lifecycleState")
-        },
-    }
-    if project_facts["projectNumber"]:
-        root_item["providerUid"] = project_facts["projectNumber"]
-    items = [root_item]
+def build_sync(path, buckets, functions, summary, partitions):
+    """The rw.discovery.v1 document for one full sync of the connection at `path`: its buckets, the
+    regions that hold functions (or were unreachable) and the functions. The connection is the root
+    (D160): chains start at the first discovered type. A type whose read failed has no items."""
+    items = []
     for row in buckets.rows or []:
         fact = bucket_fact(row)
         item = {
             "identity": {
                 "platform": PLATFORM,
-                "chain": [root, {"type": "bucket", "name": row["name"]}],
+                "chain": [{"type": "bucket", "name": row["name"]}],
             },
             "displayName": row["name"],
             "document": {k: v for k, v in fact.items() if v is not None},
@@ -304,7 +291,7 @@ def build_sync(path, project, project_facts, buckets, functions, summary, partit
                 {
                     "identity": {
                         "platform": PLATFORM,
-                        "chain": [root, {"type": "region", "name": region}],
+                        "chain": [{"type": "region", "name": region}],
                     },
                     "displayName": region,
                     "document": {"name": region},
@@ -316,7 +303,6 @@ def build_sync(path, project, project_facts, buckets, functions, summary, partit
                 "identity": {
                     "platform": PLATFORM,
                     "chain": [
-                        root,
                         {"type": "region", "name": fact["region"]},
                         {"type": "cloud-function", "name": fact["name"]},
                     ],
@@ -343,7 +329,7 @@ def discover(ctx, max_items, timeout, deadline=None):
     """Run discovery on the project this task targets; returns the task's outputs and the sync
     document. The buckets, the project resource and the functions are read independently: a
     failure of one is an error scoped to it (`buckets`, `project`, `functions`) and discovery goes
-    on with the others (the project id is the root's canonical key either way). If both the
+    on with the others . If both the
     bucket list and the functions list fail, the task fails with the bucket list's error."""
     started = time.monotonic()
     project = target_project(ctx.resource)
@@ -393,17 +379,15 @@ def discover(ctx, max_items, timeout, deadline=None):
         })  # fmt: skip
     for error in errors:
         ctx.error(error["code"], error["message"], scope=error["scope"])
-    counts = {"project": 1}
+    counts = {}
     if buckets.ok:
         counts["bucket"] = len(buckets.rows)
     if functions.ok:
         counts["region"] = len(regions_of(functions))
         counts["cloud-function"] = len(functions.rows)
     partitions = partitions_of(path, buckets, functions)
-    summary = summarize(
-        counts, partitions, errors, int((time.monotonic() - started) * 1000), project
-    )
-    sync = build_sync(path, project, project_facts, buckets, functions, summary, partitions)
+    summary = summarize(counts, partitions, errors, int((time.monotonic() - started) * 1000))
+    sync = build_sync(path, buckets, functions, summary, partitions)
     outputs = {
         "summary": summary,
         "project": project_facts,

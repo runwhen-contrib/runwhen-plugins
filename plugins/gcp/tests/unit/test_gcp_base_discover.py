@@ -14,7 +14,7 @@ from gcp_base import discovery as dc
 from gcp_base import sync
 from runwhen_capability.contracts import validate
 
-SKILL = PLUGIN / "skills" / "gcp-base"
+SKILL = PLUGIN / "discovery" / "gcp"
 P = "shop-prod-1234"
 LIST = ["storage", "buckets", "list", f"--project={P}", "--raw", f"--billing-project={P}"]
 DESCRIBE = ["projects", "describe", P, f"--billing-project={P}"]
@@ -59,8 +59,8 @@ def test_a_healthy_project_is_listed_with_its_facts_and_canonical_key(run_script
         "created": "2025-03-14T09:21:05.123000+00:00",  # gcloud's own rendering of timeCreated
     }
     summary = out["summary"]
-    assert summary["counts"] == {"project": 1, "bucket": 3, "region": 3, "cloud-function": 3}
-    assert summary["root"] == {"canonicalKey": {"name": "projectId", "value": P}}
+    assert summary["counts"] == {"bucket": 3, "region": 3, "cloud-function": 3}
+    assert "root" not in summary  # D160: the connection is the root, no canonical key
     assert validate("rw.discovery.summary.v1", summary) == []
     assert out["functions"]["read"] is True and out["functions"]["total"] == 3
     assert out["functions"]["items"][0] == {
@@ -84,14 +84,14 @@ def test_the_outputs_fit_their_schemas_and_the_sync_fits_the_contract(run_script
     assert validate("rw.discovery.v1", document) == []
     items = [i for b in document["batches"] for i in b["items"]]
     assert [i["identity"]["chain"][-1] for i in items][:2] == [
-        {"type": "project", "name": P},
         {"type": "bucket", "name": "shop-assets"},
-    ]
-    assert items[0]["providerUid"] == "123456789012" and len(items) == 1 + 6 + 3 + 5
+        {"type": "bucket", "name": "shop-backups"},
+    ]  # the connection is the root: no project item
+    assert len(items) == 6 + 3 + 5
     part = lambda ty, parent, count: {  # noqa: E731
         "type": ty, "parentPath": parent, "status": "complete", "count": count,
     }  # fmt: skip
-    root = f"gcp/projects/{P}"
+    root = "gcp/connections/prod-project"
     assert document["commit"]["partitions"] == [
         part("bucket", root, 6),
         part("region", root, 3),
@@ -126,7 +126,6 @@ def test_the_outputs_fit_their_schemas_and_the_sync_fits_the_contract(run_script
     assert functions["nightly-report"]["document"]["generation"] == 1
     assert functions["orders-api"]["labels"] == {"deployment-tool": "console", "team": "web"}
     assert functions["checkout"]["identity"]["chain"] == [
-        {"type": "project", "name": P},
         {"type": "region", "name": "us-central1"},
         {"type": "cloud-function", "name": "checkout"},
     ]  # a function's parent is its region
@@ -154,7 +153,7 @@ def test_max_items_cuts_the_listing_but_not_the_sync(run_script, stub_run):
     assert (len(listing["items"]), listing["total"], listing["omitted"]) == (2, 6, 4)
     functions = run.envelope["outputs"]["functions"]
     assert (len(functions["items"]), functions["total"], functions["omitted"]) == (2, 5, 3)
-    assert len(json.loads(run.files["sync.json"])["batches"][0]["items"]) == 15
+    assert len(json.loads(run.files["sync.json"])["batches"][0]["items"]) == 14
 
 
 @pytest.mark.parametrize("bad", [0, 10001, True, "5"])
@@ -184,11 +183,10 @@ def test_a_project_the_identity_may_not_read_still_lists_its_buckets_partially(
         "lifecycleState": None,
     }
     assert env["outputs"]["buckets"]["total"] == 6 and env["outputs"]["functions"]["total"] == 5
-    assert env["outputs"]["summary"]["root"]["canonicalKey"]["value"] == P
+    assert "root" not in env["outputs"]["summary"]
     assert [e["scope"] for e in env["outputs"]["summary"]["errors"]] == ["project"]
     document = json.loads(run.files["sync.json"])
-    root = document["batches"][0]["items"][0]
-    assert "providerUid" not in root and root["displayName"] == P
+    assert all(i["identity"]["chain"][0]["type"] != "project" for b in document["batches"] for i in b["items"])
 
 
 @pytest.mark.parametrize(
@@ -203,7 +201,12 @@ def test_a_project_the_identity_may_not_read_still_lists_its_buckets_partially(
 def test_a_failed_listing_fails_the_task_with_the_classified_code(
     run_script, stub_run, scenario, project, code
 ):
-    resource = {"path": f"gcp/projects/{project}", "type": "gcp/project", "name": project}
+    resource = {
+        "path": "gcp/connections/prod-project",
+        "type": "gcp/connection",
+        "project": project,
+        "name": "prod-project",
+    }
     run = discover(run_script, stub_run(scenario), resource=resource)
     env = run.envelope
     assert env["status"] == "failed" and "buckets" not in env["outputs"]
@@ -263,11 +266,11 @@ def test_a_functions_list_that_fails_leaves_the_buckets_and_a_scoped_error(
     assert out["functions"] == {
         "read": False, "items": [], "total": None, "omitted": None, "unreachableRegions": [],
     }  # fmt: skip
-    assert out["summary"]["counts"] == {"project": 1, "bucket": 3}  # no region, no cloud-function
+    assert out["summary"]["counts"] == {"bucket": 3}  # no region, no cloud-function
     document = json.loads(run.files["sync.json"])
     parts = document["commit"]["partitions"]
     assert [(p["type"], p["status"]) for p in parts] == [("bucket", "complete"), ("region", status)]
-    assert parts[1]["parentPath"] == f"gcp/projects/{P}" and "count" not in parts[1]
+    assert parts[1]["parentPath"] == "gcp/connections/prod-project" and "count" not in parts[1]
     assert parts[1]["reason"].startswith("functions list: ERROR: (gcloud.functions.list)")
     assert validate("rw.discovery.v1", document) == []
 
@@ -280,14 +283,14 @@ def test_a_bucket_list_that_fails_leaves_the_functions_listed(run_script, stub_r
     out = env["outputs"]
     assert out["buckets"] == {"read": False, "items": [], "total": None, "omitted": None}
     assert out["functions"]["read"] is True and out["functions"]["total"] == 5
-    assert out["summary"]["counts"] == {"project": 1, "region": 3, "cloud-function": 5}
+    assert out["summary"]["counts"] == {"region": 3, "cloud-function": 5}
     document = json.loads(run.files["sync.json"])
     parts = {
         (p["type"], p["parentPath"].rsplit("/", 1)[-1]): p for p in document["commit"]["partitions"]
     }
-    assert parts[("bucket", P)]["status"] == "forbidden" and "count" not in parts[("bucket", P)]
-    assert parts[("bucket", P)]["reason"].startswith("bucket list: ERROR:")
-    assert parts[("region", P)]["status"] == "complete"
+    assert parts[("bucket", "prod-project")]["status"] == "forbidden" and "count" not in parts[("bucket", "prod-project")]
+    assert parts[("bucket", "prod-project")]["reason"].startswith("bucket list: ERROR:")
+    assert parts[("region", "prod-project")]["status"] == "complete"
     assert parts[("cloud-function", "us-central1")]["count"] == 2
     assert validate("rw.discovery.v1", document) == []
 
@@ -318,7 +321,7 @@ def test_regions_gcloud_could_not_reach_make_their_partitions_failed(run_script,
         assert parts[("cloud-function", region)]["status"] == "failed"  # nothing is swept for it
         assert parts[("cloud-function", region)]["reason"] == f"gcloud could not reach {region}"
     assert parts[("cloud-function", "us-central1")]["status"] == "complete"  # the others stand
-    assert parts[("region", P)]["status"] == "complete" and parts[("region", P)]["count"] == 5
+    assert parts[("region", "prod-project")]["status"] == "complete" and parts[("region", "prod-project")]["count"] == 5
     names = [
         i["identity"]["chain"][-1]["name"]
         for b in document["batches"]
@@ -357,8 +360,8 @@ def test_one_id_in_two_regions_is_two_functions(run_script, stub_run):
         if i["identity"]["chain"][-1]["name"] == "orders-api"
     ]
     assert sorted(chains) == [
-        [("project", P), ("region", "europe-west1"), ("cloud-function", "orders-api")],
-        [("project", P), ("region", "us-central1"), ("cloud-function", "orders-api")],
+        [("region", "europe-west1"), ("cloud-function", "orders-api")],
+        [("region", "us-central1"), ("cloud-function", "orders-api")],
     ]
     assert validate("rw.discovery.v1", document) == []
 
@@ -376,7 +379,7 @@ def test_an_empty_functions_list_sweeps_every_region_that_was_read_and_is_empty(
     parts = json.loads(run.files["sync.json"])["commit"]["partitions"]
     assert parts[1] == {
         "type": "region",
-        "parentPath": f"gcp/projects/{P}",
+        "parentPath": "gcp/connections/prod-project",
         "status": "complete",
         "count": 3,
     }
@@ -394,7 +397,7 @@ def test_a_region_whose_last_function_was_deleted_is_swept(run_script, stub_run)
     }
     empty = parts[("cloud-function", "europe-north1")]
     assert (empty["status"], empty["count"]) == ("complete", 0)  # the sweep of what it held before
-    assert parts[("region", P)]["count"] == 4
+    assert parts[("region", "prod-project")]["count"] == 4
     assert parts[("cloud-function", "us-central1")]["count"] == 1
     regions = [
         i["identity"]["chain"][-1]["name"]
@@ -422,7 +425,7 @@ def test_a_region_list_that_cannot_be_read_leaves_the_region_partition_failed(ru
         (p["type"], p["parentPath"].rsplit("/", 1)[-1]): p
         for p in json.loads(run.files["sync.json"])["commit"]["partitions"]
     }
-    region = parts[("region", P)]
+    region = parts[("region", "prod-project")]
     assert region["status"] == "failed" and region["reason"].startswith(
         "region list: ERROR:"
     )  # the set is unknown
@@ -641,16 +644,15 @@ def test_with_the_credential_it_opens_sends_the_batches_and_commits(
     ]
     assert http.requests[0][2] == {
         "source": "gcp-base/discover",
-        "scopePath": f"gcp/projects/{P}",
+        "scopePath": "gcp/connections/prod-project",
         "mode": "full",
     }
     assert http.requests[0][1]["Authorization"] == "Bearer tok-SECRET"
     assert [i["identity"]["chain"][-1]["type"] for i in http.requests[1][2]["items"]] == [
-        "project", "bucket", "bucket", "bucket", "region", "region", "region",
+        "bucket", "bucket", "bucket", "region", "region", "region",
         "cloud-function", "cloud-function", "cloud-function",
     ]  # fmt: skip
     assert http.requests[2][2]["summary"]["counts"] == {
-        "project": 1,
         "bucket": 3,
         "region": 3,
         "cloud-function": 3,
@@ -661,13 +663,13 @@ def test_with_the_credential_it_opens_sends_the_batches_and_commits(
 def test_rejected_cloud_function_items_fail_exactly_their_regions_partition(
     run_script, stub_run, monkeypatch, tmp_path
 ):
-    # item 7 of the first batch is orders-api (us-central1): project, 3 buckets, 3 regions, then functions
-    http = Http(rejected=[{"index": 7, "code": "unknown_parent"}])
+    # item 6 of the first batch is orders-api (us-central1): 3 buckets, 3 regions, then functions
+    http = Http(rejected=[{"index": 6, "code": "unknown_parent"}])
     credential_file(tmp_path, monkeypatch)
     monkeypatch.setattr(sync, "default_open", http)
     run = discover(run_script, stub_run("healthy"))
-    chain = http.requests[1][2]["items"][7]["identity"]["chain"]
-    assert [e["name"] for e in chain] == [P, "us-central1", "orders-api"]
+    chain = http.requests[1][2]["items"][6]["identity"]["chain"]
+    assert [e["name"] for e in chain] == ["us-central1", "orders-api"]
     parts = {
         (p["type"], p["parentPath"].rsplit("/", 1)[-1]): p
         for p in http.requests[2][2]["partitions"]
@@ -694,7 +696,7 @@ def test_a_held_commit_makes_the_run_partial_and_the_summary_is_built_after_it(
     assert [(e["code"], e["scope"]) for e in env["errors"]] == [("internal", "sync")]
     summary = env["outputs"]["summary"]
     assert [e["scope"] for e in summary["errors"]] == ["sync"]
-    assert summary["root"]["canonicalKey"]["value"] == P
+    assert "root" not in summary
     assert validate("rw.discovery.summary.v1", summary) == []
 
 
@@ -738,7 +740,7 @@ def test_the_helper_blanks_the_variable_for_the_marker_the_auth_script_writes():
     from gcp_base import gcloud
 
     spec = importlib.util.spec_from_file_location(
-        "gcp_auth", PLUGIN / "integration" / "auth" / "cloud-identity.py"
+        "gcp_auth", PLUGIN / "connectors" / "gcp" / "auth" / "cloud-identity.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -748,5 +750,5 @@ def test_the_helper_blanks_the_variable_for_the_marker_the_auth_script_writes():
 
 def test_the_summarizer_counts_partitions():
     parts = [{"type": "bucket", "parentPath": "p", "status": "failed"}]
-    summary = dc.summarize({"project": 1}, parts, [], 5, P)
+    summary = dc.summarize({}, parts, [], 5)
     assert summary["partitions"] == {"complete": 0, "failed": 1, "forbidden": 0, "excluded": 0}

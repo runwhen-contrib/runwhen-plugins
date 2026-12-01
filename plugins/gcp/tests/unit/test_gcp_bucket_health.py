@@ -253,7 +253,12 @@ def test_per_bucket_errors_are_capped_at_50_and_the_rest_counted_in_one(run_scri
 
 def test_a_per_bucket_budget_skips_the_buckets_it_cannot_start_and_says_so(stub_run):
     stub = stub_run("broken")
-    resource = {"path": f"gcp/projects/{P}", "type": "gcp/project", "name": P}
+    resource = {
+        "path": "gcp/connections/prod-project",
+        "type": "gcp/connection",
+        "project": P,
+        "name": "prod-project",
+    }
 
     def started():
         return len([a for a in stub.asked() if a[:3] == ["storage", "buckets", "get-iam-policy"]])
@@ -646,7 +651,12 @@ def test_the_monitoring_query_is_one_project_filter_in_a_six_hour_window(run_scr
 
 def test_the_query_time_is_the_runs_reference_time_so_a_replay_asks_the_same(stub_run):
     stub = stub_run("healthy")
-    resource = {"path": f"gcp/projects/{P}", "type": "gcp/project", "name": P}
+    resource = {
+        "path": "gcp/connections/prod-project",
+        "type": "gcp/connection",
+        "project": P,
+        "name": "prod-project",
+    }
     urls = []
     for _ in range(2):
         with make_context(
@@ -823,7 +833,12 @@ def test_monitoring_pages_stop_at_the_deadline_and_say_so(stub_run):
         next(c for c in stub.calls if c.get("tool") == "curl")["argv"],
         stdout=json.dumps({**doc, "nextPageToken": "MORE"}), tool="curl",
     )  # fmt: skip
-    resource = {"path": f"gcp/projects/{P}", "type": "gcp/project", "name": P}
+    resource = {
+        "path": "gcp/connections/prod-project",
+        "type": "gcp/connection",
+        "project": P,
+        "name": "prod-project",
+    }
     clock_values = iter([0.0, 100.0])  # the first page starts, the second has no time left
     with make_context(resource=resource, settings=SETTINGS) as tc:
         tc.ctx.run = stub
@@ -959,8 +974,8 @@ def test_bad_task_settings_are_invalid_input(run_script, stub_run, task, setting
 @pytest.mark.parametrize("task", ["bucket_config", "public_access", "bucket_size"])
 @pytest.mark.parametrize(
     "resource",
-    [{"path": "kubernetes/clusters/k/namespaces/n", "type": "kubernetes/namespace", "name": "n"},
-     {"path": "gcp/projects/Bad", "type": "gcp/project", "name": "Bad"}],
+    [{"path": "kubernetes/connections/k/namespaces/n", "type": "kubernetes/namespace", "name": "n"},
+     {"path": "gcp/connections/prod-project", "type": "gcp/connection", "project": "Bad", "name": "prod-project"}],
 )  # fmt: skip
 def test_another_target_is_invalid_input_before_gcloud_runs(run_script, stub_run, task, resource):
     stub = stub_run("healthy")
@@ -970,10 +985,13 @@ def test_another_target_is_invalid_input_before_gcloud_runs(run_script, stub_run
 
 def test_a_target_that_carries_only_its_path_works(run_script, stub_run):
     stub = stub_run("healthy")
-    env = run(run_script, "bucket_config", stub, resource={"path": f"gcp/projects/{P}"}).envelope
+    only = {"path": "gcp/connections/prod-project", "project": P}
+    env = run(run_script, "bucket_config", stub, resource=only).envelope
     assert env["status"] == "ok" and env["outputs"]["buckets"]["total"] == 3
-    path = f"gcp/projects/{P}/buckets/shop-assets"
-    env = run(run_script, "bucket_config", stub_run("healthy"), resource={"path": path}).envelope
+    path = "gcp/connections/prod-project/buckets/shop-assets"
+    env = run(
+        run_script, "bucket_config", stub_run("healthy"), resource={"path": path, "project": P}
+    ).envelope
     assert env["status"] == "ok" and list(items(env, "buckets")) == ["shop-assets"]
 
 
@@ -1042,7 +1060,7 @@ def test_every_call_is_a_read_and_the_declared_permissions_are_exactly_what_they
 
 
 def test_the_declared_permissions_are_valid_iam_permission_names():
-    schema = json.loads((PLUGIN / "integration" / "schemas" / "gcp-permission.json").read_text())
+    schema = json.loads((PLUGIN / "connectors" / "gcp" / "schemas" / "gcp-permission.json").read_text())
     doc = yaml.safe_load((SKILL / "tasks.yaml").read_text())
     for t in doc["tasks"]:
         assert t["permissions"], t["name"]
