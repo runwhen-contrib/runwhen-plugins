@@ -12,7 +12,6 @@ description: >-
   match an error pattern, scrubbed of credentials. Use when a function fails,
   times out, is throttled or is slow, or to see which runtime it runs.
 runwhen:
-  role: health
   appliesTo:
     types: [aws/lambda-function]
   tags: [health, lambda, aws, metrics, logs]
@@ -136,7 +135,7 @@ cheap and not complete: do not repeat credentials you see.
   `since` to see when.
 - `lastUpdateStatus: Failed` or `state: Failed`: read the reason code; an `InsufficientRolePermissions`
   or ENI code points at the execution role or the VPC subnets.
-- Other functions in the account and region: `aws:aws-base/discover` lists them.
+- Other functions in the account and region: `aws:discovery-aws/discover` lists them.
 - The function runs behind a Kubernetes workload (an API called from a pod):
   `kubernetes:k8s-workload-health` and `kubernetes:k8s-workload-logs` on the caller.
 
