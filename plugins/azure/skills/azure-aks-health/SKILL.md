@@ -11,7 +11,6 @@ description: >-
   or no longer among the versions AKS offers, or the nodes look short of capacity. Anything inside the cluster (pods,
   nodes as Kubernetes sees them, events) belongs to the kubernetes plugin.
 runwhen:
-  role: health
   appliesTo:
     types: [azure/aks-cluster]
   tags: [health, aks, kubernetes, version, nodepool]
@@ -129,7 +128,7 @@ see pods, Kubernetes nodes or events (D72): see "What to try next" for the kuber
   capacity; with the autoscaler off, scale the pool. `node-pools` shows the bounds.
 - `resource-health` Degraded: it is Azure's side; check back or open a support case. With Available,
   read `activity-failures` and the Kubernetes skills.
-- `azure:azure-base/discover` lists the subscription's clusters and other resources.
+- `azure:discovery-azure/discover` lists the subscription's clusters and other resources.
 
 ## Tests
 
