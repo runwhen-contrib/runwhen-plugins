@@ -6,3 +6,6 @@
   `integration/` and the `*-base` skills into `connectors/`, `discovery/` folders; each item carries its own `lib/`. **Breaking:** task refs
   change (`azure-base/discover` is `discovery-azure/discover`), and the connection is the resource root: resource paths are `azure/connections/<connection>/...`, the
   root type `subscription` and the `root.canonicalKey` outputs are gone.
+- Both auth methods export the `subscriptionId` input as AZURE_SUBSCRIPTION_ID (non-secret), the
+  subscription of a task whose target has no `subscription` field. Script auth on a v2 connector
+  needs a runtime whose SDK is 0.8 or later.

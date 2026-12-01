@@ -329,7 +329,7 @@ def discover(ctx, max_items, timeout, deadline=None):
     """Run discovery on the project this task targets; returns the task's outputs and the sync
     document. The buckets, the project resource and the functions are read independently: a
     failure of one is an error scoped to it (`buckets`, `project`, `functions`) and discovery goes
-    on with the others . If both the
+    on with the others. If both the
     bucket list and the functions list fail, the task fails with the bucket list's error."""
     started = time.monotonic()
     project = target_project(ctx.resource)

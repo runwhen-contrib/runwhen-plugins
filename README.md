@@ -12,12 +12,12 @@ independently with its own `<plugin>/vX.Y.Z` tag.
 plugins/
   <plugin>/                  kubernetes, postgres, azure, aws, gcp, linear, servicenow, misc, plugin-tools
     plugin.yaml              name, version, description, requires
-    integration/             data only: types, facets, dependencies, schemas
-    skills/
-      <skill>/
-        SKILL.md
-        tasks.yaml
-        scripts/ lib/ schemas/ references/ assets/ tests/
+    connectors/<connector>/  connector.yaml (credential types, auth methods, check), auth/, tasks.yaml
+    discovery/<connector>/   discovery.yaml, types.yaml (below the connection root, D160), tasks.yaml
+    events/<event>/          event.yaml (matchFields, sources), tasks.yaml (poll / refetch)
+    skills/<skill>/          SKILL.md, tasks.yaml
+    templates/agents/<a>/    agent.md, params.yaml, subscriptions.yaml
+                             connectors, discovery, events and skills also hold scripts/ lib/ (own copy, D162) schemas/ tests/
 ci/                          repo tooling (changed-plugin selection, tag checks) and its tests
 runtimes/                    runtime images plugin tasks run in (universal@1), with their runtime.yaml
 porting/                     classic-bundle inventory and parity tracking
