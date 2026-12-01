@@ -31,12 +31,12 @@ credentialTypes:
 authMethods:
   sa-key:
     title: Service-account key
-    description: "A service-account JSON key from a Secret, Vault or a file. The script checks the reference holds exactly one JSON key and names that file as the credential; nothing is converted. The `project` input is exported as CLOUDSDK_CORE_PROJECT."
+    description: "A service-account JSON key from a Secret, Vault or a file. The script checks the reference holds exactly one JSON key and names that file as the credential; nothing is converted. The `project` input, or the key's own project_id when the input is absent, is exported as CLOUDSDK_CORE_PROJECT."
     produces: gcp/adc
     accepts: [k8s-secret, vault, file]     # matched by storage kind; the key is the one key of the reference
     script: auth/sa-key.py                 # relative to this file: connectors/gcp/auth/
     inputs:
-      project: { type: string, required: true, description: "The project to inspect. Not the key's own project_id: a service account can be granted access to other projects, and this names the one the tasks look at. Exported to tasks as CLOUDSDK_CORE_PROJECT" }
+      project: { type: string, required: false, description: "The project to inspect. Optional: when absent, the key's own project_id is used. Set it when the service account is granted access to a project other than the key's own. Exported to tasks as CLOUDSDK_CORE_PROJECT" }
   cloud-identity:
     title: Cloud identity
     description: "The identity the runner pod runs as (GKE Workload Identity, a GCE service account) through the metadata server. No key is stored; the script checks the metadata server answers and writes the marker file. The `project` input is exported as CLOUDSDK_CORE_PROJECT."

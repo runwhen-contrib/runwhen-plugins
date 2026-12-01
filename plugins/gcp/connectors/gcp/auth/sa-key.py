@@ -7,15 +7,17 @@ reference holds exactly one JSON object key and names the reference's own file, 
 `NAME=value` lines to $RW_AUTH_OUT_ENV:
 
     CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE=<the key file in $RW_AUTH_REF_DIR>   (a secret path)
-    CLOUDSDK_CORE_PROJECT=<project>   (the connection's `project` input; not a secret: the type
-                                       lists it in materialize.nonSecret so it is not redacted)
+    CLOUDSDK_CORE_PROJECT=<project>   (the connection's `project` input, or the key's own
+                                       `project_id` when the input is absent; not a secret: the
+                                       type lists it in materialize.nonSecret so it is not redacted)
 
 The project is the one the tasks inspect, which is the production path of the scope id of a task
 whose target carries no `project` identity field (the connection): a task takes it from its
-target's `project` first and from CLOUDSDK_CORE_PROJECT otherwise.
+target's `project` first and from CLOUDSDK_CORE_PROJECT otherwise. The input wins when given; both
+are checked with the same rules.
 
-The key is never read beyond its shape (a JSON object with a string `type`), never copied, printed
-or put in a message. The only RW_* names read are the ones the executor hands an auth script:
+The key is never read beyond its shape (a JSON object with a string `type`) and its `project_id`,
+never copied, printed or put in a message. The only RW_* names read are the ones the executor hands an auth script:
 RW_AUTH_REF_DIR, RW_AUTH_INPUT_<NAME> (`project` is RW_AUTH_INPUT_PROJECT), RW_AUTH_OUT_ENV and
 RW_AUTH_OUT_ERROR. On a failure it writes one `{code, message}` JSON line to $RW_AUTH_OUT_ERROR and
 exits 1.
@@ -39,22 +41,17 @@ class AuthError(Exception):
         self.message = message
 
 
-def read_project(env):
-    value = env.get("RW_AUTH_INPUT_PROJECT")
-    if value is None or value == "":
-        raise AuthError("invalid_input", "input project is required")
-    if any(c in value for c in "\r\n\x00"):
-        raise AuthError("invalid_input", "input project must be a single line without NUL")
+def check_project(value, source):
+    if not isinstance(value, str) or any(c in value for c in "\r\n\x00"):
+        raise AuthError("invalid_input", f"{source} must be a single line without NUL")
     if not PROJECT_RE.fullmatch(value):
-        raise AuthError(
-            "invalid_input", "input project must be a project id such as shop-prod-1234"
-        )
+        raise AuthError("invalid_input", f"{source} must be a project id such as shop-prod-1234")
     return value
 
 
-def key_path(ref_dir):
-    """The path of the one key file of the reference, after checking its shape (never its content
-    beyond that): a JSON object with a string `type`."""
+def read_key(ref_dir):
+    """(path, document) of the one key file of the reference, after checking its shape: a JSON
+    object with a string `type`. The document is read for `project_id` only."""
     if not ref_dir or not os.path.isdir(ref_dir):
         raise AuthError("invalid_input", "the credential reference was not materialized")
     names = sorted(n for n in os.listdir(ref_dir) if os.path.isfile(os.path.join(ref_dir, n)))
@@ -75,13 +72,21 @@ def key_path(ref_dir):
         raise AuthError(
             "invalid_input", "the credential reference is not a service-account JSON key"
         )
-    return path
+    return path, doc
 
 
 def build(env):
     """The ordered (NAME, value) pairs of the credential type."""
-    project = read_project(env)
-    path = key_path(env.get("RW_AUTH_REF_DIR"))
+    path, doc = read_key(env.get("RW_AUTH_REF_DIR"))
+    given = env.get("RW_AUTH_INPUT_PROJECT")
+    if given is not None and given != "":
+        project = check_project(given, "input project")
+    elif doc.get("project_id") not in (None, ""):
+        project = check_project(doc["project_id"], "the key's project_id")
+    else:
+        raise AuthError(
+            "invalid_input", "input project is required: the key has no project_id to fall back on"
+        )
     return [
         ("CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE", path),
         ("CLOUDSDK_CORE_PROJECT", project),

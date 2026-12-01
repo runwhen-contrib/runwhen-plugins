@@ -350,7 +350,7 @@ def test_sa_key_is_a_script_method_matched_by_kind():
     assert (INTEGRATION / method["script"]).is_file()
     assert method["produces"] == "gcp/adc"
     assert method["accepts"] == ["k8s-secret", "vault", "file"]
-    assert method["inputs"]["project"]["required"] is True
+    assert method["inputs"]["project"]["required"] is False
 
 
 def test_cloud_identity_is_a_script_method_matched_by_kind():
@@ -517,15 +517,34 @@ def test_sa_key_names_the_key_file_and_exports_the_project(tmp_path):
     assert (code, error) == (0, None)
     assert env == {
         "CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE": str(tmp_path / "ref" / "key.json"),
-        "CLOUDSDK_CORE_PROJECT": "shop-prod-1234",  # the input, not the key's own project_id
+        "CLOUDSDK_CORE_PROJECT": "shop-prod-1234",  # the input wins over the key's own project_id
     }
     assert "SECRET-KEY-MATERIAL" not in shown + (tmp_path / "out.env").read_text()
 
 
-@pytest.mark.parametrize("project", [None, "", "Shop", "1shop-prod", "shop prod 1"])
+@pytest.mark.parametrize("project", ["Shop", "1shop-prod", "shop prod 1"])
 def test_sa_key_refuses_a_bad_project(tmp_path, project):
     code, env, error, _ = run_sa_key(tmp_path, project=project)
     assert code == 1 and env == {} and error["code"] == "invalid_input"
+
+
+@pytest.mark.parametrize("project", [None, ""])
+def test_sa_key_takes_the_project_from_the_key_when_the_input_is_absent(tmp_path, project):
+    code, env, error, shown = run_sa_key(tmp_path, project=project, as_process=True)
+    assert (code, error) == (0, None)
+    assert env["CLOUDSDK_CORE_PROJECT"] == "other-project-1"
+    assert "SECRET-KEY-MATERIAL" not in shown + (tmp_path / "out.env").read_text()
+
+
+@pytest.mark.parametrize("key_project", ["Bad Project", "x", "a\nb", 42, None])
+def test_sa_key_refuses_a_bad_or_missing_key_project_id(tmp_path, key_project):
+    key = {"type": "service_account", "private_key": "SECRET-KEY-MATERIAL"}
+    if key_project is not None:
+        key["project_id"] = key_project
+    code, env, error, shown = run_sa_key(tmp_path, key=key, project=None)
+    assert code == 1 and env == {} and error["code"] == "invalid_input"
+    assert "project" in error["message"]
+    assert "SECRET-KEY-MATERIAL" not in json.dumps(error) + shown
 
 
 @pytest.mark.parametrize(
