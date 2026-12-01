@@ -13,6 +13,7 @@
 - New skill `linear-issues` (read-only): `list-issues` (filter by team, state, assignee, updatedSince;
   newest-updated first) and `search-issues` (Linear `searchIssues` full-text), so an agent can find
   issues without an id.
+- `list-issues` `state: open` means not completed and not canceled (triage, backlog, unstarted, started); before, `open` matched no state.
 
 ## 0.2.0
 

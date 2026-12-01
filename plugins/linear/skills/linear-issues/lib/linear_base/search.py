@@ -64,7 +64,10 @@ def build_filter(team=None, state=None, assignee=None, updated_since=None):
         flt["team"] = {"id": {"eq": team}} if _UUID.match(team) else {"key": {"eqIgnoreCase": team}}
     state = _text(state)
     if state:
-        if state.lower() in STATE_TYPES:
+        if state.lower() == "open":
+            # open = not completed and not canceled: triage, backlog, unstarted and started
+            flt["state"] = {"type": {"nin": ["completed", "canceled"]}}
+        elif state.lower() in STATE_TYPES:
             flt["state"] = {"type": {"eq": state.lower()}}
         else:
             flt["state"] = {"name": {"eqIgnoreCase": state}}

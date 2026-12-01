@@ -22,8 +22,9 @@ runwhen:
 ## Filters (list-issues)
 
 - `team`: team key (ENG) or id. `list-teams` in linear-base lists the keys.
-- `state`: a state name (`In Progress`) or a type: `triage`, `backlog`, `unstarted`, `started`,
-  `completed`, `canceled`. For "open" issues run it for `unstarted` and `started`.
+- `state`: `open` (not completed and not canceled: triage, backlog, unstarted and started), a state
+  name (`In Progress`) or a type: `triage`, `backlog`, `unstarted`, `started`, `completed`,
+  `canceled`.
 - `assignee`: `me` (the connection's user) or an email.
 - `updatedSince`: an ISO datetime or a duration such as `12h`, `7d`, `2w`.
 - `limit`: default 20, at most 100 (search-issues: at most 50).
