@@ -2,6 +2,14 @@
 
 ## 0.3.0
 
+- Plugin format v2 (D158 D159 D160 D161 D162). **Breaking:** task refs change (`linear-base/check` is
+  `connector-linear/check`; `linear-base/poll-issues` and `get-issue-event` are
+  `event-linear-issue-changed/...`); the connection is the resource root (`linear/connections/<connection>`), the
+  `linear/workspace` root type and `root.canonicalKey` (`organizationId`) are gone. `skills/linear-issues` and
+  `linear-base` apply to the connection (`types: [linear]`).
+- `events/linear-issue-changed/event.yaml` declares `matchFields` (teamKey, labels, assigneeEmail, priority);
+  the poll source pushes `teamKey` down; `get-issue-event` takes `ref` (was `id`). The `issue-agent` template
+  subscribes with `event:`.
 - New skill `linear-issues` (read-only): `list-issues` (filter by team, state, assignee, updatedSince;
   newest-updated first) and `search-issues` (Linear `searchIssues` full-text), so an agent can find
   issues without an id.
