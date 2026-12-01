@@ -12,7 +12,6 @@ description: >-
   missing, an exporter's destination is down, or a collector is suspected of
   dropping spans, metrics or logs.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/deployment, kubernetes/daemonset, kubernetes/statefulset]
   tags: [health, observability, opentelemetry, collector, backpressure]

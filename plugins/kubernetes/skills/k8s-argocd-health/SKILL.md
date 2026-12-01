@@ -12,7 +12,6 @@ description: >-
   Progressing or Missing, a sync failed, or you need to know what Argo CD last
   deployed.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/application]
   tags: [health, gitops, argocd, helm]

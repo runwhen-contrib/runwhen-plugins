@@ -10,7 +10,6 @@ description: >-
   needing credentials and the task is skipped, never an empty queue. Use when builds do not start,
   the Jenkins UI is slow or down, the queue keeps growing, or after a rollout of Jenkins.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/statefulset, kubernetes/deployment]
   tags: [health, jenkins, ci, queue, executors]

@@ -1,6 +1,6 @@
 # Converted from rw-discovery packs/kubernetes/pack.yaml `facetDefinitions` (origin/main f7f03c4).
 # Changes: `appliesTo.platform` dropped (this platform is implied); every facet gains `schema`;
-# rollup facets name the discovery task output that computes them (rollups.py becomes k8s-base/discover).
+# rollup facets name the discovery task output that computes them (rollups.py becomes discovery-kubernetes/discover).
 # JMESPath runs over the stored (sanitized) document, never raw objects; status.* is available too.
 facets:
   # --- generic: apply to every kind, including CRDs nobody has seen ---
@@ -100,7 +100,7 @@ facets:
     description: "Pods by phase, ready, restarts, last termination reasons, nodes, image IDs, oldest/newest."
     appliesTo: {types: [deployment, statefulset, daemonset, job]}
     schema: ./schemas/k8sPods.v1.json
-    populator: {kind: rollup, task: k8s-base/discover, output: podRollups, sources: [pod, replicaset]}
+    populator: {kind: rollup, task: discovery-kubernetes/discover, output: podRollups, sources: [pod, replicaset]}
     volatility: state
     ttlSeconds: 1800
 
@@ -123,7 +123,7 @@ facets:
     description: "Ready/not-ready endpoint counts from the Service's EndpointSlices."
     appliesTo: {types: [service]}
     schema: ./schemas/k8sServiceEndpoints.v1.json
-    populator: {kind: rollup, task: k8s-base/discover, output: serviceEndpointRollups, sources: [endpointslice]}
+    populator: {kind: rollup, task: discovery-kubernetes/discover, output: serviceEndpointRollups, sources: [endpointslice]}
     volatility: state
     ttlSeconds: 900
 
@@ -246,16 +246,16 @@ facets:
     description: "Last N Job outcomes owned by this CronJob."
     appliesTo: {types: [cronjob]}
     schema: ./schemas/k8sCronJobRuns.v1.json
-    populator: {kind: rollup, task: k8s-base/discover, output: cronJobRunRollups, sources: [job]}
+    populator: {kind: rollup, task: discovery-kubernetes/discover, output: cronJobRunRollups, sources: [job]}
     volatility: state
     ttlSeconds: 1800
 
   - key: k8sCluster
     title: Cluster
     description: "Server version, distribution, node count, installed API groups."
-    appliesTo: {types: [cluster]}
+    appliesTo: {types: [connection]}
     schema: ./schemas/k8sCluster.v1.json
-    populator: {kind: rollup, task: k8s-base/discover, output: clusterRollup, sources: [node]}
+    populator: {kind: rollup, task: discovery-kubernetes/discover, output: clusterRollup, sources: [node]}
     volatility: state
     ttlSeconds: 1800
 
@@ -264,7 +264,7 @@ facets:
     description: "Warning events in the last 60 minutes; pod events attributed to the owning workload."
     appliesTo: {types: ["*"]}
     schema: ./schemas/k8sEvents.v1.json
-    populator: {kind: rollup, task: k8s-base/discover, output: eventRollups, sources: [event]}
+    populator: {kind: rollup, task: discovery-kubernetes/discover, output: eventRollups, sources: [event]}
     volatility: state
     ttlSeconds: 900
 

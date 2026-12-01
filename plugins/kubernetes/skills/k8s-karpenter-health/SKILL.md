@@ -11,7 +11,6 @@ description: >-
   workloads stay Pending, nodes are not being provisioned, a NodePool is not
   Ready, or a pool may have hit its limits.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/nodepool]
   tags: [health, karpenter, autoscaling, nodepool, capacity]

@@ -11,9 +11,8 @@ description: >-
   cluster's resources for the platform's inventory (the integration's discovery entry
   point; the platform runs it, an agent rarely needs to).
 runwhen:
-  role: [cli, permission-check, discovery]
   appliesTo:
-    types: [kubernetes/cluster]
+    types: [kubernetes]
   tags: [cli, kubectl, permission-check, discovery]
 ---
 

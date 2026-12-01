@@ -11,7 +11,6 @@ description: >-
   what Jaeger holds. Not proof that no service has errors. The target is the Deployment or
   StatefulSet that runs Jaeger's query service (all-in-one, or the query component).
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/deployment, kubernetes/statefulset]
   tags: [health, jaeger, tracing, http, errors]

@@ -10,7 +10,6 @@ description: >-
   the proxy's clients get errors or timeouts, a pod is Running but not ready, the proxy lost
   its database, or after a rollout of LiteLLM.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/deployment, kubernetes/statefulset]
   tags: [health, litellm, llm, liveness, readiness, service]

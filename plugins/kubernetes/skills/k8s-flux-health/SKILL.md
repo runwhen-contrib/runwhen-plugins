@@ -11,7 +11,6 @@ description: >-
   paused while someone fixes something by hand. It does not look for newer
   chart versions (that needs the chart repository).
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/helmrelease, kubernetes/kustomization]
   tags: [health, gitops, flux, helm, kustomize]

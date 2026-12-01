@@ -10,7 +10,6 @@ description: >-
   namespace is degraded, several workloads in it fail at once, an alert names
   the namespace, or you need a first sweep before looking at one workload.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/namespace]
   tags: [health, namespace, pods, events, quota, jobs]
