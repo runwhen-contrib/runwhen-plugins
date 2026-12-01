@@ -1090,7 +1090,7 @@ def test_wrong_target_type_is_refused_before_any_kubectl_call(task):
 @pytest.mark.parametrize("task", ALL_TASKS)
 def test_target_type_falls_back_to_the_path(task):
     ctx = ctx_for(task, rtype=None)
-    ctx.resource.path = "kubernetes/clusters/kind/namespaces/rw-nsres"
+    ctx.resource.path = "kubernetes/connections/kind/namespaces/rw-nsres"
     script(task)(ctx)
     assert ctx.calls
 

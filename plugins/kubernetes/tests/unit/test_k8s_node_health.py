@@ -108,7 +108,7 @@ def event(reason, name=NODE, last="2026-11-03T18:30:00Z", component="node-contro
 class FakeCtx:
     """A stand-in for the SDK context: `routes` maps argv fragments to (rc, stdout, stderr)."""
 
-    def __init__(self, routes, rtype="kubernetes/cluster", name="rw-plugins", **settings):
+    def __init__(self, routes, rtype="kubernetes/connection", name="rw-plugins", **settings):
         self.routes = routes
         self.calls = []
         self.errors = []
@@ -599,11 +599,11 @@ def test_script_node_conditions_cluster_and_node_targets():
 
 def test_target_type_falls_back_to_path_and_rejects_other_types():
     path_ctx = SimpleNamespace(
-        resource=SimpleNamespace(type=None, path="kubernetes/clusters/c/nodes/n1", name="n1")
+        resource=SimpleNamespace(type=None, path="kubernetes/connections/c/nodes/n1", name="n1")
     )
     assert fetch.target_type(path_ctx) == "kubernetes/node"
-    path_ctx.resource.path = "kubernetes/clusters/c"
-    assert fetch.target_type(path_ctx) == "kubernetes/cluster"
+    path_ctx.resource.path = "kubernetes/connections/c"
+    assert fetch.target_type(path_ctx) == "kubernetes/connection"
     ctx = FakeCtx([], rtype="kubernetes/namespace")
     for name in ("node_conditions", "node_restarts", "node_utilization", "overcommit"):
         with pytest.raises(RwError) as exc:
@@ -1083,7 +1083,7 @@ def tasks_by_name():
 )
 def test_declared_permissions_are_exactly_what_the_script_calls(task):
     needed = set()
-    for rtype, name in (("kubernetes/cluster", "rw-plugins"), ("kubernetes/node", NODE)):
+    for rtype, name in (("kubernetes/connection", "rw-plugins"), ("kubernetes/node", NODE)):
         one = {"items": [load("nodes")["items"][0]]}
         routes = [
             (("get", "nodes.metrics.k8s.io"), ok(load("node_metrics"))),

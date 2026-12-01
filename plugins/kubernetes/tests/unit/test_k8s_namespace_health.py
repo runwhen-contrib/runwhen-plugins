@@ -949,7 +949,7 @@ def test_other_target_type_is_invalid_input():
 def test_target_type_falls_back_to_the_path():
     ctx = FakeCtx("broken", "rw-broken")
     ctx.resource = types.SimpleNamespace(
-        name="rw-broken", type=None, path="kubernetes/clusters/c/namespaces/rw-broken"
+        name="rw-broken", type=None, path="kubernetes/connections/c/namespaces/rw-broken"
     )
     assert fetch.target_type(ctx) == "kubernetes/namespace"
     assert script("failed_jobs").main(ctx)["counts"]["total"] == 2

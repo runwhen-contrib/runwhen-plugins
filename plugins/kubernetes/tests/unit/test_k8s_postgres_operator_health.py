@@ -70,7 +70,7 @@ def rtype(name):
 def resource(name, ns=NS, type_=True):
     plural = "postgresclusters" if is_crunchy(name) else "postgresqls"
     res = {
-        "path": f"kubernetes/clusters/kind/namespaces/{ns}/{plural}/{name}",
+        "path": f"kubernetes/connections/kind/namespaces/{ns}/{plural}/{name}",
         "cluster": "kind",
         "namespace": ns,
         "name": name,
@@ -181,10 +181,10 @@ def check_outputs(task, env):
 def test_resolve_kind_from_type_then_path():
     assert o.resolve_kind("kubernetes/postgrescluster") == o.CRUNCHY
     assert o.resolve_kind("kubernetes/postgresql") == o.ZALANDO
-    assert o.resolve_kind(None, "kubernetes/clusters/k/namespaces/n/postgresqls/x") == o.ZALANDO
+    assert o.resolve_kind(None, "kubernetes/connections/k/namespaces/n/postgresqls/x") == o.ZALANDO
     for bad in (
         ("kubernetes/deployment", None),
-        (None, "kubernetes/clusters/k/namespaces/n/pods/x"),
+        (None, "kubernetes/connections/k/namespaces/n/pods/x"),
         (None, None),
     ):
         with pytest.raises(RwError) as exc:
@@ -933,7 +933,7 @@ def test_forbidden_pod_list_fails_the_exec_tasks(task):
 def test_wrong_target_type_is_refused_before_any_kubectl_call():
     with make_context(
         resource={
-            "path": "kubernetes/clusters/kind/namespaces/x/deployments/web",
+            "path": "kubernetes/connections/kind/namespaces/x/deployments/web",
             "cluster": "kind",
             "namespace": "x",
             "name": "web",

@@ -187,7 +187,7 @@ def run(
         "namespace": NS,
         "name": name,
         "type": f"kubernetes/{kind}",
-        "path": f"kubernetes/clusters/kind/namespaces/{NS}/{kind}s/{name}",
+        "path": f"kubernetes/connections/kind/namespaces/{NS}/{kind}s/{name}",
     }
     inputs = inputs or {}
     with make_context(resource=resource, settings=settings or SETTINGS, now=now) as tc:
@@ -853,7 +853,7 @@ def test_no_running_pod_is_only_an_error_when_the_workload_wants_replicas(task):
         "namespace": NS,
         "name": "jenkins",
         "type": "kubernetes/statefulset",
-        "path": f"kubernetes/clusters/kind/namespaces/{NS}/statefulsets/jenkins",
+        "path": f"kubernetes/connections/kind/namespaces/{NS}/statefulsets/jenkins",
     }
     with make_context(resource=resource, settings=SETTINGS, now=CAPTURED) as tc:
         table = stubs(pods_text=text)
@@ -896,7 +896,7 @@ def test_a_target_that_is_not_a_statefulset_or_deployment_is_invalid_input(task)
         "namespace": NS,
         "name": "x",
         "type": "kubernetes/daemonset",
-        "path": f"kubernetes/clusters/kind/namespaces/{NS}/daemonsets/x",
+        "path": f"kubernetes/connections/kind/namespaces/{NS}/daemonsets/x",
     }
     env, calls = run(task, res=res)
     assert env["errors"][0]["code"] == "invalid_input" and calls == []
@@ -907,7 +907,7 @@ def test_the_type_falls_back_to_the_plural_of_the_path():
         "cluster": "kind",
         "namespace": NS,
         "name": "jenkins",
-        "path": f"kubernetes/clusters/kind/namespaces/{NS}/statefulsets/jenkins",
+        "path": f"kubernetes/connections/kind/namespaces/{NS}/statefulsets/jenkins",
     }
     env, _ = run("http-status", res=res)
     assert env["status"] == "ok"

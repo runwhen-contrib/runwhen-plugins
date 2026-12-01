@@ -34,13 +34,13 @@ def _namespaces(settings, name="namespaces"):
 
 
 def _cluster(resource):
-    """(scope path, cluster name) of the target, which must be the cluster root."""
+    """(scope path, connection name) of the target, which must be the connection root."""
     path = str(resource.path).strip("/")
     parts = path.split("/")
-    if len(parts) != 3 or parts[:2] != ["kubernetes", "clusters"]:
+    if len(parts) != 3 or parts[:2] != ["kubernetes", "connections"]:
         raise RwError(
             "invalid_input",
-            f"discover targets a cluster (kubernetes/clusters/<name>), got {path!r}",
+            f"discover targets a connection (kubernetes/connections/<name>), got {path!r}",
         )
     return path, parts[2]
 
@@ -61,11 +61,11 @@ def main(ctx):
     deadline = _deadline(ctx.settings)
     scope, cluster = _cluster(ctx.resource)
 
-    run, uid, duration_ms = discover(
+    run, duration_ms = discover(
         ctx, scope, cluster, namespaces, max_items, max_string, deadline, exclude_namespaces
     )
     partitions = run.partitions
-    summary = dd.summarize(run.counts, partitions, ctx.errors, duration_ms, uid)
+    summary = dd.summarize(run.counts, partitions, ctx.errors, duration_ms)
     doc = dd.document(scope, run.items, partitions, summary)
 
     # streamed: one json.dump chunk at a time, never the whole document as one string
@@ -90,5 +90,5 @@ def main(ctx):
             )
         partitions = client.sent_partitions or partitions
         # after the push, so what it reported is part of the summary
-        summary = dd.summarize(run.counts, partitions, ctx.errors, duration_ms, uid)
+        summary = dd.summarize(run.counts, partitions, ctx.errors, duration_ms)
     return {"summary": summary}

@@ -26,7 +26,6 @@ from k8s_base.k8s import classify_error, run_kubectl, run_kubectl_result
 LIST_TIMEOUT = 50
 SIDE_TIMEOUT = 20
 EXCLUDED_TYPES = {"secret": "secrets are never synced"}
-MAX_UID = 1024
 _now = time.monotonic  # replaced in tests
 _GROUP_VERSION = re.compile(r"([A-Za-z0-9][A-Za-z0-9.-]*)/v\d+(?:alpha\d+|beta\d+)?\b")
 
@@ -149,27 +148,6 @@ def server_url(text):
     return f"{parts.scheme}://{host}{parts.path}".rstrip("/")
 
 
-def kube_system_uid(ctx):
-    """The cluster's canonical key, or None (with a scoped error) when it cannot be read."""
-    try:
-        stdout, _ = run_kubectl(
-            ctx,
-            ["get", "namespaces", "kube-system", "-o", "jsonpath={.metadata.uid}"],
-            timeout=SIDE_TIMEOUT,
-        )
-    except RwError as exc:
-        if exc.code not in ("permission_denied", "not_found"):
-            raise
-        ctx.error(
-            exc.code,
-            f"cannot read the kube-system namespace, so root.canonicalKey is not reported: {exc.message}",
-            scope="namespace/kube-system",
-        )
-        return None
-    uid = stdout.strip()
-    return uid if 0 < len(uid) <= MAX_UID else None
-
-
 class Run:
     """One discovery run: collects items (root first, then namespaces, then the rest) and partitions."""
 
@@ -213,7 +191,7 @@ class Run:
         )
 
     def chain(self, *pairs):
-        return [("cluster", self.cluster), *pairs]
+        return list(pairs)  # the connection is the root (D160): chains start at the first discovered type
 
     def add(self, items, type_name, bucket):
         bucket.extend(items)
@@ -221,26 +199,6 @@ class Run:
 
     def ns_path(self, ns):
         return f"{self.scope}/namespaces/{ns}"
-
-    def cluster_item(self, server, version, uid):
-        doc = {
-            "server": server,
-            "version": {
-                k: version[k] for k in ("gitVersion", "major", "minor", "platform") if k in version
-            },
-        }
-        item = {
-            "identity": {
-                "platform": dd.PLATFORM,
-                "chain": [{"type": "cluster", "name": self.cluster}],
-            },
-            "displayName": self.cluster[:255],
-            "labels": {},
-            "document": doc,
-        }
-        if uid:
-            item["providerUid"] = uid[:255]
-        self.add([item], "cluster", self.items)
 
     def namespaces(self, served):
         """The namespaces in scope, as a list of names; namespace items and the namespace partition."""
@@ -395,10 +353,9 @@ def discover(
     deadline_s=None,
     exclude_namespaces=None,
 ):
-    """Run the whole enumeration. Returns (run, root uid, duration ms)."""
+    """Run the whole enumeration. Returns (run, duration ms)."""
     started = _now()
-    server, version = cluster_facts(ctx)
-    uid = kube_system_uid(ctx)
+    cluster_facts(ctx)  # /version: the reachability probe
     served, failed_groups = api_resources(ctx)
 
     deadline_at = None if deadline_s is None else started + deadline_s
@@ -412,7 +369,6 @@ def discover(
         deadline_at,
         exclude_namespaces,
     )
-    run.cluster_item(server, version, uid)
     ns_list = run.namespaces(served)
     for type_name, parent, plural, group, kind in TYPES:
         if type_name == "namespace":
@@ -456,4 +412,4 @@ def discover(
                 )
             )
     run.items.extend(run.rest)
-    return run, uid, int((_now() - started) * 1000)
+    return run, int((_now() - started) * 1000)

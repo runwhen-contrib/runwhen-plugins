@@ -178,13 +178,13 @@ def test_parse_duration():
 def test_resolve_kind_from_type_then_path():
     assert f.resolve_kind("kubernetes/helmrelease") == "HelmRelease"
     assert f.resolve_kind("kubernetes/kustomization") == "Kustomization"
-    path = "kubernetes/clusters/kind/namespaces/rw-flux/kustomizations/apps-ok"
+    path = "kubernetes/connections/kind/namespaces/rw-flux/kustomizations/apps-ok"
     assert f.resolve_kind(None, path) == "Kustomization"
     with pytest.raises(RwError) as exc:
         f.resolve_kind("kubernetes/deployment")
     assert exc.value.code == "invalid_input"
     with pytest.raises(RwError):
-        f.resolve_kind(None, "kubernetes/clusters/kind/namespaces/x/deployments/web")
+        f.resolve_kind(None, "kubernetes/connections/kind/namespaces/x/deployments/web")
 
 
 # ------------------------------------------------------- ready-status ----
@@ -555,7 +555,7 @@ def test_target_type_falls_back_to_the_path():
         namespace=NS,
         name="apps-ok",
         type=None,
-        path="kubernetes/clusters/kind/namespaces/rw-flux/kustomizations/apps-ok",
+        path="kubernetes/connections/kind/namespaces/rw-flux/kustomizations/apps-ok",
     )
     assert script("ready_status")(ctx)["state"]["kind"] == "Kustomization"
 

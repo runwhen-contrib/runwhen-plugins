@@ -779,9 +779,9 @@ def test_bad_pattern_setting_is_invalid_input_before_any_kubectl_call():
 def test_target_kind_falls_back_to_the_resource_path():
     ctx = noisy_ctx(LOGS)
     ctx.resource.type = None
-    ctx.resource.path = "kubernetes/clusters/c/namespaces/rw-broken/deployments/noisy"
+    ctx.resource.path = "kubernetes/connections/c/namespaces/rw-broken/deployments/noisy"
     assert script("stacktraces").main(ctx)["traces"]
-    ctx.resource.path = "kubernetes/clusters/c/namespaces/rw-broken/pods/noisy"
+    ctx.resource.path = "kubernetes/connections/c/namespaces/rw-broken/pods/noisy"
     with pytest.raises(ValueError, match="does not apply"):
         script("stacktraces").main(ctx)
 

@@ -300,7 +300,7 @@ def batches(items, size=BATCH_ITEMS, max_bytes=BATCH_BYTES):
     return out
 
 
-def summarize(counts, partitions, errors, duration_ms, root_key=None):
+def summarize(counts, partitions, errors, duration_ms):
     """The rw.discovery.summary.v1 value, also the commit's `summary`."""
     totals = {"complete": 0, "failed": 0, "forbidden": 0, "excluded": 0}
     for p in partitions:
@@ -312,8 +312,6 @@ def summarize(counts, partitions, errors, duration_ms, root_key=None):
     }
     if errors:
         summary["errors"] = errors
-    if root_key:
-        summary["root"] = {"canonicalKey": {"name": "kubeSystemUid", "value": root_key}}
     return summary
 
 

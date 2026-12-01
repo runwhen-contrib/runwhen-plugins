@@ -67,7 +67,7 @@ def script(name):
 
 def sts_resource(rel):
     return {
-        "path": f"kubernetes/clusters/kind/namespaces/{NS}/statefulsets/swfs-{rel}",
+        "path": f"kubernetes/connections/kind/namespaces/{NS}/statefulsets/swfs-{rel}",
         "cluster": "kind",
         "namespace": NS,
         "name": f"swfs-{rel}",
@@ -76,7 +76,7 @@ def sts_resource(rel):
 
 
 def ns_resource(name=NS, type_=True):
-    res = {"path": f"kubernetes/clusters/kind/namespaces/{name}", "cluster": "kind", "name": name}
+    res = {"path": f"kubernetes/connections/kind/namespaces/{name}", "cluster": "kind", "name": name}
     if type_:
         res["type"] = "kubernetes/namespace"
     return res
@@ -592,10 +592,10 @@ def test_only_running_pods_with_an_ip_that_are_not_deleting_are_queryable():
 def test_resolve_target_from_type_then_path():
     assert discovery.resolve_target("kubernetes/namespace") == "namespace"
     assert (
-        discovery.resolve_target(None, "kubernetes/clusters/k/namespaces/x/statefulsets/s")
+        discovery.resolve_target(None, "kubernetes/connections/k/namespaces/x/statefulsets/s")
         == "statefulset"
     )
-    assert discovery.resolve_target(None, "kubernetes/clusters/k/namespaces/x") == "namespace"
+    assert discovery.resolve_target(None, "kubernetes/connections/k/namespaces/x") == "namespace"
     for bad in ("kubernetes/deployment", "kubernetes/pod"):
         with pytest.raises(RwError) as exc:
             discovery.resolve_target(bad)
@@ -1113,7 +1113,7 @@ def test_forbidden_pod_list_fails_every_task(task):
 @pytest.mark.parametrize("task", ALL_TASKS)
 def test_wrong_target_type_is_refused_before_any_kubectl_call(task):
     res = {
-        "path": f"kubernetes/clusters/kind/namespaces/{NS}/deployments/web",
+        "path": f"kubernetes/connections/kind/namespaces/{NS}/deployments/web",
         "cluster": "kind",
         "namespace": NS,
         "name": "web",
@@ -1889,11 +1889,11 @@ def test_the_probe_key_is_replayable_and_the_body_comes_from_ctx_now():
     from k8s_seaweedfs_health import s3check
 
     later = datetime(2027, 1, 2, 3, 4, 5, 678901, tzinfo=timezone.utc)
-    here = SimpleNamespace(resource=SimpleNamespace(path="kubernetes/clusters/kind/x/y"))
+    here = SimpleNamespace(resource=SimpleNamespace(path="kubernetes/connections/kind/x/y"))
     key = s3check.object_key(here, later)
     assert re.fullmatch(r"runwhen-s3-check/20270102T030405678901Z-[0-9a-f]{6}\.txt", key)
     assert key == s3check.object_key(here, later)  # no randomness: a replay writes the same key
-    other = SimpleNamespace(resource=SimpleNamespace(path="kubernetes/clusters/kind/x/z"))
+    other = SimpleNamespace(resource=SimpleNamespace(path="kubernetes/connections/kind/x/z"))
     assert s3check.object_key(other, later) != key  # the target is part of the digest
     assert s3check.object_key(here, later.replace(microsecond=1)) != key
     assert s3check.object_body(later) == "runwhen s3-check 2027-01-02T03:04:05Z"

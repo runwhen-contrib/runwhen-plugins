@@ -729,7 +729,7 @@ def resource(name, rtype="kubernetes/cronjob", with_path=True):
     if rtype:
         res["type"] = rtype
     if with_path:
-        res["path"] = f"kubernetes/clusters/kind/namespaces/{NS}/cronjobs/{name}"
+        res["path"] = f"kubernetes/connections/kind/namespaces/{NS}/cronjobs/{name}"
     return res
 
 
@@ -927,7 +927,7 @@ def test_the_target_type_falls_back_to_the_path():
                 (),
                 {
                     "resource": type(
-                        "R", (), {"path": "kubernetes/clusters/k/namespaces/n/cronjobs/c"}
+                        "R", (), {"path": "kubernetes/connections/k/namespaces/n/cronjobs/c"}
                     )()
                 },
             )()
@@ -941,7 +941,7 @@ def test_the_target_type_falls_back_to_the_path():
                 (),
                 {
                     "resource": type(
-                        "R", (), {"path": "kubernetes/clusters/k/namespaces/n/pods/p"}
+                        "R", (), {"path": "kubernetes/connections/k/namespaces/n/pods/p"}
                     )()
                 },
             )()

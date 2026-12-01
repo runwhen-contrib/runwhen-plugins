@@ -3,8 +3,8 @@
 from k8s_node_health.errors import RwError
 from k8s_node_health.k8s import kubectl_json, kubectl_json_scoped
 
-TYPES = ("kubernetes/cluster", "kubernetes/node")
-_PLURALS = {"clusters": "kubernetes/cluster", "nodes": "kubernetes/node"}
+TYPES = ("kubernetes/connection", "kubernetes/node")
+_PLURALS = {"connections": "kubernetes/connection", "nodes": "kubernetes/node"}
 ACTIVE_PODS = "status.phase!=Succeeded,status.phase!=Failed"
 EVENTS_NAMESPACE = "default"  # where the control plane and kubelets write Node events
 

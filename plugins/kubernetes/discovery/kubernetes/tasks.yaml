@@ -6,9 +6,8 @@ tasks:
     title: Discover cluster resources
     description: >-
       Lists every resource type of the integration that the cluster serves (types.yaml, minus
-      ephemeral types and Secrets) and reports it as an rw.discovery.v1 sync: the cluster root
-      with its canonical key (the kube-system namespace uid), then namespaces and everything
-      under them, with one partition per type and parent saying whether the list was read in full.
+      ephemeral types and Secrets) and reports it as an rw.discovery.v1 sync: the namespaces and
+      everything under them (the connection is the root), with one partition per type and parent saying whether the list was read in full.
       An API the cluster does not serve is skipped and recorded; a forbidden list is a scoped
       permission_denied and the run continues (partial); so does an aggregated API group whose
       discovery fails (its types are failed, never excluded).
@@ -29,5 +28,5 @@ tasks:
       deadline: { type: duration, default: 480s, description: "How long the enumeration may run (1s to 570s; the task's timeout is 600s). Once passed no further list is started, every type not yet listed is a failed partition with a scoped timeout error, and the sync is still pushed and committed" }
       maxStringBytes: { type: integer, default: 4096, min: 64, max: 1048576, description: "Longest string kept in a document; longer ones are cut (and scrubbed of credential shapes)" }
     outputs:
-      summary: { kind: rw.discovery.summary.v1, description: "Counts per type, partition totals by status, duration, per-step errors, and root.canonicalKey kubeSystemUid when kube-system is readable" }
+      summary: { kind: rw.discovery.summary.v1, description: "Counts per type, partition totals by status, duration, per-step errors" }
       sync: { artifact: { contentType: application/json, maxSize: 64Mi }, description: "The whole rw.discovery.v1 sync: open, item batches, commit with the partitions and the summary" }

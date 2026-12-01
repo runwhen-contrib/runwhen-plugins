@@ -141,7 +141,7 @@ def run(task, name="loki", now=CAPTURED, res=None, settings=None, inputs=None, *
         "namespace": NS,
         "name": name,
         "type": f"kubernetes/{rtype}",
-        "path": f"kubernetes/clusters/kind/namespaces/{NS}/{noun.split('.')[0]}/{name}",
+        "path": f"kubernetes/connections/kind/namespaces/{NS}/{noun.split('.')[0]}/{name}",
     }
     inputs = inputs or {}
     with make_context(resource=resource, settings=settings or SETTINGS, now=now) as tc:
@@ -716,7 +716,7 @@ def test_the_type_falls_back_to_the_plural_of_the_path():
         "cluster": "kind",
         "namespace": NS,
         "name": "loki",
-        "path": f"kubernetes/clusters/kind/namespaces/{NS}/statefulsets/loki",
+        "path": f"kubernetes/connections/kind/namespaces/{NS}/statefulsets/loki",
     }
     env, _ = run("ready", res=res)
     assert env["status"] == "ok"

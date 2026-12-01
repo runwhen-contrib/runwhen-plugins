@@ -610,7 +610,7 @@ def test_other_resource_types_are_refused_before_any_kubectl_call():
 
 def test_type_falls_back_to_the_path_plural():
     ctx = FakeCtx("rw-certs", "ready-cert", rtype=None)
-    ctx.resource.path = "kubernetes/clusters/kind/namespaces/rw-certs/certificates/ready-cert"
+    ctx.resource.path = "kubernetes/connections/kind/namespaces/rw-certs/certificates/ready-cert"
     assert script("certificate_status")(ctx)["certificate"]["name"] == "ready-cert"
 
 

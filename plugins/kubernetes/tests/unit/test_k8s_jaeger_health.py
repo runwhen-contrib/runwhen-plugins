@@ -43,7 +43,7 @@ RESOURCE = {
     "namespace": NS,
     "name": "jaeger",
     "type": "kubernetes/deployment",
-    "path": f"kubernetes/clusters/kind/namespaces/{NS}/deployments/jaeger",
+    "path": f"kubernetes/connections/kind/namespaces/{NS}/deployments/jaeger",
 }
 FORBIDDEN = (
     'Error from server (Forbidden): {r} is forbidden: User "u" cannot {v} resource "{r}" '
