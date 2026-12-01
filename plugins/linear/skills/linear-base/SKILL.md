@@ -8,9 +8,8 @@ description: >-
   write. Use to confirm a Linear connection works, to read or work an issue, or to keep a
   status comment current.
 runwhen:
-  role: [permission-check]
   appliesTo:
-    types: [linear/workspace]
+    types: [linear]
   tags: [linear, issue, comment, permission-check, trigger]
 ---
 

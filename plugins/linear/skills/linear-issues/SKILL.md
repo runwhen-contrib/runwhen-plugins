@@ -7,7 +7,7 @@ description: >-
   "recent or open issues", "what is assigned to me", or "find the issue about X".
 runwhen:
   appliesTo:
-    types: [linear/workspace]
+    types: [linear]
   tags: [linear, issue, list, search, recent, assigned]
 ---
 

@@ -1,0 +1,30 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable imports the key from the environment)
+defaults: { credentials: linear/api-key, timeout: 60s }
+settings:
+  maxPages: { type: integer, default: 5, min: 1, max: 5, description: "Pages of 100 issues poll-issues reads in one run (so at most 500 events, the rw.events.v1 limit), oldest change first; when more changed than that, the next run continues from the newest change emitted. list-teams reads at most this many pages of 100 teams" }
+tasks:
+  - name: poll-issues
+    title: Poll issues changed since a cursor
+    description: Lists the issues created or changed after the cursor (an updatedAt timestamp), oldest first, as trigger envelopes (subject, kind, self, version, match, payload) and returns the next cursor (output nextCursor). With no cursor it reads nothing and returns the current time as the cursor, so a new trigger starts from now. Read-only.
+    script: scripts/poll_issues.py
+    tags: [issue, trigger]
+    readOnly: true
+    idempotent: true
+    timeout: 120s
+    inputs:
+      cursor: { type: string, default: "", description: "updatedAt of the newest issue the previous run returned (RFC 3339); empty on the first run" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope per changed issue, oldest first" }
+      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor to pass to the next run: the newest updatedAt emitted (when maxPages cut the run, the issues sharing the newest updatedAt read are held back to the next run)" }
+  - name: get-issue-event
+    title: Get an issue as an event
+    description: Re-fetches one issue by id (the webhook's data.id) or identifier and returns it as one trigger envelope. `kind` is closed when the state type is completed or canceled, else updated. `self` is true when the connection's viewer made the newest change, taken from the later of the issue's newest history entry and its newest comment (the issue's creator when it has neither). `version` is the issue's updatedAt, or the newest comment's updatedAt when that is later. Read-only.
+    script: scripts/get_issue_event.py
+    tags: [issue, trigger]
+    readOnly: true
+    idempotent: true
+    inputs:
+      id: { type: string, description: "The issue's id (uuid) or identifier (ENG-123)" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope" }

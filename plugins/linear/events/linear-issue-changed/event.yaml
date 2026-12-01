@@ -1,0 +1,40 @@
+apiVersion: runwhen.com/event/v1
+connector: linear
+name: issue.changed
+title: Issue created, updated or closed
+description: An issue in the Linear workspace was created, changed or moved to a completed or canceled
+  state.
+subject: issue
+payloadSchema: ./schemas/issue-event.v1.json
+sources:
+  poll:
+    task: poll-issues
+    every: 2m
+  webhook:
+    auth:
+      type: hmac-sha256
+      secret: provided
+      signatureHeader: Linear-Signature
+      encoding: hex
+      timestampField: webhookTimestamp
+      toleranceSeconds: 60
+      eventIdHeader: Linear-Delivery
+      eventTypeHeader: Linear-Event
+    ref: data.id
+    task: get-issue-event
+    setup:
+      steps:
+      - id: register-webhook
+        type: external-action
+        title: Register the webhook in Linear and paste its signing secret
+        actor: Linear workspace admin
+        instructions: "In Linear, open Settings \u203A API \u203A Webhooks \u203A New webhook. URL `{{trigger.webhook.url}}`;\
+          \ data change events: Issues (all teams, or the ones this connection serves). Save, then copy\
+          \ the signing secret Linear shows and paste it below."
+        confirm: I created the webhook
+      - id: signing-secret
+        type: secret
+        keys:
+        - name: signingSecret
+          title: Linear signing secret
+        store: event-edge

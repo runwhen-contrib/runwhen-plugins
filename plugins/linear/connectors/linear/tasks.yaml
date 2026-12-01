@@ -1,0 +1,23 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable imports the key from the environment)
+defaults: { credentials: linear/api-key, timeout: 60s }
+settings:
+  maxPages: { type: integer, default: 5, min: 1, max: 5, description: "Pages of 100 issues poll-issues reads in one run (so at most 500 events, the rw.events.v1 limit), oldest change first; when more changed than that, the next run continues from the newest change emitted. list-teams reads at most this many pages of 100 teams" }
+tasks:
+  - name: check
+    title: Check the API key
+    description: Calls Linear's GraphQL API with `viewer { id name organization { id } }` and reports read access as granted when it answers, with the organization id as the linear/workspace root's canonical key. Linear reports no key scopes, so write is reported unverified. Returns the viewer, whose id the issue.changed trigger uses to tell the key's own changes from others. Read-only.
+    script: scripts/check.py
+    tags: [permission-check]
+    readOnly: true
+    timeout: 60s
+    inputs:
+      rules:
+        type: object[]
+        schema:   # any non-empty object: a rule that is not a Linear permission gets its own `unverified` entry
+          type: object
+          minProperties: 1
+        description: "Permissions to test, in the integration's permission shape; at most 500. The report has one entry per rule, in this order"
+    outputs:
+      access: { kind: rw.access.v1, description: "One entry per rule, in input order: hash, the rule, granted | unverified, and evidence" }
+      viewer: { schema: ./schemas/viewer.v1.json, description: "The user the key belongs to: id and name" }

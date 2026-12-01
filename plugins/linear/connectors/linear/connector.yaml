@@ -1,5 +1,4 @@
-apiVersion: runwhen.com/integration/v1
-platform: linear
+apiVersion: runwhen.com/connector/v1
 title: Linear
 docs: https://docs.runwhen.com/integrations/linear
 
@@ -40,38 +39,4 @@ authMethods:
 # --- what a task may declare and a connection verifies (CD3) ----------------
 permissions:
   schema: ./schemas/linear-permission.json   # one permission = an access level (D68)
-
-# --- how the platform plugs this integration in -------------------------------
-# No discovery: Linear declares no topology (D135).
-entryPoints:
-  permissionCheck: { task: linear-base/check }
-
-# --- what the platform can react to (D143, D144) -----------------------------
-triggers:
-  issue.changed:
-    title: Issue created, updated or closed
-    description: "An issue in the Linear workspace was created, changed or moved to a completed or canceled state."
-    deliveries: [webhook, schedule]
-    schedule: 2m
-    poll: linear-base/poll-issues
-    refetch: linear-base/get-issue-event
-    subject: { type: issue }
-    payloadSchema: ./schemas/issue-event.v1.json
-    webhook:
-      secret: provided                       # Linear generates the signing secret; the user pastes it
-      scheme: { type: hmac-sha256, signatureHeader: Linear-Signature, encoding: hex, timestampField: webhookTimestamp, toleranceSeconds: 60 }
-      eventIdHeader: Linear-Delivery
-      eventTypeHeader: Linear-Event
-      recordRef: data.id
-    setup:
-      steps:
-        - id: register-webhook
-          type: external-action
-          title: Register the webhook in Linear and paste its signing secret
-          actor: Linear workspace admin
-          instructions: >-
-            In Linear, open Settings › API › Webhooks › New webhook. URL `{{trigger.webhook.url}}`;
-            data change events: Issues (all teams, or the ones this connection serves). Save, then copy the
-            signing secret Linear shows and paste it below.
-          confirm: I created the webhook
-        - { id: signing-secret, type: secret, keys: [{ name: signingSecret, title: Linear signing secret }], store: event-edge }
+check: check
