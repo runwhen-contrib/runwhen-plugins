@@ -8,6 +8,6 @@ if _rw_lib not in _rw_sys.path:
 from snow_ticket_ops.polls import poll_scheduled_changes
 
 
-def main(ctx, cursor="", principal=""):
-    events, next_cursor = poll_scheduled_changes(ctx, cursor, ctx.settings.max_pages, principal)
+def main(ctx, cursor=""):
+    events, next_cursor = poll_scheduled_changes(ctx, cursor, ctx.settings.max_pages, ctx.settings.principal)
     return {"events": events, "nextCursor": next_cursor}

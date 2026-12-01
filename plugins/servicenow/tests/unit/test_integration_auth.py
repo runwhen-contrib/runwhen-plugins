@@ -13,11 +13,11 @@ import yaml
 
 PLUGIN = Path(__file__).parents[2]
 ENV_NAMES = ["SNOW_INSTANCE_URL", "SNOW_USERNAME", "SNOW_AUTH"]
-INTEGRATION = yaml.safe_load((PLUGIN / "integration" / "integration.yaml").read_text())
+INTEGRATION = yaml.safe_load((PLUGIN / "connectors" / "servicenow" / "connector.yaml").read_text())
 
 
 def load(name):
-    path = PLUGIN / "integration" / "auth" / f"{name}.py"
+    path = PLUGIN / "connectors" / "servicenow" / "auth" / f"{name}.py"
     spec = importlib.util.spec_from_file_location(f"snow_auth_{name}", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -157,7 +157,7 @@ def test_both_methods_produce_the_credential_type_the_tasks_declare():
     assert list(methods) == ["basic", "oauth-password"]  # basic is the default: first
     for name, method in methods.items():
         assert method["produces"] == "servicenow/api"
-        assert (PLUGIN / "integration" / method["script"]).is_file(), name
+        assert (PLUGIN / "connectors" / "servicenow" / method["script"]).is_file(), name
 
 
 def test_the_oauth_setup_asks_for_the_keys_the_script_reads():

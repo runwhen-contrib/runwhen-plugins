@@ -2,6 +2,7 @@ apiVersion: runwhen.com/tasks/v1
 runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
 defaults: { credentials: servicenow/api, timeout: 60s }
 settings:
+  principal: { type: string, default: "", description: "The connection's user name when SNOW_USERNAME is not set (a recorded run); `self` compares it with sys_updated_by" }
   maxPages: { type: integer, default: 5, min: 1, max: 5, description: "Pages of 100 records a poll or list reads in one run, oldest change first; when more changed than that, the next run continues from the newest change emitted" }
   slaWarningPercent: { type: integer, default: 75, min: 1, max: 100, description: "incident.sla_warning fires for an active SLA at or past this percentage elapsed" }
 tasks:
@@ -9,13 +10,12 @@ tasks:
     title: Poll changes starting within two hours
     description: Lists the change requests whose start date falls within the next 2 hours and that entered that window, or changed, since the cursor, as `change` trigger envelopes, and returns the current time as the next cursor. With no cursor it reads nothing. Read-only.
     script: scripts/poll_scheduled_changes.py
-    tags: [change, trigger]
+    tags: [change]
     readOnly: true
     idempotent: true
     timeout: 120s
     inputs:
       cursor: { type: string, default: "", description: "The time of the previous run (UTC, YYYY-MM-DD HH:MM:SS); empty on the first run" }
-      principal: { type: string, default: "", description: "The connection's user name when SNOW_USERNAME is not set (a recorded run)" }
     outputs:
       events: { kind: rw.events.v1, description: "One envelope per change, by start date" }
       nextCursor: { schema: ./schemas/cursor.v1.json, description: "The time of this run" }

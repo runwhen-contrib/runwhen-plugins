@@ -8,9 +8,9 @@ if _rw_lib not in _rw_sys.path:
 from snow_ticket_ops.polls import poll_sla_warnings
 
 
-def main(ctx, cursor="", principal=""):
+def main(ctx, cursor=""):
     settings = ctx.settings
     events, next_cursor = poll_sla_warnings(
-        ctx, cursor, settings.max_pages, settings.sla_warning_percent, principal
+        ctx, cursor, settings.max_pages, settings.sla_warning_percent, settings.principal
     )
     return {"events": events, "nextCursor": next_cursor}
