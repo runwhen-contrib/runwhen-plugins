@@ -18,7 +18,9 @@ from runwhen_capability.contracts import validate
 
 PLUGIN = Path(__file__).parents[2]
 SKILLS = PLUGIN / "skills"
-K8S_SYNC = PLUGIN.parent / "kubernetes" / "skills" / "k8s-base" / "lib" / "k8s_base" / "sync.py"
+K8S_SYNC = (
+    PLUGIN.parent / "kubernetes" / "discovery" / "kubernetes" / "lib" / "k8s_base" / "sync.py"
+)
 SID = "7704057543498637352"
 CRED = {
     "apiBaseUrl": "https://papi.example",
@@ -30,7 +32,7 @@ CRED = {
 
 
 # --- the shared file: a cross-plugin copy -------------------------------------------------------
-# sync.py is copied from kubernetes/skills/k8s-base/lib/k8s_base/sync.py. Plugins do not import each
+# sync.py is copied from kubernetes/discovery/kubernetes/lib/k8s_base/sync.py. Plugins do not import each
 # other (a task sees only its own skill's lib/), so this is a copy and not an import. The one line
 # that names the skill's own package (`from <pkg>.errors import RwError`) is the only difference.
 
@@ -40,7 +42,7 @@ def own_package_import(text, package):
 
 
 def test_sync_py_is_the_k8s_base_copy_but_for_its_one_errors_import():
-    ours = (SKILLS / "pg-base" / "lib" / "pg_base" / "sync.py").read_text()
+    ours = (PLUGIN / "discovery" / "postgres" / "lib" / "pg_base" / "sync.py").read_text()
     theirs = K8S_SYNC.read_text()
     assert "from pg_base.errors import RwError" in ours
     assert "from k8s_base.errors import RwError" in theirs
@@ -128,12 +130,14 @@ def credential_file(tmp_path, monkeypatch, value=None):
 
 
 def test_discover_declares_the_sync_credential_beside_the_connection():
-    doc = yaml.safe_load((SKILLS / "pg-base" / "tasks.yaml").read_text())
+    doc = yaml.safe_load((PLUGIN / "discovery" / "postgres" / "tasks.yaml").read_text())
     task = next(t for t in doc["tasks"] if t["name"] == "discover")
     assert task["credentials"] == ["postgres/libpq", "runwhen/sync"]
     assert task["readOnly"] is True
-    check = next(t for t in doc["tasks"] if t["name"] == "check-permissions")
-    assert "credentials" not in check  # only discover pushes
+    # only discover pushes: the connector's check-permissions declares no sync credential
+    check_doc = yaml.safe_load((PLUGIN / "connectors" / "postgres" / "tasks.yaml").read_text())
+    check = next(t for t in check_doc["tasks"] if t["name"] == "check-permissions")
+    assert "credentials" not in check
 
 
 def test_without_the_credential_the_sync_is_only_written_to_the_artifact(
@@ -166,26 +170,22 @@ def test_with_the_credential_it_opens_sends_the_batches_and_commits(
     opened = http.requests[0][2]
     assert opened == {
         "source": "pg-base/discover",
-        "scopePath": "postgres/instances/orders-db",  # the task's target path
+        "scopePath": "postgres/connections/orders-db",  # the task's target path
         "mode": "full",
     }
     assert http.requests[0][1]["Authorization"] == "Bearer tok-SECRET"
     sent_items = http.requests[1][2]["items"]
-    assert [i["identity"]["chain"][-1]["type"] for i in sent_items] == [
-        "instance",
-        "database",
-        "database",
-    ]
+    assert [i["identity"]["chain"][-1]["type"] for i in sent_items] == ["database", "database"]
     commit = http.requests[2][2]
     assert commit["partitions"] == [
         {
             "type": "database",
-            "parentPath": "postgres/instances/orders-db",
+            "parentPath": "postgres/connections/orders-db",
             "status": "complete",
             "count": 2,
         }
     ]
-    assert commit["summary"]["counts"] == {"instance": 1, "database": 2}
+    assert commit["summary"]["counts"] == {"database": 2}
     # the artifact is the same document, and the token is in neither it nor the result
     artifact = json.loads(run.files["sync.json"])
     assert artifact["commit"]["summary"] == commit["summary"]
@@ -209,9 +209,9 @@ def test_more_than_500_items_go_in_ordered_batches(run_script, fake_psql, monkey
     run = run_script("discover")
     assert run.envelope["status"] == "ok"
     batches = [b for p, _, b in http.requests if p.endswith("/items")]
-    assert [b["seq"] for b in batches] == [1, 2, 3] and sum(
+    assert [b["seq"] for b in batches] == [1, 2] and sum(
         len(b["items"]) for b in batches
-    ) == 1001
+    ) == 1000
     assert http.requests[-1][2]["partitions"][0]["count"] == 1000
 
 
@@ -310,11 +310,11 @@ def test_the_api_is_https_only_unless_the_test_switch_is_on(monkeypatch):
 
 def test_the_commit_carries_the_summary_the_discover_built():
     # discovery.summarize is what the script calls a second time after the push
-    parts = dc.database_partitions("postgres/instances/x", 3)
-    summary = dc.summarize({"instance": 1, "database": 3}, parts, [], 12, SID)
+    parts = dc.database_partitions("postgres/connections/x", 3)
+    summary = dc.summarize({"database": 3}, parts, [], 12)
     assert validate("rw.discovery.summary.v1", summary) == []
     assert summary["partitions"]["complete"] == 1
-    assert re.fullmatch(r"\d+", summary["root"]["canonicalKey"]["value"])
+    assert "root" not in summary
 
 
 # --- the task's time budget ---------------------------------------------------------------------

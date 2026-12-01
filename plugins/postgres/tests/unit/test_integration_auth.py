@@ -12,7 +12,7 @@ import yaml
 from runwhen_capability.contracts import validate
 
 PLUGIN = Path(__file__).parents[2]
-INTEGRATION = PLUGIN / "integration"
+INTEGRATION = PLUGIN / "connectors" / "postgres"
 SCRIPT = INTEGRATION / "auth" / "password.py"
 SECRET = "p@ss w0rd/with'odd\\chars"
 
@@ -170,7 +170,7 @@ def test_a_failure_exits_non_zero_so_the_task_run_fails(tmp_path):
 
 
 def integration():
-    doc = yaml.safe_load((INTEGRATION / "integration.yaml").read_text())
+    doc = yaml.safe_load((INTEGRATION / "connector.yaml").read_text())
     return doc
 
 
@@ -218,7 +218,7 @@ def test_a_compiled_auth_plan_for_the_method_fits_the_auth_plan_schema(tmp_path)
         "reference": {"kind": "k8s-secret", "ref": "shop/orders-db-credentials"},
         "method": {
             "script": {
-                "path": f"integration/{method['script']}",
+                "path": f"connectors/postgres/{method['script']}",
                 "archive": {"sha256": "sha256:" + "0" * 64, "size": 4096},
             }
         },
@@ -272,5 +272,5 @@ def test_the_recognizer_proposes_port_5432_and_the_password_method():
 
 
 def test_the_recognizer_documents_why_pooler_proposals_are_safe():
-    text = (INTEGRATION / "integration.yaml").read_text()
+    text = (INTEGRATION / "connector.yaml").read_text()
     assert "pgbouncer" in text and "read-only" in text

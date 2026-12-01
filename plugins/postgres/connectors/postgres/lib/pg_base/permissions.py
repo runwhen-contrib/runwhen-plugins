@@ -6,26 +6,6 @@ from . import access as ax
 from .errors import RwError
 from .pg import psql_json
 
-SYSTEM_IDENTIFIER_SQL = (
-    "SELECT json_build_object('systemIdentifier', system_identifier::text) FROM pg_control_system()"
-)
-
-
-def system_identifier(ctx):
-    """The cluster's system_identifier as text, or None when this role may not read it (only
-    permission_denied is soft: any other failure propagates)."""
-    try:
-        row = psql_json(ctx, SYSTEM_IDENTIFIER_SQL)
-    except RwError as exc:
-        if exc.code == "permission_denied":
-            return None
-        raise
-    if not isinstance(row, dict):
-        raise RwError("internal", "the server returned no system identifier row")
-    value = row.get("systemIdentifier")
-    return value if isinstance(value, str) and value else None
-
-
 def _jsonable(value):
     """A copy of `value` that is plain JSON (string keys, finite floats in the canonical range,
     no other types), for a rule that cannot be hashed as it came."""
@@ -92,7 +72,4 @@ def check(ctx, rules):
         out.append(entry)
 
     report = {"checkedAt": ctx.now().strftime("%Y-%m-%dT%H:%M:%SZ"), "rules": out}
-    sid = system_identifier(ctx)
-    if sid:
-        report["root"] = {"canonicalKey": {"name": "systemIdentifier", "value": sid}}
     return report

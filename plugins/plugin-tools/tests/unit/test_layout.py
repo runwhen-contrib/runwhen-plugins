@@ -39,19 +39,19 @@ def test_git_write_is_not_wired_to_any_task():
     assert users == []
 
 
-def test_integration_defines_the_two_credential_types_and_the_repository_type():
-    integ = yaml.safe_load((PLUGIN / "integration" / "integration.yaml").read_text())
-    types = yaml.safe_load((PLUGIN / "integration" / "types.yaml").read_text())
+def test_connector_defines_the_two_credential_types_and_the_connection_is_the_root():
+    integ = yaml.safe_load((PLUGIN / "connectors" / "git" / "connector.yaml").read_text())
     assert set(integ["credentialTypes"]) == {"git/https-token", "git/github-app"}
     assert integ["credentialTypes"]["git/https-token"]["materialize"]["env"] == [
         "GIT_USERNAME",
         "GIT_TOKEN",
     ]
-    assert types["types"]["repository"]["root"] is True and integ["platform"] == "git"
+    # D160: the connection is the root, so the plugin declares no discovered types.
+    assert not (PLUGIN / "discovery").exists()
 
 
 def test_the_token_is_never_in_a_task_declaration_or_a_url():
-    for path in (SKILL / "tasks.yaml", PLUGIN / "integration" / "integration.yaml"):
+    for path in (SKILL / "tasks.yaml", PLUGIN / "connectors" / "git" / "connector.yaml"):
         assert not re.search(r"https://[^\s/]*:[^\s/]*@", path.read_text())
 
 

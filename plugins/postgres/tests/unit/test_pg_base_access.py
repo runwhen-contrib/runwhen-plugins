@@ -8,7 +8,7 @@ import pytest
 from pg_base import access as ax
 
 PLUGIN = Path(__file__).parents[2]
-SCHEMA = json.loads((PLUGIN / "integration" / "schemas" / "pg-permission.json").read_text())
+SCHEMA = json.loads((PLUGIN / "connectors" / "postgres" / "schemas" / "pg-permission.json").read_text())
 
 VALID = [
     {"role": "pg_monitor"},

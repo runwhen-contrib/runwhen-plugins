@@ -21,34 +21,47 @@ from pg_replication_lag import replication as rp
 PLUGIN = Path(__file__).parents[2]
 SKILLS = PLUGIN / "skills"
 SHARED = ("errors.py", "pg.py")
-
-
-# every postgres skill that runs psql carries the shared files; a skill missing here is untested
-SKILLS_WITH_COPIES = {
-    "pg-base",
-    "pg-connections",
-    "pg-long-running-queries",
-    "pg-locks",
-    "pg-replication-lag",
+# D162: every item that runs psql carries its own copy of the shared files; the connector's is the
+# reference. An item missing here is untested.
+REFERENCE = PLUGIN / "connectors" / "postgres" / "lib" / "pg_base"
+UNITS_WITH_COPIES = {
+    "connectors/postgres",
+    "discovery/postgres",
+    "skills/pg-connections",
+    "skills/pg-long-running-queries",
+    "skills/pg-locks",
+    "skills/pg-replication-lag",
 }
+KINDS = ("skills", "connectors", "discovery", "events")
 
 
 def copies(name):
-    return sorted(SKILLS.glob(f"*/lib/*/{name}"))
+    return sorted(p for kind in KINDS for p in PLUGIN.glob(f"{kind}/*/lib/*/{name}"))
+
+
+def unit_of(path):
+    return path.relative_to(PLUGIN).parts[:2]
+
+
+def unit_tasks_path(skill, name=None):
+    if skill == "pg-base":
+        kind = "discovery" if name == "discover" else "connectors"
+        return PLUGIN / kind / "postgres" / "tasks.yaml"
+    return SKILLS / skill / "tasks.yaml"
 
 
 @pytest.mark.parametrize("name", SHARED)
-def test_every_skills_copy_of_a_shared_file_is_identical_to_pg_bases(name):
-    reference = (SKILLS / "pg-base" / "lib" / "pg_base" / name).read_bytes()
+def test_every_items_copy_of_a_shared_file_is_identical_to_the_connectors(name):
+    reference = (REFERENCE / name).read_bytes()
     for path in copies(name):
-        assert path.read_bytes() == reference, f"{path} differs from pg-base's {name}"
+        assert path.read_bytes() == reference, f"{path} differs from the connector's {name}"
 
 
 @pytest.mark.parametrize("name", SHARED)
 def test_shared_files_import_only_their_siblings_and_the_sdk(name):
     import ast
 
-    tree = ast.parse((SKILLS / "pg-base" / "lib" / "pg_base" / name).read_text())
+    tree = ast.parse((REFERENCE / name).read_text())
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.level == 0:
             assert node.module.split(".")[0] in {"runwhen_capability", "json", "re", "subprocess"}
@@ -56,17 +69,17 @@ def test_shared_files_import_only_their_siblings_and_the_sdk(name):
             assert node.module in {"errors", None}
 
 
-def settings_doc(skill):
-    return yaml.safe_load((SKILLS / skill / "tasks.yaml").read_text())
+def settings_doc(skill, name=None):
+    return yaml.safe_load(unit_tasks_path(skill, name).read_text())
 
 
 def task(name, skill="pg-base"):
-    return next(t for t in settings_doc(skill)["tasks"] if t["name"] == name)
+    return next(t for t in settings_doc(skill, name)["tasks"] if t["name"] == name)
 
 
 @pytest.mark.parametrize("name", SHARED)
 def test_each_skill_that_runs_psql_has_a_copy_and_none_is_unregistered(name):
-    assert {p.parents[2].name for p in copies(name)} == SKILLS_WITH_COPIES
+    assert {"/".join(unit_of(p)) for p in copies(name)} == UNITS_WITH_COPIES
 
 
 SESSION_TASKS = (
@@ -85,7 +98,7 @@ HEALTH_SKILLS = (
 
 @pytest.mark.parametrize("skill", HEALTH_SKILLS)
 def test_declared_permissions_of_the_health_skills_are_valid_postgres_permissions(skill):
-    schema = json.loads((PLUGIN / "integration" / "schemas" / "pg-permission.json").read_text())
+    schema = json.loads((PLUGIN / "connectors" / "postgres" / "schemas" / "pg-permission.json").read_text())
     for t in settings_doc(skill)["tasks"]:
         for permission in t["permissions"]:
             jsonschema.validate(permission, schema)
@@ -93,7 +106,7 @@ def test_declared_permissions_of_the_health_skills_are_valid_postgres_permission
 
 
 def test_every_declared_permission_is_a_valid_postgres_permission():
-    schema = json.loads((PLUGIN / "integration" / "schemas" / "pg-permission.json").read_text())
+    schema = json.loads((PLUGIN / "connectors" / "postgres" / "schemas" / "pg-permission.json").read_text())
     for skill, name in (("pg-base", "discover"), ("pg-base", "check-permissions"), *SESSION_TASKS):
         for permission in task(name, skill)["permissions"]:
             jsonschema.validate(permission, schema)
@@ -137,7 +150,7 @@ def task_sql():
     yield (
         "pg-base",
         "check-permissions",
-        ax.facts_sql({"r"}, {"pg_catalog.f"}) + dc.SYSTEM_IDENTIFIER_SQL,
+        ax.facts_sql({"r"}, {"pg_catalog.f"}),
     )
     yield "pg-connections", "connections", cn.connections_sql(5)
     for include_query_text in (False, True):
@@ -195,20 +208,21 @@ def test_discovers_timeout_covers_its_queries_and_its_push():
     assert task("discover")["timeout"] == f"{budget.TASK_BUDGET}s"
 
 
-def test_the_entry_points_name_tasks_that_exist():
-    integration = yaml.safe_load((PLUGIN / "integration" / "integration.yaml").read_text())
-    for entry in integration["entryPoints"].values():
-        skill, _, name = entry["task"].partition("/")
-        doc = yaml.safe_load((SKILLS / skill / "tasks.yaml").read_text())
-        assert name in {t["name"] for t in doc["tasks"]}
+def test_the_connector_and_discovery_name_tasks_that_exist():
+    connector = yaml.safe_load(
+        (PLUGIN / "connectors" / "postgres" / "connector.yaml").read_text()
+    )
+    names = {t["name"] for t in settings_doc("pg-base", "check-permissions")["tasks"]}
+    assert connector["check"] in names
+    discovery = yaml.safe_load((PLUGIN / "discovery" / "postgres" / "discovery.yaml").read_text())
+    assert discovery["task"] in {t["name"] for t in settings_doc("pg-base", "discover")["tasks"]}
 
 
-def test_the_root_declares_the_key_discover_reports():
-    types = yaml.safe_load((PLUGIN / "integration" / "types.yaml").read_text())["types"]
-    assert types["instance"]["canonicalKey"] == dc.CANONICAL_KEY
-    assert types["instance"]["rootKey"] == ["host", "port"]
-    assert types["database"]["parent"] == "instance"
-    assert set(types) == {"instance", "database"}
+def test_the_connection_is_the_root_so_only_the_database_type_is_declared():
+    # D160: no root type, no rootKey/canonicalKey; discover reports no root key
+    types = yaml.safe_load((PLUGIN / "discovery" / "postgres" / "types.yaml").read_text())["types"]
+    assert set(types) == {"database"}
+    assert "parent" not in types["database"]
 
 
 # --- the session skills -------------------------------------------------------------------------

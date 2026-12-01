@@ -44,12 +44,12 @@ WHERE NOT d.datistemplate AND d.datallowconn"""
 
 
 def target_name(resource):
-    """The instance name from the run's target; anything but a postgres/instance is refused."""
+    """The connection name from the run's target; anything but a postgres/connection is refused."""
     resource = resource or {}
-    if resource.get("type") != f"{PLATFORM}/instance" or not resource.get("name"):
+    if resource.get("type") != f"{PLATFORM}/connection" or not resource.get("name"):
         raise RwError(
             "invalid_input",
-            f"discover runs on a postgres/instance, got {resource.get('type')!r}",
+            f"discover runs on a postgres/connection, got {resource.get('type')!r}",
         )
     return str(resource["name"])
 
@@ -135,7 +135,7 @@ def database_partitions(path, count):
     return [{"type": "database", "parentPath": path, "status": "complete", "count": count}]
 
 
-def summarize(counts, partitions, errors, duration_ms, system_identifier=None):
+def summarize(counts, partitions, errors, duration_ms):
     """The rw.discovery.summary.v1 value, also the commit's `summary`. The script builds it a
     second time after the push, with the push's errors and the partitions the platform accepted."""
     totals = {"complete": 0, "failed": 0, "forbidden": 0, "excluded": 0}
@@ -144,43 +144,19 @@ def summarize(counts, partitions, errors, duration_ms, system_identifier=None):
     summary = {"counts": dict(counts), "partitions": totals, "durationMs": duration_ms}
     if errors:
         summary["errors"] = list(errors)
-    if system_identifier:
-        summary["root"] = {"canonicalKey": {"name": CANONICAL_KEY, "value": system_identifier}}
     return summary
 
 
-def build_sync(path, name, instance, databases, summary):
-    """The rw.discovery.v1 document for one full sync of the instance at `path`."""
-    root = {"type": "instance", "name": name}
-    items = [
-        {
-            "identity": {"platform": PLATFORM, "chain": [root]},
-            **(
-                {"providerUid": instance["systemIdentifier"]}
-                if instance["systemIdentifier"]
-                else {}
-            ),
-            "displayName": name,
-            "document": {
-                "host": instance["host"],
-                "port": instance["port"],
-                "version": instance["version"],
-                "versionNum": instance["versionNum"],
-                **(
-                    {"systemIdentifier": instance["systemIdentifier"]}
-                    if instance["systemIdentifier"]
-                    else {}
-                ),
-            },
-            "status": {"inRecovery": instance["inRecovery"]},
-        }
-    ]
+def build_sync(path, databases, summary):
+    """The rw.discovery.v1 document for one full sync of the connection at `path`. The
+    connection is the root (D160): chains start at the first discovered type."""
+    items = []
     for db in databases:
         items.append(
             {
                 "identity": {
                     "platform": PLATFORM,
-                    "chain": [root, {"type": "database", "name": db["name"]}],
+                    "chain": [{"type": "database", "name": db["name"]}],
                 },
                 "displayName": db["name"],
                 "document": {
@@ -208,7 +184,7 @@ def discover(ctx, max_items):
     read, or an unreadable system_identifier, is a ctx.error and discovery goes on."""
     started = time.monotonic()
     resource = ctx.resource
-    name = target_name(resource)
+    target_name(resource)
     path = resource["path"]
     errors = []
     instance = instance_facts(ctx)  # connect first: a failure here fails the task
@@ -218,13 +194,12 @@ def discover(ctx, max_items):
         ctx.error(error["code"], error["message"], scope=error["scope"])
 
     summary = summarize(
-        {"instance": 1, "database": len(databases)},
+        {"database": len(databases)},
         database_partitions(path, len(databases)),
         errors,
         int((time.monotonic() - started) * 1000),
-        instance["systemIdentifier"],
     )
-    sync = build_sync(path, name, instance, databases, summary)
+    sync = build_sync(path, databases, summary)
     outputs = {
         "summary": summary,
         "instance": instance,

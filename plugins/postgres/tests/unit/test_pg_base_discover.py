@@ -70,8 +70,8 @@ def test_a_healthy_instance_is_ok_with_instance_databases_and_a_sync(run_script,
         "total": 2,
         "omitted": 0,
     }
-    assert out["summary"]["counts"] == {"instance": 1, "database": 2}
-    assert out["summary"]["root"] == {"canonicalKey": {"name": "systemIdentifier", "value": SID}}
+    assert out["summary"]["counts"] == {"database": 2}
+    assert "root" not in out["summary"]  # D160: the connection is the root, no canonical key
     assert validate("rw.discovery.summary.v1", out["summary"]) == []
 
 
@@ -81,38 +81,24 @@ def test_the_sync_artifact_is_a_valid_rw_discovery_v1_document(run_script, fake_
     assert validate("rw.discovery.v1", sync) == []
     assert sync["open"] == {
         "source": "pg-base/discover",
-        "scopePath": "postgres/instances/orders-db",
+        "scopePath": "postgres/connections/orders-db",
         "mode": "full",
     }
     items = sync["batches"][0]["items"]
+    # D160: no root item; chains start at the first discovered type
     assert items[0]["identity"] == {
         "platform": "postgres",
-        "chain": [{"type": "instance", "name": "orders-db"}],
+        "chain": [{"type": "database", "name": "orders"}],
     }
-    assert items[0]["providerUid"] == SID
-    assert items[1]["identity"]["chain"] == [
-        {"type": "instance", "name": "orders-db"},
-        {"type": "database", "name": "orders"},
-    ]
     assert sync["commit"]["partitions"] == [
         {
             "type": "database",
-            "parentPath": "postgres/instances/orders-db",
+            "parentPath": "postgres/connections/orders-db",
             "status": "complete",
             "count": 2,
         }
     ]
-    assert sync["commit"]["summary"]["root"]["canonicalKey"]["value"] == SID
-
-
-def test_the_instance_is_the_roots_host_and_port_for_its_rootkey(run_script, fake_psql):
-    answer(fake_psql)
-    sync = json.loads(run_script("discover").files["sync.json"])
-    doc = sync["batches"][0]["items"][0]["document"]
-    assert (doc["host"], doc["port"]) == (
-        "orders-db.shop.svc",
-        5432,
-    )  # types.yaml rootKey: [host, port]
+    assert "root" not in sync["commit"]["summary"]
 
 
 def test_a_standby_is_reported_as_in_recovery(run_script, fake_psql):
@@ -156,25 +142,24 @@ def test_databases_beyond_max_items_are_counted_and_still_synced(run_script, fak
     listing = run.envelope["outputs"]["databases"]
     assert (len(listing["items"]), listing["total"], listing["omitted"]) == (3, 7, 4)
     sync = json.loads(run.files["sync.json"])
-    assert sum(len(b["items"]) for b in sync["batches"]) == 8  # the instance and all 7 databases
+    assert sum(len(b["items"]) for b in sync["batches"]) == 7  # the 7 databases (the connection is the root: no instance item)
 
 
 def test_a_thousand_databases_sync_in_batches_of_at_most_500(run_script, fake_psql):
     answer(fake_psql, databases=[db(f"db{i:04d}") for i in range(1000)])
     sync = json.loads(run_script("discover").files["sync.json"])
-    assert [len(b["items"]) for b in sync["batches"]] == [500, 500, 1]
-    assert [b["seq"] for b in sync["batches"]] == [1, 2, 3]
+    assert [len(b["items"]) for b in sync["batches"]] == [500, 500]
+    assert [b["seq"] for b in sync["batches"]] == [1, 2]
     assert validate("rw.discovery.v1", sync) == []
 
 
-def test_an_instance_with_no_user_databases_still_syncs_the_instance(run_script, fake_psql):
+def test_an_instance_with_no_user_databases_syncs_nothing_but_still_commits(run_script, fake_psql):
     answer(fake_psql, databases=[])
     run = run_script("discover")
     assert run.envelope["outputs"]["databases"] == {"items": [], "total": 0, "omitted": 0}
-    assert (
-        json.loads(run.files["sync.json"])["batches"][0]["items"][0]["identity"]["chain"][0]["type"]
-        == "instance"
-    )
+    sync = json.loads(run.files["sync.json"])
+    assert sync["batches"] == []
+    assert sync["commit"]["partitions"][0]["count"] == 0
 
 
 @pytest.mark.parametrize(
@@ -223,7 +208,7 @@ def test_a_failure_listing_databases_fails_instead_of_reporting_none(run_script,
 
 def test_a_target_that_is_not_an_instance_is_invalid_input(run_script, fake_psql):
     resource = {
-        "path": "postgres/instances/orders-db/databases/orders",
+        "path": "postgres/connections/orders-db/databases/orders",
         "type": "postgres/database",
         "name": "orders",
         "instance": "orders-db",
@@ -335,9 +320,7 @@ def test_unknown_values_are_left_out_of_the_sync_and_the_output_not_sent_as_null
     answer(fake_psql, databases=[db("orders", allowed=False), db("postgres")], sid=None)
     run = run_script("discover")
     sync = json.loads(run.files["sync.json"])
-    root, orders, postgres = sync["batches"][0]["items"]
-    assert "providerUid" not in root
-    assert "systemIdentifier" not in root["document"]
+    orders, postgres = sync["batches"][0]["items"]
     assert "sizeBytes" not in orders["document"]
     assert postgres["document"]["sizeBytes"] == 1000
     assert not any(v is None for v in orders["document"].values())
