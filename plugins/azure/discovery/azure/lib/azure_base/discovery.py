@@ -13,6 +13,7 @@ under it, while the other groups still are. A resource group's name is lower-cas
 (ARM treats names case-insensitively, so `RG-Prod` and `rg-prod` are one group); the name as ARM
 spells it is the item's display name."""
 
+import os
 import re
 import time
 
@@ -23,7 +24,6 @@ from .errors import RwError
 PLATFORM = "azure"
 SOURCE = "azure-base/discover"
 BATCH = 500  # items per batch (rw.discovery.v1 itemsBatch)
-CANONICAL_KEY = "subscriptionId"
 GROUP_PLURAL = (
     "resourcegroups"  # the plural of the type in integration/types.yaml (a test keeps it)
 )
@@ -38,14 +38,19 @@ LISTED = {"keyvault": "Key Vaults", "aks-cluster": "AKS clusters"}  # the child 
 
 
 def target_subscription(resource):
-    """The subscription id from the run's target; anything but an azure/subscription is refused."""
+    """The subscription id this run discovers. The target is the connection root (D160), whose
+    name is the connection's; the subscription is the target's `subscription` identity field, else
+    the connection's AZURE_SUBSCRIPTION_ID. Anything but an azure/connection is refused."""
     resource = resource or {}
-    if resource.get("type") != f"{PLATFORM}/subscription" or not resource.get("name"):
+    if resource.get("type") != f"{PLATFORM}/connection" or not resource.get("name"):
         raise RwError(
             "invalid_input",
-            f"discover runs on an azure/subscription, got {resource.get('type')!r}",
+            f"discover runs on an azure/connection, got {resource.get('type')!r}",
         )
-    return str(resource["name"])
+    subscription = str(resource.get("subscription") or os.environ.get("AZURE_SUBSCRIPTION_ID") or "")
+    if not subscription:
+        raise RwError("invalid_input", "the connection names no subscription id to discover")
+    return subscription
 
 
 def group_key(name):
@@ -211,7 +216,7 @@ def group_path(path, group):
     return f"{path}/{GROUP_PLURAL}/{group_key(group['name'])}"
 
 
-def summarize(counts, partitions, errors, duration_ms, subscription_id=None):
+def summarize(counts, partitions, errors, duration_ms):
     """The rw.discovery.summary.v1 value, also the commit's `summary`. The script builds it a
     second time after the push, with the push's errors and the partitions the platform accepted."""
     totals = {"complete": 0, "failed": 0, "forbidden": 0, "excluded": 0}
@@ -220,29 +225,19 @@ def summarize(counts, partitions, errors, duration_ms, subscription_id=None):
     summary = {"counts": dict(counts), "partitions": totals, "durationMs": duration_ms}
     if errors:
         summary["errors"] = list(errors)
-    if subscription_id:
-        summary["root"] = {"canonicalKey": {"name": CANONICAL_KEY, "value": subscription_id}}
     return summary
 
 
-def build_sync(path, name, subscription, groups, children, partitions, summary):
-    """The rw.discovery.v1 document for one full sync of the subscription at `path`.
+def build_sync(path, groups, children, partitions, summary):
+    """The rw.discovery.v1 document for one full sync of the connection at `path`. The connection
+    is the root (D160): chains start at the resource group.
     `children` maps a child type name (CHILD_TYPES) to {group_key: its resources}; a group whose
     listing failed is absent from it."""
-    root = {"type": "subscription", "name": name}
-    items = [
-        {
-            "identity": {"platform": PLATFORM, "chain": [root]},
-            "providerUid": subscription["subscriptionId"],
-            "displayName": subscription["displayName"][:255] or name,
-            "document": dict(subscription),
-            "status": {"state": subscription["state"]},
-        }
-    ]
+    items = []
     for group in groups:
         link = {"type": "resourcegroup", "name": group_key(group["name"])}
         item = {
-            "identity": {"platform": PLATFORM, "chain": [root, link]},
+            "identity": {"platform": PLATFORM, "chain": [link]},
             "displayName": group["name"][:255],
             "document": {k: group[k] for k in ("name", "location", "id", "provisioningState")},
         }
@@ -256,7 +251,7 @@ def build_sync(path, name, subscription, groups, children, partitions, summary):
                 child_item = {
                     "identity": {
                         "platform": PLATFORM,
-                        "chain": [root, link, {"type": type_name, "name": child["name"]}],
+                        "chain": [link, {"type": type_name, "name": child["name"]}],
                     },
                     "displayName": child["name"],
                     "document": {k: child[k] for k in ("name", "resourceGroup", "location", "id")},
@@ -343,7 +338,6 @@ def discover(ctx, max_items, *, clock=time.monotonic, budget=LIST_BUDGET):
     clusters_by_group = {k: len(v) for k, v in children["aks-cluster"].items()}
     summary = summarize(
         {
-            "subscription": 1,
             "resourcegroup": len(groups),
             "keyvault": len(vaults),
             "aks-cluster": len(clusters),
@@ -351,9 +345,8 @@ def discover(ctx, max_items, *, clock=time.monotonic, budget=LIST_BUDGET):
         partitions,
         ctx.errors,
         int((clock() - started) * 1000),
-        subscription["subscriptionId"],
     )
-    sync = build_sync(path, name, subscription, groups, children, partitions, summary)
+    sync = build_sync(path, groups, children, partitions, summary)
     outputs = {
         "summary": summary,
         "subscription": subscription,

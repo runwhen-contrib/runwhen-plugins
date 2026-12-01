@@ -796,7 +796,7 @@ def test_each_task_declares_exactly_the_permissions_its_az_calls_need(go, task):
 
 
 def test_every_declared_permission_is_a_valid_azure_permission():
-    schema = json.loads((PLUGIN / "integration" / "schemas" / "azure-permission.json").read_text())
+    schema = json.loads((PLUGIN / "connectors" / "azure" / "schemas" / "azure-permission.json").read_text())
     for t in doc()["tasks"]:
         for permission in t["permissions"]:
             jsonschema.validate(permission, schema)
@@ -822,7 +822,7 @@ def test_the_skill_applies_to_key_vaults_and_the_type_exists():
     text = (SKILL / "SKILL.md").read_text()
     front = yaml.safe_load(text.split("---")[1])
     assert front["runwhen"]["appliesTo"]["types"] == ["azure/keyvault"]
-    types = yaml.safe_load((PLUGIN / "integration" / "types.yaml").read_text())["types"]
+    types = yaml.safe_load((PLUGIN / "discovery" / "azure" / "types.yaml").read_text())["types"]
     assert "keyvault" in types
 
 

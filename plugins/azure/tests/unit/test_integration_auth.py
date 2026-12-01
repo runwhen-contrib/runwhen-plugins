@@ -33,7 +33,7 @@ from runwhen_capability.contracts import validate
 from runwhen_capability.custom.manifest import input_env_name
 
 PLUGIN = Path(__file__).parents[2]
-INTEGRATION = PLUGIN / "integration"
+INTEGRATION = PLUGIN / "connectors" / "azure"
 SP_SCRIPT = INTEGRATION / "auth" / "service_principal.py"
 MI_SCRIPT = INTEGRATION / "auth" / "managed_identity.py"
 SECRET = "s3cr3t~value/with'odd\\chars"
@@ -527,7 +527,7 @@ def test_the_shared_helpers_are_identical_in_both_scripts():
 
 
 def integration():
-    return yaml.safe_load((INTEGRATION / "integration.yaml").read_text())
+    return yaml.safe_load((INTEGRATION / "connector.yaml").read_text())
 
 
 def test_both_methods_are_script_methods_that_produce_azure_cli():
@@ -608,7 +608,7 @@ def test_a_compiled_auth_plan_for_each_method_fits_the_auth_plan_schema(method):
         "reference": reference,
         "method": {
             "script": {
-                "path": f"integration/{m['script']}",
+                "path": f"connectors/azure/{m['script']}",
                 "archive": {"sha256": "sha256:" + "0" * 64, "size": 4096},
             }
         },
@@ -618,30 +618,19 @@ def test_a_compiled_auth_plan_for_each_method_fits_the_auth_plan_schema(method):
     assert validate("auth-plan", plan) == []
 
 
-def test_the_types_are_a_subscription_root_a_resource_group_and_the_key_vault_below_it():
-    types = yaml.safe_load((INTEGRATION / "types.yaml").read_text())["types"]
-    # the skills' own types (aks-cluster, ...) are checked by their skills' tests; every one sits
-    # below the resource group and has a plural of its own
-    assert {"subscription", "resourcegroup", "keyvault"} <= set(types)
-    assert all(
-        types[t]["parent"] == "resourcegroup"
-        for t in types
-        if t not in ("subscription", "resourcegroup")
-    )
+def test_the_types_are_a_resource_group_and_the_key_vault_below_the_connection_root():
+    types = yaml.safe_load((PLUGIN / "discovery" / "azure" / "types.yaml").read_text())["types"]
+    # D160: no subscription root type and no rootKey/canonicalKey. The skills' own types
+    # (aks-cluster, ...) are checked by their skills' tests; every one sits below the resource
+    # group and has a plural of its own
+    assert {"resourcegroup", "keyvault"} <= set(types)
+    assert "parent" not in types["resourcegroup"]
+    assert all(types[t].get("parent") == "resourcegroup" for t in types if t != "resourcegroup")
     assert len({spec["plural"] for spec in types.values()}) == len(types)
-    assert types["subscription"]["root"] is True
-    # rootKey names a connection input, and the canonical key is the same id (C3)
-    assert types["subscription"]["rootKey"] == "subscriptionId"
-    assert types["subscription"]["canonicalKey"] == "subscriptionId"
     for method in integration()["authMethods"].values():
-        assert types["subscription"]["rootKey"] in method["inputs"]
-    assert types["resourcegroup"]["parent"] == "subscription"
+        assert "subscriptionId" in method["inputs"]  # the connection still takes its subscription
     assert types["keyvault"]["parent"] == "resourcegroup"
-    assert [types[t]["plural"] for t in list(types)[:3]] == [
-        "subscriptions",
-        "resourcegroups",
-        "keyvaults",
-    ]
+    assert [types[t]["plural"] for t in list(types)[:2]] == ["resourcegroups", "keyvaults"]
 
 
 def test_the_permission_schema_takes_actions_and_data_actions():
@@ -696,7 +685,7 @@ def plan_for(method):
         "credentialType": m["produces"],
         "reference": {"kind": "k8s-secret", "ref": "runwhen/azure-sp"},
         "method": {
-            "script": {"path": m["script"], "archive": {"sha256": "sha256:" + "0" * 64, "size": 1}}
+            "script": {"path": "connectors/azure/" + m["script"], "archive": {"sha256": "sha256:" + "0" * 64, "size": 1}}
         },
         "inputs": inputs,
         "materialize": doc["credentialTypes"][m["produces"]]["materialize"],
@@ -727,8 +716,8 @@ def executor(tmp_path, fake_az, monkeypatch):
         monkeypatch.setenv("FAKE_AZ_MODE", mode)
         plan = plan_for(method)
         plan["inputs"].update(inputs or {})
-        script = plan["method"]["script"]["path"]
-        files = {f"integration/{script}": (INTEGRATION / script).read_bytes()}
+        script = plan["method"]["script"]["path"]  # plugin-root relative: connectors/azure/auth/<file>
+        files = {script: (PLUGIN / script).read_bytes()}
         work = tmp_path / f"auth-{next(counter)}"
         ref = [("clientSecret", SECRET.encode())] if method == "service-principal" else []
         try:

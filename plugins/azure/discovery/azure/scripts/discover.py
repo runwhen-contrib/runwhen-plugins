@@ -58,6 +58,5 @@ def main(ctx):
             client.sent_partitions or sync["commit"]["partitions"],
             ctx.errors,
             before["durationMs"],
-            outputs["subscription"]["subscriptionId"],
         )
     return outputs

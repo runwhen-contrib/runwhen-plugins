@@ -1375,7 +1375,7 @@ def test_the_subscription_level_reads_say_so_and_nothing_else_does():
 
 
 def test_the_permission_schema_takes_only_the_subscription_scope():
-    schema = json.loads((PLUGIN / "integration" / "schemas" / "azure-permission.json").read_text())
+    schema = json.loads((PLUGIN / "connectors" / "azure" / "schemas" / "azure-permission.json").read_text())
     jsonschema.validate(
         {"action": "Microsoft.Insights/metrics/read", "scope": "subscription"}, schema
     )
@@ -1414,7 +1414,7 @@ def test_the_planted_markers_really_are_in_the_documents_the_tasks_read():
 
 
 def test_every_declared_permission_is_a_valid_azure_permission():
-    schema = json.loads((PLUGIN / "integration" / "schemas" / "azure-permission.json").read_text())
+    schema = json.loads((PLUGIN / "connectors" / "azure" / "schemas" / "azure-permission.json").read_text())
     for t in doc()["tasks"]:
         for permission in t["permissions"]:
             jsonschema.validate(permission, schema)
@@ -1451,7 +1451,7 @@ def test_the_skill_applies_to_aks_clusters_and_the_type_exists_below_the_resourc
     assert front["runwhen"]["appliesTo"]["types"] == ["azure/aks-cluster"]
     assert len(front["description"]) <= 1024 and front["name"] == SKILL.name
     assert len(text.splitlines()) < 150
-    types = yaml.safe_load((PLUGIN / "integration" / "types.yaml").read_text())["types"]
+    types = yaml.safe_load((PLUGIN / "discovery" / "azure" / "types.yaml").read_text())["types"]
     assert types["aks-cluster"]["parent"] == "resourcegroup"
     assert types["aks-cluster"]["native"] == {
         "provider": "Microsoft.ContainerService",

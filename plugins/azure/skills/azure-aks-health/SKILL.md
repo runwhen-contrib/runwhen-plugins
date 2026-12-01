@@ -23,7 +23,7 @@ stopped, runs a version AKS is about to stop supporting, or a node pool did not 
 answers one question about the cluster the run targets; they read only, through the connection's
 own az session (`azure/cli`), and return no credential, certificate or kubeconfig.
 
-The target is `azure/subscriptions/<id>/resourcegroups/<group>/aks-clusters/<name>`. Every task looks
+The target is `azure/connections/<connection>/resourcegroups/<group>/aks-clusters/<name>`. Every task looks
 the cluster up first (`az aks show -g`): a cluster that is gone is `not_found`. The `commandTimeout`
 setting (default 60s) bounds each az command; the metrics and activity tasks take a `window`
 (default `24h`, 1m to 30d) that ends at the run's reference time.

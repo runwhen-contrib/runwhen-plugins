@@ -22,7 +22,7 @@ access). Each task answers one question about the vault the run targets; they re
 connection's own az session (`azure/cli`), and never return a secret, key or certificate value.
 
 Every task looks the vault up first (`az keyvault show -g`, with the resource group from the target:
-the target is `azure/subscriptions/<id>/resourcegroups/<group>/keyvaults/<name>`): a vault that is
+the target is `azure/connections/<connection>/resourcegroups/<group>/keyvaults/<name>`): a vault that is
 gone is `not_found`. The
 `commandTimeout` setting (default 60s) bounds each az command; the metrics tasks take a `window`
 (default `24h`, 1m to 30d) that ends at the run's reference time.
