@@ -19,7 +19,7 @@ from runwhen_capability.contracts import validate
 from runwhen_capability.custom.manifest import input_env_name
 
 PLUGIN = Path(__file__).parents[2]
-INTEGRATION = PLUGIN / "integration"
+INTEGRATION = PLUGIN / "connectors" / "aws"
 AUTH = INTEGRATION / "auth"
 
 KEY_ID = "AKIAIOSFODNN7EXAMPLE"
@@ -579,7 +579,7 @@ def test_assume_role_never_prints_or_errors_with_any_key(tmp_path, stub_aws):
 
 
 def integration():
-    return yaml.safe_load((INTEGRATION / "integration.yaml").read_text())
+    return yaml.safe_load((INTEGRATION / "connector.yaml").read_text())
 
 
 def test_the_three_methods_are_script_methods_that_produce_aws_sdk():
@@ -607,7 +607,7 @@ def test_the_three_methods_are_script_methods_that_produce_aws_sdk():
 
 
 def test_the_access_key_convention_shared_with_the_kubernetes_eks_method_is_noted():
-    text = (INTEGRATION / "integration.yaml").read_text()
+    text = (INTEGRATION / "connector.yaml").read_text()
     assert "kubernetes" in text and "eks" in text and "AWS_SESSION_TOKEN" in text
 
 
@@ -647,7 +647,7 @@ def test_a_compiled_auth_plan_for_each_method_fits_the_auth_plan_schema(method):
         ),
         "method": {
             "script": {
-                "path": f"integration/{spec['script']}",
+                "path": f"connectors/aws/{spec['script']}",
                 "archive": {"sha256": "sha256:" + "0" * 64, "size": 4096},
             }
         },
@@ -661,17 +661,11 @@ def test_a_compiled_auth_plan_for_each_method_fits_the_auth_plan_schema(method):
 # ---- types and the permission schema ----------------------------------------------------------
 
 
-def test_the_types_are_account_region_function_with_a_canonical_account_id():
-    types = yaml.safe_load((INTEGRATION / "types.yaml").read_text())["types"]
-    assert types["account"] == {
-        "root": True,
-        "rootKey": "accountId",
-        "canonicalKey": "accountId",
-        "plural": "accounts",
-    }
-    assert types["region"]["parent"] == "account"
+def test_the_types_are_region_and_function_below_the_connection_root():
+    types = yaml.safe_load((PLUGIN / "discovery" / "aws" / "types.yaml").read_text())["types"]
+    assert types["region"] == {"plural": "regions"}  # D160: no root type, no canonical key
     assert types["lambda-function"]["parent"] == "region"
-    assert set(types) == {"account", "region", "lambda-function"}
+    assert set(types) == {"region", "lambda-function"}
 
 
 def permission_schema():

@@ -86,8 +86,8 @@ def test_a_healthy_account_is_ok_with_account_regions_and_a_sync(run_script, fak
         "total": 2,
         "omitted": 0,
     }
-    assert out["summary"]["counts"] == {"account": 1, "region": 2, "lambda-function": 2}
-    assert out["summary"]["root"] == {"canonicalKey": {"name": "accountId", "value": ACCT}}
+    assert out["summary"]["counts"] == {"region": 2, "lambda-function": 2}
+    assert "root" not in out["summary"]  # D160: the connection is the root, no canonical key
     assert validate("rw.discovery.summary.v1", out["summary"]) == []
 
 
@@ -97,45 +97,43 @@ def test_the_sync_artifact_is_a_valid_rw_discovery_v1_document(run_script, fake_
     assert validate("rw.discovery.v1", sync) == []
     assert sync["open"] == {
         "source": "aws-base/discover",
-        "scopePath": "aws/accounts/123456789012",
+        "scopePath": "aws/connections/prod-account",
         "mode": "full",
     }
     items = [i for b in sync["batches"] for i in b["items"]]
     chains = [[(c["type"], c["name"]) for c in i["identity"]["chain"]] for i in items]
     assert chains == [
-        [("account", "123456789012")],
-        [("account", "123456789012"), ("region", "eu-west-1")],
-        [("account", "123456789012"), ("region", "eu-west-1"), ("lambda-function", "orders-api")],
-        [("account", "123456789012"), ("region", "eu-west-1"), ("lambda-function", "report-batch")],
-        [("account", "123456789012"), ("region", "us-east-1")],
+        [("region", "eu-west-1")],
+        [("region", "eu-west-1"), ("lambda-function", "orders-api")],
+        [("region", "eu-west-1"), ("lambda-function", "report-batch")],
+        [("region", "us-east-1")],
     ]  # us-east-1 has no function and was read fine: still a region item
-    assert items[0]["providerUid"] == ACCT
-    assert items[2]["providerUid"] == f"arn:aws:lambda:eu-west-1:{ACCT}:function:orders-api"
+    assert items[1]["providerUid"] == f"arn:aws:lambda:eu-west-1:{ACCT}:function:orders-api"
     assert (
-        items[2]["document"]["runtime"] == "python3.12" and items[2]["status"]["state"] == "Active"
+        items[1]["document"]["runtime"] == "python3.12" and items[1]["status"]["state"] == "Active"
     )
     # every region that was read is a region item with its own function partition, count 0 included
     assert sync["commit"]["partitions"] == [
         {
             "type": "region",
-            "parentPath": "aws/accounts/123456789012",
+            "parentPath": "aws/connections/prod-account",
             "status": "complete",
             "count": 2,
         },
         {
             "type": "lambda-function",
-            "parentPath": "aws/accounts/123456789012/regions/eu-west-1",
+            "parentPath": "aws/connections/prod-account/regions/eu-west-1",
             "status": "complete",
             "count": 2,
         },
         {
             "type": "lambda-function",
-            "parentPath": "aws/accounts/123456789012/regions/us-east-1",
+            "parentPath": "aws/connections/prod-account/regions/us-east-1",
             "status": "complete",
             "count": 0,
         },
     ]
-    assert sync["commit"]["summary"]["root"]["canonicalKey"]["value"] == ACCT
+    assert "root" not in sync["commit"]["summary"]
 
 
 def test_no_environment_value_or_credential_reaches_the_sync_or_the_result(run_script, fake_aws):
@@ -332,7 +330,7 @@ def test_regions_beyond_max_items_are_counted_and_still_synced(run_script, fake_
     listing_out = run.envelope["outputs"]["regions"]
     assert (len(listing_out["items"]), listing_out["total"], listing_out["omitted"]) == (2, 5, 3)
     sync = json.loads(run.files["sync.json"])
-    assert sum(len(b["items"]) for b in sync["batches"]) == 1 + 5 + 5
+    assert sum(len(b["items"]) for b in sync["batches"]) == 5 + 5
     assert names  # five regions, one function each
 
 
@@ -344,7 +342,7 @@ def test_over_500_items_go_in_ordered_batches_of_at_most_500(run_script, fake_aw
                 "--starting-token", token, region="eu-west-1", body=second)  # fmt: skip
     answer(fake_aws, {"eu-west-1": first})
     sync = json.loads(discover(run_script).files["sync.json"])
-    assert [len(b["items"]) for b in sync["batches"]] == [500, 500, 303]
+    assert [len(b["items"]) for b in sync["batches"]] == [500, 500, 302]
     assert [b["seq"] for b in sync["batches"]] == [1, 2, 3]
     assert validate("rw.discovery.v1", sync) == []
 
@@ -356,23 +354,23 @@ def test_an_account_with_no_functions_syncs_its_regions_and_sweeps_what_was_ther
     run = discover(run_script)
     assert run.envelope["status"] == "ok"
     sync = json.loads(run.files["sync.json"])
-    assert [len(b["items"]) for b in sync["batches"]] == [3]  # the account and its two regions
+    assert [len(b["items"]) for b in sync["batches"]] == [2]  # its two regions (the connection is the root)
     assert sync["commit"]["partitions"] == [
         {
             "type": "region",
-            "parentPath": "aws/accounts/123456789012",
+            "parentPath": "aws/connections/prod-account",
             "status": "complete",
             "count": 2,
         },
         {
             "type": "lambda-function",
-            "parentPath": "aws/accounts/123456789012/regions/eu-west-1",
+            "parentPath": "aws/connections/prod-account/regions/eu-west-1",
             "status": "complete",
             "count": 0,
         },
         {
             "type": "lambda-function",
-            "parentPath": "aws/accounts/123456789012/regions/us-east-1",
+            "parentPath": "aws/connections/prod-account/regions/us-east-1",
             "status": "complete",
             "count": 0,
         },
@@ -415,7 +413,6 @@ def test_discover_against_the_stub_healthy(run_with_stub):
     run = run_with_stub("aws-base", "discover", resource=ACCOUNT)
     assert run.envelope["status"] == "ok", run.envelope["errors"]
     assert run.envelope["outputs"]["summary"]["counts"] == {
-        "account": 1,
         "region": 3,
         "lambda-function": 2,
     }
@@ -443,7 +440,7 @@ def test_discover_against_the_stub_partial_paged_throttled_forbidden_expired(run
 
 
 def tasks_doc():
-    return yaml.safe_load((PLUGIN / "skills" / "aws-base" / "tasks.yaml").read_text())
+    return yaml.safe_load((PLUGIN / "discovery" / "aws" / "tasks.yaml").read_text())
 
 
 def test_discover_declares_exactly_the_iam_actions_its_calls_need(run_script, fake_aws):
@@ -457,20 +454,17 @@ def test_discover_declares_exactly_the_iam_actions_its_calls_need(run_script, fa
     assert needed == {"ec2:DescribeRegions", "lambda:ListFunctions"}
 
 
-def test_the_entry_points_name_tasks_that_exist():
-    integration = yaml.safe_load((PLUGIN / "integration" / "integration.yaml").read_text())
-    names = {t["name"] for t in tasks_doc()["tasks"]}
-    for entry in integration["entryPoints"].values():
-        skill, _, name = entry["task"].partition("/")
-        assert skill == "aws-base" and name in names
+def test_the_connector_and_discovery_name_tasks_that_exist():
+    discovery = yaml.safe_load((PLUGIN / "discovery" / "aws" / "discovery.yaml").read_text())
+    assert discovery["task"] in {t["name"] for t in tasks_doc()["tasks"]}
+    connector = yaml.safe_load((PLUGIN / "connectors" / "aws" / "connector.yaml").read_text())
+    assert "check" not in connector  # aws declares no permission check task
 
 
-def test_the_root_declares_the_key_discover_reports():
-    types = yaml.safe_load((PLUGIN / "integration" / "types.yaml").read_text())["types"]
-    assert types["account"]["canonicalKey"] == dc.CANONICAL_KEY
-    assert types["region"]["parent"] == "account" and types["lambda-function"]["parent"] == "region"
-    reported = {"account", "region", "lambda-function"}
-    assert set(types) == reported
+def test_the_connection_is_the_root_so_only_region_and_function_are_declared():
+    types = yaml.safe_load((PLUGIN / "discovery" / "aws" / "types.yaml").read_text())["types"]
+    assert "parent" not in types["region"] and types["lambda-function"]["parent"] == "region"
+    assert set(types) == {"region", "lambda-function"}
 
 
 def test_discover_declares_the_sync_credential_beside_the_connection():
@@ -483,7 +477,7 @@ def test_discover_declares_the_sync_credential_beside_the_connection():
 def test_every_declared_permission_fits_the_permission_schema():
     import jsonschema
 
-    schema = json.loads((PLUGIN / "integration" / "schemas" / "aws-permission.json").read_text())
+    schema = json.loads((PLUGIN / "connectors" / "aws" / "schemas" / "aws-permission.json").read_text())
     for task in tasks_doc()["tasks"]:
         for permission in task["permissions"]:
             jsonschema.validate(permission, schema)
@@ -496,7 +490,7 @@ def test_output_schemas_are_valid_2020_12_and_name_no_verdict():
         for out_name, out in task["outputs"].items():
             assert out_name not in {"status", "errors"}
             if "schema" in out:
-                schema = json.loads((PLUGIN / "skills" / "aws-base" / out["schema"]).read_text())
+                schema = json.loads((PLUGIN / "discovery" / "aws" / out["schema"]).read_text())
                 jsonschema.Draft202012Validator.check_schema(schema)
                 assert not {"severity", "title", "nextSteps"} & set(schema["properties"])
 
@@ -508,34 +502,32 @@ def test_the_account_and_region_outputs_fit_their_schemas(run_script, fake_aws):
     out = discover(run_script).envelope["outputs"]
     for name in ("account", "regions"):
         schema = json.loads(
-            (PLUGIN / "skills" / "aws-base" / "schemas" / f"{name}.v1.json").read_text()
+            (PLUGIN / "discovery" / "aws" / "schemas" / f"{name}.v1.json").read_text()
         )
         jsonschema.validate(out[name], schema)
 
 
-# --- the credential is the target's, M5 --------------------------------------------------------------
+# --- the credential is the connection's (D160) ------------------------------------------------------
 
 
-def test_a_credential_for_another_account_than_the_target_fails_before_any_region_is_read(
-    run_script, fake_aws
-):
-    other = {"path": "aws/accounts/210987654321", "type": "aws/account", "name": "210987654321"}
+def test_the_connection_name_is_not_compared_with_the_credentials_account(run_script, fake_aws):
+    # D160: the connection is the root and its name is free text; the credential defines the account
+    other = {"path": "aws/connections/other", "type": "aws/connection", "name": "other"}
     answer(fake_aws)
     env = run_script("aws-base", "discover", resource=other).envelope
-    assert env["status"] == "failed" and env["outputs"] == {}
-    assert [e["code"] for e in env["errors"]] == ["permission_denied"]
-    assert (
-        env["errors"][0]["message"]
-        == "credential is for account 123456789012, target is 210987654321"
-    )
-    assert fake_aws.words() == [["sts", "get-caller-identity"]]  # no region, no sync
-
-
-def test_a_target_named_by_an_alias_cannot_be_compared_and_is_let_through(run_script, fake_aws):
-    alias = {"path": "aws/accounts/prod", "type": "aws/account", "name": "prod"}
-    answer(fake_aws)
-    env = run_script("aws-base", "discover", resource=alias).envelope
     assert env["status"] == "ok"
+    assert env["outputs"]["account"]["accountId"] == ACCT
+
+
+def test_a_target_that_is_not_a_connection_is_invalid_input(run_script, fake_aws):
+    region = {
+        "path": "aws/connections/prod-account/regions/eu-west-1",
+        "type": "aws/region",
+        "name": "eu-west-1",
+    }
+    env = run_script("aws-base", "discover", resource=region).envelope
+    assert env["status"] == "failed" and [e["code"] for e in env["errors"]] == ["invalid_input"]
+    assert fake_aws.words() == []
 
 
 # --- the read deadline, many denied regions, ec2:DescribeRegions only when needed -------------------

@@ -302,10 +302,11 @@ def test_a_target_that_is_not_a_lambda_function_is_invalid_input_before_any_call
 def test_the_region_comes_from_the_path_when_the_resource_has_no_region_field(run_script, fake_aws):
     fake_aws.on("lambda", "get-function-configuration", body=config())
     concurrency(fake_aws)
-    resource = {k: v for k, v in FUNCTION.items() if k not in ("region", "account")}
+    # D160: the account is no longer in the path (the connection is the root); it is an identity field
+    resource = {k: v for k, v in FUNCTION.items() if k != "region"}
     assert run(run_script, "function_config", resource=resource).envelope["status"] == "ok"
     assert fake_aws.calls[0]["region"] == REGION
-    assert fake_aws.words()[0][3] == ARN  # the account too comes from the path
+    assert fake_aws.words()[0][3] == ARN  # the account comes from the identity field
 
 
 # --- function-metrics --------------------------------------------------------------------------------
@@ -845,7 +846,7 @@ def test_each_task_declares_exactly_the_iam_actions_its_calls_need(run_script, f
 
 
 def test_every_declared_permission_fits_the_permission_schema():
-    schema = json.loads((PLUGIN / "integration" / "schemas" / "aws-permission.json").read_text())
+    schema = json.loads((PLUGIN / "connectors" / "aws" / "schemas" / "aws-permission.json").read_text())
     for task in tasks_doc()["tasks"]:
         for permission in task["permissions"]:
             jsonschema.validate(permission, schema)

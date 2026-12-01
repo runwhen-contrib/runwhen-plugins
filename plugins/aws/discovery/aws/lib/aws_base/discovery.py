@@ -17,7 +17,6 @@ from .errors import RwError
 PLATFORM = "aws"
 SOURCE = "aws-base/discover"
 BATCH = 500  # items per batch (rw.discovery.v1 itemsBatch)
-CANONICAL_KEY = "accountId"
 READ_BUDGET = 420  # seconds the region loop may take; the rest of the task's 600s is for the push
 
 # One projection per call, so no response carries more than the fields below: list-functions
@@ -32,12 +31,12 @@ FUNCTIONS_QUERY = (
 
 
 def target_name(resource):
-    """The account name from the run's target; anything but an aws/account is refused."""
+    """The connection name from the run's target; anything but an aws/connection is refused."""
     resource = resource or {}
-    if resource.get("type") != f"{PLATFORM}/account" or not resource.get("name"):
+    if resource.get("type") != f"{PLATFORM}/connection" or not resource.get("name"):
         raise RwError(
             "invalid_input",
-            f"discover runs on an aws/account, got {resource.get('type')!r}",
+            f"discover runs on an aws/connection, got {resource.get('type')!r}",
         )
     return str(resource["name"])
 
@@ -51,17 +50,6 @@ def read_identity(ctx, region):
         raise RwError("internal", "sts get-caller-identity returned no 12-digit account id")
     arn = doc.get("Arn")
     return {"accountId": account, "callerArn": arn if isinstance(arn, str) else None}
-
-
-def check_target_account(name, identity):
-    """The credential must be the target's: an aws/account is named by its 12-digit id, and a
-    credential for another account would otherwise sync that account's functions under this
-    root. A name that is not an account id (an alias) cannot be compared and is let through."""
-    if name.isdigit() and len(name) == 12 and name != identity["accountId"]:
-        raise RwError(
-            "permission_denied",
-            f"credential is for account {identity['accountId']}, target is {name}",
-        )
 
 
 def enabled_regions(ctx, region):
@@ -171,7 +159,7 @@ def partitions(path, scans, regions_complete):
     return out
 
 
-def summarize(counts, parts, errors, duration_ms, account_id=None):
+def summarize(counts, parts, errors, duration_ms):
     """The rw.discovery.summary.v1 value, also the commit's `summary`. The script builds it a
     second time after the push, with the push's errors and the partitions the platform accepted."""
     totals = {"complete": 0, "failed": 0, "forbidden": 0, "excluded": 0}
@@ -180,26 +168,17 @@ def summarize(counts, parts, errors, duration_ms, account_id=None):
     summary = {"counts": dict(counts), "partitions": totals, "durationMs": duration_ms}
     if errors:
         summary["errors"] = list(errors)
-    if account_id:
-        summary["root"] = {"canonicalKey": {"name": CANONICAL_KEY, "value": account_id}}
     return summary
 
 
-def build_sync(path, name, identity, scans, regions_complete, summary):
-    """The rw.discovery.v1 document for one full sync of the account at `path`."""
-    root = {"type": "account", "name": name}
-    items = [
-        {
-            "identity": {"platform": PLATFORM, "chain": [root]},
-            "providerUid": identity["accountId"],
-            "displayName": name,
-            "document": {"accountId": identity["accountId"]},
-        }
-    ]
+def build_sync(path, scans, regions_complete, summary):
+    """The rw.discovery.v1 document for one full sync of the connection at `path`. The
+    connection is the root (D160): chains start at the first discovered type."""
+    items = []
     for scan in scans:
         region = {"type": "region", "name": scan["name"]}
         item = {
-            "identity": {"platform": PLATFORM, "chain": [root, region]},
+            "identity": {"platform": PLATFORM, "chain": [region]},
             "displayName": scan["name"],
             "document": {
                 "name": scan["name"],
@@ -214,7 +193,7 @@ def build_sync(path, name, identity, scans, regions_complete, summary):
                 {
                     "identity": {
                         "platform": PLATFORM,
-                        "chain": [root, region, {"type": "lambda-function", "name": fn["name"]}],
+                        "chain": [region, {"type": "lambda-function", "name": fn["name"]}],
                     },
                     **({"providerUid": fn["arn"]} if fn["arn"] else {}),
                     "displayName": fn["name"],
@@ -283,11 +262,10 @@ def discover(ctx, settings):
     discovery goes on: the forbidden ones as one error listing them, the others each scoped to
     their region."""
     started = time.monotonic()
-    name = target_name(ctx.resource)
+    target_name(ctx.resource)
     path = ctx.resource["path"]
     home = settings.default_region
     identity = read_identity(ctx, home)
-    check_target_account(name, identity)
 
     if settings.regions:
         regions = [{"name": check_region(r), "optInStatus": None} for r in settings.regions]
@@ -312,16 +290,14 @@ def discover(ctx, settings):
     parts = partitions(path, scans, regions_complete)
     summary = summarize(
         {
-            "account": 1,
             "region": len(scans),
             "lambda-function": sum(len(s["functions"]) for s in scans),
         },
         parts,
         errors,
         int((time.monotonic() - started) * 1000),
-        identity["accountId"],
     )
-    sync = build_sync(path, name, identity, scans, regions_complete, summary)
+    sync = build_sync(path, scans, regions_complete, summary)
     outputs = {
         "summary": summary,
         "account": {

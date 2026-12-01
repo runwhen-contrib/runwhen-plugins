@@ -46,9 +46,10 @@ ALLOWED = {
 
 def scanned_files():
     files = []
-    for skill in sorted((PLUGIN / "skills").iterdir()):
-        if (skill / "tests").is_dir():
-            files += sorted((skill / "tests").glob("**/*.yaml"))
+    for kind in ("skills", "connectors", "discovery", "events"):
+        for skill in sorted((PLUGIN / kind).glob("*")):
+            if (skill / "tests").is_dir():
+                files += sorted((skill / "tests").glob("**/*.yaml"))
     files += sorted((PLUGIN / "tests" / "stub" / "scenarios").glob("**/*"))
     files += sorted((PLUGIN / "tests" / "unit" / "data").glob("**/*.json"))
     return [f for f in files if f.is_file()]
@@ -157,7 +158,9 @@ def test_no_recording_holds_an_account_id_but_the_documented_example(path):
 
 
 def fixtures():
-    return sorted((PLUGIN / "skills").glob("*/tests/*/*.yaml"))
+    return sorted(
+        p for kind in ("skills", "connectors", "discovery", "events") for p in (PLUGIN / kind).glob("*/tests/*/*.yaml")
+    )
 
 
 @pytest.mark.parametrize("path", fixtures(), ids=lambda p: str(p.relative_to(PLUGIN)))
@@ -196,7 +199,7 @@ def test_every_health_task_has_the_four_standard_scenarios(task):
 
 
 def test_discover_has_its_scenarios_and_every_failure_kind_the_brief_names():
-    names = {p.stem for p in (PLUGIN / "skills" / "aws-base" / "tests" / "discover").glob("*.yaml")}
+    names = {p.stem for p in (PLUGIN / "discovery" / "aws" / "tests" / "discover").glob("*.yaml")}
     assert {"healthy", "partial", "forbidden", "expired", "throttled", "paged"} <= names
 
 

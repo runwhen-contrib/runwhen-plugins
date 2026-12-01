@@ -29,10 +29,10 @@ from test_integration_auth import (  # noqa: E402
     stub_aws,  # (a fixture)
 )
 
-DOC = yaml.safe_load((INTEGRATION / "integration.yaml").read_text())
+DOC = yaml.safe_load((INTEGRATION / "connector.yaml").read_text())
 MATERIALIZE = DOC["credentialTypes"]["aws/sdk"]["materialize"]
 FILES = {
-    f"integration/{p.relative_to(INTEGRATION).as_posix()}": p.read_bytes()
+    f"connectors/aws/{p.relative_to(INTEGRATION).as_posix()}": p.read_bytes()
     for p in INTEGRATION.rglob("*")
     if p.is_file() and "__pycache__" not in p.parts
 }
@@ -45,10 +45,10 @@ def plan(method, inputs=None):
         "authMethod": method,
         "credentialType": "aws/sdk",
         "reference": {"kind": "k8s-secret", "ref": "rw/aws-prod", "content": "aws-access-key"},
-        # relative to integration/: the SDK prepends it
+        # plugin-root relative for a v2 connector (§3 of the interface): the SDK reads it as is
         "method": {
             "script": {
-                "path": DOC["authMethods"][method]["script"],
+                "path": "connectors/aws/" + DOC["authMethods"][method]["script"],
                 "archive": {"sha256": "sha256:" + "0" * 64, "size": 4096},
             }
         },
@@ -170,5 +170,5 @@ def test_assume_role_without_its_required_input_fails_the_run(tmp_path, stub_aws
 
 @pytest.mark.parametrize("method", ["access-key", "cloud-identity", "assume-role"])
 def test_every_script_is_found_in_the_archive_where_the_plan_says(method):
-    path = DOC["authMethods"][method]["script"]
+    path = "connectors/aws/" + DOC["authMethods"][method]["script"]
     assert auth_script.script_archive_path(path) in FILES

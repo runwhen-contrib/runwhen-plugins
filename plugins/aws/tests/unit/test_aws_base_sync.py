@@ -105,12 +105,12 @@ def test_with_the_credential_it_opens_sends_the_batches_and_commits(
     ]
     assert http.requests[0][2] == {
         "source": "aws-base/discover",
-        "scopePath": "aws/accounts/123456789012",
+        "scopePath": "aws/connections/prod-account",
         "mode": "full",
     }
     assert http.requests[0][1]["Authorization"] == "Bearer tok-SECRET"
     assert [i["identity"]["chain"][-1]["type"] for i in http.requests[1][2]["items"]] == [
-        "account", "region", "lambda-function", "lambda-function", "region",
+        "region", "lambda-function", "lambda-function", "region",
     ]  # fmt: skip
     commit = http.requests[2][2]
     assert [(p["type"], p["status"]) for p in commit["partitions"]] == [
@@ -133,7 +133,7 @@ def test_a_held_commit_makes_the_run_partial_and_the_summary_is_built_after_it(
     assert env_["status"] == "partial"
     assert [(e["code"], e["scope"]) for e in env_["errors"]] == [("internal", "sync")]
     assert [e["scope"] for e in env_["outputs"]["summary"]["errors"]] == ["sync"]
-    assert env_["outputs"]["summary"]["root"]["canonicalKey"]["value"] == "123456789012"
+    assert "root" not in env_["outputs"]["summary"]
 
 
 def test_a_failed_push_fails_the_task_and_hides_the_token(
@@ -175,7 +175,7 @@ def test_the_commit_timeout_is_clamped_to_what_is_left_of_the_task_budget(
 
 
 def test_discovers_timeout_covers_its_calls_and_its_push():
-    doc = yaml.safe_load((PLUGIN / "skills" / "aws-base" / "tasks.yaml").read_text())
+    doc = yaml.safe_load((PLUGIN / "discovery" / "aws" / "tasks.yaml").read_text())
     task = next(t for t in doc["tasks"] if t["name"] == "discover")
     assert task["timeout"] == f"{budget.TASK_BUDGET}s"
 
@@ -183,8 +183,8 @@ def test_discovers_timeout_covers_its_calls_and_its_push():
 def test_a_rejected_function_item_fails_exactly_its_own_regions_partition(
     run_script, fake_aws, monkeypatch, tmp_path
 ):
-    # items: account(0) eu-west-1(1) orders-api(2) report-batch(3) us-east-1(4) thumbnailer(5)
-    http = Http(rejected=[{"index": 2, "code": "parent_missing"}])
+    # items: eu-west-1(0) orders-api(1) report-batch(2) us-east-1(3) thumbnailer(4)
+    http = Http(rejected=[{"index": 1, "code": "parent_missing"}])
     credential_file(tmp_path, monkeypatch)
     monkeypatch.setattr(sync, "default_open", http)
     answer(fake_aws, {"us-east-1": listing("thumbnailer", region="us-east-1")})

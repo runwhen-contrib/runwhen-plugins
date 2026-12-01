@@ -188,16 +188,18 @@ class SyncClient:
 
 def _key(item):
     """(type, parent chain names) of the partition an item belongs to. Works for any integration:
-    a partition's parentPath is `<platform>/<plural>/<name>/...`, the item's parent is every chain
-    entry but its own."""
+    a partition's parentPath is `<platform>/connections/<connection>/<plural>/<name>/...`; the
+    connection is the root (D160) and is in no chain, so the item's parent is every chain entry
+    but its own."""
     chain = item["identity"]["chain"]
     return chain[-1]["type"], tuple(e["name"] for e in chain[:-1])
 
 
 def _path_names(path):
-    """The names in a resource path (`<platform>/<plural>/<name>/<plural>/<name>...`), or None
-    for a partition without a parentPath (never complete, so it never needs marking)."""
-    return tuple(path.split("/")[2::2]) if path else None
+    """The names below the connection root in a resource path
+    (`<platform>/connections/<connection>/<plural>/<name>...`), or None for a partition without a
+    parentPath (never complete, so it never needs marking)."""
+    return tuple(path.split("/")[4::2]) if path else None
 
 
 def fail_rejected(partitions, rejected, short=None):
