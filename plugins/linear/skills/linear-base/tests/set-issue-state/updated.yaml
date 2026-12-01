@@ -1,0 +1,116 @@
+# Written from a fake GraphQL responder shaped like Linear's documented responses (no live key
+# was used). `calls` holds what curl printed: the body, a newline, then the HTTP status.
+# `rwtask test` replays this file.
+resource: linear/workspaces/acme
+inputs:
+  issueId: ENG-100
+  state: In Progress
+now: '2026-11-30T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - https://api.linear.app/graphql
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%LINEAR_API_KEY'
+  - --expand-header
+  - 'Authorization: {{LINEAR_API_KEY:trim}}'
+  - --data
+  - '{"query":"query($id: String!) { issue(id: $id) { id title url team { states { nodes { id name type
+    } } } } }","variables":{"id":"ENG-100"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |
+    {
+     "data": {
+      "issue": {
+       "id": "i-100",
+       "title": "Checkout 500s",
+       "url": "https://linear.app/acme/issue/ENG-100",
+       "team": {
+        "states": {
+         "nodes": [
+          {
+           "id": "s-todo",
+           "name": "Todo",
+           "type": "unstarted"
+          },
+          {
+           "id": "s-prog",
+           "name": "In Progress",
+           "type": "started"
+          },
+          {
+           "id": "s-done",
+           "name": "Done",
+           "type": "completed"
+          }
+         ]
+        }
+       }
+      }
+     }
+    }
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - https://api.linear.app/graphql
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%LINEAR_API_KEY'
+  - --expand-header
+  - 'Authorization: {{LINEAR_API_KEY:trim}}'
+  - --data
+  - '{"query":"mutation($id: String!, $stateId: String!) { issueUpdate(id: $id, input: {stateId: $stateId})
+    { success issue { id title url state { name type } } } }","variables":{"id":"i-100","stateId":"s-prog"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |
+    {
+     "data": {
+      "issueUpdate": {
+       "success": true,
+       "issue": {
+        "id": "i-100",
+        "title": "Checkout 500s",
+        "url": "https://linear.app/acme/issue/ENG-100",
+        "state": {
+         "name": "In Progress",
+         "type": "started"
+        }
+       }
+      }
+     }
+    }
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    objects:
+    - kind: linear/issue
+      id: i-100
+      url: https://linear.app/acme/issue/ENG-100
+      title: Checkout 500s
+      action: updated
+      state: In Progress

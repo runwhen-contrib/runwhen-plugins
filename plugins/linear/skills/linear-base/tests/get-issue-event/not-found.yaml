@@ -1,0 +1,50 @@
+# Written from a fake GraphQL responder shaped like Linear's documented responses (no live key
+# was used). `calls` holds what curl printed: the body, a newline, then the HTTP status.
+# `rwtask test` replays this file.
+resource: linear/workspaces/acme
+inputs:
+  id: gone
+now: '2026-11-30T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - https://api.linear.app/graphql
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%LINEAR_API_KEY'
+  - --expand-header
+  - 'Authorization: {{LINEAR_API_KEY:trim}}'
+  - --data
+  - '{"query":"query($id: String!) { viewer { id } issue(id: $id) {\n  id identifier title url priority
+    createdAt updatedAt\n  state { name type }\n  team { key name }\n  assignee { id name email }\n  labels
+    { nodes { name } }\n creator { id } history(first: 1) { nodes { createdAt actor { id } } } comments(first:
+    1) { nodes { updatedAt user { id } } } } }","variables":{"id":"gone"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |
+    {
+     "data": null,
+     "errors": [
+      {
+       "message": "Entity not found: Issue",
+       "extensions": {
+        "type": "invalid input"
+       }
+      }
+     ]
+    }
+    200
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

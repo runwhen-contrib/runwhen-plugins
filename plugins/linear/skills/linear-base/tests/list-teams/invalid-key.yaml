@@ -1,0 +1,47 @@
+# Written from a fake GraphQL responder shaped like Linear's documented responses (no live key
+# was used). `calls` holds what curl printed: the body, a newline, then the HTTP status.
+# `rwtask test` replays this file.
+resource: linear/workspaces/acme
+inputs: {}
+now: '2026-11-30T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - https://api.linear.app/graphql
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%LINEAR_API_KEY'
+  - --expand-header
+  - 'Authorization: {{LINEAR_API_KEY:trim}}'
+  - --data
+  - '{"query":"query($after: String) { teams(first: 100, after: $after) { nodes { key } pageInfo { hasNextPage
+    endCursor } } }","variables":{"after":null}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |
+    {
+     "data": null,
+     "errors": [
+      {
+       "message": "Authentication required, not authenticated",
+       "extensions": {
+        "type": "authentication error"
+       }
+      }
+     ]
+    }
+    400
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - permission_denied

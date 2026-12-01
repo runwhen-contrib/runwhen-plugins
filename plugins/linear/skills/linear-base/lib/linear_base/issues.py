@@ -50,27 +50,33 @@ def kind_of(issue):
     return "created" if gap < CREATED_WINDOW_SECONDS else "updated"
 
 
-def envelope(issue, actor_id, viewer_id):
-    """A D144 envelope. `self` is true when the key's own user made the last change."""
+def envelope(issue, actor_id, viewer_id, kind=None, version=None):
+    """A D144 envelope. `self` is true when the key's own user made the last change. `kind` and
+    `version` default to the poll's: kind_of(issue) and the issue's updatedAt."""
     state = issue.get("state") or {}
     team = issue.get("team") or {}
     assignee = issue.get("assignee") or {}
+    subject = {
+        "type": "issue",
+        "key": issue["id"],
+        "external_id": issue["identifier"],
+        "title": issue["title"][:512],
+    }
+    if state.get("name"):
+        subject["state"] = state["name"]
+    # rw.events.v1 match values are scalars or lists: a field the issue lacks is left out.
+    match = {"labels": issue["labels"]}
+    if team.get("key"):
+        match["teamKey"] = team["key"]
+    if assignee.get("email"):
+        match["assigneeEmail"] = assignee["email"]
+    if issue.get("priority") is not None:
+        match["priority"] = issue["priority"]
     return {
-        "subject": {
-            "type": "issue",
-            "key": issue["id"],
-            "external_id": issue["identifier"],
-            "title": issue["title"],
-            "state": state.get("name"),
-        },
-        "kind": kind_of(issue),
+        "subject": subject,
+        "kind": kind or kind_of(issue),
         "self": bool(actor_id) and actor_id == viewer_id,
-        "version": issue["updatedAt"],
-        "match": {
-            "teamKey": team.get("key"),
-            "assigneeEmail": assignee.get("email"),
-            "priority": issue.get("priority"),
-            "labels": issue["labels"],
-        },
+        "version": version or issue["updatedAt"],
+        "match": match,
         "payload": issue,
     }

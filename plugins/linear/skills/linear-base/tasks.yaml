@@ -2,7 +2,7 @@ apiVersion: runwhen.com/tasks/v1
 runtime: universal@1          # universal@1 ships curl 8.3+ (--variable imports the key from the environment)
 defaults: { credentials: linear/api-key, timeout: 60s }
 settings:
-  maxPages: { type: integer, default: 10, min: 1, max: 100, description: "Pages of 100 issues poll-issues reads in one run, oldest change first; when more changed than that, the next run continues from the newest change emitted" }
+  maxPages: { type: integer, default: 5, min: 1, max: 5, description: "Pages of 100 issues poll-issues reads in one run (so at most 500 events, the rw.events.v1 limit), oldest change first; when more changed than that, the next run continues from the newest change emitted. list-teams reads at most this many pages of 100 teams" }
 tasks:
   - name: check
     title: Check the API key
@@ -43,5 +43,70 @@ tasks:
     inputs:
       cursor: { type: string, default: "", description: "updatedAt of the newest issue the previous run returned (RFC 3339); empty on the first run" }
     outputs:
-      events: { schema: ./schemas/events.v1.json, description: "One envelope per changed issue, oldest first" }
+      events: { kind: rw.events.v1, description: "One envelope per changed issue, oldest first" }
       nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor to pass to the next run: the newest updatedAt emitted (when maxPages cut the run, the issues sharing the newest updatedAt read are held back to the next run)" }
+  - name: get-issue-event
+    title: Get an issue as an event
+    description: Re-fetches one issue by id (the webhook's data.id) or identifier and returns it as one trigger envelope. `kind` is closed when the state type is completed or canceled, else updated. `self` is true when the connection's viewer made the newest change, taken from the later of the issue's newest history entry and its newest comment (the issue's creator when it has neither). `version` is the issue's updatedAt, or the newest comment's updatedAt when that is later. Read-only.
+    script: scripts/get_issue_event.py
+    tags: [issue, trigger]
+    readOnly: true
+    idempotent: true
+    inputs:
+      id: { type: string, description: "The issue's id (uuid) or identifier (ENG-123)" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope" }
+  - name: list-teams
+    title: List teams
+    description: Lists the keys of the workspace's teams (ENG), alphabetically. Fills the team choice of an agent template. Read-only.
+    script: scripts/list_teams.py
+    tags: [team]
+    readOnly: true
+    idempotent: true
+    outputs:
+      values: { schema: ./schemas/values.v1.json, description: "Team keys" }
+  - name: add-comment
+    title: Add a comment to an issue
+    description: Creates a comment on an issue (commentCreate) and reports it as an object, whose id is what update-comment takes. Writes to Linear.
+    script: scripts/add_comment.py
+    tags: [issue, write]
+    readOnly: false
+    destructive: false
+    effects: [Adds a comment to the issue, which notifies its subscribers]
+    creates: [linear/comment]
+    actsOn: [linear/issue]
+    inputs:
+      issueId: { type: string, description: "The issue's id (uuid) or identifier (ENG-123)" }
+      body: { type: string, description: "The comment, in Markdown" }
+    outputs:
+      objects: { kind: rw.objects.v1, description: "The comment created" }
+  - name: update-comment
+    title: Update a comment
+    description: Replaces the body of an existing comment (commentUpdate) and reports it as an object. Used to keep one status comment current instead of adding another. Writes to Linear.
+    script: scripts/update_comment.py
+    tags: [issue, write]
+    readOnly: false
+    destructive: false
+    idempotent: true
+    effects: [Replaces the text of the comment]
+    actsOn: [linear/comment]
+    inputs:
+      commentId: { type: string, description: "The comment's id, from add-comment's object" }
+      body: { type: string, description: "The new text, in Markdown" }
+    outputs:
+      objects: { kind: rw.objects.v1, description: "The comment, action updated" }
+  - name: set-issue-state
+    title: Set an issue's state
+    description: Moves an issue to the workflow state of its team with that name (case-insensitive) and reports the issue as an object, action closed when the new state is completed or canceled, else updated. An unknown name fails with the team's state names. Writes to Linear.
+    script: scripts/set_issue_state.py
+    tags: [issue, write]
+    readOnly: false
+    destructive: false
+    idempotent: true
+    effects: [Moves the issue to the named workflow state]
+    actsOn: [linear/issue]
+    inputs:
+      issueId: { type: string, description: "The issue's id (uuid) or identifier (ENG-123)" }
+      state: { type: string, description: "The workflow state's name, e.g. Done" }
+    outputs:
+      objects: { kind: rw.objects.v1, description: "The issue with its new state" }
