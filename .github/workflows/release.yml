@@ -8,9 +8,9 @@ permissions:
   contents: write
 
 env:
-  # Unset until the runwhen-capability SDK (rwtask) is tagged: validate, test
-  # and compile are skipped, so the release carries no archive.
-  SDK_REF: ${{ vars.SDK_REF }}
+  # The runwhen-capability SDK (rwtask). The repo variable overrides the pin. The default is the SDK PR
+  # branch head (pfv2/sdk): TEMPORARY, re-pin to the SDK release tag before the plugin-format-v2 PR merges.
+  SDK_REF: ${{ vars.SDK_REF || 'b73b7cfd2b4d75cf4ef9eb4b170c992706a1e284' }}
 
 jobs:
   release:
@@ -47,7 +47,19 @@ jobs:
         run: rwtask validate "plugins/${{ steps.tag.outputs.plugin }}"
       - name: Test (replay recorded fixtures)
         if: env.SDK_REF != ''
-        run: rwtask test "plugins/${{ steps.tag.outputs.plugin }}"
+        run: |
+          set -euo pipefail
+          plugin="plugins/${{ steps.tag.outputs.plugin }}"
+          for unit in "$plugin"/{skills,connectors,discovery,events}/*/; do
+            [ -f "$unit/tasks.yaml" ] || continue  # a connector with no tasks (plugin-tools git) has nothing to replay
+            name="$(basename "$unit")"
+            case "$unit" in
+              */connectors/*) name="connector-$name" ;;
+              */discovery/*) name="discovery-$name" ;;
+              */events/*) name="event-$name" ;;
+            esac
+            rwtask test "$name" --plugin-dir "$plugin"
+          done
       - name: Compile
         if: env.SDK_REF != ''
         run: rwtask compile "plugins/${{ steps.tag.outputs.plugin }}" -o dist/
