@@ -81,14 +81,23 @@ def metadata():
         server.close()
 
 
+def out_env_of(tmp_path):
+    """{NAME: value} of the lines the script wrote to $RW_AUTH_OUT_ENV (empty when none)."""
+    file = tmp_path / "out.env"
+    if not file.exists():
+        return {}
+    return dict(line.split("=", 1) for line in file.read_text().splitlines())
+
+
 def run_script(tmp_path, *, host, inputs=None, as_process=False, var="GCE_METADATA_ROOT"):
-    """(exit code, parsed $RW_AUTH_OUT_FILE or None, error JSON or None, stdout+stderr)."""
+    """(exit code, the parsed marker file the env names or None, error JSON or None, stdout+stderr).
+    The env pairs written to $RW_AUTH_OUT_ENV are read with out_env(tmp_path)."""
     ref_dir = tmp_path / "ref"
     ref_dir.mkdir(exist_ok=True)  # cloud identity: an empty reference directory
-    out_file, out_error = tmp_path / "out.json", tmp_path / "out.error"
+    out_env, out_error = tmp_path / "out.env", tmp_path / "out.error"
     env = {
         "RW_AUTH_REF_DIR": str(ref_dir),
-        "RW_AUTH_OUT_FILE": str(out_file),
+        "RW_AUTH_OUT_ENV": str(out_env),
         "RW_AUTH_OUT_ERROR": str(out_error),
         var: host,
     }
@@ -101,7 +110,9 @@ def run_script(tmp_path, *, host, inputs=None, as_process=False, var="GCE_METADA
         code, shown = done.returncode, done.stdout + done.stderr
     else:
         code, shown = load().main(env), ""
-    parsed = json.loads(out_file.read_text()) if out_file.exists() else None
+    pairs = out_env_of(tmp_path)
+    path = pairs.get("CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE")
+    parsed = json.loads(Path(path).read_text()) if path else None
     error = json.loads(out_error.read_text()) if out_error.exists() else None
     return code, parsed, error, shown
 
@@ -120,7 +131,7 @@ def test_a_reachable_metadata_server_gives_the_marker_file(tmp_path, metadata):
 def test_the_marker_file_holds_no_credential_material(tmp_path, metadata):
     server = metadata()
     run_script(tmp_path, host=server.host)
-    text = (tmp_path / "out.json").read_text()
+    text = Path(out_env_of(tmp_path)["CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE"]).read_text()
     assert set(json.loads(text)) == {"type", "serviceAccountEmail"}
     assert "private_key" not in text and "token" not in text and "ya29" not in text
 
@@ -219,7 +230,7 @@ def test_the_metadata_server_is_asked_without_any_http_proxy(tmp_path, metadata,
     server = metadata()
     for name in ("HTTP_PROXY", "http_proxy"):
         monkeypatch.setenv(name, "http://127.0.0.1:1")  # a dead proxy
-    env = {"RW_AUTH_OUT_FILE": str(tmp_path / "o"), "GCE_METADATA_ROOT": server.host,
+    env = {"RW_AUTH_OUT_ENV": str(tmp_path / "o"), "GCE_METADATA_ROOT": server.host,
            "RW_AUTH_INPUT_PROJECT": "shop-prod-1234"}  # fmt: skip
     assert mod.main(env) == 0
 
@@ -244,7 +255,7 @@ def test_the_token_is_never_printed_written_or_put_in_a_message(tmp_path, metada
     server = metadata()
     code, marker, error, shown = run_script(tmp_path, host=server.host, as_process=True)
     assert code == 0
-    everything = shown + json.dumps(marker) + (tmp_path / "out.json").read_text()
+    everything = shown + json.dumps(marker) + (tmp_path / "out.env").read_text()
     assert "METADATA-TOKEN-MUST-NEVER-SHOW" not in everything
     failing = metadata(token_status=500, token_body=json.dumps(TOKEN_REPLY))
     _, _, error, shown = run_script(tmp_path, host=failing.host, as_process=True)
@@ -286,7 +297,7 @@ def test_the_script_reads_only_the_rw_names_an_auth_script_is_given():
     text = SCRIPT.read_text()
     names = set(re.findall(r"RW_[A-Z_]+", text))
     assert names <= {
-        "RW_AUTH_OUT_FILE", "RW_AUTH_OUT_ERROR", "RW_AUTH_INPUT_PROJECT", "RW_AUTH_INPUT_SERVICE_ACCOUNT",
+        "RW_AUTH_OUT_ENV", "RW_AUTH_OUT_ERROR", "RW_AUTH_INPUT_PROJECT", "RW_AUTH_INPUT_SERVICE_ACCOUNT",
         "RW_AUTH_INPUT_",  # the docstring's pattern
         "RW_AUTH_REF_DIR",  # named in the docstring: it is not read
     }, names  # fmt: skip
@@ -323,23 +334,23 @@ def integration():
     return yaml.safe_load((INTEGRATION / "connector.yaml").read_text())
 
 
-def test_the_credential_type_is_one_file_that_gcloud_reads():
+def test_the_credential_type_is_the_credential_path_and_the_non_secret_project():
+    # D160: the project reaches tasks through the connection's own auth plan, and is not redacted
     ctype = integration()["credentialTypes"]["gcp/adc"]
     assert ctype["materialize"] == {
-        "file": {"env": "CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE", "mode": "0600"}
+        "env": ["CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE", "CLOUDSDK_CORE_PROJECT"],
+        "nonSecret": ["CLOUDSDK_CORE_PROJECT"],
     }
-    assert ctype["content"] == "gcp-sa-key"  # what the passthrough method needs a reference to say
+    assert "content" not in ctype  # script methods match references by kind
 
 
-def test_sa_key_is_a_native_passthrough_method():
+def test_sa_key_is_a_script_method_matched_by_kind():
     method = integration()["authMethods"]["sa-key"]
-    assert method["native"] == "passthrough" and "script" not in method
+    assert method["script"] == "auth/sa-key.py" and "native" not in method
+    assert (INTEGRATION / method["script"]).is_file()
     assert method["produces"] == "gcp/adc"
     assert method["accepts"] == ["k8s-secret", "vault", "file"]
-    # the project to inspect is required; the key's own project is only what it defaults to
-    project = method["inputs"]["project"]
-    assert project["required"] is True and project["derived"] is True
-    assert "default" in project["description"] and "project_id" in project["description"]
+    assert method["inputs"]["project"]["required"] is True
 
 
 def test_cloud_identity_is_a_script_method_matched_by_kind():
@@ -365,8 +376,13 @@ def test_compiled_auth_plans_for_both_methods_fit_the_auth_plan_schema():
     sa_key = {
         **PLAN,
         "authMethod": "sa-key",
-        "reference": {"kind": "k8s-secret", "ref": "shop/gcp-key", "content": "gcp-sa-key"},
-        "method": {"native": "passthrough"},
+        "reference": {"kind": "k8s-secret", "ref": "shop/gcp-key"},
+        "method": {
+            "script": {
+                "path": "auth/sa-key.py",
+                "archive": {"sha256": "sha256:" + "0" * 64, "size": 4096},
+            }
+        },
         "materialize": materialize,
     }
     ambient = {
@@ -415,7 +431,7 @@ S17_SDK = "runwhen_capability.plugin.auth_script"
 
 def test_the_script_runs_under_the_executors_auth_script_runner(tmp_path, metadata, monkeypatch):
     """Through the SDK's own `run_script_plan` (CONTRACTS "Auth plan"): the child gets only
-    RW_AUTH_REF_DIR, RW_AUTH_OUT_FILE, RW_AUTH_OUT_ERROR and RW_AUTH_INPUT_* (camelCase input names
+    RW_AUTH_REF_DIR, RW_AUTH_OUT_ENV, RW_AUTH_OUT_ERROR and RW_AUTH_INPUT_* (camelCase input names
     in SCREAMING_SNAKE) and the host's environment minus every other RW_* variable. Needs an SDK
     that has plugin/auth_script.py (lane-F's .venv-s17); skipped without it."""
     auth = pytest.importorskip(S17_SDK)
@@ -442,12 +458,14 @@ def test_the_script_runs_under_the_executors_auth_script_runner(tmp_path, metada
         timeout_s=30.0, redactor=Redactor([]),
     )  # fmt: skip
     result = run("ok")
-    (path,) = result.env.values()
+    path = result.env["CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE"]
     assert json.loads(Path(path).read_text()) == {
         "type": "runwhen_cloud_identity", "serviceAccountEmail": EMAIL,
     }  # fmt: skip
-    assert list(result.env) == ["CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE"]  # a path, nothing else
-    assert "shop-prod-1234" not in "".join(result.env.values())
+    assert list(result.env) == ["CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE", "CLOUDSDK_CORE_PROJECT"]
+    assert result.env["CLOUDSDK_CORE_PROJECT"] == "shop-prod-1234"
+    assert "shop-prod-1234" not in result.env["CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE"]
+    assert "shop-prod-1234" not in "".join(result.secrets)  # non-secret: not redacted
     assert "METADATA-TOKEN-MUST-NEVER-SHOW" not in "".join(result.secrets)
     # the expected identity is read from the SCREAMING_SNAKE input: a mismatch fails the run
     bad = {
@@ -460,3 +478,61 @@ def test_the_script_runs_under_the_executors_auth_script_runner(tmp_path, metada
     with pytest.raises(auth.AuthScriptError) as caught:
         run("bad", bad)
     assert caught.value.code == "permission_denied"
+
+
+# ---- the sa-key script --------------------------------------------------------------------------
+
+SA_SCRIPT = INTEGRATION / "auth" / "sa-key.py"
+KEY = {"type": "service_account", "project_id": "other-project-1", "private_key": "SECRET-KEY-MATERIAL"}
+
+
+def run_sa_key(tmp_path, *, key=KEY, files=None, project="shop-prod-1234", as_process=False):
+    ref = tmp_path / "ref"
+    ref.mkdir(exist_ok=True)
+    for name, text in ({"key.json": json.dumps(key)} if files is None else files).items():
+        (ref / name).write_text(text)
+    env = {
+        "RW_AUTH_REF_DIR": str(ref),
+        "RW_AUTH_OUT_ENV": str(tmp_path / "out.env"),
+        "RW_AUTH_OUT_ERROR": str(tmp_path / "out.error"),
+    }
+    if project is not None:
+        env["RW_AUTH_INPUT_PROJECT"] = project
+    if as_process:
+        done = subprocess.run(
+            [sys.executable, str(SA_SCRIPT)], env=env, capture_output=True, text=True, cwd=INTEGRATION
+        )
+        code, shown = done.returncode, done.stdout + done.stderr
+    else:
+        spec = importlib.util.spec_from_file_location("gcp_auth_sa_key", SA_SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        code, shown = module.main(env), ""
+    err = tmp_path / "out.error"
+    return code, out_env_of(tmp_path), json.loads(err.read_text()) if err.exists() else None, shown
+
+
+def test_sa_key_names_the_key_file_and_exports_the_project(tmp_path):
+    code, env, error, shown = run_sa_key(tmp_path, as_process=True)
+    assert (code, error) == (0, None)
+    assert env == {
+        "CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE": str(tmp_path / "ref" / "key.json"),
+        "CLOUDSDK_CORE_PROJECT": "shop-prod-1234",  # the input, not the key's own project_id
+    }
+    assert "SECRET-KEY-MATERIAL" not in shown + (tmp_path / "out.env").read_text()
+
+
+@pytest.mark.parametrize("project", [None, "", "Shop", "1shop-prod", "shop prod 1"])
+def test_sa_key_refuses_a_bad_project(tmp_path, project):
+    code, env, error, _ = run_sa_key(tmp_path, project=project)
+    assert code == 1 and env == {} and error["code"] == "invalid_input"
+
+
+@pytest.mark.parametrize(
+    "files",
+    [{}, {"a": "{}", "b": "{}"}, {"key.json": "not json"}, {"key.json": "[]"}, {"key.json": "{}"}],
+)
+def test_sa_key_refuses_a_reference_that_is_not_one_json_key(tmp_path, files):
+    code, env, error, shown = run_sa_key(tmp_path, files=files)
+    assert code == 1 and env == {} and error["code"] == "invalid_input"
+    assert "SECRET-KEY-MATERIAL" not in json.dumps(error) + shown

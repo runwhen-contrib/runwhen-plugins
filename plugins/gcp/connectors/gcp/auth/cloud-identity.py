@@ -4,14 +4,23 @@ Runs in the executor, in the gcp runtime image, before the task script. The cred
 identity the runner pod runs as (GKE Workload Identity, or a GCE service account) and lives in the
 metadata server; nothing is stored. gcloud cannot be handed that identity through a credential
 file, but it finds the metadata server on its own when it is given no file. The `gcp/adc` type is
-a file, so the script writes a small marker to $RW_AUTH_OUT_FILE:
+a path, so the script writes a small marker file `gcp-cloud-identity.json` beside $RW_AUTH_OUT_ENV
+(the task's private secrets directory) holding
 
     {"type": "runwhen_cloud_identity", "serviceAccountEmail": "<email>"}
 
+and two `NAME=value` lines to $RW_AUTH_OUT_ENV:
+
+    CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE=<path of the marker file>   (a secret path)
+    CLOUDSDK_CORE_PROJECT=<project>   (the connection's `project` input; not a secret: the type
+                                       lists it in materialize.nonSecret so it is not redacted)
+
 and gcp-base's gcloud helper (`gcp_base/gcloud.py`) sees that marker, blanks
 CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE for the gcloud child process and leaves the metadata check
-on. The marker holds no secret, and no project id or region: the project of a task is its
-`ctx.resource`, never an environment variable this script produces.
+on. The marker holds no secret, and no project id or region. The project is exported as
+CLOUDSDK_CORE_PROJECT, the production path of the scope id of a task whose target carries no
+`project` identity field (the connection): a task takes its target's `project` first and that
+variable otherwise.
 
 What the script does before writing it:
 1. validates the `project` input (and `serviceAccount`, when given);
@@ -29,7 +38,7 @@ What the script does before writing it:
 Reference: nothing. $RW_AUTH_REF_DIR is not read (a cloud-identity reference carries no material).
 The only RW_* names read are the ones the executor hands an auth script: RW_AUTH_INPUT_<NAME>
 (camelCase to SCREAMING_SNAKE: `serviceAccount` is RW_AUTH_INPUT_SERVICE_ACCOUNT),
-RW_AUTH_OUT_FILE and RW_AUTH_OUT_ERROR. On a failure it writes one `{code, message}` JSON line to
+RW_AUTH_OUT_ENV and RW_AUTH_OUT_ERROR. On a failure it writes one `{code, message}` JSON line to
 $RW_AUTH_OUT_ERROR and exits 1. No message contains more than the code, the host and the HTTP
 status.
 """
@@ -171,10 +180,13 @@ def marker(email):
     return json.dumps({"type": MARKER_TYPE, "serviceAccountEmail": email}) + "\n"
 
 
+MARKER_FILE = "gcp-cloud-identity.json"
+
+
 def main(env=None, opener=None):
     env = os.environ if env is None else env
     try:
-        read_project(env)
+        project = read_project(env)
         expected = read_service_account(env)
         host = metadata_host(env)
         email = read_service_account_email(host, opener)
@@ -185,11 +197,16 @@ def main(env=None, opener=None):
                 "(serviceAccount)",
             )
         probe_token(host, opener)
-        out = env.get("RW_AUTH_OUT_FILE")
+        out = env.get("RW_AUTH_OUT_ENV")
         if not out:
-            raise AuthError("internal", "RW_AUTH_OUT_FILE is not set")
-        with open(out, "w", encoding="utf-8") as handle:
+            raise AuthError("internal", "RW_AUTH_OUT_ENV is not set")
+        path = os.path.join(os.path.dirname(os.path.abspath(out)), MARKER_FILE)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(marker(email))
+        with open(out, "w", encoding="utf-8") as handle:
+            handle.write(f"CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE={path}\n")
+            handle.write(f"CLOUDSDK_CORE_PROJECT={project}\n")
     except AuthError as exc:
         target = env.get("RW_AUTH_OUT_ERROR")
         if target:

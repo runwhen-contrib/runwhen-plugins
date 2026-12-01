@@ -1091,3 +1091,15 @@ def test_no_function_here_runs_a_subprocess_or_a_thread_of_its_own():
         assert not {"threading", "concurrent.futures", "multiprocessing", "asyncio"} & imported, (
             path.name
         )
+
+
+def test_a_bucket_target_with_no_project_field_takes_the_project_from_the_env(
+    run_script, stub_run, monkeypatch
+):
+    # D160: CLOUDSDK_CORE_PROJECT comes from the connection's auth plan
+    monkeypatch.setenv("CLOUDSDK_CORE_PROJECT", P)
+    stub = stub_run("broken")
+    resource = {k: v for k, v in bucket_target("shop-legacy").items() if k != "project"}
+    env = run(run_script, "bucket_config", stub, resource=resource).envelope
+    assert env["status"] == "ok" and list(items(env, "buckets")) == ["shop-legacy"]
+    assert stub.asked() == [describe("shop-legacy")]

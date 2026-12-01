@@ -752,3 +752,24 @@ def test_the_summarizer_counts_partitions():
     parts = [{"type": "bucket", "parentPath": "p", "status": "failed"}]
     summary = dc.summarize({}, parts, [], 5)
     assert summary["partitions"] == {"complete": 0, "failed": 1, "forbidden": 0, "excluded": 0}
+
+
+def test_discovery_runs_on_the_connections_env_alone_with_no_identity_field(
+    run_script, stub_run, monkeypatch
+):
+    # D160: production hands the project over through the auth plan (CLOUDSDK_CORE_PROJECT)
+    monkeypatch.setenv("CLOUDSDK_CORE_PROJECT", P)
+    resource = {"path": "gcp/connections/prod-project", "type": "gcp/connection", "name": "p"}
+    stub = stub_run("healthy")
+    run = discover(run_script, stub, resource=resource)
+    assert run.envelope["status"] == "ok" and run.errors == []
+    assert run.envelope["outputs"]["project"]["projectId"] == P
+    assert DESCRIBE in stub.asked()
+
+
+def test_no_identity_field_and_no_env_is_invalid_input(run_script, stub_run):
+    resource = {"path": "gcp/connections/prod-project", "type": "gcp/connection", "name": "p"}
+    stub = stub_run("healthy")
+    run = discover(run_script, stub, resource=resource)
+    assert run.envelope["status"] == "failed" and stub.asked() == []
+    assert [e["code"] for e in run.errors] == ["invalid_input"]

@@ -1220,3 +1220,15 @@ def test_no_canary_reaches_an_envelope_in_any_task_over_any_scenario(
         assert "has no answer for" in str(exc), exc
     else:
         assert "RWCANARY" not in json.dumps([discover.envelope, discover.errors, discover.files])
+
+
+def test_a_function_target_with_no_project_field_takes_the_project_from_the_env(
+    run_script, stub_run, monkeypatch
+):
+    # D160: CLOUDSDK_CORE_PROJECT comes from the connection's auth plan
+    monkeypatch.setenv("CLOUDSDK_CORE_PROJECT", P)
+    stub = stub_run("functions-healthy")
+    resource = {k: v for k, v in ORDERS.items() if k != "project"}
+    out = run(run_script, "function_state", stub, resource=resource)
+    assert out.envelope["status"] == "ok" and out.errors == []
+    assert out.envelope["outputs"]["function"]["region"] == "us-central1"

@@ -191,5 +191,6 @@ def clean_env(monkeypatch):
         "RW_SYNC_CREDENTIAL",
         "RW_SYNC_ALLOW_HTTP",
         "CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE",
+        "CLOUDSDK_CORE_PROJECT",
     ):
         monkeypatch.delenv(name, raising=False)
