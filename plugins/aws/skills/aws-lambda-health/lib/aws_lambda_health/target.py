@@ -4,7 +4,7 @@ import re
 from types import SimpleNamespace
 from typing import NamedTuple
 
-from .awscli import check_region, parse_duration
+from .awscli import aws_json, check_region, parse_duration
 from .errors import RwError
 
 TYPE = "aws/lambda-function"
@@ -12,7 +12,6 @@ TYPE = "aws/lambda-function"
 # goes into argv and into a log group name, so nothing else is let through.
 _NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _PATH_REGION = re.compile(r"/regions/([^/]+)/")
-_PATH_ACCOUNT = re.compile(r"(?:^|/)accounts/([^/]+)/")
 _ACCOUNT = re.compile(r"[0-9]{12}")
 # the ARN partition of a region: aws unless the region's prefix says otherwise
 _PARTITIONS = (
@@ -39,12 +38,27 @@ def partition_of(region):
     return "aws"
 
 
-def lambda_target(resource):
+def caller_account(ctx, region):
+    """The 12-digit account of the credential the task runs with, from sts get-caller-identity (it
+    needs no IAM permission). A task whose target carries no `account` identity field is for the
+    account its connection's credential is in: the connection is the root (D160), so the account is
+    not in the path."""
+    doc = aws_json(ctx, ["sts", "get-caller-identity"], region=region)
+    account = doc.get("Account") if isinstance(doc, dict) else None
+    if not (isinstance(account, str) and _ACCOUNT.fullmatch(account)):
+        raise RwError("internal", "sts get-caller-identity returned no 12-digit account id")
+    return account
+
+
+def lambda_target(resource, ctx=None):
     """The function a run targets as a Target(region, name, account, arn); anything but an
     aws/lambda-function is refused. Region and account are the target's own: ctx.resource.region
-    and .account, else the path's segments. The ARN is built from them, never from the
-    credential, so a credential for another account cannot read a same-named function of its own:
-    every `--function-name` is the full ARN (Lambda accepts it and refuses a foreign account)."""
+    and .account, the region else the path's segment. With no `account` field (and a ctx) the
+    account is the caller's, from sts get-caller-identity; an `account` that is set but is not 12
+    digits is refused before any call. The ARN is built from them, never from the credential when the
+    target names the account, so a credential for another account cannot read a same-named function
+    of its own: every `--function-name` is the full ARN (Lambda accepts it and refuses a foreign
+    account)."""
     resource = resource or {}
     if resource.get("type") != TYPE or not resource.get("name"):
         raise RwError("invalid_input", f"this task runs on an {TYPE}, got {resource.get('type')!r}")
@@ -56,11 +70,10 @@ def lambda_target(resource):
     if not region:
         match = _PATH_REGION.search(path)
         region = match.group(1) if match else None
-    account = resource.get("account")
-    if not account:
-        match = _PATH_ACCOUNT.search(path)
-        account = match.group(1) if match else None
     check_region(region)
+    account = resource.get("account")
+    if (account is None or account == "") and ctx is not None:
+        account = caller_account(ctx, region)
     if not isinstance(account, str) or not _ACCOUNT.fullmatch(account):
         raise RwError("invalid_input", f"not a 12-digit AWS account id: {str(account)[:32]!r}")
     arn = f"arn:{partition_of(region)}:lambda:{region}:{account}:function:{name}"

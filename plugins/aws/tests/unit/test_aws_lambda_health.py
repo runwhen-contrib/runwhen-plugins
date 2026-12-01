@@ -1018,7 +1018,7 @@ def test_the_arn_partition_follows_the_region(region, partition):
     assert (target.region, target.name, target.account) == (region, "orders-api", ACCT)
 
 
-@pytest.mark.parametrize("account", ["12345", "12345678901a", "", "1234567890123"])
+@pytest.mark.parametrize("account", ["12345", "12345678901a", "1234567890123"])
 def test_a_target_without_a_12_digit_account_is_invalid_input_before_any_call(
     run_script, fake_aws, account
 ):
@@ -1026,6 +1026,29 @@ def test_a_target_without_a_12_digit_account_is_invalid_input_before_any_call(
     env = run(run_script, "function_config", resource=resource).envelope
     assert env["status"] == "failed" and [e["code"] for e in env["errors"]] == ["invalid_input"]
     assert fake_aws.calls == []
+
+
+def test_a_target_without_an_account_field_takes_the_callers_account_from_sts(run_script, fake_aws):
+    # D160: the connection is the root, so production may hand over no `account` identity field
+    fake_aws.on("sts", "get-caller-identity", body={"Account": ACCT, "Arn": "arn:aws:iam::x", "UserId": "u"})
+    fake_aws.on("lambda", "get-function-configuration", body=config())
+    concurrency(fake_aws)
+    resource = {k: v for k, v in FUNCTION.items() if k != "account"}
+    env = run(run_script, "function_config", resource=resource).envelope
+    assert env["status"] == "ok", env
+    assert fake_aws.words()[0] == ["sts", "get-caller-identity"]
+    assert fake_aws.calls[0]["region"] == REGION
+    assert fake_aws.words()[1][3] == ARN  # the ARN is built from the caller's account
+
+
+def test_the_account_is_not_read_from_the_path(run_script, fake_aws):
+    fake_aws.on("sts", "get-caller-identity", body={"Account": ACCT, "Arn": "arn:aws:iam::x", "UserId": "u"})
+    fake_aws.on("lambda", "get-function-configuration", body=config())
+    concurrency(fake_aws)
+    resource = {k: v for k, v in FUNCTION.items() if k != "account"}
+    resource["path"] = f"aws/accounts/999999999999/regions/{REGION}/lambda-functions/orders-api"
+    run(run_script, "function_config", resource=resource)
+    assert fake_aws.words()[1][3] == ARN
 
 
 # --- concurrency, minor 7 ------------------------------------------------------------------------------
