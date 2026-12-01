@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- New skill `linear-issues` (read-only): `list-issues` (filter by team, state, assignee, updatedSince;
+  newest-updated first) and `search-issues` (Linear `searchIssues` full-text), so an agent can find
+  issues without an id.
+
 ## 0.2.0
 
 - `issue.changed` declares its subject (`issue`) and a payload schema; its poll and refetch tasks

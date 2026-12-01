@@ -1,0 +1,32 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable imports the key from the environment)
+defaults: { credentials: linear/api-key, timeout: 60s }
+tasks:
+  - name: list-issues
+    title: List recent issues
+    description: Lists Linear issues, newest-updated first, optionally filtered by team, state (a name like "In Progress" or a type like started), assignee (me or an email) and a last-updated bound. Use it for "latest", "recent", "open" or "assigned to me" questions. Returns at most limit issues (default 20, max 100). Read-only.
+    script: scripts/list_issues.py
+    tags: [issue]
+    readOnly: true
+    idempotent: true
+    inputs:
+      team: { type: string, required: false, description: "Team key (ENG) or id; every team when omitted" }
+      state: { type: string, required: false, description: "A workflow state name (In Progress) or a state type: triage, backlog, unstarted, started, completed, canceled" }
+      assignee: { type: string, required: false, description: "me (the connection's user) or an assignee's email" }
+      updatedSince: { type: string, required: false, description: "Only issues updated at or after this: an ISO datetime or a duration such as 12h, 7d or 2w" }
+      limit: { type: integer, default: 20, description: "Most issues to return; values above 100 are clamped to 100" }
+    outputs:
+      issues: { schema: ./schemas/issues.v1.json, description: "Issues ordered by updatedAt, newest first: id, identifier, title, state, stateType, assignee, assigneeEmail, team, priority, url, updatedAt" }
+  - name: search-issues
+    title: Search issues by text
+    description: Full-text search over Linear issues with Linear's searchIssues, optionally within one team. Results are best match first. Use it when the question names a topic, not a state or person. Returns at most limit issues (default 20, max 50). Read-only.
+    script: scripts/search_issues.py
+    tags: [issue]
+    readOnly: true
+    idempotent: true
+    inputs:
+      query: { type: string, description: "The text to search for" }
+      team: { type: string, required: false, description: "Team key (ENG) or id; every team when omitted" }
+      limit: { type: integer, default: 20, description: "Most issues to return; values above 50 are clamped to 50" }
+    outputs:
+      issues: { schema: ./schemas/issues.v1.json, description: "Matching issues, best match first, in the list-issues shape" }
