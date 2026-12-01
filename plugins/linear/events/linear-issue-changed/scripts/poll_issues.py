@@ -8,6 +8,6 @@ if _rw_lib not in _rw_sys.path:
 from linear_base.fetch import poll_issues
 
 
-def main(ctx, cursor=""):
+def main(ctx, cursor="", filter=None):
     events, next_cursor = poll_issues(ctx, cursor, ctx.settings.max_pages)
     return {"events": events, "nextCursor": next_cursor}

@@ -1,16 +1,14 @@
 ---
 name: linear-base
 description: >-
-  The Linear integration's own skill. check verifies the API key (the viewer query) and
-  is the connection's permission check; get-issue reads one issue by id or identifier;
-  poll-issues and get-issue-event deliver the issue.changed trigger (schedule and webhook
-  refetch); list-teams lists team keys; add-comment, update-comment and set-issue-state
-  write. Use to confirm a Linear connection works, to read or work an issue, or to keep a
-  status comment current.
+  The Linear integration's own skill. get-issue reads one issue by id or identifier;
+  list-teams lists team keys; add-comment, update-comment and set-issue-state write. Use to
+  read or work an issue, or to keep a status comment current. (The permission check lives in
+  connectors/linear, the issue.changed event tasks in events/linear-issue-changed.)
 runwhen:
   appliesTo:
     types: [linear]
-  tags: [linear, issue, comment, permission-check, trigger]
+  tags: [linear, issue, comment]
 ---
 
 ## When to use
@@ -34,9 +32,7 @@ the three writes.
 
 - `check` returns `access` (`read` granted once the viewer query answers; `write` is
   `unverified` because Linear reports no key scopes and the check never mutates) and `viewer`
-  (`id`, `name`). The trigger compares the viewer id with who made a change to set `self`. The
-  access report's `root.canonicalKey` is the Linear organization id (`organizationId`), which
-  papi keys the connection's `linear/workspace` root on.
+  (`id`, `name`). The event tasks compare the viewer id with who made a change to set `self`.
 - `get-issue` returns `issue`. A missing issue is `not_found`.
 - `poll-issues` returns `events` (D144 envelopes, oldest first) and `nextCursor`. With no cursor
   it reads nothing and returns the current time, so a new trigger starts from now. `kind` is
