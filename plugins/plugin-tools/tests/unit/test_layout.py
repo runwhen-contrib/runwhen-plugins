@@ -12,7 +12,7 @@ SKILL = PLUGIN / "skills" / "plugin-tools"
 def test_tools_version_is_the_plugin_version():
     doc = yaml.safe_load((PLUGIN / "plugin.yaml").read_text())
     assert TOOLS_VERSION == f"plugin-tools@{doc['version']}" and doc["name"] == "plugin-tools"
-    assert doc["version"] == "1.0.0"
+    assert doc["version"] == "2.0.0"
 
 
 def test_every_task_runs_on_universal_and_declares_no_write_permission():
