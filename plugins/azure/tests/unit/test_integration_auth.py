@@ -40,7 +40,7 @@ SECRET = "s3cr3t~value/with'odd\\chars"
 TENANT = "11111111-1111-1111-1111-111111111111"
 CLIENT = "22222222-2222-2222-2222-222222222222"
 SUB = "33333333-3333-3333-3333-333333333333"
-ENV_NAMES = ["AZURE_CONFIG_DIR"]
+ENV_NAMES = ["AZURE_CONFIG_DIR", "AZURE_SUBSCRIPTION_ID"]
 # the only RW_ variables an auth script may read (CONTRACTS.md, "Auth plan"): everything else, the
 # executor strips from its environment
 ALLOWED_RW = {"RW_AUTH_REF_DIR", "RW_AUTH_OUT_ENV", "RW_AUTH_OUT_FILE", "RW_AUTH_OUT_ERROR"}
@@ -231,9 +231,7 @@ def test_service_principal_writes_the_credential_types_one_variable_beside_its_o
     r = run_script(tmp_path, fake_az)
     config = tmp_path / "out" / "azure"  # dirname($RW_AUTH_OUT_ENV)/azure
     assert list(r.env) == ENV_NAMES
-    assert r.env == {
-        "AZURE_CONFIG_DIR": str(config)
-    }  # no subscription: it is not a secret or a path
+    assert r.env == {"AZURE_CONFIG_DIR": str(config), "AZURE_SUBSCRIPTION_ID": SUB}
     assert stat.S_IMODE(config.stat().st_mode) == 0o700
     # az ran with its state there, and was given none of the auth-script variables
     assert {c["config"] for c in r.calls} == {str(config)}
@@ -450,7 +448,10 @@ def test_managed_identity_logs_in_with_the_system_identity_and_needs_no_referenc
     login, select = r.calls
     assert login["argv"] == ["login", "--identity", "--allow-no-subscriptions", "--output", "none"]
     assert select["argv"] == ["account", "set", "--subscription", SUB]
-    assert r.env == {"AZURE_CONFIG_DIR": str(tmp_path / "out" / "azure")}
+    assert r.env == {
+        "AZURE_CONFIG_DIR": str(tmp_path / "out" / "azure"),
+        "AZURE_SUBSCRIPTION_ID": SUB,
+    }
     assert list(r.env) == ENV_NAMES
 
 
@@ -571,19 +572,22 @@ def test_the_input_variable_names_are_the_sdks_input_env_names(method, script):
     assert "TENANT_ID" == input_env_name("tenantId")
 
 
-def test_the_credential_type_holds_no_subscription_or_other_identifier():
+def test_the_subscription_is_exported_as_the_one_non_secret_variable():
+    # D160: the scope id reaches tasks through the connection's own auth plan, and is not redacted
     ctype = integration()["credentialTypes"]["azure/cli"]
-    assert ctype["materialize"] == {"env": ["AZURE_CONFIG_DIR"]}
-    assert "AZURE_SUBSCRIPTION_ID" not in json.dumps(integration())
+    assert ctype["materialize"] == {
+        "env": ["AZURE_CONFIG_DIR", "AZURE_SUBSCRIPTION_ID"],
+        "nonSecret": ["AZURE_SUBSCRIPTION_ID"],
+    }
     for script in (SP_SCRIPT, MI_SCRIPT):
-        assert "AZURE_SUBSCRIPTION_ID" not in script.read_text()
+        assert "AZURE_SUBSCRIPTION_ID" in script.read_text()
 
 
 def test_the_credential_type_is_env_only_and_the_scripts_write_exactly_those_names(
     tmp_path, fake_az
 ):
     ctype = integration()["credentialTypes"]["azure/cli"]
-    assert ctype["materialize"] == {"env": ENV_NAMES}
+    assert ctype["materialize"]["env"] == ENV_NAMES
     assert "content" not in ctype  # script methods match references by kind
     for script in (SP_SCRIPT, MI_SCRIPT):
         sub = tmp_path / script.stem
@@ -749,8 +753,9 @@ def test_the_executor_runs_the_script_and_gets_one_variable_under_the_tasks_secr
     done = executor(method)
     assert done.error is None, done.error and done.error.message
     config = done.work / "out" / "azure"
-    assert done.result.env == {"AZURE_CONFIG_DIR": str(config)}
-    assert done.result.secrets == [str(config)]  # a materialized value: redacted from every output
+    assert done.result.env == {"AZURE_CONFIG_DIR": str(config), "AZURE_SUBSCRIPTION_ID": SUB}
+    # a materialized value is redacted from every output, except the non-secret subscription
+    assert done.result.secrets == [str(config)]
     assert stat.S_IMODE(config.stat().st_mode) == 0o700
     login, select = done.calls
     # az saw the session directory, the executor's private HOME, and none of the host's RW_ variables
@@ -768,7 +773,7 @@ def test_the_executor_hands_the_service_principal_secret_as_a_file_never_on_argv
     assert not any(SECRET in a for a in login["argv"])
     assert login["argv"][login["argv"].index("--tenant") + 1] == TENANT
     assert login["argv"][login["argv"].index("-u") + 1] == CLIENT
-    assert done.result.env.keys() == {"AZURE_CONFIG_DIR"}
+    assert done.result.env.keys() == {"AZURE_CONFIG_DIR", "AZURE_SUBSCRIPTION_ID"}
 
 
 def test_a_user_assigned_identity_client_id_reaches_az_through_the_executors_input_names(executor):

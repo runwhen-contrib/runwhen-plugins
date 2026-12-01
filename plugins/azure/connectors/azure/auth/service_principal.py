@@ -6,17 +6,19 @@ as the service principal and leaves the session in a directory the task then use
     az login --service-principal -u <clientId> -p @<reference file> --tenant <tenantId> --allow-no-subscriptions
     az account set --subscription <subscriptionId>
 
-and writes one `NAME=value` line to $RW_AUTH_OUT_ENV:
+and writes two `NAME=value` lines to $RW_AUTH_OUT_ENV:
 
     AZURE_CONFIG_DIR=<dirname of $RW_AUTH_OUT_ENV>/azure   (az's token cache and profile; mode 0700)
+    AZURE_SUBSCRIPTION_ID=<subscriptionId>   (the connection's own input, not a secret: the type lists
+                                              it in materialize.nonSecret so it is not redacted)
 
 The only environment variables it reads are the auth-script contract's: RW_AUTH_REF_DIR,
 RW_AUTH_OUT_ENV, RW_AUTH_OUT_ERROR and RW_AUTH_INPUT_<NAME> (the executor strips every other RW_*
 variable). az's session goes into `azure/` beside the file
 RW_AUTH_OUT_ENV names: that directory is the task's private secrets directory, deleted when the
-task ends. The subscription is not a variable of the credential type (it would be a materialized
-value, redacted from every output); the task passes `--subscription` from the resource it targets,
-and this script only proves the identity can see it.
+task ends. The subscription is exported as AZURE_SUBSCRIPTION_ID, a non-secret value of the credential type
+(materialize.nonSecret, so it is not redacted); a task takes it from its target's `subscription`
+identity field first and from that variable otherwise, and this script proves the identity can see it.
 
 `--allow-no-subscriptions` lets az log in a service principal that has no role assignment
 anywhere; `az account set` then refuses the subscription, which is reported as permission_denied
@@ -269,7 +271,7 @@ def build(env):
     if code != 0:
         raise login_failure(stderr, "the service principal sign-in")
     select_subscription(subscription, run_env, "the service principal")
-    return [("AZURE_CONFIG_DIR", config)]
+    return [("AZURE_CONFIG_DIR", config), ("AZURE_SUBSCRIPTION_ID", subscription)]
 
 
 def main(env=None):

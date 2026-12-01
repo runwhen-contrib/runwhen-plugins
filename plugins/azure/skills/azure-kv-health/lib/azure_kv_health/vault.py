@@ -2,6 +2,7 @@
 looked up with the one `az keyvault show` that turns a vault name into its ARM resource id, and the
 thresholds the metric tasks compare against."""
 
+import os
 import re
 from types import SimpleNamespace
 
@@ -31,7 +32,7 @@ def target(resource):
         raise RwError(
             "invalid_input", f"this task runs on an azure/keyvault, got {resource.get('type')!r}"
         )
-    subscription = str(resource.get("subscription") or "")
+    subscription = str(resource.get("subscription") or os.environ.get("AZURE_SUBSCRIPTION_ID") or "")
     if not GUID.match(subscription):
         raise RwError("invalid_input", "the target has no subscription id")
     group = str(resource.get("resourcegroup") or "")

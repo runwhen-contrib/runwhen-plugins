@@ -7,15 +7,16 @@ the az CLI in with it and leaves the session in a directory the task then uses:
     az login --identity [--client-id <clientId>] --allow-no-subscriptions
     az account set --subscription <subscriptionId>
 
-and writes one `NAME=value` line to $RW_AUTH_OUT_ENV:
+and writes two `NAME=value` lines to $RW_AUTH_OUT_ENV:
 
     AZURE_CONFIG_DIR=<dirname of $RW_AUTH_OUT_ENV>/azure   (az's token cache and profile; mode 0700)
+    AZURE_SUBSCRIPTION_ID=<subscriptionId>   (the connection's own input, not a secret: the type lists
+                                              it in materialize.nonSecret so it is not redacted)
 
 The only environment variables it reads are the auth-script contract's: RW_AUTH_OUT_ENV,
 RW_AUTH_OUT_ERROR and RW_AUTH_INPUT_<NAME> (the executor strips every other RW_* variable). az's session goes into `azure/` beside the file RW_AUTH_OUT_ENV names: the task's private
-secrets directory, deleted when the task ends. The subscription is not a variable of the credential
-type; the task passes `--subscription` from the resource it targets, and this script only proves
-the identity can see it (`--allow-no-subscriptions`: an identity with no role assignment logs in,
+secrets directory, deleted when the task ends. The subscription is exported as AZURE_SUBSCRIPTION_ID (non-secret), the fallback of a
+task whose target carries no `subscription` identity field; this script also proves the identity can see it (`--allow-no-subscriptions`: an identity with no role assignment logs in,
 and `az account set` refuses the subscription as permission_denied).
 
 Inputs: $RW_AUTH_INPUT_<NAME>, the input name in SCREAMING_SNAKE as the SDK's input_env_name()
@@ -219,7 +220,7 @@ def build(env):
             )
         raise login_failure(stderr, "the managed identity sign-in")
     select_subscription(subscription, run_env, "the managed identity")
-    return [("AZURE_CONFIG_DIR", config)]
+    return [("AZURE_CONFIG_DIR", config), ("AZURE_SUBSCRIPTION_ID", subscription)]
 
 
 def main(env=None):

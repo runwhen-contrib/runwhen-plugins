@@ -6,6 +6,7 @@ The shape of `az aks show` output is the CLI's, not the REST API's: properties a
 level and some names differ (`enableRbac`, `authorizedIpRanges`, `dnsServiceIp`, `osSku`); a pool's
 ARM `type` stays `type` and its pool type becomes `typePropertiesType`."""
 
+import os
 import re
 from types import SimpleNamespace
 
@@ -38,7 +39,7 @@ def target(resource):
         raise RwError(
             "invalid_input", f"this task runs on an azure/aks-cluster, got {resource.get('type')!r}"
         )
-    subscription = str(resource.get("subscription") or "")
+    subscription = str(resource.get("subscription") or os.environ.get("AZURE_SUBSCRIPTION_ID") or "")
     if not GUID.match(subscription):
         raise RwError("invalid_input", "the target has no subscription id")
     group = str(resource.get("resourcegroup") or "")

@@ -1208,3 +1208,17 @@ def test_the_audit_task_has_a_timeout_that_fits_its_calls_and_budget():
 def test_a_vault_with_no_audit_setting_makes_no_cloud_call(go):
     run = go("audit-failures", "no-diagnostics")
     assert ["cloud", "show"] not in run.calls
+
+
+def test_the_subscription_falls_back_to_the_connections_env_when_the_target_has_no_identity(
+    run_script, monkeypatch
+):
+    # D160: AZURE_SUBSCRIPTION_ID comes from the connection's auth plan
+    monkeypatch.setenv("AZURE_SUBSCRIPTION_ID", SUB)
+    resource = {k: v for k, v in vault(PROD).items() if k != "subscription"}
+    run = run_script(
+        "azure-kv-health", "resource_health", scenario="healthy", resource=resource, now=NOW
+    )
+    assert run.envelope["status"] == "ok", run.errors
+    assert [c[:2] for c in run.calls] == [["keyvault", "show"], ["rest", "--method"]]
+    assert tuple(run.calls[0]) == SHOW_PROD

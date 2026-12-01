@@ -771,3 +771,21 @@ def test_the_default_settings_in_the_tests_match_the_declared_defaults():
 def test_the_shared_target_in_the_tests_is_the_stub_subscription():
     # D160: the target is the connection; its subscription is an identity field
     assert SUBSCRIPTION["subscription"] == SUB == dc.target_subscription(SUBSCRIPTION)
+
+
+def test_discovery_runs_on_the_connections_env_alone_with_no_identity_field(run_script, monkeypatch):
+    # D160: production hands the subscription over through the auth plan (AZURE_SUBSCRIPTION_ID)
+    monkeypatch.setenv("AZURE_SUBSCRIPTION_ID", SUB)
+    resource = {"path": "azure/connections/prod-sub", "type": "azure/connection", "name": "prod-sub"}
+    run = discover(run_script, resource=resource)
+    assert (run.envelope["status"], run.errors) == ("ok", [])
+    assert run.envelope["outputs"]["subscription"]["subscriptionId"] == SUB
+    assert run.calls[0] == ["account", "show", "--subscription", SUB]
+
+
+def test_no_identity_field_and_no_env_is_invalid_input(run_script, monkeypatch):
+    monkeypatch.delenv("AZURE_SUBSCRIPTION_ID", raising=False)
+    resource = {"path": "azure/connections/prod-sub", "type": "azure/connection", "name": "prod-sub"}
+    run = discover(run_script, resource=resource)
+    assert run.envelope["status"] == "failed" and run.calls == []
+    assert run.errors[0]["code"] == "invalid_input"

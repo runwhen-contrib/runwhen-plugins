@@ -1571,3 +1571,16 @@ def test_splicing_a_capture_twice_changes_nothing_and_touches_only_its_own_block
             line.split('"source"')[0] for line in text.splitlines() if line.startswith("    {")
         ]
         assert len(argvs) == len(set(argvs))
+
+
+def test_the_subscription_falls_back_to_the_connections_env_when_the_target_has_no_identity(
+    run_script, monkeypatch
+):
+    # D160: AZURE_SUBSCRIPTION_ID comes from the connection's auth plan
+    monkeypatch.setenv("AZURE_SUBSCRIPTION_ID", SUB)
+    resource = {k: v for k, v in cluster(PROD).items() if k != "subscription"}
+    run = run_script(
+        "azure-aks-health", "cluster_status", scenario="healthy", resource=resource, now=NOW
+    )
+    assert run.envelope["status"] == "ok", run.errors
+    assert tuple(run.calls[0]) == SHOW_PROD

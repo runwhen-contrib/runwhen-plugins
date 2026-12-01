@@ -10,15 +10,18 @@ docs: https://docs.runwhen.com/integrations/azure
 # directory the script's output file is in; it is deleted when the task ends). Env only: a task
 # script never handles a secret, it runs `az` against the session already in that directory.
 #
-# A credential type materializes only secrets and paths, and every materialized value is redacted
-# from all output. The subscription is not one: it is an identifier a result must be able to show,
-# so tasks take it from `ctx.resource` and pass `--subscription` to every az call.
+# Every materialized value is redacted from all output unless the type lists it in `nonSecret`.
+# The subscription is an identifier a result must be able to show, so it is exported as
+# AZURE_SUBSCRIPTION_ID and listed in nonSecret. It is the production path of the subscription for a
+# task whose target has no `subscription` identity field (the connection): tasks take it from
+# `ctx.resource` first, else from this variable, and pass `--subscription` to every az call.
 credentialTypes:
   azure/cli:
     title: Azure CLI session
-    description: "A logged-in az session: AZURE_CONFIG_DIR, the az config and token cache directory. It names no subscription: a task passes --subscription from the resource it targets."
+    description: "A logged-in az session: AZURE_CONFIG_DIR, the az config and token cache directory, and AZURE_SUBSCRIPTION_ID, the connection's subscription (not secret). A task passes --subscription from the resource it targets, else from AZURE_SUBSCRIPTION_ID."
     materialize:
-      env: [AZURE_CONFIG_DIR]
+      env: [AZURE_CONFIG_DIR, AZURE_SUBSCRIPTION_ID]
+      nonSecret: [AZURE_SUBSCRIPTION_ID]
 
 # --- how a credential reference becomes that type (D67) -----------------------
 # Both methods are script methods that run inside the universal@1 runtime (az is there), log in with
@@ -35,7 +38,7 @@ authMethods:
     inputs:
       tenantId: { type: string, required: true, description: "Microsoft Entra tenant: its id or a verified domain" }
       clientId: { type: string, required: true, description: "Application (client) id of the service principal" }
-      subscriptionId: { type: string, required: true, description: "Subscription the connection is for; the root's key" }
+      subscriptionId: { type: string, required: true, description: "Subscription the connection is for; exported to tasks as AZURE_SUBSCRIPTION_ID" }
   managed-identity:
     title: Managed identity
     description: "The managed identity of the pod or node the runner runs on (ambient: nothing to reference). Leave clientId empty for the system-assigned identity. The sign-in is checked against the subscription."
@@ -43,7 +46,7 @@ authMethods:
     accepts: [cloud-identity]
     script: auth/managed_identity.py
     inputs:
-      subscriptionId: { type: string, required: true, description: "Subscription the connection is for; the root's key" }
+      subscriptionId: { type: string, required: true, description: "Subscription the connection is for; exported to tasks as AZURE_SUBSCRIPTION_ID" }
       clientId: { type: string, required: false, description: "Client id of a user-assigned managed identity; empty = the system-assigned identity" }
   # Workload identity (federated token) and certificate service principals come later, as more
   # script methods of this type.
