@@ -1,0 +1,29 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships psql
+defaults: { credentials: postgres/libpq, timeout: 60s }
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 10000, description: "Most entries a list output returns; the total and the number left out are reported beside it" }
+  connectTimeout: { type: duration, default: 10s, description: "How long psql waits for a connection (PGCONNECT_TIMEOUT)" }
+  statementTimeout: { type: duration, default: 30s, description: "statement_timeout of the session; a statement that runs longer is cancelled (timeout)" }
+tasks:
+  - name: check-permissions
+    title: Check permissions
+    description: Tests each PostgreSQL permission (role membership, database privilege, function EXECUTE) against the connecting role and reports granted, partial (with the databases or overloads), denied or unverified per rule. Read-only.
+    script: scripts/check_permissions.py
+    tags: [permission-check]
+    readOnly: true
+    timeout: 120s
+    permissions:
+      - { function: pg_catalog.pg_has_role, privilege: EXECUTE }
+      - { function: pg_catalog.has_database_privilege, privilege: EXECUTE }
+      - { function: pg_catalog.has_function_privilege, privilege: EXECUTE }
+      - { function: pg_catalog.pg_control_system, privilege: EXECUTE }   # the system identifier, the root's canonical key
+    inputs:
+      rules:
+        type: object[]
+        schema:   # any non-empty object: a rule that is not a postgres permission gets its own `unverified` entry
+          type: object
+          minProperties: 1
+        description: "Permissions to test, in the integration's permission shape; at most 500. The report has one entry per rule, in this order"
+    outputs:
+      access: { kind: rw.access.v1, description: "One entry per rule, in input order: hash, the rule, granted | partial (with scope: the databases or function overloads) | denied | unverified, and evidence. root.canonicalKey systemIdentifier when the role may read it" }

@@ -10,9 +10,8 @@ description: >-
   failover is in doubt, or the primary's disk is filling because of WAL a slot
   retains.
 runwhen:
-  role: health
   appliesTo:
-    types: [postgres/instance]
+    types: [postgres]
   tags: [health, replication, wal, slots]
 ---
 

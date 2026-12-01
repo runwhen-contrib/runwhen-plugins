@@ -9,9 +9,8 @@ description: >-
   or a stuck migration is suspected, vacuum cannot clean up, or connections are held
   by sessions that do nothing.
 runwhen:
-  role: health
   appliesTo:
-    types: [postgres/instance]
+    types: [postgres]
   tags: [health, queries, sessions, locks]
 ---
 
@@ -105,4 +104,4 @@ in a read-only session, with the connection's own libpq environment. It never ca
 - A query that is only slow: its `queryId` in pg_stat_statements and `EXPLAIN` are the next step;
   turn on `includeQueryText` to see its shape.
 - `permission_denied` scoped to `pg_stat_activity`: `GRANT pg_monitor TO <role>`, then
-  `postgres:pg-base/check-permissions` to confirm.
+  `postgres:connector-postgres/check-permissions` to confirm.
