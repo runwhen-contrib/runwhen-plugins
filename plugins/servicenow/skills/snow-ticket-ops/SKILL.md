@@ -9,7 +9,7 @@ description: >-
   incident.assigned, incident.updated, incident.sla_warning and change.scheduled triggers.
 runwhen:
   appliesTo:
-    types: [servicenow/instance]
+    types: [servicenow]
   tags: [servicenow, incident, ticket, trigger]
 ---
 
