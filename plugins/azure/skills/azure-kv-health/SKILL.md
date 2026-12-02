@@ -9,7 +9,6 @@ description: >-
   certificate, a vault is slow, a certificate or credential may have lapsed, or a Key Vault needs a
   quick audit of its protection settings.
 runwhen:
-  role: health
   appliesTo:
     types: [azure/keyvault]
   tags: [health, keyvault, expiry, security]
@@ -23,7 +22,7 @@ access). Each task answers one question about the vault the run targets; they re
 connection's own az session (`azure/cli`), and never return a secret, key or certificate value.
 
 Every task looks the vault up first (`az keyvault show -g`, with the resource group from the target:
-the target is `azure/subscriptions/<id>/resourcegroups/<group>/keyvaults/<name>`): a vault that is
+the target is `azure/connections/<connection>/resourcegroups/<group>/keyvaults/<name>`): a vault that is
 gone is `not_found`. The
 `commandTimeout` setting (default 60s) bounds each az command; the metrics tasks take a `window`
 (default `24h`, 1m to 30d) that ends at the run's reference time.
@@ -100,7 +99,7 @@ gone is `not_found`. The
 ## What to try next
 
 - Findings in `configuration` (no purge protection, open network access): change them in Azure; this
-  skill reads only. `azure:azure-base/discover` lists the subscription's other vaults.
+  skill reads only. `azure:discovery-azure/discover` lists the subscription's other vaults.
 - `expiry` shows an expired certificate or secret: rotate it, then run `expiring-items` again.
 - `audit` shows 403s on an operation: the caller lacks a data-plane role on the vault; the
   `permission_denied` text of `expiring-items` names the action to grant.

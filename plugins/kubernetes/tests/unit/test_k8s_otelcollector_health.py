@@ -58,7 +58,7 @@ def script():
 
 def resource(name="otel-ok", kind="deployments", type_="kubernetes/deployment"):
     res = {
-        "path": f"kubernetes/clusters/kind/namespaces/{NS}/{kind}/{name}",
+        "path": f"kubernetes/connections/kind/namespaces/{NS}/{kind}/{name}",
         "cluster": "kind",
         "namespace": NS,
         "name": name,
@@ -597,7 +597,7 @@ def test_missing_workload_and_forbidden_reads_and_unreachable_api():
 
 def test_wrong_target_type_is_refused_before_any_kubectl_call():
     res = {
-        "path": f"kubernetes/clusters/kind/namespaces/{NS}/cronjobs/x",
+        "path": f"kubernetes/connections/kind/namespaces/{NS}/cronjobs/x",
         "cluster": "kind",
         "namespace": NS,
         "name": "x",

@@ -10,9 +10,8 @@ description: >-
   max_locks_per_transaction. Use when queries hang, a deploy or migration is
   stuck on a lock, or "out of shared memory" mentions max_locks_per_transaction.
 runwhen:
-  role: health
   appliesTo:
-    types: [postgres/instance]
+    types: [postgres]
   tags: [health, locks, blocking]
 ---
 

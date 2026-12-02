@@ -10,7 +10,6 @@ description: >-
   throttled, a namespace is hard to size or schedule, an image will not pull,
   or a workload's ServiceAccount seems to lack access.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/namespace]
   tags: [health, resources, requests, limits, images, rbac]

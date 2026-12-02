@@ -33,14 +33,14 @@ from runwhen_capability.contracts import validate
 from runwhen_capability.custom.manifest import input_env_name
 
 PLUGIN = Path(__file__).parents[2]
-INTEGRATION = PLUGIN / "integration"
+INTEGRATION = PLUGIN / "connectors" / "azure"
 SP_SCRIPT = INTEGRATION / "auth" / "service_principal.py"
 MI_SCRIPT = INTEGRATION / "auth" / "managed_identity.py"
 SECRET = "s3cr3t~value/with'odd\\chars"
 TENANT = "11111111-1111-1111-1111-111111111111"
 CLIENT = "22222222-2222-2222-2222-222222222222"
 SUB = "33333333-3333-3333-3333-333333333333"
-ENV_NAMES = ["AZURE_CONFIG_DIR"]
+ENV_NAMES = ["AZURE_CONFIG_DIR", "AZURE_SUBSCRIPTION_ID"]
 # the only RW_ variables an auth script may read (CONTRACTS.md, "Auth plan"): everything else, the
 # executor strips from its environment
 ALLOWED_RW = {"RW_AUTH_REF_DIR", "RW_AUTH_OUT_ENV", "RW_AUTH_OUT_FILE", "RW_AUTH_OUT_ERROR"}
@@ -231,9 +231,7 @@ def test_service_principal_writes_the_credential_types_one_variable_beside_its_o
     r = run_script(tmp_path, fake_az)
     config = tmp_path / "out" / "azure"  # dirname($RW_AUTH_OUT_ENV)/azure
     assert list(r.env) == ENV_NAMES
-    assert r.env == {
-        "AZURE_CONFIG_DIR": str(config)
-    }  # no subscription: it is not a secret or a path
+    assert r.env == {"AZURE_CONFIG_DIR": str(config), "AZURE_SUBSCRIPTION_ID": SUB}
     assert stat.S_IMODE(config.stat().st_mode) == 0o700
     # az ran with its state there, and was given none of the auth-script variables
     assert {c["config"] for c in r.calls} == {str(config)}
@@ -450,7 +448,10 @@ def test_managed_identity_logs_in_with_the_system_identity_and_needs_no_referenc
     login, select = r.calls
     assert login["argv"] == ["login", "--identity", "--allow-no-subscriptions", "--output", "none"]
     assert select["argv"] == ["account", "set", "--subscription", SUB]
-    assert r.env == {"AZURE_CONFIG_DIR": str(tmp_path / "out" / "azure")}
+    assert r.env == {
+        "AZURE_CONFIG_DIR": str(tmp_path / "out" / "azure"),
+        "AZURE_SUBSCRIPTION_ID": SUB,
+    }
     assert list(r.env) == ENV_NAMES
 
 
@@ -527,7 +528,7 @@ def test_the_shared_helpers_are_identical_in_both_scripts():
 
 
 def integration():
-    return yaml.safe_load((INTEGRATION / "integration.yaml").read_text())
+    return yaml.safe_load((INTEGRATION / "connector.yaml").read_text())
 
 
 def test_both_methods_are_script_methods_that_produce_azure_cli():
@@ -571,19 +572,22 @@ def test_the_input_variable_names_are_the_sdks_input_env_names(method, script):
     assert "TENANT_ID" == input_env_name("tenantId")
 
 
-def test_the_credential_type_holds_no_subscription_or_other_identifier():
+def test_the_subscription_is_exported_as_the_one_non_secret_variable():
+    # D160: the scope id reaches tasks through the connection's own auth plan, and is not redacted
     ctype = integration()["credentialTypes"]["azure/cli"]
-    assert ctype["materialize"] == {"env": ["AZURE_CONFIG_DIR"]}
-    assert "AZURE_SUBSCRIPTION_ID" not in json.dumps(integration())
+    assert ctype["materialize"] == {
+        "env": ["AZURE_CONFIG_DIR", "AZURE_SUBSCRIPTION_ID"],
+        "nonSecret": ["AZURE_SUBSCRIPTION_ID"],
+    }
     for script in (SP_SCRIPT, MI_SCRIPT):
-        assert "AZURE_SUBSCRIPTION_ID" not in script.read_text()
+        assert "AZURE_SUBSCRIPTION_ID" in script.read_text()
 
 
 def test_the_credential_type_is_env_only_and_the_scripts_write_exactly_those_names(
     tmp_path, fake_az
 ):
     ctype = integration()["credentialTypes"]["azure/cli"]
-    assert ctype["materialize"] == {"env": ENV_NAMES}
+    assert ctype["materialize"]["env"] == ENV_NAMES
     assert "content" not in ctype  # script methods match references by kind
     for script in (SP_SCRIPT, MI_SCRIPT):
         sub = tmp_path / script.stem
@@ -608,7 +612,7 @@ def test_a_compiled_auth_plan_for_each_method_fits_the_auth_plan_schema(method):
         "reference": reference,
         "method": {
             "script": {
-                "path": f"integration/{m['script']}",
+                "path": f"connectors/azure/{m['script']}",
                 "archive": {"sha256": "sha256:" + "0" * 64, "size": 4096},
             }
         },
@@ -618,30 +622,19 @@ def test_a_compiled_auth_plan_for_each_method_fits_the_auth_plan_schema(method):
     assert validate("auth-plan", plan) == []
 
 
-def test_the_types_are_a_subscription_root_a_resource_group_and_the_key_vault_below_it():
-    types = yaml.safe_load((INTEGRATION / "types.yaml").read_text())["types"]
-    # the skills' own types (aks-cluster, ...) are checked by their skills' tests; every one sits
-    # below the resource group and has a plural of its own
-    assert {"subscription", "resourcegroup", "keyvault"} <= set(types)
-    assert all(
-        types[t]["parent"] == "resourcegroup"
-        for t in types
-        if t not in ("subscription", "resourcegroup")
-    )
+def test_the_types_are_a_resource_group_and_the_key_vault_below_the_connection_root():
+    types = yaml.safe_load((PLUGIN / "discovery" / "azure" / "types.yaml").read_text())["types"]
+    # D160: no subscription root type and no rootKey/canonicalKey. The skills' own types
+    # (aks-cluster, ...) are checked by their skills' tests; every one sits below the resource
+    # group and has a plural of its own
+    assert {"resourcegroup", "keyvault"} <= set(types)
+    assert "parent" not in types["resourcegroup"]
+    assert all(types[t].get("parent") == "resourcegroup" for t in types if t != "resourcegroup")
     assert len({spec["plural"] for spec in types.values()}) == len(types)
-    assert types["subscription"]["root"] is True
-    # rootKey names a connection input, and the canonical key is the same id (C3)
-    assert types["subscription"]["rootKey"] == "subscriptionId"
-    assert types["subscription"]["canonicalKey"] == "subscriptionId"
     for method in integration()["authMethods"].values():
-        assert types["subscription"]["rootKey"] in method["inputs"]
-    assert types["resourcegroup"]["parent"] == "subscription"
+        assert "subscriptionId" in method["inputs"]  # the connection still takes its subscription
     assert types["keyvault"]["parent"] == "resourcegroup"
-    assert [types[t]["plural"] for t in list(types)[:3]] == [
-        "subscriptions",
-        "resourcegroups",
-        "keyvaults",
-    ]
+    assert [types[t]["plural"] for t in list(types)[:2]] == ["resourcegroups", "keyvaults"]
 
 
 def test_the_permission_schema_takes_actions_and_data_actions():
@@ -696,7 +689,7 @@ def plan_for(method):
         "credentialType": m["produces"],
         "reference": {"kind": "k8s-secret", "ref": "runwhen/azure-sp"},
         "method": {
-            "script": {"path": m["script"], "archive": {"sha256": "sha256:" + "0" * 64, "size": 1}}
+            "script": {"path": "connectors/azure/" + m["script"], "archive": {"sha256": "sha256:" + "0" * 64, "size": 1}}
         },
         "inputs": inputs,
         "materialize": doc["credentialTypes"][m["produces"]]["materialize"],
@@ -727,8 +720,8 @@ def executor(tmp_path, fake_az, monkeypatch):
         monkeypatch.setenv("FAKE_AZ_MODE", mode)
         plan = plan_for(method)
         plan["inputs"].update(inputs or {})
-        script = plan["method"]["script"]["path"]
-        files = {f"integration/{script}": (INTEGRATION / script).read_bytes()}
+        script = plan["method"]["script"]["path"]  # plugin-root relative: connectors/azure/auth/<file>
+        files = {script: (PLUGIN / script).read_bytes()}
         work = tmp_path / f"auth-{next(counter)}"
         ref = [("clientSecret", SECRET.encode())] if method == "service-principal" else []
         try:
@@ -760,8 +753,9 @@ def test_the_executor_runs_the_script_and_gets_one_variable_under_the_tasks_secr
     done = executor(method)
     assert done.error is None, done.error and done.error.message
     config = done.work / "out" / "azure"
-    assert done.result.env == {"AZURE_CONFIG_DIR": str(config)}
-    assert done.result.secrets == [str(config)]  # a materialized value: redacted from every output
+    assert done.result.env == {"AZURE_CONFIG_DIR": str(config), "AZURE_SUBSCRIPTION_ID": SUB}
+    # a materialized value is redacted from every output, except the non-secret subscription
+    assert done.result.secrets == [str(config)]
     assert stat.S_IMODE(config.stat().st_mode) == 0o700
     login, select = done.calls
     # az saw the session directory, the executor's private HOME, and none of the host's RW_ variables
@@ -779,7 +773,7 @@ def test_the_executor_hands_the_service_principal_secret_as_a_file_never_on_argv
     assert not any(SECRET in a for a in login["argv"])
     assert login["argv"][login["argv"].index("--tenant") + 1] == TENANT
     assert login["argv"][login["argv"].index("-u") + 1] == CLIENT
-    assert done.result.env.keys() == {"AZURE_CONFIG_DIR"}
+    assert done.result.env.keys() == {"AZURE_CONFIG_DIR", "AZURE_SUBSCRIPTION_ID"}
 
 
 def test_a_user_assigned_identity_client_id_reaches_az_through_the_executors_input_names(executor):

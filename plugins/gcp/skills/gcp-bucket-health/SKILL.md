@@ -8,9 +8,8 @@ description: >-
   per bucket (and per object type) from Cloud Monitoring and flags the ones over a threshold. Use for "is this bucket exposed", "what is it
   configured to do" and "what is it costing". Facts only, read-only.
 runwhen:
-  role: health
   appliesTo:
-    types: [gcp/project, gcp/bucket]
+    types: [gcp, gcp/bucket]
   tags: [storage, security, usage]
 ---
 
@@ -20,7 +19,7 @@ Reach for it when a symptom points at Cloud Storage: a security review asks whic
 public, a bill or a quota grows, a deploy cannot read or write a bucket, or someone needs a
 bucket's settings without opening the console. On a `gcp/project` target each task looks at the
 project's buckets (the first `maxItems`, by name); on a `gcp/bucket` target, at that bucket only.
-The targets are the ones `gcp:gcp-base/discover` lists.
+The targets are the ones `gcp:discovery-gcp/discover` lists.
 
 All three tasks only read, through `gcloud storage` with the connection's `gcp/adc` credential
 (`gcloud storage` is used instead of the deprecated `gsutil`: one credential, one flag set, JSON
@@ -107,7 +106,7 @@ expected, but if one happens (throttling, a condition) the bucket's `publicGrant
   `enforced`; run `gcp:gcp-bucket-health/public-access` again.
 - Large or growing bucket: `bucket-config` shows whether it has lifecycle rules, versioning or a
   retention policy keeping objects alive.
-- A task came back `permission_denied` or `dependency`: run `gcp:gcp-base/discover` to see what the
+- A task came back `permission_denied` or `dependency`: run `gcp:discovery-gcp/discover` to see what the
   connection can list at all.
 - The bucket belongs to a workload on GKE: pod-level questions are `kubernetes:k8s-workload-health`.
 

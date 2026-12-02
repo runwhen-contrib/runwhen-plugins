@@ -12,7 +12,6 @@ description: >-
   certificate is about to expire or renewal is not happening, or an issuance
   keeps failing.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/certificate]
   tags: [health, certificates, cert-manager, tls]

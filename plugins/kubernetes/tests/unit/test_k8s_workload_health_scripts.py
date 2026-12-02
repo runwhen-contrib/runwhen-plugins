@@ -164,14 +164,14 @@ def test_target_kind_falls_back_to_the_resource_path():
         "rw-healthy",
         "db",
         rtype=None,
-        path="kubernetes/clusters/c/namespaces/rw-healthy/statefulsets/db",
+        path="kubernetes/connections/c/namespaces/rw-healthy/statefulsets/db",
     )
     assert fetch.target_kind(ctx) == "StatefulSet"
     ctx = FakeCtx(
         "rw-healthy",
         "agent",
         rtype=None,
-        path="kubernetes/clusters/c/namespaces/rw-healthy/daemonsets/agent",
+        path="kubernetes/connections/c/namespaces/rw-healthy/daemonsets/agent",
     )
     assert fetch.target_kind(ctx) == "DaemonSet"
     assert fetch.TARGETS_BY_PLURAL["deployments"][0] == "Deployment"
@@ -181,7 +181,7 @@ def test_unsupported_or_unknown_target_type_is_invalid_input():
     for ctx in (
         FakeCtx("n", "x", rtype="kubernetes/pod"),
         FakeCtx("n", "x", rtype=None),
-        FakeCtx("n", "x", rtype=None, path="kubernetes/clusters/c/namespaces/n/pods/x"),
+        FakeCtx("n", "x", rtype=None, path="kubernetes/connections/c/namespaces/n/pods/x"),
     ):
         with pytest.raises(RwError) as e:
             fetch.target_kind(ctx)

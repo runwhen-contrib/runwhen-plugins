@@ -10,7 +10,6 @@ description: >-
   Monitoring, with the error rate; a window with no series is idle, not healthy. Use when a
   function fails to deploy, errors, times out or is slow.
 runwhen:
-  role: health
   appliesTo:
     types: [gcp/cloud-function]
   tags: [health, functions, gcp, metrics, logs]
@@ -21,7 +20,7 @@ runwhen:
 Reach for this skill when a Cloud Function is the suspect: callers see errors or timeouts, a deploy
 did not take, or you want to know how it is set up. Start with `function-state` (is it ACTIVE, did
 its last build succeed), then `function-errors` for what it says and `function-metrics` for how
-big the problem is. The targets are the functions `gcp:gcp-base/discover` lists, with their state,
+big the problem is. The targets are the functions `gcp:discovery-gcp/discover` lists, with their state,
 for the whole project.
 
 All three tasks only read, through `gcloud` with the connection's `gcp/adc` credential;
@@ -108,7 +107,7 @@ environment, but the scrub is cheap and not complete: do not repeat credentials 
   time the errors began; `latencyNearTimeout` true means requests are being cut at the timeout.
 - Many `5xx` with no ERROR logs on a 2nd gen function: the Cloud Run service itself (instance
   limits, cold starts, container startup); `runService` names it.
-- A task came back `permission_denied` or `dependency`: run `gcp:gcp-base/discover` to see what the
+- A task came back `permission_denied` or `dependency`: run `gcp:discovery-gcp/discover` to see what the
   connection can list at all.
 - The function reads a bucket: `gcp:gcp-bucket-health/public-access`.
 

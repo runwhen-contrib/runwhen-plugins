@@ -10,7 +10,6 @@ description: >-
   Use when a workload is crash-looping, returning errors or an alert names it
   and you need to see what the application says.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/deployment, kubernetes/statefulset, kubernetes/daemonset]
   tags: [logs, errors, stacktrace]

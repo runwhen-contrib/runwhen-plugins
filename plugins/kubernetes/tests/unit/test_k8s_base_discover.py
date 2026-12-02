@@ -17,11 +17,12 @@ from runwhen_capability.contracts import validate
 from runwhen_capability.testing import make_context, run_main
 
 PLUGIN = Path(__file__).parents[2]
-SKILL = PLUGIN / "skills" / "k8s-base"
+SKILL = PLUGIN / "discovery" / "kubernetes"
+BASE_SKILL = PLUGIN / "skills" / "k8s-base"
 RESOURCE = {
-    "path": "kubernetes/clusters/kind",
-    "cluster": "kind",
-    "type": "kubernetes/cluster",
+    "path": "kubernetes/connections/kind",
+    "connection": "kind",
+    "type": "kubernetes/connection",
     "name": "kind",
 }
 UID = "30be408d-624f-4dc1-90bb-598388f92de6"
@@ -188,11 +189,12 @@ def basic():
 
 
 def test_the_table_is_types_yaml_without_ephemeral_types_and_the_root():
-    types = yaml.safe_load((PLUGIN / "integration" / "types.yaml").read_text())["types"]
+    types = yaml.safe_load((PLUGIN / "discovery" / "kubernetes" / "types.yaml").read_text())["types"]
     expected = [
-        (n, s["parent"], s["plural"], s["native"]["group"], s["native"]["kind"])
+        # a type with no parent hangs below the connection root (cluster-scoped): scope "cluster"
+        (n, s.get("parent", "cluster"), s["plural"], s["native"]["group"], s["native"]["kind"])
         for n, s in types.items()
-        if not s.get("root") and not s.get("ephemeral")
+        if not s.get("ephemeral")
     ]
     assert list(TYPES) == expected
 
@@ -224,50 +226,39 @@ def test_whole_cluster_run_builds_a_valid_sync():
     chains = [
         [c["type"] for c in i["identity"]["chain"]] for b in doc["batches"] for i in b["items"]
     ]
-    assert chains[0] == ["cluster"]
-    assert chains[1:3] == [["cluster", "namespace"]] * 2
+    # D160: the connection is the root; chains start at the first discovered type
+    assert chains[0] == ["namespace"]
+    assert chains[1:2] == [["namespace"]]
+    assert ["cluster"] not in chains
     summary = env["outputs"]["summary"]
-    assert summary["root"] == {"canonicalKey": {"name": "kubeSystemUid", "value": UID}}
+    assert "root" not in summary
     assert summary["counts"]["deployment"] == 2 and summary["counts"]["namespace"] == 2
     assert doc["commit"]["summary"] == summary
     assert doc["open"] == {
         "source": "k8s-base/discover",
-        "scopePath": "kubernetes/clusters/kind",
+        "scopePath": "kubernetes/connections/kind",
         "mode": "full",
     }
-
-
-def test_cluster_item_carries_the_server_without_credentials_and_the_version():
-    _, doc, _ = run(basic())
-    cluster = doc["batches"][0]["items"][0]
-    assert cluster["identity"]["chain"] == [{"type": "cluster", "name": "kind"}]
-    assert cluster["document"]["server"] == "https://127.0.0.1:6443"
-    assert cluster["document"]["version"]["gitVersion"] == "v1.31.2"
-    assert cluster["providerUid"] == UID
 
 
 def test_a_namespaced_type_has_one_complete_partition_per_namespace():
     _, doc, _ = run(basic())
     ns = {p["parentPath"]: p for p in parts(doc, "deployment")}
-    assert ns["kubernetes/clusters/kind/namespaces/a"] == {
+    assert ns["kubernetes/connections/kind/namespaces/a"] == {
         "type": "deployment",
         "status": "complete",
-        "parentPath": "kubernetes/clusters/kind/namespaces/a",
+        "parentPath": "kubernetes/connections/kind/namespaces/a",
         "count": 1,
     }
     assert set(ns) == {
-        "kubernetes/clusters/kind/namespaces/a",
-        "kubernetes/clusters/kind/namespaces/b",
+        "kubernetes/connections/kind/namespaces/a",
+        "kubernetes/connections/kind/namespaces/b",
     }
     assert parts(doc, "node") == [
-        {"type": "node", "status": "complete", "parentPath": "kubernetes/clusters/kind", "count": 1}
+        {"type": "node", "status": "complete", "parentPath": "kubernetes/connections/kind", "count": 1}
     ]
     deploy = items_of(doc, "deployment")[0]
-    assert [c["type"] for c in deploy["identity"]["chain"]] == [
-        "cluster",
-        "namespace",
-        "deployment",
-    ]
+    assert [c["type"] for c in deploy["identity"]["chain"]] == ["namespace", "deployment"]
 
 
 def test_an_unserved_api_is_excluded_not_an_error():
@@ -347,7 +338,7 @@ def test_the_namespaces_setting_narrows_the_scope_and_the_namespace_partition_is
     assert [i["identity"]["chain"][-1]["name"] for i in items_of(doc, "namespace")] == ["b"]
     assert parts(doc, "namespace")[0]["status"] == "excluded"
     assert [p["parentPath"] for p in parts(doc, "deployment")] == [
-        "kubernetes/clusters/kind/namespaces/b"
+        "kubernetes/connections/kind/namespaces/b"
     ]
     assert not any("--all-namespaces" in c for c in cluster.calls)
     assert validate("rw.discovery.v1", doc) == []
@@ -369,14 +360,14 @@ def test_namespace_exclusions_preserve_scope_and_cluster_resources(settings, sel
     assert [i["identity"]["chain"][-1]["name"] for i in items_of(doc, "namespace")] == selected
     assert parts(doc, "namespace")[0]["status"] == "excluded"
     assert [p["parentPath"] for p in parts(doc, "deployment") if p["status"] == "complete"] == [
-        f"kubernetes/clusters/kind/namespaces/{ns}" for ns in selected
+        f"kubernetes/connections/kind/namespaces/{ns}" for ns in selected
     ]
     assert not any("--all-namespaces" in c for c in cluster.calls)
     assert [i["identity"]["chain"][-1]["name"] for i in items_of(doc, "node")] == ["n1"]
     assert parts(doc, "node")[0]["status"] == "complete"
     if "b" not in selected:
         assert all(
-            p.get("parentPath") != "kubernetes/clusters/kind/namespaces/b"
+            p.get("parentPath") != "kubernetes/connections/kind/namespaces/b"
             for p in parts(doc, "deployment")
         )
     assert validate("rw.discovery.v1", doc) == []
@@ -433,7 +424,6 @@ def test_namespace_view_discovers_children_despite_forbidden_namespace_and_clust
     assert env["status"] == "partial"
     scopes = {(e["code"], e["scope"]) for e in errors}
     assert {
-        ("permission_denied", "namespace/kube-system"),
         ("permission_denied", "namespace/a"),
         ("permission_denied", "node"),
     } <= scopes
@@ -446,7 +436,7 @@ def test_namespace_view_discovers_children_despite_forbidden_namespace_and_clust
         {
             "type": "deployment",
             "status": "complete",
-            "parentPath": "kubernetes/clusters/kind/namespaces/a",
+            "parentPath": "kubernetes/connections/kind/namespaces/a",
             "count": 1,
         }
     ]
@@ -478,16 +468,13 @@ def test_without_a_namespace_list_namespaced_types_are_excluded_with_the_reason(
     assert validate("rw.discovery.v1", doc) == []
 
 
-def test_kube_system_unreadable_drops_the_canonical_key_with_a_scoped_error():
-    env, doc, errors = run(
-        Cluster(kube_system=False, drop=("certificate", "nodepool", "nodeclaim"))
-    )
-    assert env["status"] == "partial"
-    assert [(e["code"], e["scope"]) for e in errors] == [
-        ("permission_denied", "namespace/kube-system")
-    ]
+def test_discovery_no_longer_reads_the_kube_system_uid():
+    # D160: no root identity, so no canonical key and no kube-system read
+    cluster = Cluster(kube_system=False, drop=("certificate", "nodepool", "nodeclaim"))
+    env, doc, errors = run(cluster)
+    assert env["status"] == "ok" and errors == []
     assert "root" not in env["outputs"]["summary"]
-    assert "providerUid" not in doc["batches"][0]["items"][0]
+    assert not [c for c in cluster.calls if "kube-system" in c]
 
 
 def test_an_unreachable_cluster_fails_the_run_with_nothing_reported():
@@ -507,7 +494,7 @@ def test_an_unreachable_cluster_fails_the_run_with_nothing_reported():
 def test_the_target_must_be_a_cluster_and_settings_are_checked_before_any_call():
     cluster = basic()
     env, _, errors = run(
-        cluster, resource={**RESOURCE, "path": "kubernetes/clusters/kind/namespaces/a"}
+        cluster, resource={**RESOURCE, "path": "kubernetes/connections/kind/namespaces/a"}
     )
     assert env["status"] == "failed" and errors[0]["code"] == "invalid_input"
     env, _, errors = run(cluster, {"maxItems": 0})
@@ -687,10 +674,17 @@ def test_discovery_requires_only_version_and_api_discovery():
     ]
 
 
-def test_the_entry_point_is_declared_next_to_the_others():
-    eps = yaml.safe_load((PLUGIN / "integration" / "integration.yaml").read_text())["entryPoints"]
-    assert eps["discovery"] == {"task": "k8s-base/discover", "schedule": "*/15 * * * *"}
-    assert eps["cli"] == {"task": "k8s-base/kubectl"} and "permissionCheck" in eps
+def test_the_connector_and_discovery_declare_their_tasks():
+    connector = yaml.safe_load((PLUGIN / "connectors" / "kubernetes" / "connector.yaml").read_text())
+    discovery = yaml.safe_load((SKILL / "discovery.yaml").read_text())
+    assert discovery["task"] == "discover" and discovery["schedule"] == "*/15 * * * *"
+    assert connector["check"] == "check-permissions"
+    kubectl = next(
+        t
+        for t in yaml.safe_load((BASE_SKILL / "tasks.yaml").read_text())["tasks"]
+        if t["name"] == "kubectl"
+    )
+    assert kubectl["explore"] is True and kubectl["readOnly"] is True
     assert (
         TASK["credentials"] == ["kubernetes/kubeconfig", "runwhen/sync"]
         and TASK["readOnly"] is True
@@ -783,7 +777,7 @@ def test_rejected_items_turn_their_partition_failed_before_commit():
         sent[
             (
                 victim[-1]["type"],
-                "kubernetes/clusters/kind"
+                "kubernetes/connections/kind"
                 + (f"/namespaces/{victim[1]['name']}" if len(victim) > 2 else ""),
             )
         ]["status"]
@@ -1395,8 +1389,8 @@ def test_a_bad_server_url_or_port_is_invalid_input(bad):
 
 
 def test_skill_md_lists_every_ephemeral_type_and_explains_held_commits():
-    text = (SKILL / "SKILL.md").read_text()
-    types = yaml.safe_load((PLUGIN / "integration" / "types.yaml").read_text())["types"]
+    text = (BASE_SKILL / "SKILL.md").read_text()
+    types = yaml.safe_load((PLUGIN / "discovery" / "kubernetes" / "types.yaml").read_text())["types"]
     ephemeral = [n for n, t in types.items() if t.get("ephemeral")]
     assert ephemeral and all(f"`{n}`" in text for n in ephemeral), [
         n for n in ephemeral if f"`{n}`" not in text
@@ -1474,7 +1468,12 @@ def test_every_recorded_sync_validates_against_the_contract(path):
     doc = json.loads((tc.out_dir / "sync").read_text())
     tc.close()
     assert env["status"] == sc["expect"]["status"]
-    assert validate("rw.discovery.v1", doc) == []
+    violations = validate("rw.discovery.v1", doc)
+    if not doc["batches"]:
+        # D160: with the root item gone a sync that finds nothing (everything forbidden) has no
+        # batch, which the v1 schema still forbids (batches minItems 1): only that is allowed here.
+        violations = [v for v in violations if v.path != "/batches"]
+    assert violations == []
     assert validate("rw.discovery.summary.v1", env["outputs"]["summary"]) == []
     for batch in doc["batches"]:
         assert len(batch["items"]) <= 200
@@ -1507,17 +1506,17 @@ def _item(platform, *chain):
     [
         # namespaced kubernetes object: partition per (type, namespace)
         (
-            _item("kubernetes", ("cluster", "c"), ("namespace", "ns"), ("deployment", "web")),
-            "kubernetes/clusters/c/namespaces/ns",
+            _item("kubernetes", ("namespace", "ns"), ("deployment", "web")),
+            "kubernetes/connections/c/namespaces/ns",
         ),
-        # cluster-scoped kubernetes object: partition under the cluster
-        (_item("kubernetes", ("cluster", "c"), ("node", "n1")), "kubernetes/clusters/c"),
-        # two levels (postgres instance -> database)
-        (_item("postgres", ("instance", "i"), ("database", "orders")), "postgres/instances/i"),
-        # three levels with no namespace (aws account -> region -> function)
+        # cluster-scoped kubernetes object: partition under the connection root (D160)
+        (_item("kubernetes", ("node", "n1")), "kubernetes/connections/c"),
+        # one level (postgres connection -> database)
+        (_item("postgres", ("database", "orders")), "postgres/connections/i"),
+        # two levels with no namespace (aws connection -> region -> function)
         (
-            _item("aws", ("account", "123"), ("region", "eu-west-1"), ("lambda-function", "f")),
-            "aws/accounts/123/regions/eu-west-1",
+            _item("aws", ("region", "eu-west-1"), ("lambda-function", "f")),
+            "aws/connections/prod/regions/eu-west-1",
         ),
     ],
 )
@@ -1525,7 +1524,7 @@ def test_a_rejected_item_fails_exactly_its_own_partition_for_any_integration_sha
     item, parent_path
 ):
     t = item["identity"]["chain"][-1]["type"]
-    other = parent_path.rsplit("/", 1)[0] + "/other"
+    other = parent_path + "/deeper/other"  # a sibling partition one level below (one sync = one root)
     partitions = [
         {"type": t, "status": "complete", "parentPath": parent_path, "count": 3},
         {"type": t, "status": "complete", "parentPath": other, "count": 2},

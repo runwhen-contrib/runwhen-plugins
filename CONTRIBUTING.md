@@ -18,7 +18,7 @@ checklist below is the review bar for every ported skill. See
 9. Bounds: list outputs capped by a `maxItems` setting (default 200); raw logs and dumps go to an `artifact` output.
 10. `SKILL.md`: when to use, what each task tells you, how to read the result, what to try next (naming sibling skills by `<plugin>:<skill>/<task>`).
 11. Update `porting/parity.yaml` (bundle → skill/tasks, `status: ported`) and `porting/rate.csv` (bundle, start, end, minutes, classic defects found, review defects).
-12. `rwtask validate plugins/<name>` and `rwtask test plugins/<name>/skills/<skill>` green before review.
+12. `rwtask validate plugins/<name>` and `rwtask test <unit> --plugin-dir plugins/<name>` green before review (unit: `<skill>`, `connector-<n>`, `discovery-<n>` or `event-<n>`, as in `.github/workflows/plugins.yml`).
 
 ## Code conventions
 

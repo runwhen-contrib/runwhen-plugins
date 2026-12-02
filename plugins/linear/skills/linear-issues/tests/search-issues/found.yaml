@@ -1,0 +1,59 @@
+# Hand-written from Linear's documented GraphQL responses (no live key was used). `rwtask test` replays this file.
+resource: linear/connections/acme
+inputs:
+  query: checkout 500
+  team: ENG
+  limit: 5
+now: '2026-11-30T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - https://api.linear.app/graphql
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%LINEAR_API_KEY'
+  - --expand-header
+  - 'Authorization: {{LINEAR_API_KEY:trim}}'
+  - --data
+  - '{"query":"query($term: String!, $filter: IssueFilter, $first: Int!) { searchIssues(term: $term, filter: $filter, first: $first) { nodes {\n  id identifier title url priority createdAt updatedAt\n  state { name type }\n  team { key name }\n  assignee { id name email }\n  labels { nodes { name } }\n} } }","variables":{"filter":{"team":{"key":{"eqIgnoreCase":"ENG"}}},"first":5,"term":"checkout 500"}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: "{\n \"data\": {\n  \"searchIssues\": {\n   \"nodes\": [\n    {\n     \"id\": \"i-1\",\n     \"identifier\": \"ENG-1\",\n     \"title\": \"Old one\",\n     \"url\": \"https://linear.app/acme/issue/ENG-1\",\n     \"priority\": 2,\n     \"createdAt\": \"2026-11-01T09:00:00.000Z\",\n     \"updatedAt\": \"2026-11-20T10:00:00.000Z\",\n     \"state\": {\n      \"name\": \"Todo\",\n      \"type\": \"unstarted\"\n     },\n     \"team\": {\n      \"key\": \"ENG\",\n      \"name\": \"Eng\"\n     },\n     \"assignee\": {\n      \"id\": \"u\",\n      \"name\": \"Ada\",\n      \"email\": \"ada@acme.test\"\n     },\n     \"labels\": {\n      \"nodes\": []\n     }\n    },\n    {\n     \"id\": \"i-2\",\n     \"identifier\": \"ENG-2\",\n     \"title\": \"Newest\",\n     \"url\": \"https://linear.app/acme/issue/ENG-2\",\n     \"priority\": 2,\n     \"createdAt\": \"2026-11-01T09:00:00.000Z\",\n     \"updatedAt\": \"2026-11-30T11:00:00.000Z\",\n     \"state\": {\n      \"name\": \"In Progress\",\n\
+    \      \"type\": \"started\"\n     },\n     \"team\": {\n      \"key\": \"ENG\",\n      \"name\": \"Eng\"\n     },\n     \"assignee\": {\n      \"id\": \"u\",\n      \"name\": \"Ada\",\n      \"email\": \"ada@acme.test\"\n     },\n     \"labels\": {\n      \"nodes\": []\n     }\n    }\n   ]\n  }\n }\n}\n200\n"
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    issues:
+    - id: i-1
+      identifier: ENG-1
+      title: Old one
+      state: Todo
+      stateType: unstarted
+      assignee: Ada
+      assigneeEmail: ada@acme.test
+      team: ENG
+      priority: 2
+      url: https://linear.app/acme/issue/ENG-1
+      updatedAt: '2026-11-20T10:00:00.000Z'
+    - id: i-2
+      identifier: ENG-2
+      title: Newest
+      state: In Progress
+      stateType: started
+      assignee: Ada
+      assigneeEmail: ada@acme.test
+      team: ENG
+      priority: 2
+      url: https://linear.app/acme/issue/ENG-2
+      updatedAt: '2026-11-30T11:00:00.000Z'

@@ -686,7 +686,7 @@ def test_wrong_target_type_is_refused_before_any_kubectl_call():
 
 def test_target_type_falls_back_to_the_path():
     ctx = FakeCtx("rw-healthy", "data", rtype=None)
-    ctx.resource.path = "kubernetes/clusters/kind/namespaces/rw-healthy/persistentvolumeclaims/data"
+    ctx.resource.path = "kubernetes/connections/kind/namespaces/rw-healthy/persistentvolumeclaims/data"
     assert script("terminating")(ctx)["termination"]["name"] == "data"
 
 

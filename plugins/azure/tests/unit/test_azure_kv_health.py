@@ -796,7 +796,7 @@ def test_each_task_declares_exactly_the_permissions_its_az_calls_need(go, task):
 
 
 def test_every_declared_permission_is_a_valid_azure_permission():
-    schema = json.loads((PLUGIN / "integration" / "schemas" / "azure-permission.json").read_text())
+    schema = json.loads((PLUGIN / "connectors" / "azure" / "schemas" / "azure-permission.json").read_text())
     for t in doc()["tasks"]:
         for permission in t["permissions"]:
             jsonschema.validate(permission, schema)
@@ -822,7 +822,7 @@ def test_the_skill_applies_to_key_vaults_and_the_type_exists():
     text = (SKILL / "SKILL.md").read_text()
     front = yaml.safe_load(text.split("---")[1])
     assert front["runwhen"]["appliesTo"]["types"] == ["azure/keyvault"]
-    types = yaml.safe_load((PLUGIN / "integration" / "types.yaml").read_text())["types"]
+    types = yaml.safe_load((PLUGIN / "discovery" / "azure" / "types.yaml").read_text())["types"]
     assert "keyvault" in types
 
 
@@ -1208,3 +1208,17 @@ def test_the_audit_task_has_a_timeout_that_fits_its_calls_and_budget():
 def test_a_vault_with_no_audit_setting_makes_no_cloud_call(go):
     run = go("audit-failures", "no-diagnostics")
     assert ["cloud", "show"] not in run.calls
+
+
+def test_the_subscription_falls_back_to_the_connections_env_when_the_target_has_no_identity(
+    run_script, monkeypatch
+):
+    # D160: AZURE_SUBSCRIPTION_ID comes from the connection's auth plan
+    monkeypatch.setenv("AZURE_SUBSCRIPTION_ID", SUB)
+    resource = {k: v for k, v in vault(PROD).items() if k != "subscription"}
+    run = run_script(
+        "azure-kv-health", "resource_health", scenario="healthy", resource=resource, now=NOW
+    )
+    assert run.envelope["status"] == "ok", run.errors
+    assert [c[:2] for c in run.calls] == [["keyvault", "show"], ["rest", "--method"]]
+    assert tuple(run.calls[0]) == SHOW_PROD

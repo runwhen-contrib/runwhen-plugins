@@ -31,7 +31,7 @@ ENUM = {
 }
 
 PLUGIN = Path(__file__).parents[2]
-INTEGRATION = PLUGIN / "integration"
+INTEGRATION = PLUGIN / "connectors" / "kubernetes"
 SCRIPT = INTEGRATION / "auth" / "gke.py"
 RUNTIME = Path(__file__).parents[4] / "runtimes" / "universal"
 
@@ -613,7 +613,7 @@ def test_it_runs_as_a_plain_script_with_python3_and_prints_nothing_on_success(tm
 
 
 def integration():
-    return yaml.safe_load((INTEGRATION / "integration.yaml").read_text())
+    return yaml.safe_load((INTEGRATION / "connector.yaml").read_text())
 
 
 def test_the_method_is_a_script_method_with_the_agreed_shape():
@@ -632,8 +632,11 @@ def test_the_method_is_a_script_method_with_the_agreed_shape():
     assert {"kubeconfig", "in-cluster", "gke"} <= set(integration()["authMethods"])
 
 
-def test_the_integration_fits_the_integration_schema():
-    assert validate("integration", integration()) == []
+def test_the_plugin_validates_with_the_connector_as_declared():
+    from runwhen_capability.plugin import load_dir, validate_tree
+
+    errors = [d for d in validate_tree(load_dir(PLUGIN)) if d.severity == "error"]
+    assert errors == []
 
 
 def test_the_error_codes_the_script_uses_are_in_the_closed_enum():
@@ -653,7 +656,7 @@ def test_a_compiled_auth_plan_for_the_method_fits_the_auth_plan_schema():
         "reference": {"kind": "vault", "ref": "secret/data/gke/prod-sa"},
         "method": {
             "script": {
-                "path": f"integration/{method['script']}",
+                "path": f"connectors/kubernetes/{method['script']}",
                 "archive": {"sha256": "sha256:" + "0" * 64, "size": 4096},
             }
         },

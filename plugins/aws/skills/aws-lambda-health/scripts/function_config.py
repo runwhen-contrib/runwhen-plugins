@@ -4,7 +4,7 @@ from aws_lambda_health.target import lambda_target
 
 
 def main(ctx):
-    target = lambda_target(ctx.resource)
+    target = lambda_target(ctx.resource, ctx)
     config = cf.read_config(ctx, target)
     # the two concurrency reads are secondary: forbidden or failing, the configuration stands and
     # the field is null beside an error scoped to it (a null is "not read", never "none set")

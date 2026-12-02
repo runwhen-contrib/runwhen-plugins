@@ -1051,10 +1051,10 @@ def test_other_resource_types_are_refused_before_any_kubectl_call():
 
 def test_type_falls_back_to_the_path_plural():
     ctx = FakeCtx("rw-istio", "istiod", None, input_ns="rw-istio")
-    ctx.resource.path = "kubernetes/clusters/kind/namespaces/rw-istio/deployments/istiod"
+    ctx.resource.path = "kubernetes/connections/kind/namespaces/rw-istio/deployments/istiod"
     assert control(ctx)["deployment"]["name"] == "istiod"
     ctx = FakeCtx(None, "rw-istio", None, input_ns="rw-istio")
-    ctx.resource.path = "kubernetes/clusters/kind/namespaces/rw-istio"
+    ctx.resource.path = "kubernetes/connections/kind/namespaces/rw-istio"
     assert injection_status(ctx)["injection"]["mode"] == "label"
 
 

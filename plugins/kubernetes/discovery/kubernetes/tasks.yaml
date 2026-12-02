@@ -1,0 +1,32 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults: { credentials: kubernetes/kubeconfig, timeout: 60s }
+tasks:
+  - name: discover
+    title: Discover cluster resources
+    description: >-
+      Lists every resource type of the integration that the cluster serves (types.yaml, minus
+      ephemeral types and Secrets) and reports it as an rw.discovery.v1 sync: the namespaces and
+      everything under them (the connection is the root), with one partition per type and parent saying whether the list was read in full.
+      An API the cluster does not serve is skipped and recorded; a forbidden list is a scoped
+      permission_denied and the run continues (partial); so does an aggregated API group whose
+      discovery fails (its types are failed, never excluded).
+    script: scripts/discover.py
+    tags: [discovery]
+    readOnly: true
+    timeout: 600s
+    credentials: [kubernetes/kubeconfig, runwhen/sync]   # runwhen/sync is minted per run by the lease; without it (rwtask run, tests) the sync is only written to the artifact
+    permissions:
+      # Required bootstrap reads only; object and namespace enumeration is best-effort,
+      # with scoped permission_denied errors for reads this identity cannot make.
+      - { nonResourceURLs: [/version], verbs: [get] }
+      - { nonResourceURLs: [/api, /api/*, /apis, /apis/*], verbs: [get] }                # kubectl api-resources: which types the cluster serves
+    settings:
+      namespaces: { type: "string[]", default: [], description: "Namespaces to cover. Empty: every namespace the identity can list. Naming namespaces narrows the run: the namespace partition is then never complete, so nothing outside them is swept; explicit names take precedence over excludeNamespaces" }
+      excludeNamespaces: { type: "string[]", default: [], description: "Exact namespace names to omit when namespaces is empty. No glob or regex matching. A nonempty namespaces list takes precedence. The namespace partition is never complete when exclusions narrow the scope, preserving resources outside coverage" }
+      maxItems: { type: integer, default: 2000, min: 1, max: 100000, description: "Most objects of one type in one partition (a namespace, or the cluster). A longer list is cut and its partition is failed, never complete, so nothing is swept for it" }
+      deadline: { type: duration, default: 480s, description: "How long the enumeration may run (1s to 570s; the task's timeout is 600s). Once passed no further list is started, every type not yet listed is a failed partition with a scoped timeout error, and the sync is still pushed and committed" }
+      maxStringBytes: { type: integer, default: 4096, min: 64, max: 1048576, description: "Longest string kept in a document; longer ones are cut (and scrubbed of credential shapes)" }
+    outputs:
+      summary: { kind: rw.discovery.summary.v1, description: "Counts per type, partition totals by status, duration, per-step errors" }
+      sync: { artifact: { contentType: application/json, maxSize: 64Mi }, description: "The whole rw.discovery.v1 sync: open, item batches, commit with the partitions and the summary" }

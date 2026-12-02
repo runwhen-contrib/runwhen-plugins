@@ -9,7 +9,6 @@ description: >-
   a pod waits on a volume, a claim will not delete, a volume is filling up or a
   volume will not attach or mount across nodes.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/persistentvolumeclaim]
   tags: [health, storage, pvc, volumes]

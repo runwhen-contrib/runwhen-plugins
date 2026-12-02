@@ -1,0 +1,42 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: servicenow/connections/demo
+inputs:
+  cursor: '2026-11-30 16:44:27'
+settings:
+  principal: rw-integration
+now: '2026-11-30T19:47:56.297Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/task_sla?sysparm_display_value=all&sysparm_limit=100&sysparm_offset=0&sysparm_query=active%3Dtrue%5Epercentage%3E%3D75%5Esys_updated_on%3E%3D2026-11-30%2016%3A44%3A27%5EORDERBYsys_updated_on%5EORDERBYsys_id&sysparm_fields=sys_id%2Ctask%2Csla%2Cpercentage%2Csys_updated_on%2Csys_updated_by%2Csys_mod_count'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result": []}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events: []
+    nextCursor: '2026-11-30 16:44:27'

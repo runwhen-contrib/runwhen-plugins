@@ -1,0 +1,100 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: servicenow/connections/demo
+inputs:
+  ref: INC0010002
+settings:
+  principal: rw-integration
+now: '2026-11-30T19:46:33.995Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/incident?sysparm_display_value=all&sysparm_limit=1&sysparm_offset=0&sysparm_query=number%3DINC0010002&sysparm_fields=sys_id%2Cnumber%2Cshort_description%2Cdescription%2Cstate%2Cpriority%2Ccategory%2Cassignment_group%2Cassigned_to%2Ccaller_id%2Ccmdb_ci%2Copened_at%2Csys_created_on%2Csys_updated_on%2Csys_updated_by%2Csys_mod_count%2Cclose_code%2Cclose_notes'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result": [{"sys_id": {"value": "d1000000000000000000000000000002", "display_value": "d1000000000000000000000000000002"}, "number": {"value": "INC0010002", "display_value": "INC0010002"}, "short_description": {"value": "Checkout latency regression", "display_value": "Checkout latency regression"}, "description": {"value": "p95 checkout latency tripled after the last deploy.", "display_value": "p95 checkout latency tripled after the last deploy."}, "state": {"value": "1", "display_value": "New"}, "priority": {"value": "1", "display_value": "1 - Critical"}, "category": {"value": "software", "display_value": "software"}, "assignment_group": {"value": "a1000000000000000000000000000002", "display_value": "CB-L2", "link": "/api/now/table/sys_user_group/a1000000000000000000000000000002"}, "caller_id": {"value": "b1000000000000000000000000000002", "display_value": "Casey Customer", "link": "/api/now/table/sys_user/b1000000000000000000000000000002"}, "cmdb_ci": {"value": "c1000000000000000000000000000002", "display_value": "checkout-api", "link": "/api/now/table/cmdb_ci/c1000000000000000000000000000002"}, "opened_at": {"value": "2026-11-30 18:44:27", "display_value": "2026-11-30 18:44:27"}, "sys_created_on": {"value": "2026-11-30 18:44:27", "display_value": "2026-11-30 18:44:27"}, "sys_updated_on": {"value": "2026-11-30 18:44:27", "display_value": "2026-11-30 18:44:27"}, "sys_updated_by": {"value": "customer", "display_value": "customer"}, "sys_mod_count": {"value": "0", "display_value": "0"}}]}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/sys_journal_field?sysparm_display_value=false&sysparm_limit=5&sysparm_offset=0&sysparm_query=element_idINd1000000000000000000000000000002%5EelementINcomments%2Cwork_notes%5EORDERBYDESCsys_created_on%5EORDERBYDESCsys_id&sysparm_fields=sys_id%2Celement%2Celement_id%2Cvalue%2Csys_created_on%2Csys_created_by'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result": []}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+    - subject:
+        type: incident
+        key: d1000000000000000000000000000002
+        external_id: INC0010002
+        title: Checkout latency regression
+        state: New
+      kind: updated
+      self: false
+      version: 2026-11-30 18:44:27#000000
+      match:
+        assignment_group: CB-L2
+        priority: 1 - Critical
+        category: software
+      payload:
+        sys_id: d1000000000000000000000000000002
+        number: INC0010002
+        short_description: Checkout latency regression
+        description: p95 checkout latency tripled after the last deploy.
+        state: New
+        priority: 1 - Critical
+        category: software
+        assignment_group: CB-L2
+        assigned_to: ''
+        caller: Casey Customer
+        cmdb_ci:
+          sys_id: c1000000000000000000000000000002
+          name: checkout-api
+        opened_at: '2026-11-30 18:44:27'
+        sys_created_on: '2026-11-30 18:44:27'
+        sys_updated_on: '2026-11-30 18:44:27'
+        sys_updated_by: customer
+        sys_mod_count: 0
+        close_code: ''
+        close_notes: ''
+        journal: []

@@ -11,9 +11,9 @@ permissions:
 env:
   # The runwhen-capability SDK (rwtask) the plugins are validated and replayed with. The
   # repo variable overrides the pin; bump the pin with the SDK the plugins target.
-  # runwhen-capability agent-package/triggers (PR 53): trigger subject/updates, rw.events/filter/objects
-  # kinds, creates/actsOn, agent templates and `filter: {task, inputs}`.
-  SDK_REF: ${{ vars.SDK_REF || 'cbb84fac32b9c67c5c142a593d0bda25505ec1d7' }}
+  # plugin-format-v2: the SDK PR branch head (pfv2/sdk): v2 layout (connectors/discovery/events),
+  # task.dir, events, upconvert. TEMPORARY: re-pin to v0.8.0 before merge. The pin emits compiled["events"], which papi needs.
+  SDK_REF: ${{ vars.SDK_REF || 'fd3afeee81f5755a0305c535e441e541d19f5cf7' }}
 
 jobs:
   changed:
@@ -77,9 +77,17 @@ jobs:
         if: env.SDK_REF != ''
         run: |
           set -euo pipefail
-          for skill in plugins/${{ matrix.plugin }}/skills/*/; do
-            [ -d "$skill" ] || continue
-            rwtask test "$(basename "$skill")" --plugin-dir "plugins/${{ matrix.plugin }}"
+          # Units: skills/<n> -> <n>; connectors/<n> -> connector-<n>; discovery/<n> -> discovery-<n>;
+          # events/<n> -> event-<n>.
+          for unit in plugins/${{ matrix.plugin }}/{skills,connectors,discovery,events}/*/; do
+            [ -f "$unit/tasks.yaml" ] || continue  # a connector with no tasks (plugin-tools git) has nothing to replay
+            name="$(basename "$unit")"
+            case "$unit" in
+              */connectors/*) name="connector-$name" ;;
+              */discovery/*) name="discovery-$name" ;;
+              */events/*) name="event-$name" ;;
+            esac
+            rwtask test "$name" --plugin-dir "plugins/${{ matrix.plugin }}"
           done
       - name: SDK not pinned
         if: env.SDK_REF == ''

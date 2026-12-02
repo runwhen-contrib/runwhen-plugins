@@ -11,9 +11,8 @@ description: >-
   cluster's resources for the platform's inventory (the integration's discovery entry
   point; the platform runs it, an agent rarely needs to).
 runwhen:
-  role: [cli, permission-check, discovery]
   appliesTo:
-    types: [kubernetes/cluster]
+    types: [kubernetes]
   tags: [cli, kubectl, permission-check, discovery]
 ---
 
@@ -115,8 +114,7 @@ call it yourself; call it to answer "can this connection do X, and where?".
   a `verdict` and short `evidence`. `granted`: every (group, resource, verb, name) the rule
   names is allowed cluster-wide. `partial`: allowed only in the namespaces of `scope`. `denied`:
   refused cluster-wide and in every namespace asked. `unverified`: it could not be decided, and
-  the evidence says why. `root.canonicalKey` is the kube-system namespace UID, left out when the
-  identity cannot read it.
+  the evidence says why.
 - It asks the API server (SelfSubjectAccessReview cluster-wide; one SelfSubjectRulesReview per
   namespace for the rest, falling back to access reviews when the server says its answer is
   incomplete) and creates nothing that persists. `*` in a rule is asked literally, so `["*"]`
@@ -171,7 +169,7 @@ is the `sync` artifact. There is no classic bundle behind it (no parity row).
   its partition `failed`), `maxStringBytes` (4096), `deadline` (480s, 1s to 570s; the task times out
   at 600s).
 - Output `summary` (`rw.discovery.summary.v1`): `counts` per type, `partitions` by status,
-  `durationMs`, `errors`, and `root.canonicalKey` (`kubeSystemUid`) when kube-system is readable.
+  `durationMs` and `errors`.
   It is built after the push, so what the platform said is in `errors`. Artifact `sync`: the whole
   `rw.discovery.v1` document (open, item batches, commit), written as a stream.
 - `complete` partitions are the only ones papi sweeps. `forbidden` and `failed` mean that list

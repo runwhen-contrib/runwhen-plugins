@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 import pytest
+from conftest import KINDS, unit_dir, unit_name
 import yaml
 
 PLUGIN = Path(__file__).parents[2]  # plugins/gcp
@@ -53,7 +54,7 @@ GS_URL = re.compile(r"gs://([a-z0-9][a-z0-9._-]{1,220}[a-z0-9])")
 
 
 def fixtures():
-    return sorted(SKILLS.glob("*/tests/*/*.yaml"))
+    return sorted(p for kind in KINDS for p in PLUGIN.glob(f"{kind}/*/tests/*/*.yaml"))
 
 
 def stub_files():
@@ -102,7 +103,7 @@ def bucket_names_in(stdout):
 
 
 def test_the_scan_covers_fixtures_of_both_skills_and_the_stub_data():
-    assert {p.parents[2].name for p in fixtures()} == {
+    assert {unit_name(p) for p in fixtures()} == {
         "gcp-base",
         "gcp-bucket-health",
         "gcp-functions-health",
@@ -194,19 +195,20 @@ REQUIRED = {
 
 def tasks():
     out = []
-    for skill in sorted(SKILLS.iterdir()):
-        for task in sorted((skill / "tests").iterdir()) if (skill / "tests").is_dir() else []:
-            out.append((skill.name, task.name))
+    for kind in KINDS:
+        for skill in sorted((PLUGIN / kind).glob("*")):
+            for task in sorted((skill / "tests").iterdir()) if (skill / "tests").is_dir() else []:
+                out.append((unit_name(skill), task.name))
     return out
 
 
 @pytest.mark.parametrize("skill, task", tasks())
 def test_every_task_has_its_required_scenarios(skill, task):
-    names = {p.stem for p in (SKILLS / skill / "tests" / task).glob("*.yaml")}
+    names = {p.stem for p in (unit_dir(skill) / "tests" / task).glob("*.yaml")}
     assert REQUIRED[skill] <= names, REQUIRED[skill] - names
     # and every task of the skill has a directory of fixtures
     declared = {
-        t["name"] for t in yaml.safe_load((SKILLS / skill / "tasks.yaml").read_text())["tasks"]
+        t["name"] for t in yaml.safe_load((unit_dir(skill) / "tasks.yaml").read_text())["tasks"]
     }
     assert {t for s, t in tasks() if s == skill} == declared
 
@@ -260,7 +262,7 @@ READ_ONLY_GCLOUD = {
 @pytest.mark.parametrize("path", fixtures(), ids=relative)
 def test_every_recorded_call_is_a_read_only_call_against_the_stub_projects(path):
     doc = yaml.safe_load(path.read_text())
-    assert doc["resource"].split("/")[2] in PROJECTS
+    assert doc["identity"]["project"] in PROJECTS  # D160: the project is an identity field
     for call in doc["calls"]:
         argv = call["argv"]
         if argv[0] == "curl":
@@ -276,7 +278,7 @@ def test_every_recorded_call_is_a_read_only_call_against_the_stub_projects(path)
             assert argv[0] == "gcloud" and argv[-1] == "--quiet", argv
             assert any(tuple(argv[1 : 1 + n]) in READ_ONLY_GCLOUD for n in (2, 3)), argv
             if argv[1:3] != ["auth", "print-access-token"]:  # a function target pays nothing there
-                assert f"--billing-project={doc['resource'].split('/')[2]}" in argv
+                assert f"--billing-project={doc['identity']['project']}" in argv
             assert not any(a.startswith(("--impersonate", "--access-token")) for a in argv)
         for arg in argv:
             if arg.startswith("--project="):

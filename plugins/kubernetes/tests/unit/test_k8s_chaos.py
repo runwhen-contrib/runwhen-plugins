@@ -436,9 +436,9 @@ def test_resolve_target_from_type_then_path():
         "namespace": "rw-chaos",
         "name": "rw-chaos",
     }
-    t = c.resolve_target(None, "kubernetes/clusters/k/namespaces/ns/statefulsets/db", "ns", "db")
+    t = c.resolve_target(None, "kubernetes/connections/k/namespaces/ns/statefulsets/db", "ns", "db")
     assert t["kind"] == "StatefulSet" and t["scope"] == "workload"
-    t = c.resolve_target(None, "kubernetes/clusters/k/namespaces/rw-chaos", None, "rw-chaos")
+    t = c.resolve_target(None, "kubernetes/connections/k/namespaces/rw-chaos", None, "rw-chaos")
     assert t["scope"] == "namespace"
 
 
@@ -458,7 +458,7 @@ def test_pick_is_stable_for_one_seed_and_varies_with_it():
 
 
 def test_seed_is_the_input_else_the_target_path_and_the_utc_date():
-    path = "kubernetes/clusters/k/namespaces/rw-chaos/deployments/web"
+    path = "kubernetes/connections/k/namespaces/rw-chaos/deployments/web"
     assert c.seed_of("x", path, NOW) == ("x", "input")
     assert c.seed_of(None, path, NOW) == (f"{path}@2026-11-03", "derived")
     assert c.seed_of("  ", path, NOW)[1] == "derived"
@@ -774,7 +774,7 @@ def test_the_default_seed_is_the_path_and_the_date_so_a_dry_run_and_its_real_run
 
 
 def test_every_picking_task_reports_the_seed_it_used():
-    path = "kubernetes/clusters/k/namespaces/rw-chaos/deployments/web"
+    path = "kubernetes/connections/k/namespaces/rw-chaos/deployments/web"
     expected = {"value": f"{path}@2026-11-03", "source": "derived"}
     for task, key, kwargs in (
         ("delete-pods", "deletion", {}),
@@ -1900,7 +1900,7 @@ def test_tasks_and_skill_validate_against_the_contracts():
 
 
 def test_each_permission_is_an_rbac_rule_and_each_schema_is_valid():
-    rbac = json.loads((SKILL.parents[1] / "integration" / "schemas" / "rbac-rule.json").read_text())
+    rbac = json.loads((SKILL.parents[1] / "connectors" / "kubernetes" / "schemas" / "rbac-rule.json").read_text())
     for name, t in TASKS.items():
         for rule in t["permissions"]:
             assert not list(Draft202012Validator(rbac).iter_errors(rule)), (name, rule)

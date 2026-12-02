@@ -14,9 +14,10 @@ OTHER = re.compile(r"(?<![\w.-])(gsutil|bq)(?![\w-])")
 
 
 def python_files():
-    return sorted(p for p in SKILLS.glob("*/*/**/*.py") if "tests" not in p.parts) + sorted(
-        SKILLS.glob("*/scripts/*.py")
-    )
+    units = [PLUGIN / kind for kind in ("skills", "connectors", "discovery", "events")]
+    return sorted(
+        p for unit in units for p in unit.glob("*/*/**/*.py") if "tests" not in p.parts
+    ) + sorted(p for unit in units for p in unit.glob("*/scripts/*.py"))
 
 
 def literals(path):

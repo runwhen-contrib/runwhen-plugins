@@ -11,6 +11,7 @@ from pathlib import Path
 import jsonschema
 import pytest
 import yaml
+from conftest import KINDS, unit_dir, unit_name
 
 PLUGIN = Path(__file__).parents[2]
 SKILLS = PLUGIN / "skills"
@@ -22,26 +23,29 @@ FUNCTION_READERS = {"gcp-base", "gcp-functions-health"}
 SKILLS_WITH_COPIES = {"gcp-base", "gcp-bucket-health", "gcp-functions-health"}
 
 
+BASE_LIB = PLUGIN / "discovery" / "gcp" / "lib" / "gcp_base"  # the reference: the old gcp-base
+
+
 def copies(name):
-    return sorted(SKILLS.glob(f"*/lib/*/{name}"))
+    return sorted(p for kind in KINDS for p in PLUGIN.glob(f"{kind}/*/lib/*/{name}"))
 
 
 @pytest.mark.parametrize("name", SHARED)
 def test_every_skills_copy_of_a_shared_file_is_identical_to_gcp_bases(name):
-    reference = (SKILLS / "gcp-base" / "lib" / "gcp_base" / name).read_bytes()
+    reference = (BASE_LIB / name).read_bytes()
     for path in copies(name):
         assert path.read_bytes() == reference, f"{path} differs from gcp-base's {name}"
 
 
 @pytest.mark.parametrize("name", SHARED)
 def test_each_skill_that_runs_gcloud_has_a_copy_and_none_is_unregistered(name):
-    assert {p.parents[2].name for p in copies(name)} == SKILLS_WITH_COPIES
+    assert {unit_name(p) for p in copies(name)} == SKILLS_WITH_COPIES
 
 
 def test_every_function_reader_carries_an_identical_copy_of_fnlist():
-    paths = sorted(SKILLS.glob("*/lib/*/fnlist.py"))
-    assert {p.parents[2].name for p in paths} == FUNCTION_READERS
-    reference = (SKILLS / "gcp-base" / "lib" / "gcp_base" / "fnlist.py").read_bytes()
+    paths = copies("fnlist.py")
+    assert {unit_name(p) for p in paths} == FUNCTION_READERS
+    reference = (BASE_LIB / "fnlist.py").read_bytes()
     for path in paths:
         assert path.read_bytes() == reference, f"{path} differs from gcp-base's fnlist.py"
 
@@ -49,7 +53,7 @@ def test_every_function_reader_carries_an_identical_copy_of_fnlist():
 def test_fnlist_imports_only_its_siblings_the_sdk_and_the_stdlib():
     import ast
 
-    tree = ast.parse((SKILLS / "gcp-base" / "lib" / "gcp_base" / "fnlist.py").read_text())
+    tree = ast.parse((BASE_LIB / "fnlist.py").read_text())
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.level == 0:
             assert node.module.split(".")[0] in {"runwhen_capability"}
@@ -61,7 +65,7 @@ def test_fnlist_imports_only_its_siblings_the_sdk_and_the_stdlib():
 def test_shared_files_import_only_their_siblings_the_sdk_and_the_stdlib(name):
     import ast
 
-    tree = ast.parse((SKILLS / "gcp-base" / "lib" / "gcp_base" / name).read_text())
+    tree = ast.parse((BASE_LIB / name).read_text())
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.level == 0:
             assert node.module.split(".")[0] in {"runwhen_capability", "json", "re", "subprocess"}
@@ -82,14 +86,14 @@ def own_package_import(text, package):
     "other, package",
     [
         (
-            PLUGINS / "kubernetes" / "skills" / "k8s-base" / "lib" / "k8s_base" / "sync.py",
+            PLUGINS / "kubernetes" / "discovery" / "kubernetes" / "lib" / "k8s_base" / "sync.py",
             "k8s_base",
         ),
-        (PLUGINS / "postgres" / "skills" / "pg-base" / "lib" / "pg_base" / "sync.py", "pg_base"),
+        (PLUGINS / "postgres" / "discovery" / "postgres" / "lib" / "pg_base" / "sync.py", "pg_base"),
     ],
 )
 def test_sync_py_is_the_other_plugins_copy_but_for_its_one_errors_import(other, package):
-    ours = (SKILLS / "gcp-base" / "lib" / "gcp_base" / "sync.py").read_text()
+    ours = (BASE_LIB / "sync.py").read_text()
     theirs = other.read_text()
     assert "from gcp_base.errors import RwError" in ours
     assert f"from {package}.errors import RwError" in theirs
@@ -103,40 +107,35 @@ def test_sync_py_is_the_other_plugins_copy_but_for_its_one_errors_import(other, 
 
 
 def tasks_doc(skill):
-    return yaml.safe_load((SKILLS / skill / "tasks.yaml").read_text())
+    return yaml.safe_load((unit_dir(skill) / "tasks.yaml").read_text())
 
 
 def all_skills():
-    return sorted(p.name for p in SKILLS.iterdir() if (p / "tasks.yaml").is_file())
+    units = [p for kind in ("skills", "discovery") for p in (PLUGIN / kind).glob("*")]
+    return sorted(unit_name(p) for p in units if (p / "tasks.yaml").is_file())
 
 
 def test_every_declared_permission_is_a_valid_gcp_permission():
-    schema = json.loads((PLUGIN / "integration" / "schemas" / "gcp-permission.json").read_text())
+    schema = json.loads((PLUGIN / "connectors" / "gcp" / "schemas" / "gcp-permission.json").read_text())
     for skill in all_skills():
         for task in tasks_doc(skill)["tasks"]:
             for permission in task["permissions"]:
                 jsonschema.validate(permission, schema)
 
 
-def test_the_entry_points_name_tasks_that_exist():
-    integration = yaml.safe_load((PLUGIN / "integration" / "integration.yaml").read_text())
-    assert set(integration["entryPoints"]) == {"discovery"}
-    for entry in integration["entryPoints"].values():
-        skill, _, name = entry["task"].partition("/")
-        assert name in {t["name"] for t in tasks_doc(skill)["tasks"]}
+def test_discovery_names_a_task_that_exists():
+    discovery = yaml.safe_load((PLUGIN / "discovery" / "gcp" / "discovery.yaml").read_text())
+    assert discovery["connector"] == "gcp"
+    assert discovery["task"] in {t["name"] for t in tasks_doc("gcp-base")["tasks"]}
 
 
-def test_the_root_declares_the_key_discover_reports():
-    from gcp_base import discovery as dc
-
-    types = yaml.safe_load((PLUGIN / "integration" / "types.yaml").read_text())["types"]
-    assert types["project"]["canonicalKey"] == dc.CANONICAL_KEY
-    assert types["project"]["rootKey"] == "projectId"
-    assert types["bucket"]["parent"] == "project"
+def test_the_connection_is_the_root_so_no_project_type_or_key_is_declared():
+    types = yaml.safe_load((PLUGIN / "discovery" / "gcp" / "types.yaml").read_text())["types"]
+    assert types["bucket"] == {"plural": "buckets"}  # D160: below the connection root
     # the same function id can exist in two regions: the region is part of a function's identity
-    assert types["region"] == {"parent": "project", "plural": "regions"}
+    assert types["region"] == {"plural": "regions"}
     assert types["cloud-function"] == {"parent": "region", "plural": "cloud-functions"}
-    assert set(types) == {"project", "bucket", "region", "cloud-function"}
+    assert set(types) == {"bucket", "region", "cloud-function"}
 
 
 @pytest.mark.parametrize("skill", all_skills())
@@ -158,7 +157,7 @@ def test_each_output_schema_is_valid_2020_12_and_names_no_verdict(skill):
             assert out_name not in {"status", "errors"}
             if "schema" not in out:
                 continue
-            schema = json.loads((SKILLS / skill / out["schema"]).read_text())
+            schema = json.loads((unit_dir(skill) / out["schema"]).read_text())
             jsonschema.Draft202012Validator.check_schema(schema)
             assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
             assert not {"severity", "title", "nextSteps"} & set(schema["properties"])

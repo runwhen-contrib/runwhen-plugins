@@ -1,0 +1,19 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: servicenow/api, timeout: 60s }
+settings:
+  principal: { type: string, default: "", description: "The connection's user name when SNOW_USERNAME is not set (a recorded run); `self` compares it with sys_updated_by" }
+  maxPages: { type: integer, default: 5, min: 1, max: 5, description: "Pages of 100 records a poll or list reads in one run, oldest change first; when more changed than that, the next run continues from the newest change emitted" }
+  slaWarningPercent: { type: integer, default: 75, min: 1, max: 100, description: "incident.sla_warning fires for an active SLA at or past this percentage elapsed" }
+tasks:
+  - name: get-incident-event
+    title: Get an incident as an event
+    description: Re-fetches one incident by sys_id (the webhook's record reference) or number and returns it as one trigger envelope with its last 5 comments and work notes. `kind` is closed in the Resolved, Closed and Canceled states, else updated. Read-only.
+    script: scripts/get_incident_event.py
+    tags: [incident]
+    readOnly: true
+    idempotent: true
+    inputs:
+      ref: { type: string, description: "The incident's sys_id or number" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope" }

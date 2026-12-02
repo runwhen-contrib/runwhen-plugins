@@ -11,7 +11,6 @@ description: >-
   events. Use when applications cannot read secrets, a Vault pod is not ready, a
   restart left Vault sealed, or the CSI provider is not running on every node the DaemonSet targets.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/statefulset, kubernetes/daemonset, kubernetes/namespace]
   tags: [health, vault, secrets, csi]

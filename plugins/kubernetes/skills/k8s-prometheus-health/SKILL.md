@@ -12,7 +12,6 @@ description: >-
   are missing, an alert did not fire, a target is down, a rule errors or a new
   ServiceMonitor is not scraped.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/prometheus]
   tags: [health, prometheus, monitoring, servicemonitor, scrape]

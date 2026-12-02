@@ -10,7 +10,6 @@ description: >-
   CronJob did not run, runs late or not at all, keeps failing, never succeeds, or a
   batch result is missing.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/cronjob]
   tags: [health, cronjob, jobs, schedule]

@@ -34,8 +34,9 @@ BENIGN_NAMES = {
 
 def fixture_files():
     files = []
-    for skill in sorted((PLUGIN / "skills").iterdir()):
-        files += sorted((skill / "tests").glob("**/*.yaml")) if (skill / "tests").is_dir() else []
+    for kind in ("skills", "connectors", "discovery", "events"):
+        for unit in sorted((PLUGIN / kind).glob("*")):
+            files += sorted((unit / "tests").glob("**/*.yaml")) if (unit / "tests").is_dir() else []
     return files
 
 
@@ -167,10 +168,10 @@ LEAKS = {
 # list) or kind's API server URL in a recorded `kubectl config view`. Fix a file by re-recording
 # it and delete its entry; never add one.
 GRANDFATHERED = {
-    "skills/k8s-base/tests/discover/forbidden-namespace-scoped.yaml": ("127.0.0.1",),
-    "skills/k8s-base/tests/discover/forbidden.yaml": ("127.0.0.1",),
-    "skills/k8s-base/tests/discover/namespace-scoped.yaml": ("127.0.0.1",),
-    "skills/k8s-base/tests/discover/unreachable.yaml": ("127.0.0.1",),
+    "discovery/kubernetes/tests/discover/forbidden-namespace-scoped.yaml": ("127.0.0.1",),
+    "discovery/kubernetes/tests/discover/forbidden.yaml": ("127.0.0.1",),
+    "discovery/kubernetes/tests/discover/namespace-scoped.yaml": ("127.0.0.1",),
+    "discovery/kubernetes/tests/discover/unreachable.yaml": ("127.0.0.1",),
     "skills/k8s-loki-health/tests/ring/broken.yaml": ("127.0.0.1",),
     "skills/k8s-loki-health/tests/ring/healthy.yaml": ("127.0.0.1",),
     "skills/k8s-loki-health/tests/ring/unserved-ring.yaml": ("127.0.0.1",),

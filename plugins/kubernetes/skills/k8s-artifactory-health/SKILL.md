@@ -10,7 +10,6 @@ description: >-
   is slow or unreachable, a pod is running but not ready, after a rollout or a database outage, or
   to see which endpoint (pod or Service) is failing.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/statefulset, kubernetes/deployment]
   tags: [health, artifactory, jfrog, readiness, liveness, router]

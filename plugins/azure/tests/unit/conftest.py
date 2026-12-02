@@ -7,17 +7,28 @@ from types import SimpleNamespace
 import pytest
 from runwhen_capability.testing import make_context, run_main
 
-# At run time a skill's lib/ is on sys.path (CAP-12); its package is named after the skill.
-for lib in sorted((Path(__file__).parents[2] / "skills").glob("*/lib")):
-    sys.path.insert(0, str(lib))
-
 PLUGIN = Path(__file__).parents[2]
+
+# At run time an item's own lib/ is on sys.path (D162: every skill and discovery folder carries its
+# own copy); its package is named after the item.
+for lib in sorted(PLUGIN.glob("*/*/lib")):
+    if lib.parent.parent.name in ("skills", "connectors", "discovery", "events"):
+        sys.path.insert(0, str(lib))
+
+
+def unit_dir(skill):
+    """The folder of a unit: the old azure-base skill is now the discovery folder."""
+    return PLUGIN / "discovery" / "azure" if skill == "azure-base" else PLUGIN / "skills" / skill
+
+
 STUB = PLUGIN / "tests" / "stub" / "bin" / "az"
 SUB = "4b1d1f7e-6f0a-4c5e-9a43-0c8a2d9e5b71"
+# D160: the connection is the root; the subscription id is a target identity field, not a path part
 SUBSCRIPTION = {
-    "path": f"azure/subscriptions/{SUB}",
-    "type": "azure/subscription",
-    "name": SUB,
+    "path": "azure/connections/prod-sub",
+    "type": "azure/connection",
+    "subscription": SUB,
+    "name": "prod-sub",
 }
 
 
@@ -33,7 +44,7 @@ def vault(name, group=None):
     fields are the ancestors by type (subscription, resourcegroup) and `name`."""
     group = group or GROUP_OF.get(name, "rg-orders-dev")
     return {
-        "path": f"azure/subscriptions/{SUB}/resourcegroups/{group}/keyvaults/{name}",
+        "path": f"azure/connections/prod-sub/resourcegroups/{group}/keyvaults/{name}",
         "type": "azure/keyvault",
         "subscription": SUB,
         "resourcegroup": group,
@@ -52,7 +63,7 @@ def cluster(name, group=None):
     """The target of an AKS cluster run, as the SDK builds it from the resource path."""
     group = group or CLUSTER_GROUP_OF.get(name, "rg-orders-dev")
     return {
-        "path": f"azure/subscriptions/{SUB}/resourcegroups/{group}/aks-clusters/{name}",
+        "path": f"azure/connections/prod-sub/resourcegroups/{group}/aks-clusters/{name}",
         "type": "azure/aks-cluster",
         "subscription": SUB,
         "resourcegroup": group,
@@ -78,7 +89,7 @@ SETTINGS = {
 
 def load_script(name, skill):
     spec = importlib.util.spec_from_file_location(
-        f"{skill.replace('-', '_')}_{name}", PLUGIN / "skills" / skill / "scripts" / f"{name}.py"
+        f"{skill.replace('-', '_')}_{name}", unit_dir(skill) / "scripts" / f"{name}.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

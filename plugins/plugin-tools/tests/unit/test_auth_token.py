@@ -1,4 +1,4 @@
-"""integration/auth/https-token.py: the `token` auth method of the git integration."""
+"""connectors/git/auth/https-token.py: the `token` auth method of the git integration."""
 
 import importlib.util
 
@@ -6,7 +6,7 @@ import pytest
 from conftest import PLUGIN
 
 SPEC = importlib.util.spec_from_file_location(
-    "git_auth_token", PLUGIN / "integration" / "auth" / "https-token.py"
+    "git_auth_token", PLUGIN / "connectors" / "git" / "auth" / "https-token.py"
 )
 auth = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(auth)

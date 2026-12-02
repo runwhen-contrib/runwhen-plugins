@@ -221,7 +221,7 @@ RESOURCE = {
     "namespace": NS,
     "name": "artifactory",
     "type": "kubernetes/statefulset",
-    "path": f"kubernetes/clusters/kind/namespaces/{NS}/statefulsets/artifactory",
+    "path": f"kubernetes/connections/kind/namespaces/{NS}/statefulsets/artifactory",
 }
 
 
@@ -232,7 +232,7 @@ def run(name="artifactory", inputs=None, res=None, settings=None, kind="stateful
         "namespace": NS,
         "name": name,
         "type": f"kubernetes/{kind}",
-        "path": f"kubernetes/clusters/kind/namespaces/{NS}/{kind}s/{name}",
+        "path": f"kubernetes/connections/kind/namespaces/{NS}/{kind}s/{name}",
     }
     inputs = inputs or {}
     with make_context(resource=resource, settings=settings or SETTINGS) as tc:
@@ -598,7 +598,7 @@ def test_a_target_that_is_not_a_statefulset_or_deployment_is_invalid_input():
         "namespace": NS,
         "name": "x",
         "type": "kubernetes/daemonset",
-        "path": f"kubernetes/clusters/kind/namespaces/{NS}/daemonsets/x",
+        "path": f"kubernetes/connections/kind/namespaces/{NS}/daemonsets/x",
     }
     env, calls = run(res=res)
     assert env["errors"][0]["code"] == "invalid_input" and calls == []
@@ -609,7 +609,7 @@ def test_the_type_falls_back_to_the_plural_of_the_path():
         "cluster": "kind",
         "namespace": NS,
         "name": "artifactory",
-        "path": f"kubernetes/clusters/kind/namespaces/{NS}/statefulsets/artifactory",
+        "path": f"kubernetes/connections/kind/namespaces/{NS}/statefulsets/artifactory",
     }
     env, _ = run(res=res)
     assert env["status"] == "ok"

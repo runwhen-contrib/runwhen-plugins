@@ -10,7 +10,6 @@ description: >-
   facts. Use when Loki pushes or queries fail, an ingester is stuck leaving or
   unhealthy, a pod is running but not ready, or after a rollout of Loki.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/statefulset, kubernetes/deployment]
   tags: [health, loki, logging, ring, ready]

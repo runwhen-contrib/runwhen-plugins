@@ -1,0 +1,64 @@
+# Hand-written from Linear's documented GraphQL responses (no live key was used). `calls` holds what
+# curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: linear/connections/acme
+inputs:
+  rules:
+  - access: read
+  - access: write
+  - scope: admin
+now: '2026-11-30T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - https://api.linear.app/graphql
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%LINEAR_API_KEY'
+  - --expand-header
+  - 'Authorization: {{LINEAR_API_KEY:trim}}'
+  - --data
+  - '{"query":"query { viewer { id name organization { id } } }"}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |
+    {
+     "data": {
+      "viewer": {
+       "id": "u-me",
+       "name": "RunWhen Bot",
+       "organization": {
+        "id": "org-acme"
+       }
+      }
+     }
+    }
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    viewer:
+      id: u-me
+      name: RunWhen Bot
+    access:
+      rules:
+        $contains:
+        - rule:
+            access: read
+          verdict: granted
+        - rule:
+            access: write
+          verdict: unverified
+        - rule:
+            scope: admin
+          verdict: unverified

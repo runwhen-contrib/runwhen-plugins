@@ -1,5 +1,6 @@
 """The function a task runs on, and the settings and inputs it reads, validated before any call."""
 
+import os
 from types import SimpleNamespace
 from typing import NamedTuple
 
@@ -21,20 +22,22 @@ class Target(NamedTuple):
 
 def function_target(resource):
     """The function a run targets as Target(project, name, region). A function's path is
-    `gcp/projects/<project>/regions/<region>/cloud-functions/<name>`: its region is the chain's
+    `gcp/connections/<connection>/regions/<region>/cloud-functions/<name>` (D160: the connection is
+    the root; the project is the target's `project` identity field): its region is the chain's
     (the `region` ancestor), never an input. A path with no region ancestor
-    (`gcp/projects/<project>/cloud-functions/<name>`) is accepted, and then the function is found
+    (`gcp/connections/<connection>/cloud-functions/<name>`) is accepted, and then the function is found
     by listing the project (locate.py). Anything but a gcp/cloud-function is refused."""
     resource = resource or {}
     parts = str(resource.get("path", "")).split("/")
-    if resource.get("type") != TYPE or parts[:2] != ["gcp", "projects"]:
+    if resource.get("type") != TYPE or parts[:2] != ["gcp", "connections"]:
         raise RwError("invalid_input", f"this task runs on a {TYPE}, got {resource.get('type')!r}")
     if len(parts) == 7 and parts[3] == "regions" and parts[5] == "cloud-functions":
-        project, region, name = parts[2], parts[4], parts[6]
+        region, name = parts[4], parts[6]
     elif len(parts) == 5 and parts[3] == "cloud-functions":
-        project, region, name = parts[2], None, parts[4]
+        region, name = None, parts[4]
     else:
         raise RwError("invalid_input", f"not the path of a {TYPE}: {resource.get('path')!r}")
+    project = str(resource.get("project") or os.environ.get("CLOUDSDK_CORE_PROJECT") or "")
     if not valid_project(project):
         raise RwError("invalid_input", "the target's project is not a valid project id")
     if not valid_function_id(name):

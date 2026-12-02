@@ -1375,7 +1375,7 @@ def test_the_subscription_level_reads_say_so_and_nothing_else_does():
 
 
 def test_the_permission_schema_takes_only_the_subscription_scope():
-    schema = json.loads((PLUGIN / "integration" / "schemas" / "azure-permission.json").read_text())
+    schema = json.loads((PLUGIN / "connectors" / "azure" / "schemas" / "azure-permission.json").read_text())
     jsonschema.validate(
         {"action": "Microsoft.Insights/metrics/read", "scope": "subscription"}, schema
     )
@@ -1414,7 +1414,7 @@ def test_the_planted_markers_really_are_in_the_documents_the_tasks_read():
 
 
 def test_every_declared_permission_is_a_valid_azure_permission():
-    schema = json.loads((PLUGIN / "integration" / "schemas" / "azure-permission.json").read_text())
+    schema = json.loads((PLUGIN / "connectors" / "azure" / "schemas" / "azure-permission.json").read_text())
     for t in doc()["tasks"]:
         for permission in t["permissions"]:
             jsonschema.validate(permission, schema)
@@ -1451,7 +1451,7 @@ def test_the_skill_applies_to_aks_clusters_and_the_type_exists_below_the_resourc
     assert front["runwhen"]["appliesTo"]["types"] == ["azure/aks-cluster"]
     assert len(front["description"]) <= 1024 and front["name"] == SKILL.name
     assert len(text.splitlines()) < 150
-    types = yaml.safe_load((PLUGIN / "integration" / "types.yaml").read_text())["types"]
+    types = yaml.safe_load((PLUGIN / "discovery" / "azure" / "types.yaml").read_text())["types"]
     assert types["aks-cluster"]["parent"] == "resourcegroup"
     assert types["aks-cluster"]["native"] == {
         "provider": "Microsoft.ContainerService",
@@ -1571,3 +1571,16 @@ def test_splicing_a_capture_twice_changes_nothing_and_touches_only_its_own_block
             line.split('"source"')[0] for line in text.splitlines() if line.startswith("    {")
         ]
         assert len(argvs) == len(set(argvs))
+
+
+def test_the_subscription_falls_back_to_the_connections_env_when_the_target_has_no_identity(
+    run_script, monkeypatch
+):
+    # D160: AZURE_SUBSCRIPTION_ID comes from the connection's auth plan
+    monkeypatch.setenv("AZURE_SUBSCRIPTION_ID", SUB)
+    resource = {k: v for k, v in cluster(PROD).items() if k != "subscription"}
+    run = run_script(
+        "azure-aks-health", "cluster_status", scenario="healthy", resource=resource, now=NOW
+    )
+    assert run.envelope["status"] == "ok", run.errors
+    assert tuple(run.calls[0]) == SHOW_PROD

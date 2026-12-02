@@ -8,7 +8,7 @@ from aws_lambda_health.target import lambda_target, read_settings, read_since
 def main(ctx, since="1h"):
     seconds = read_since(since)
     st = read_settings(ctx.settings)
-    target = lambda_target(ctx.resource)
+    target = lambda_target(ctx.resource, ctx)
     # the function first: its configuration names its log group, and a function that does not
     # exist is not_found here instead of looking like a log group with no errors
     group = log_group(read_config(ctx, target), target.name)

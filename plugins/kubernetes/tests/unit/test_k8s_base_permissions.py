@@ -20,7 +20,8 @@ from k8s_base.k8s import classify_error
 from runwhen_capability.contracts import permission_hash, validate
 
 PLUGIN = Path(__file__).parents[2]
-SKILL = PLUGIN / "skills" / "k8s-base"
+SKILL = PLUGIN / "connectors" / "kubernetes"
+BASE_SKILL = PLUGIN / "skills" / "k8s-base"
 
 
 def load_script():
@@ -476,7 +477,7 @@ def test_cluster_admin_grants_everything_in_one_batched_call():
     assert ctx.errors == []
     assert cluster.create_calls() == [["SelfSubjectAccessReview"] * 8]  # distinct checks, once
     assert all("scope" not in r for r in access["rules"])
-    assert access["root"] == {"canonicalKey": {"name": "kubeSystemUid", "value": "uid-123"}}
+    assert "root" not in access  # D160: the check returns only permission verdicts
     assert validate("rw.access.v1", access) == []
 
 
@@ -671,20 +672,6 @@ def test_unreadable_kube_system_leaves_root_out_and_is_not_an_error():
     assert ctx.errors == []
 
 
-def test_kube_system_read_that_fails_otherwise_propagates():
-    class Down(Cluster):
-        def run(self, argv, **kw):
-            if argv[:4] == ["kubectl", "get", "namespaces", "kube-system"]:
-                return subprocess.CompletedProcess(
-                    argv, 1, "", "Unable to connect to the server: dial tcp: i/o timeout"
-                )
-            return super().run(argv, **kw)
-
-    with pytest.raises(RwError) as exc:
-        run(Down(CLUSTER_ADMIN), RULES[:1])
-    assert exc.value.code == "unreachable"
-
-
 def test_refused_review_creation_leaves_every_rule_unverified_and_reports_it():
     err = 'Error from server (Forbidden): selfsubjectaccessreviews.authorization.k8s.io is forbidden: User "x" cannot create resource "selfsubjectaccessreviews"'
     ctx, access = run(Cluster([], create_error=err), RULES)
@@ -795,16 +782,19 @@ def test_task_shape_matches_the_permission_check_contract():
     assert t["outputs"]["access"]["kind"] == "rw.access.v1"
 
 
-def test_integration_names_the_task_as_its_permission_check():
-    doc = yaml.safe_load((PLUGIN / "integration" / "integration.yaml").read_text())
-    assert doc["entryPoints"]["permissionCheck"] == {"task": "k8s-base/check-permissions"}
-    assert doc["entryPoints"]["cli"] == {"task": "k8s-base/kubectl"}
+def test_connector_names_the_task_as_its_permission_check():
+    doc = yaml.safe_load((SKILL / "connector.yaml").read_text())
+    assert doc["check"] == "check-permissions"
+    assert task()["name"] == "check-permissions"
 
 
-def test_skill_role_is_cli_permission_check_and_discovery():
-    text = (SKILL / "SKILL.md").read_text()
+def test_kubectl_is_the_explore_task_of_the_k8s_base_skill():
+    text = (BASE_SKILL / "SKILL.md").read_text()
     front = yaml.safe_load(text.split("---")[1])
-    assert front["runwhen"]["role"] == ["cli", "permission-check", "discovery"]
+    assert "role" not in front["runwhen"]  # the folder says what a task is (D159)
+    doc = yaml.safe_load((BASE_SKILL / "tasks.yaml").read_text())
+    assert [t["name"] for t in doc["tasks"]] == ["kubectl"]
+    assert doc["tasks"][0]["explore"] is True
 
 
 def needs(argv, items):
@@ -847,7 +837,7 @@ def test_compiled_discovery_is_best_effort_while_checker_and_kubectl_stay_strict
     from runwhen_capability.plugin.tree import load_dir
 
     compiled = compile_tree(load_dir(PLUGIN))
-    tasks = {t["name"]: t for t in compiled["tasks"] if t["skill"] == "k8s-base"}
+    tasks = {t["name"]: t for t in compiled["tasks"]}
     expected = [
         res("authorization.k8s.io", "selfsubjectaccessreviews", ["create"]),
     ]
@@ -873,7 +863,7 @@ def test_compiled_discovery_is_best_effort_while_checker_and_kubectl_stay_strict
 def test_declared_permissions_validate_against_the_rbac_rule_schema():
     from jsonschema import Draft202012Validator
 
-    schema = json.loads((PLUGIN / "integration" / "schemas" / "rbac-rule.json").read_text())
+    schema = json.loads((PLUGIN / "connectors" / "kubernetes" / "schemas" / "rbac-rule.json").read_text())
     validator = Draft202012Validator(schema)
     for rule in task()["permissions"]:
         assert list(validator.iter_errors(rule)) == []

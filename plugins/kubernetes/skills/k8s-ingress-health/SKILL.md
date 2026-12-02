@@ -11,7 +11,6 @@ description: >-
   Services. Use when an Ingress returns 404 or 503, has no address, or its
   backends are reported unhealthy.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/ingress]
   tags: [health, networking, ingress, services]

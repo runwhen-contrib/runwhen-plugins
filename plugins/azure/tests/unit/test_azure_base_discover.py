@@ -36,7 +36,7 @@ def discover(run_script, scenario="healthy", **kw):
 
 
 GROUPS = ["rg-orders-dev", "rg-orders-prod", "RG-Platform"]  # as `az group list` spells them
-GROUP_PATH = f"azure/subscriptions/{SUB}/resourcegroups"
+GROUP_PATH = f"azure/connections/prod-sub/resourcegroups"
 
 
 def test_it_reports_the_subscription_its_groups_and_its_vaults(run_script):
@@ -92,19 +92,16 @@ def test_it_reports_the_subscription_its_groups_and_its_vaults(run_script):
     ]
 
 
-def test_the_summary_reports_the_subscription_id_as_the_canonical_key(run_script):
+def test_the_summary_carries_counts_and_partitions_but_no_root_key(run_script):
     summary = discover(run_script).envelope["outputs"]["summary"]
     assert summary["counts"] == {
-        "subscription": 1,
         "resourcegroup": 3,
         "keyvault": 2,
         "aks-cluster": 2,
     }
     # the groups, then a vault and a cluster partition for each of the three groups
     assert summary["partitions"] == {"complete": 7, "failed": 0, "forbidden": 0, "excluded": 0}
-    assert summary["root"] == {"canonicalKey": {"name": "subscriptionId", "value": SUB}}
-    types = yaml.safe_load((PLUGIN / "integration" / "types.yaml").read_text())["types"]
-    assert types["subscription"]["canonicalKey"] == summary["root"]["canonicalKey"]["name"]
+    assert "root" not in summary  # D160: the connection is the root, no canonical key
     assert validate("rw.discovery.summary.v1", summary) == []
 
 
@@ -120,26 +117,23 @@ def test_the_sync_artifact_is_a_valid_rw_discovery_v1_document(run_script):
     assert validate("rw.discovery.v1", sync_doc) == []
     assert sync_doc["open"] == {
         "source": "azure-base/discover",
-        "scopePath": f"azure/subscriptions/{SUB}",
+        "scopePath": f"azure/connections/prod-sub",
         "mode": "full",
     }
     (batch,) = sync_doc["batches"]
-    root, dev, dev_vault, dev_aks, prod, prod_vault, prod_aks, platform = batch["items"]
-    assert root["identity"] == {
+    # D160: the connection is the root, so no subscription item and chains start at the group
+    dev, dev_vault, dev_aks, prod, prod_vault, prod_aks, platform = batch["items"]
+    assert dev["identity"] == {
         "platform": "azure",
-        "chain": [{"type": "subscription", "name": SUB}],
+        "chain": [{"type": "resourcegroup", "name": "rg-orders-dev"}],
     }
-    assert root["providerUid"] == SUB and root["document"]["state"] == "Enabled"
-    sub = {"type": "subscription", "name": SUB}
     assert prod_vault["identity"]["chain"] == [
-        sub,
         {"type": "resourcegroup", "name": "rg-orders-prod"},
         {"type": "keyvault", "name": "kv-orders-prod"},
     ]
     assert prod_vault["labels"] == {"env": "prod", "team": "orders"}
     assert dev_vault["document"]["resourceGroup"] == "rg-orders-dev"
     assert prod_aks["identity"]["chain"] == [
-        sub,
         {"type": "resourcegroup", "name": "rg-orders-prod"},
         {"type": "aks-cluster", "name": "aks-orders-prod"},
     ]
@@ -151,14 +145,14 @@ def test_the_sync_artifact_is_a_valid_rw_discovery_v1_document(run_script):
         "id": f"/subscriptions/{SUB}/resourceGroups/rg-orders-dev/providers/Microsoft.ContainerService/managedClusters/aks-orders-dev",
     }
     # the group's name is lower case in the identity, as ARM spells it in the display name
-    assert platform["identity"]["chain"] == [sub, {"type": "resourcegroup", "name": "rg-platform"}]
+    assert platform["identity"]["chain"] == [{"type": "resourcegroup", "name": "rg-platform"}]
     assert platform["displayName"] == "RG-Platform"
     assert platform["document"]["name"] == "RG-Platform"
     assert platform["providerUid"] == f"/subscriptions/{SUB}/resourceGroups/RG-Platform"
     assert sync_doc["commit"]["partitions"] == [
         {
             "type": "resourcegroup",
-            "parentPath": f"azure/subscriptions/{SUB}",
+            "parentPath": f"azure/connections/prod-sub",
             "status": "complete",
             "count": 3,
         },
@@ -174,7 +168,7 @@ def test_the_sync_artifact_is_a_valid_rw_discovery_v1_document(run_script):
         ),
     ]
     # the identity chain names types the integration declares, each below the right parent
-    types = yaml.safe_load((PLUGIN / "integration" / "types.yaml").read_text())["types"]
+    types = yaml.safe_load((PLUGIN / "discovery" / "azure" / "types.yaml").read_text())["types"]
     for item in batch["items"]:
         chain = item["identity"]["chain"]
         for link in chain:
@@ -184,9 +178,9 @@ def test_the_sync_artifact_is_a_valid_rw_discovery_v1_document(run_script):
 
 
 def test_the_group_partitions_use_the_plural_the_types_file_declares():
-    types = yaml.safe_load((PLUGIN / "integration" / "types.yaml").read_text())["types"]
+    types = yaml.safe_load((PLUGIN / "discovery" / "azure" / "types.yaml").read_text())["types"]
     assert dc.GROUP_PLURAL == types["resourcegroup"]["plural"]
-    assert types["resourcegroup"]["parent"] == "subscription"
+    assert "parent" not in types["resourcegroup"]  # D160: below the connection root
     assert types["keyvault"]["parent"] == "resourcegroup"
     assert types["aks-cluster"]["parent"] == "resourcegroup"
     assert [t for t, _ in dc.CHILD_TYPES] == ["keyvault", "aks-cluster"]
@@ -199,7 +193,7 @@ def test_max_items_cuts_the_listings_but_never_the_sync(run_script):
     assert (len(keyvaults["items"]), keyvaults["total"], keyvaults["omitted"]) == (1, 2, 1)
     groups = run.envelope["outputs"]["resourceGroups"]
     assert (len(groups["items"]), groups["total"], groups["omitted"]) == (1, 3, 2)
-    assert len(json.loads(run.files["sync.json"])["batches"][0]["items"]) == 8
+    assert len(json.loads(run.files["sync.json"])["batches"][0]["items"]) == 7
 
 
 @pytest.mark.parametrize("bad", [0, 10001, True, "5", 1.5])
@@ -210,7 +204,7 @@ def test_a_bad_max_items_is_invalid_input_before_any_az_call(run_script, bad):
 
 
 def test_a_target_that_is_not_a_subscription_is_invalid_input(run_script):
-    resource = {"path": "azure/subscriptions/x/keyvaults/y", "type": "azure/keyvault", "name": "y"}
+    resource = {"path": "azure/connections/x/keyvaults/y", "type": "azure/keyvault", "name": "y"}
     run = discover(run_script, resource=resource)
     assert run.envelope["status"] == "failed" and run.calls == []
     assert run.errors[0]["code"] == "invalid_input"
@@ -231,9 +225,10 @@ def test_a_refused_listing_fails_with_the_code_and_not_an_empty_list(run_script,
 
 def test_an_unknown_subscription_is_not_found(run_script):
     resource = {
-        "path": "azure/subscriptions/00000000-0000-4000-8000-00000000dead",
-        "type": "azure/subscription",
-        "name": "00000000-0000-4000-8000-00000000dead",
+        "path": "azure/connections/prod-sub",
+        "type": "azure/connection",
+        "subscription": "00000000-0000-4000-8000-00000000dead",
+        "name": "prod-sub",
     }
     run = discover(run_script, "not-found", resource=resource)
     assert run.envelope["status"] == "failed"
@@ -300,7 +295,7 @@ def test_a_subscription_without_groups_is_a_complete_empty_partition(run_script)
     assert json.loads(run.files["sync.json"])["commit"]["partitions"] == [
         {
             "type": "resourcegroup",
-            "parentPath": f"azure/subscriptions/{SUB}",
+            "parentPath": f"azure/connections/prod-sub",
             "status": "complete",
             "count": 0,
         }
@@ -457,7 +452,7 @@ def budget_ctx(answers):
     errors = []
     return SimpleNamespace(
         settings=SimpleNamespace(command_timeout="60s", max_items=200),
-        resource={"path": f"azure/subscriptions/{SUB}", "type": "azure/subscription", "name": SUB},
+        resource={"path": f"azure/connections/prod-sub", "type": "azure/connection", "subscription": SUB, "name": "prod-sub"},
         run=Replies(answers),
         errors=errors,
         error=lambda code, message, scope=None: errors.append(
@@ -576,17 +571,16 @@ def test_a_rejected_vault_fails_exactly_its_resource_groups_partition():
     partitions = [
         {
             "type": "resourcegroup",
-            "parentPath": f"azure/subscriptions/{SUB}",
+            "parentPath": f"azure/connections/prod-sub",
             "status": "complete",
             "count": 2,
         },
         {"type": "keyvault", "parentPath": f"{GROUP_PATH}/rg-a", "status": "complete", "count": 1},
         {"type": "keyvault", "parentPath": f"{GROUP_PATH}/rg-b", "status": "complete", "count": 1},
     ]
-    root = {"type": "subscription", "name": SUB}
 
     def item(*links):
-        return {"identity": {"platform": "azure", "chain": [root, *links]}}
+        return {"identity": {"platform": "azure", "chain": [*links]}}
 
     items = [
         item({"type": "resourcegroup", "name": "rg-a"}),
@@ -607,8 +601,8 @@ def test_a_rejected_vault_through_the_whole_push_fails_only_its_partition(
     run_script, monkeypatch, tmp_path
 ):
     with_credential(tmp_path, monkeypatch)
-    # the platform refuses the 6th item (index 5 of the batch): the prod vault
-    http = Http(rejected=[{"index": 5, "code": "bad_name"}])
+    # the platform refuses the 6th item (index 4 of the batch): the prod vault
+    http = Http(rejected=[{"index": 4, "code": "bad_name"}])
     monkeypatch.setattr(sync, "default_open", http)
     run = discover(run_script)
     assert run.envelope["status"] == "partial"
@@ -685,9 +679,8 @@ def test_with_the_credential_it_opens_sends_the_batches_and_commits(
         "/resource-syncs/s1/items",
         "/resource-syncs/s1/commit",
     ]
-    assert http.requests[0][2]["scopePath"] == f"azure/subscriptions/{SUB}"
+    assert http.requests[0][2]["scopePath"] == f"azure/connections/prod-sub"
     assert [i["identity"]["chain"][-1]["type"] for i in http.requests[1][2]["items"]] == [
-        "subscription",
         "resourcegroup",
         "keyvault",
         "aks-cluster",
@@ -697,7 +690,6 @@ def test_with_the_credential_it_opens_sends_the_batches_and_commits(
         "resourcegroup",
     ]
     assert http.requests[2][2]["summary"]["counts"] == {
-        "subscription": 1,
         "resourcegroup": 3,
         "keyvault": 2,
         "aks-cluster": 2,
@@ -729,7 +721,7 @@ def test_a_failed_push_fails_the_run_and_aborts_the_sync(run_script, monkeypatch
 
 
 def test_discovers_timeout_covers_its_az_calls_and_its_push():
-    doc = yaml.safe_load((SKILLS / "azure-base" / "tasks.yaml").read_text())
+    doc = yaml.safe_load((PLUGIN / "discovery" / "azure" / "tasks.yaml").read_text())
     task = next(t for t in doc["tasks"] if t["name"] == "discover")
     assert task["timeout"] == f"{budget.TASK_BUDGET}s"
 
@@ -738,7 +730,7 @@ def test_discovers_timeout_covers_its_az_calls_and_its_push():
 
 
 def test_discover_declares_the_connection_and_the_sync_credential_and_reads_only():
-    doc = yaml.safe_load((SKILLS / "azure-base" / "tasks.yaml").read_text())
+    doc = yaml.safe_load((PLUGIN / "discovery" / "azure" / "tasks.yaml").read_text())
     task = next(t for t in doc["tasks"] if t["name"] == "discover")
     assert doc["runtime"] == "universal@1" and doc["defaults"]["credentials"] == "azure/cli"
     assert task["credentials"] == ["azure/cli", "runwhen/sync"]
@@ -749,15 +741,15 @@ def test_discover_declares_the_connection_and_the_sync_credential_and_reads_only
     }
 
 
-def test_the_entry_point_names_a_task_that_exists():
-    integration = yaml.safe_load((PLUGIN / "integration" / "integration.yaml").read_text())
-    skill, _, name = integration["entryPoints"]["discovery"]["task"].partition("/")
-    doc = yaml.safe_load((SKILLS / skill / "tasks.yaml").read_text())
-    assert name in {t["name"] for t in doc["tasks"]}
+def test_discovery_names_a_task_that_exists():
+    discovery = yaml.safe_load((PLUGIN / "discovery" / "azure" / "discovery.yaml").read_text())
+    doc = yaml.safe_load((PLUGIN / "discovery" / "azure" / "tasks.yaml").read_text())
+    assert discovery["connector"] == "azure"
+    assert discovery["task"] in {t["name"] for t in doc["tasks"]}
 
 
 def test_the_permission_discover_declares_is_the_one_its_az_calls_need():
-    doc = yaml.safe_load((SKILLS / "azure-base" / "tasks.yaml").read_text())
+    doc = yaml.safe_load((PLUGIN / "discovery" / "azure" / "tasks.yaml").read_text())
     task = next(t for t in doc["tasks"] if t["name"] == "discover")
     # az account show reads the local profile; az group list reads the groups of the subscription;
     # az keyvault list -g reads the vaults of one group and az aks list -g its clusters. Nothing
@@ -771,10 +763,29 @@ def test_the_permission_discover_declares_is_the_one_its_az_calls_need():
 
 
 def test_the_default_settings_in_the_tests_match_the_declared_defaults():
-    doc = yaml.safe_load((SKILLS / "azure-base" / "tasks.yaml").read_text())
+    doc = yaml.safe_load((PLUGIN / "discovery" / "azure" / "tasks.yaml").read_text())
     for name, spec in doc["settings"].items():
         assert SETTINGS[name] == spec["default"]
 
 
 def test_the_shared_target_in_the_tests_is_the_stub_subscription():
-    assert SUBSCRIPTION["name"] == SUB == dc.target_subscription(SUBSCRIPTION)
+    # D160: the target is the connection; its subscription is an identity field
+    assert SUBSCRIPTION["subscription"] == SUB == dc.target_subscription(SUBSCRIPTION)
+
+
+def test_discovery_runs_on_the_connections_env_alone_with_no_identity_field(run_script, monkeypatch):
+    # D160: production hands the subscription over through the auth plan (AZURE_SUBSCRIPTION_ID)
+    monkeypatch.setenv("AZURE_SUBSCRIPTION_ID", SUB)
+    resource = {"path": "azure/connections/prod-sub", "type": "azure/connection", "name": "prod-sub"}
+    run = discover(run_script, resource=resource)
+    assert (run.envelope["status"], run.errors) == ("ok", [])
+    assert run.envelope["outputs"]["subscription"]["subscriptionId"] == SUB
+    assert run.calls[0] == ["account", "show", "--subscription", SUB]
+
+
+def test_no_identity_field_and_no_env_is_invalid_input(run_script, monkeypatch):
+    monkeypatch.delenv("AZURE_SUBSCRIPTION_ID", raising=False)
+    resource = {"path": "azure/connections/prod-sub", "type": "azure/connection", "name": "prod-sub"}
+    run = discover(run_script, resource=resource)
+    assert run.envelope["status"] == "failed" and run.calls == []
+    assert run.errors[0]["code"] == "invalid_input"

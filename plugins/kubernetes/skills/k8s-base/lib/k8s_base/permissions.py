@@ -15,7 +15,6 @@ BATCH = 100  # reviews per `kubectl create -f <List>`; one process, one API call
 CALL_TIMEOUT = 90  # seconds per review call
 SIDE_TIMEOUT = 20  # seconds per other call (uid, api-resources, namespace list): at most 3
 REVIEW_DEADLINE = 180  # no review starts later; with the 3 side calls the run ends by 240s
-MAX_UID = 1024
 
 
 def documents(text):
@@ -103,22 +102,6 @@ class Reviewer:
         return [d.get("status") or {} for d in docs]
 
 
-def kube_system_uid(ctx):
-    """The kube-system namespace UID, or None when this identity cannot read it."""
-    try:
-        stdout, _ = run_kubectl(
-            ctx,
-            ["get", "namespaces", "kube-system", "-o", "jsonpath={.metadata.uid}"],
-            timeout=SIDE_TIMEOUT,
-        )
-    except RwError as exc:
-        if exc.code in ("permission_denied", "not_found"):
-            return None
-        raise
-    uid = stdout.strip()
-    return uid if 0 < len(uid) <= MAX_UID else None
-
-
 def list_namespaces(ctx):
     stdout, _ = run_kubectl(ctx, ["get", "namespaces", "-o", "name"], timeout=SIDE_TIMEOUT)
     return sorted(line.split("/", 1)[-1] for line in stdout.split() if line)
@@ -154,9 +137,6 @@ def check(ctx, rules, namespaces, max_reviews, max_namespaces, scratch=None):
         reviewer = Reviewer(ctx, scratch or os.environ.get("RW_OUT") or fallback, max_reviews)
         report = _report(ctx, entries, wanted, reviewer, max_namespaces)
     report["checkedAt"] = ctx.now().strftime("%Y-%m-%dT%H:%M:%SZ")
-    uid = kube_system_uid(ctx)
-    if uid:
-        report["root"] = {"canonicalKey": {"name": "kubeSystemUid", "value": uid}}
     return report
 
 

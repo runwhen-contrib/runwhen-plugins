@@ -13,7 +13,6 @@ description: >-
   HTTP goes through the API server's pod proxy (no port-forward, no exec). Use
   when uploads fail, a volume fills or goes read-only, or storage looks wrong.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/namespace, kubernetes/statefulset]
   tags: [health, storage, seaweedfs, s3, volumes]

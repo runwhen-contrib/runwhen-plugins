@@ -345,7 +345,7 @@ def argv(name="web", ns=NS):
 
 def resource(name="web", rtype="kubernetes/application", path=None):
     res = {
-        "path": path or f"kubernetes/clusters/kind/namespaces/{NS}/applications/{name}",
+        "path": path or f"kubernetes/connections/kind/namespaces/{NS}/applications/{name}",
         "cluster": "kind",
         "namespace": NS,
         "name": name,
@@ -512,7 +512,7 @@ def test_contracts_validate():
     assert (
         validate("skill-frontmatter", split_frontmatter((SKILL / "SKILL.md").read_text())[0]) == []
     )
-    rule = json.loads((SKILL.parents[1] / "integration" / "schemas" / "rbac-rule.json").read_text())
+    rule = json.loads((SKILL.parents[1] / "connectors" / "kubernetes" / "schemas" / "rbac-rule.json").read_text())
     for task in yaml.safe_load((SKILL / "tasks.yaml").read_text())["tasks"]:
         for perm in task["permissions"]:
             assert validate_schema(rule, perm) == []

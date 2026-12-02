@@ -10,20 +10,30 @@ from types import SimpleNamespace
 import pytest
 from runwhen_capability.testing import make_context, run_main
 
-# At run time a skill's lib/ is on sys.path (CAP-12); its package is named after the skill.
-for lib in sorted((Path(__file__).parents[2] / "skills").glob("*/lib")):
-    sys.path.insert(0, str(lib))
-
 PLUGIN = Path(__file__).parents[2]
+
+# At run time an item's own lib/ is on sys.path (D162: every skill and discovery folder carries its
+# own copy); its package is named after the item.
+for lib in sorted(PLUGIN.glob("*/*/lib")):
+    if lib.parent.parent.name in ("skills", "connectors", "discovery", "events"):
+        sys.path.insert(0, str(lib))
+
+
+def unit_dir(skill):
+    """The folder of a unit: the old aws-base skill is now the discovery folder."""
+    return PLUGIN / "discovery" / "aws" if skill == "aws-base" else PLUGIN / "skills" / skill
+
+
 STUB = PLUGIN / "tests" / "stub"
 
+# D160: the connection is the root; the account id is not in the path, it is a target identity field
 ACCOUNT = {
-    "path": "aws/accounts/123456789012",
-    "type": "aws/account",
-    "name": "123456789012",
+    "path": "aws/connections/prod-account",
+    "type": "aws/connection",
+    "name": "prod-account",
 }
 FUNCTION = {
-    "path": "aws/accounts/123456789012/regions/eu-west-1/lambda-functions/orders-api",
+    "path": "aws/connections/prod-account/regions/eu-west-1/lambda-functions/orders-api",
     "type": "aws/lambda-function",
     "name": "orders-api",
     "account": "123456789012",
@@ -33,7 +43,7 @@ FUNCTION = {
 
 def load_script(skill, name):
     spec = importlib.util.spec_from_file_location(
-        f"{skill.replace('-', '_')}_{name}", PLUGIN / "skills" / skill / "scripts" / f"{name}.py"
+        f"{skill.replace('-', '_')}_{name}", unit_dir(skill) / "scripts" / f"{name}.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

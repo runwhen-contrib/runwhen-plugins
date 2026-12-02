@@ -348,9 +348,15 @@ def test_paging_continues_until_a_short_page(instance):
     assert 0 < len(events) <= 100
 
 
-def test_the_two_skills_carry_the_same_client():
+def test_every_item_carries_the_same_client():
+    """D162: each item carries its own lib copy; the copies must not drift."""
     from pathlib import Path
 
-    skills = Path(__file__).parents[2] / "skills"
-    ours = (skills / "snow-ticket-ops/lib/snow_ticket_ops/client.py").read_text()
-    assert (skills / "snow-base/lib/snow_base/client.py").read_text() == ours
+    plugin = Path(__file__).parents[2]
+    ours = (plugin / "skills/snow-ticket-ops/lib/snow_ticket_ops/client.py").read_text()
+    copies = sorted(plugin.glob("events/*/lib/snow_ticket_ops/client.py"))
+    assert copies
+    for copy in copies:
+        assert copy.read_text() == ours, copy
+    base = plugin / "connectors/servicenow/lib/snow_base/client.py"
+    assert base.read_text() == ours

@@ -412,7 +412,7 @@ def test_the_plugin_itself_exports(tmp_path):
     for rel, data in tree.items():
         repo.write(f"plugins/plugin-tools/{rel}", data)
     repo.commit()
-    repo.tag("plugin-tools/v1.0.0")
+    repo.tag("plugin-tools/v2.0.0")
     out = tmp_path / "self.tar"
     assert _run(repo, out, "--tags", "all") == 0
-    assert "index/plugin-tools/1.0.0.json" in _names(out)
+    assert "index/plugin-tools/2.0.0.json" in _names(out)

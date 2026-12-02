@@ -19,7 +19,7 @@ ALL_TRIGGERS = ("ci/changed_plugins.py", "ci/papi_register_check.py", ".github/w
 # A file of one plugin that other plugins carry a verbatim copy of: a change selects them too, so
 # the copy-drift tests (aws, postgres) run when the original moves.
 SHARED_COPIES = {
-    "plugins/kubernetes/skills/k8s-base/lib/k8s_base/sync.py": ("aws", "postgres"),
+    "plugins/kubernetes/discovery/kubernetes/lib/k8s_base/sync.py": ("aws", "postgres"),
 }
 
 

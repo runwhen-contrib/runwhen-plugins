@@ -1,0 +1,33 @@
+apiVersion: runwhen.com/event/v1
+connector: servicenow
+name: incident.updated
+title: Incident updated
+description: A Business Rule on incident posts the record's sys_id after every update; the record is re-fetched.
+  Feeds the open runs of the incidents the other triggers delivered.
+subject: incident
+payloadSchema: ./schemas/incident-event.v1.json
+matchFields:
+  assignment_group: {path: assignment_group, type: string}
+  priority: {path: priority, type: string}
+  category: {path: category, type: string}
+sources:
+  webhook:
+    auth:
+      type: bearer
+      secret: generated
+    ref: sys_id
+    task: get-incident-event
+    setup:
+      steps:
+      - id: business-rule
+        type: external-action
+        title: Create the Business Rule and the outbound REST message
+        actor: ServiceNow admin
+        instructions: "1. In ServiceNow, open System Web Services \u203A Outbound \u203A REST Message\
+          \ \u203A New. Name it `RunWhen incident updated`, set the endpoint to `{{event.webhook.url}}`\
+          \ and add an HTTP method POST with the header `Authorization: Bearer <the secret shown with\
+          \ this step>` and the content type `application/json`. 2. Open System Definition \u203A Business\
+          \ Rules \u203A New. Table: Incident. When: after, Insert and Update, Advanced. Script: call\
+          \ the REST message with the body `{\"sys_id\": \"<current.sys_id>\"}` (use `current.sys_id.toString()`)."
+        confirm: I created the Business Rule
+followUps: true

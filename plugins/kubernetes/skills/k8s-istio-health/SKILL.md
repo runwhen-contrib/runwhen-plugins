@@ -11,7 +11,6 @@ description: >-
   NR) in the istio-proxy logs. Use when pods start without a sidecar, new pods
   fail to be created, a gateway or istiod is unhealthy, or a service answers 503s.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/namespace, kubernetes/deployment]
   tags: [health, istio, service-mesh, sidecar]

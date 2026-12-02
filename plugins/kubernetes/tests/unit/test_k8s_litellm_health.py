@@ -181,7 +181,7 @@ def run(task, name="litellm", res=None, settings=None, inputs=None, **kw):
         "namespace": NS,
         "name": name,
         "type": "kubernetes/deployment",
-        "path": f"kubernetes/clusters/kind/namespaces/{NS}/deployments/{name}",
+        "path": f"kubernetes/connections/kind/namespaces/{NS}/deployments/{name}",
     }
     inputs = inputs or {}
     with make_context(resource=resource, settings=settings or SETTINGS) as tc:
@@ -1063,7 +1063,7 @@ def test_a_target_of_another_type_is_invalid_input_and_the_path_gives_the_type(t
         "cluster": "kind",
         "namespace": NS,
         "name": "litellm",
-        "path": f"kubernetes/clusters/kind/namespaces/{NS}/deployments/litellm",
+        "path": f"kubernetes/connections/kind/namespaces/{NS}/deployments/litellm",
     }
     env, _ = run(task, res=res)
     assert env["status"] == "ok"

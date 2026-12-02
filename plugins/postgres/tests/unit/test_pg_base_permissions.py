@@ -35,7 +35,6 @@ FACTS = {
         }
     ],
 }
-SID = '{"systemIdentifier": "7704057543498637352"}'
 RULES = [
     {"role": "pg_monitor"},
     {"database": "*", "privilege": "CONNECT"},
@@ -45,11 +44,8 @@ RULES = [
 ]
 
 
-def answer(fake, facts=FACTS, sid=SID):
+def answer(fake, facts=FACTS):
     fake.on("'superuser'", stdout=json.dumps(facts))
-    fake.on("pg_control_system()\n", stdout=sid) if False else fake.on(
-        "FROM pg_control_system()", stdout=sid
-    )
 
 
 def test_one_entry_per_rule_in_input_order_with_the_rules_hash(run_script, fake_psql):
@@ -68,48 +64,19 @@ def test_one_entry_per_rule_in_input_order_with_the_rules_hash(run_script, fake_
     assert all(e["evidence"] for e in access["rules"])
 
 
-def test_the_root_reports_the_system_identifier_as_the_canonical_key(run_script, fake_psql):
+def test_the_report_has_no_root_key_and_asks_no_system_identifier(run_script, fake_psql):
+    # D160: the connection is the root; the check returns only permission verdicts
     answer(fake_psql)
     access = run_script("check_permissions", rules=RULES[:1]).envelope["outputs"]["access"]
-    assert access["root"] == {
-        "canonicalKey": {"name": "systemIdentifier", "value": "7704057543498637352"}
-    }
+    assert "root" not in access
     assert access["checkedAt"].endswith("Z")
-
-
-def test_a_role_that_may_not_read_pg_control_system_gets_no_root_but_a_report(
-    run_script, fake_psql
-):
-    fake_psql.on("'superuser'", stdout=json.dumps(FACTS))
-    fake_psql.on(
-        "FROM pg_control_system()",
-        rc=1,
-        stderr="ERROR:  permission denied for function pg_control_system",
-    )
-    run = run_script("check_permissions", rules=RULES[:1])
-    assert run.envelope["status"] == "ok"
-    assert "root" not in run.envelope["outputs"]["access"]
-
-
-def test_a_system_identifier_query_that_fails_for_another_reason_fails_the_task(
-    run_script, fake_psql
-):
-    fake_psql.on("'superuser'", stdout=json.dumps(FACTS))
-    fake_psql.on(
-        "FROM pg_control_system()",
-        rc=1,
-        stderr="psql: error: connection to server failed: timeout expired",
-    )
-    run = run_script("check_permissions", rules=RULES[:1])
-    assert run.envelope["status"] == "failed"
-    assert [e["code"] for e in run.envelope["errors"]] == ["timeout"]
+    assert not [q for q in fake_psql.sqls() if "pg_control_system()" in q]
 
 
 def test_rules_that_cannot_be_evaluated_do_not_need_a_database_for_the_facts(run_script, fake_psql):
-    fake_psql.on("FROM pg_control_system()", stdout=SID)
     access = run_script("check_permissions", rules=[{"table": "x"}]).envelope["outputs"]["access"]
     assert [e["verdict"] for e in access["rules"]] == ["unverified"]
-    assert len(fake_psql.calls) == 1  # only the system identifier
+    assert fake_psql.calls == []
 
 
 def test_the_facts_are_one_query_for_all_rules(run_script, fake_psql):
@@ -247,7 +214,6 @@ def test_facts_captured_from_a_real_server_give_the_expected_verdicts(
     run_script, fake_psql, data, who, verdicts
 ):
     fake_psql.on("'superuser'", stdout=data(f"facts_{who}.json"))
-    fake_psql.on("FROM pg_control_system()", stdout=SID)
     access = run_script("check_permissions", rules=CAPTURED_RULES).envelope["outputs"]["access"]
     assert [e["verdict"] for e in access["rules"]] == verdicts
 
@@ -287,14 +253,3 @@ def test_a_malformed_answer_for_one_rule_is_unverified_for_that_rule_only(run_sc
         "denied", "partial", "unverified", "unverified", "denied",
     ]  # fmt: skip
     assert "malformed" in access["rules"][2]["evidence"]
-
-
-@pytest.mark.parametrize("answer_text", ['["x"]', '"x"', "1", ""])
-def test_a_system_identifier_row_that_is_not_an_object_fails_the_task(
-    run_script, fake_psql, answer_text
-):
-    fake_psql.on("'superuser'", stdout=json.dumps(FACTS))
-    fake_psql.on("FROM pg_control_system()", stdout=answer_text)
-    run = run_script("check_permissions", rules=RULES[:1])
-    assert run.envelope["status"] == "failed"
-    assert [e["code"] for e in run.envelope["errors"]] == ["internal"]

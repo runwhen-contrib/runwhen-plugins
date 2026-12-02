@@ -8,12 +8,24 @@ from types import SimpleNamespace
 import pytest
 from runwhen_capability.testing import make_context, run_main
 
-# At run time a skill's lib/ is on sys.path (CAP-12); its package is named after the skill.
-for lib in sorted((Path(__file__).parents[2] / "skills").glob("*/lib")):
-    sys.path.insert(0, str(lib))
-
 PLUGIN = Path(__file__).parents[2]
-SKILL = PLUGIN / "skills" / "pg-base"
+
+# At run time an item's own lib/ is on sys.path (D162: every skill, connector and discovery folder
+# carries its own copy); its package is named after the item.
+for lib in sorted(PLUGIN.glob("*/*/lib")):
+    if lib.parent.parent.name in ("skills", "connectors", "discovery", "events"):
+        sys.path.insert(0, str(lib))
+
+
+def unit_dir(skill, task=None):
+    """The folder of a task's unit. The old pg-base skill is now the connector (check-permissions)
+    and the discovery folder (discover)."""
+    if skill == "pg-base":
+        return PLUGIN / ("discovery" if task in ("discover", None) else "connectors") / "postgres"
+    return PLUGIN / "skills" / skill
+
+
+SKILL = PLUGIN / "discovery" / "postgres"
 DATA = Path(__file__).parent / "data" / "pg_base"
 
 SETTINGS = {
@@ -23,15 +35,16 @@ SETTINGS = {
     "includeQueryText": False,  # declared by pg-long-running-queries only; harmless elsewhere
 }
 INSTANCE = {
-    "path": "postgres/instances/orders-db",
-    "type": "postgres/instance",
+    "path": "postgres/connections/orders-db",
+    "type": "postgres/connection",
     "name": "orders-db",
 }
 
 
 def load_script(name, skill="pg-base"):
     spec = importlib.util.spec_from_file_location(
-        f"{skill.replace('-', '_')}_{name}", PLUGIN / "skills" / skill / "scripts" / f"{name}.py"
+        f"{skill.replace('-', '_')}_{name}",
+        unit_dir(skill, name.replace("_", "-")) / "scripts" / f"{name}.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

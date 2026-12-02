@@ -12,7 +12,6 @@ description: >-
   credential). Use when an application cannot reach its database, a failover or
   restart went wrong, replicas lag, or backups are suspected stale.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/postgrescluster, kubernetes/postgresql]
   tags: [health, postgres, patroni, crunchy, zalando, database]

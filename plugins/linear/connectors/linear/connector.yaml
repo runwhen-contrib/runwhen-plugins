@@ -1,0 +1,42 @@
+apiVersion: runwhen.com/connector/v1
+title: Linear
+docs: https://docs.runwhen.com/integrations/linear
+
+# --- what tools read (D38, D45) ---------------------------------------------
+# The API key is sent as the `Authorization` header to https://api.linear.app/graphql (no
+# `Bearer` prefix for a personal API key). A task never puts it in argv: curl reads it from the
+# environment (linear_base/graphql.py).
+credentialTypes:
+  linear/api-key:
+    title: Linear API key
+    description: "A Linear personal API key, in LINEAR_API_KEY."
+    materialize:
+      env: [LINEAR_API_KEY]
+
+# --- how a credential reference becomes that type (D67) -----------------------
+# OAuth is not in 0.1.0: Linear's flow is the authorization-code grant, which needs a platform
+# redirect handler and token refresh, not plugin data.
+authMethods:
+  api-key:
+    title: Personal API key
+    description: "A personal API key from a Secret, Vault or a file; the reference already is the credential type."
+    produces: linear/api-key
+    accepts: [k8s-secret, vault, file]
+    native: passthrough
+    setup:
+      steps:
+        - id: create-key
+          type: external-action
+          title: Create an API key in Linear
+          actor: Linear workspace member (admin for webhooks)
+          instructions: >-
+            In Linear, open Settings › Account › Security & access › Personal API keys and create a key
+            named `runwhen-{{connection.name}}` with Read access (add Write if this connection's skills write).
+          confirm: I created the key
+        - { id: key, type: secret, keys: [{ name: apiKey, title: API key }] }
+        - { id: check, type: verify }
+
+# --- what a task may declare and a connection verifies (CD3) ----------------
+permissions:
+  schema: ./schemas/linear-permission.json   # one permission = an access level (D68)
+check: check

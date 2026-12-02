@@ -488,7 +488,7 @@ def test_outputs_never_contain_an_env_value_or_a_password():
 
 def test_resolve_target_from_type_then_from_path():
     assert w.resolve_target("kubernetes/statefulset") == ("StatefulSet", "statefulsets.apps")
-    assert w.resolve_target(None, "kubernetes/clusters/k/namespaces/n/deployments/r") == (
+    assert w.resolve_target(None, "kubernetes/connections/k/namespaces/n/deployments/r") == (
         "Deployment",
         "deployments.apps",
     )
@@ -497,7 +497,7 @@ def test_resolve_target_from_type_then_from_path():
             w.resolve_target(bad)
         assert exc.value.code == "invalid_input"
     with pytest.raises(RwError):
-        w.resolve_target(None, "kubernetes/clusters/k/namespaces/n/daemonsets/x")
+        w.resolve_target(None, "kubernetes/connections/k/namespaces/n/daemonsets/x")
 
 
 def test_a_daemonset_target_is_refused_before_any_kubectl_call():

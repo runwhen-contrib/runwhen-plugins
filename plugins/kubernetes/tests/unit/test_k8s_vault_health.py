@@ -407,9 +407,9 @@ def test_resolve_target_from_type_then_from_path():
     assert w.resolve_target("kubernetes/daemonset")[0] == "DaemonSet"
     assert w.resolve_target("kubernetes/namespace")[0] == "Namespace"
     assert (
-        w.resolve_target(None, "kubernetes/clusters/k/namespaces/n/daemonsets/x")[0] == "DaemonSet"
+        w.resolve_target(None, "kubernetes/connections/k/namespaces/n/daemonsets/x")[0] == "DaemonSet"
     )
-    assert w.resolve_target(None, "kubernetes/clusters/k/namespaces/n")[0] == "Namespace"
+    assert w.resolve_target(None, "kubernetes/connections/k/namespaces/n")[0] == "Namespace"
     for bad in ("kubernetes/deployment", "kubernetes/pod"):
         with pytest.raises(RwError) as exc:
             w.resolve_target(bad)

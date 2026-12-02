@@ -9,9 +9,8 @@ description: >-
   overcommit each node. Use when a node is NotReady, pods are Pending or
   evicted, a node was replaced or rebooted, or a cluster looks short of capacity.
 runwhen:
-  role: health
   appliesTo:
-    types: [kubernetes/cluster, kubernetes/node]
+    types: [kubernetes, kubernetes/node]
   tags: [health, nodes, capacity, utilization]
 ---
 

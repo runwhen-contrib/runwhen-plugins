@@ -337,29 +337,33 @@ def valid_bucket(name):
 
 
 def target_path(resource):
-    """(project, bucket or None) from the run's target: a `gcp/project` or a `gcp/bucket`, read
-    from its path (`gcp/projects/<id>[/buckets/<name>]`). The type is `resource.type`; without it
-    (a target that carries only its path) it is the one the path has the shape of. Anything else
-    is `invalid_input`."""
+    """(project, bucket or None) from the run's target: a `gcp/connection` or a `gcp/bucket`. The
+    connection is the root (D160): its path is `gcp/connections/<connection>[/buckets/<name>]` and
+    carries no project, so the project is the target's `project` identity field. The type is
+    `resource.type`; without it (a target that carries only its path) it is the one the path has the
+    shape of. Anything else is `invalid_input`."""
     resource = resource or {}
     parts = str(resource.get("path", "")).split("/")
     kind = resource.get("type")
     if not kind:
         if len(parts) == 3:
-            kind = "gcp/project"
+            kind = "gcp/connection"
         elif len(parts) == 5 and parts[3] == "buckets":
             kind = "gcp/bucket"
-    if kind == "gcp/project" and len(parts) == 3 and parts[:2] == ["gcp", "projects"]:
-        project, bucket = parts[2], None
+    if kind == "gcp/connection" and len(parts) == 3 and parts[:2] == ["gcp", "connections"]:
+        bucket = None
     elif (
         kind == "gcp/bucket"
         and len(parts) == 5
-        and parts[:2] == ["gcp", "projects"]
+        and parts[:2] == ["gcp", "connections"]
         and parts[3] == "buckets"
     ):
-        project, bucket = parts[2], parts[4]
+        bucket = parts[4]
     else:
-        raise RwError("invalid_input", f"expected a gcp/project or gcp/bucket target, got {kind!r}")
+        raise RwError(
+            "invalid_input", f"expected a gcp/connection or gcp/bucket target, got {kind!r}"
+        )
+    project = str(resource.get("project") or os.environ.get("CLOUDSDK_CORE_PROJECT") or "")
     if not valid_project(project) or (bucket is not None and not valid_bucket(bucket)):
         raise RwError("invalid_input", "the target's project or bucket name is not a valid name")
     return project, bucket

@@ -1115,10 +1115,10 @@ def test_other_resource_types_are_refused_before_any_kubectl_call():
 
 def test_type_falls_back_to_the_path_plural():
     ctx = FakeCtx("healthy-pool", rtype=None)
-    ctx.resource.path = "kubernetes/clusters/kind/nodepools/healthy-pool"
+    ctx.resource.path = "kubernetes/connections/kind/nodepools/healthy-pool"
     assert script("nodepool_status")(ctx)["pool"]["name"] == "healthy-pool"
     ctx = FakeCtx("healthy-pool", rtype=None)
-    ctx.resource.path = "kubernetes/clusters/kind/nodes/healthy-pool"
+    ctx.resource.path = "kubernetes/connections/kind/nodes/healthy-pool"
     with pytest.raises(RwError) as exc:
         script("nodepool_status")(ctx)
     assert exc.value.code == "invalid_input"

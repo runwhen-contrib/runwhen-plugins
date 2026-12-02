@@ -7,7 +7,7 @@ from aws_lambda_health.target import lambda_target, read_settings, read_since
 def main(ctx, since="1h"):
     seconds = read_since(since)
     st = read_settings(ctx.settings)
-    target = lambda_target(ctx.resource)
+    target = lambda_target(ctx.resource, ctx)
     # the function itself first, by its full ARN: CloudWatch answers a function that does not
     # exist with no datapoints, which would read as "never invoked". A missing function is
     # not_found here, and so is one of another account than the target.

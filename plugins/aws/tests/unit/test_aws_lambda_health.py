@@ -302,10 +302,11 @@ def test_a_target_that_is_not_a_lambda_function_is_invalid_input_before_any_call
 def test_the_region_comes_from_the_path_when_the_resource_has_no_region_field(run_script, fake_aws):
     fake_aws.on("lambda", "get-function-configuration", body=config())
     concurrency(fake_aws)
-    resource = {k: v for k, v in FUNCTION.items() if k not in ("region", "account")}
+    # D160: the account is no longer in the path (the connection is the root); it is an identity field
+    resource = {k: v for k, v in FUNCTION.items() if k != "region"}
     assert run(run_script, "function_config", resource=resource).envelope["status"] == "ok"
     assert fake_aws.calls[0]["region"] == REGION
-    assert fake_aws.words()[0][3] == ARN  # the account too comes from the path
+    assert fake_aws.words()[0][3] == ARN  # the account comes from the identity field
 
 
 # --- function-metrics --------------------------------------------------------------------------------
@@ -845,7 +846,7 @@ def test_each_task_declares_exactly_the_iam_actions_its_calls_need(run_script, f
 
 
 def test_every_declared_permission_fits_the_permission_schema():
-    schema = json.loads((PLUGIN / "integration" / "schemas" / "aws-permission.json").read_text())
+    schema = json.loads((PLUGIN / "connectors" / "aws" / "schemas" / "aws-permission.json").read_text())
     for task in tasks_doc()["tasks"]:
         for permission in task["permissions"]:
             jsonschema.validate(permission, schema)
@@ -1017,7 +1018,7 @@ def test_the_arn_partition_follows_the_region(region, partition):
     assert (target.region, target.name, target.account) == (region, "orders-api", ACCT)
 
 
-@pytest.mark.parametrize("account", ["12345", "12345678901a", "", "1234567890123"])
+@pytest.mark.parametrize("account", ["12345", "12345678901a", "1234567890123"])
 def test_a_target_without_a_12_digit_account_is_invalid_input_before_any_call(
     run_script, fake_aws, account
 ):
@@ -1025,6 +1026,29 @@ def test_a_target_without_a_12_digit_account_is_invalid_input_before_any_call(
     env = run(run_script, "function_config", resource=resource).envelope
     assert env["status"] == "failed" and [e["code"] for e in env["errors"]] == ["invalid_input"]
     assert fake_aws.calls == []
+
+
+def test_a_target_without_an_account_field_takes_the_callers_account_from_sts(run_script, fake_aws):
+    # D160: the connection is the root, so production may hand over no `account` identity field
+    fake_aws.on("sts", "get-caller-identity", body={"Account": ACCT, "Arn": "arn:aws:iam::x", "UserId": "u"})
+    fake_aws.on("lambda", "get-function-configuration", body=config())
+    concurrency(fake_aws)
+    resource = {k: v for k, v in FUNCTION.items() if k != "account"}
+    env = run(run_script, "function_config", resource=resource).envelope
+    assert env["status"] == "ok", env
+    assert fake_aws.words()[0] == ["sts", "get-caller-identity"]
+    assert fake_aws.calls[0]["region"] == REGION
+    assert fake_aws.words()[1][3] == ARN  # the ARN is built from the caller's account
+
+
+def test_the_account_is_not_read_from_the_path(run_script, fake_aws):
+    fake_aws.on("sts", "get-caller-identity", body={"Account": ACCT, "Arn": "arn:aws:iam::x", "UserId": "u"})
+    fake_aws.on("lambda", "get-function-configuration", body=config())
+    concurrency(fake_aws)
+    resource = {k: v for k, v in FUNCTION.items() if k != "account"}
+    resource["path"] = f"aws/accounts/999999999999/regions/{REGION}/lambda-functions/orders-api"
+    run(run_script, "function_config", resource=resource)
+    assert fake_aws.words()[1][3] == ARN
 
 
 # --- concurrency, minor 7 ------------------------------------------------------------------------------

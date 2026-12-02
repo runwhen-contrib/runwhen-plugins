@@ -259,10 +259,11 @@ entry = {
 with open(os.environ["FAKE_RWTASK_LOG"], "a") as log:
     log.write(json.dumps(entry) + "\\n")
 if "--record" in argv:
-    skill, _, task = argv[1].partition("/")
+    unit, _, task = argv[1].partition("/")
     plugin = argv[argv.index("--plugin-dir") + 1]
     scenario = argv[argv.index("--scenario") + 1]
-    target = os.path.join(plugin, "skills", skill, "tests", task, scenario + ".yaml")
+    folder = os.path.join("discovery", "azure") if unit == "discovery-azure" else os.path.join("skills", unit)
+    target = os.path.join(plugin, folder, "tests", task, scenario + ".yaml")
     os.makedirs(os.path.dirname(target), exist_ok=True)
     resource = argv[argv.index("--resource") + 1]
     with open(target, "w") as handle:
@@ -313,7 +314,7 @@ def test_record_sh_puts_the_stub_first_names_the_scenario_and_records_with_force
     assert record["alias"] is None and record["client_id"] is None
     assert "--record" in record["argv"] and "--force" in record["argv"]
     assert record["argv"][record["argv"].index("--resource") + 1] == (
-        f"azure/subscriptions/{SUB}/resourcegroups/rg-orders-dev/keyvaults/kv-orders-dev"
+        "azure/connections/prod-sub/resourcegroups/rg-orders-dev/keyvaults/kv-orders-dev"
     )
     assert record["argv"][record["argv"].index("--scenario") + 1] == "broken"
     assert record["config_dir"] and "broken" not in record["config_dir"]  # a scratch directory
@@ -342,7 +343,7 @@ def test_record_sh_keeps_the_hand_written_expect_block(recorder):
     done, _ = recorder("azure-kv-health/availability/broken")
     assert done.returncode == 0, done.stderr
     text = target.read_text()
-    assert "resource: azure/subscriptions/" in text and "old header" not in text  # recorded afresh
+    assert "resource: azure/connections/" in text and "old header" not in text  # recorded afresh
     assert "belowThreshold: true" in text  # the hand-written outputs survive
 
 
@@ -356,7 +357,7 @@ def test_record_sh_replays_with_the_stub_off_the_path(recorder):
     done, calls = recorder("azure-base/discover/healthy")
     assert done.returncode == 0, done.stderr
     replays = [c for c in calls if "--record" not in c["argv"]]
-    assert [c["argv"][1] for c in replays] == ["azure-base", "azure-kv-health", "azure-aks-health"]
+    assert [c["argv"][1] for c in replays] == ["discovery-azure", "azure-kv-health", "azure-aks-health"]
     assert all(not c["stub_on_path"] and c["scenario"] is None for c in replays)
 
 

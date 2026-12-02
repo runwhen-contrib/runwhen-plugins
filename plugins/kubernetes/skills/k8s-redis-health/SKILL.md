@@ -12,7 +12,6 @@ description: >-
   replica has fallen behind, or memory is full. Never reads Secrets or prints a
   password.
 runwhen:
-  role: health
   appliesTo:
     types: [kubernetes/deployment, kubernetes/statefulset]
   tags: [health, redis, cache, replication]

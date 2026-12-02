@@ -206,12 +206,12 @@ def run_script(task, ctx, **inputs):
 def test_resolve_kind_from_type_then_from_path():
     assert w.resolve_kind("kubernetes/statefulset") == w.STATEFULSET
     assert (
-        w.resolve_kind(None, "kubernetes/clusters/c/namespaces/ns/daemonsets/agent") == w.DAEMONSET
+        w.resolve_kind(None, "kubernetes/connections/c/namespaces/ns/daemonsets/agent") == w.DAEMONSET
     )
-    assert w.resolve_kind("", "kubernetes/clusters/c/namespaces/ns/deployments/web") == w.DEPLOYMENT
+    assert w.resolve_kind("", "kubernetes/connections/c/namespaces/ns/deployments/web") == w.DEPLOYMENT
     for bad in (
         ("kubernetes/job", None),
-        (None, "kubernetes/clusters/c/namespaces/ns/jobs/x"),
+        (None, "kubernetes/connections/c/namespaces/ns/jobs/x"),
         (None, None),
     ):
         with pytest.raises(ValueError):
@@ -1258,7 +1258,7 @@ def test_target_kind_from_the_path_when_type_is_absent(name):
     ctx = FakeCtx(name)
     plural = {"web": "deployments", "db": "statefulsets", "agent": "daemonsets"}[name]
     ctx.resource.type = None
-    ctx.resource.path = f"kubernetes/clusters/c/namespaces/rw-healthy/{plural}/{name}"
+    ctx.resource.path = f"kubernetes/connections/c/namespaces/rw-healthy/{plural}/{name}"
     out = script("delete_pods")(ctx)
     assert (
         out["target"]["kind"]
@@ -1293,7 +1293,7 @@ def test_tasks_and_skill_validate_against_the_contracts():
 
 
 def test_each_permission_is_an_rbac_rule_and_each_schema_is_valid():
-    rbac = json.loads((SKILL.parents[1] / "integration" / "schemas" / "rbac-rule.json").read_text())
+    rbac = json.loads((SKILL.parents[1] / "connectors" / "kubernetes" / "schemas" / "rbac-rule.json").read_text())
     for name, t in TASKS.items():
         for rule in t["permissions"]:
             assert not list(Draft202012Validator(rbac).iter_errors(rule)), (name, rule)

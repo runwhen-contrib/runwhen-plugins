@@ -147,7 +147,7 @@ def run(task, cr="rw-prom", now=CAPTURED, res=None, settings=None, review=None, 
         "namespace": NS,
         "name": cr,
         "type": "kubernetes/prometheus",
-        "path": f"kubernetes/clusters/kind/namespaces/{NS}/prometheuses/{cr}",
+        "path": f"kubernetes/connections/kind/namespaces/{NS}/prometheuses/{cr}",
     }
     with make_context(resource=resource, settings=settings or SETTINGS, now=now) as tc:
         table, served = stubs(cr, **kw)

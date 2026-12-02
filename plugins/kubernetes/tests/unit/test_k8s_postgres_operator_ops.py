@@ -79,7 +79,7 @@ def is_crunchy(name):
 def resource(name, ns=NS):
     plural = "postgresclusters" if is_crunchy(name) else "postgresqls"
     return {
-        "path": f"kubernetes/clusters/kind/namespaces/{ns}/{plural}/{name}",
+        "path": f"kubernetes/connections/kind/namespaces/{ns}/{plural}/{name}",
         "cluster": "kind",
         "namespace": ns,
         "name": name,
@@ -631,7 +631,7 @@ def test_gitops_signals_report_keys_only():
 def test_resolve_kind():
     assert o.resolve_kind("kubernetes/postgresql") == o.ZALANDO
     assert (
-        o.resolve_kind(None, "kubernetes/clusters/k/namespaces/n/postgresclusters/x") == o.CRUNCHY
+        o.resolve_kind(None, "kubernetes/connections/k/namespaces/n/postgresclusters/x") == o.CRUNCHY
     )
     with pytest.raises(RwError) as exc:
         o.resolve_kind("kubernetes/deployment")
@@ -1579,7 +1579,7 @@ def test_forbidden_exec_fails_the_task_before_any_write(task):
 def test_wrong_target_type_is_refused_before_any_kubectl_call():
     with make_context(
         resource={
-            "path": "kubernetes/clusters/kind/namespaces/x/deployments/web",
+            "path": "kubernetes/connections/kind/namespaces/x/deployments/web",
             "cluster": "kind",
             "namespace": "x",
             "name": "web",

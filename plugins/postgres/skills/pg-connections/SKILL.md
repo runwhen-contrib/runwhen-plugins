@@ -9,9 +9,8 @@ description: >-
   clients already" or "remaining connection slots are reserved", when connections
   climb, when a pool looks leaked, or before looking for long queries.
 runwhen:
-  role: health
   appliesTo:
-    types: [postgres/instance]
+    types: [postgres]
   tags: [health, connections, sessions, capacity]
 ---
 
@@ -85,4 +84,4 @@ with the connection's own libpq environment. It connects to the connection's dat
 - Many sessions from one application: that application's pool size, or
   `kubernetes:k8s-workload-health/rollout-status` for a Deployment that just scaled out.
 - `permission_denied` scoped to `pg_stat_activity`: `GRANT pg_monitor TO <role>`, then
-  `postgres:pg-base/check-permissions` to confirm.
+  `postgres:connector-postgres/check-permissions` to confirm.
