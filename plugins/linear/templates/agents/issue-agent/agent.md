@@ -1,7 +1,7 @@
 ---
 title: Linear issue agent
 description: Follows the issues of your teams, investigates with the workspace's skills, keeps one status comment per issue current, and asks before it changes an issue's state.
-models: { primary: standard, helpers: [fast] }
+models: { primary: chat }
 connections: ["{{params.connection}}"]
 writes:
   - linear:linear-base/add-comment
