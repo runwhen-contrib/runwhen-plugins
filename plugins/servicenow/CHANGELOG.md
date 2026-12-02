@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- The `ticket-agent` template's model is `primary: chat` (was `primary: standard, helpers: [fast]`): `standard` is not a
+  platform tier and `fast` can be Azure-only, so agents created from the template fell back to a model the
+  gateway refused (502).
+
 ## 0.2.0
 
 - Plugin format v2 (D158 D159 D160 D162): the connector, discovery and platform tasks move out of
