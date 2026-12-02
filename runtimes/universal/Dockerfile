@@ -212,7 +212,7 @@ ENV CLOUDSDK_PYTHON=python3 \
 # so blank the ones that would make this image look like rw-task (a label cannot be removed in a
 # child image, only emptied) and say what it is. RUNTIME_VERSION equals runtime.yaml's version
 # (ci/tests/test_universal_runtime.py checks it).
-ARG RUNTIME_VERSION=1.0.0
+ARG RUNTIME_VERSION=1.1.0
 LABEL io.runwhen.capability="" \
       io.runwhen.sbom="" \
       com.runwhen.capability.manifest.v1="" \
