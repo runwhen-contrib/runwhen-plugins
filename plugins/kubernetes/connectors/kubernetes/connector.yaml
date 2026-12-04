@@ -64,13 +64,15 @@ authMethods:
           title: Let the runner's Google identity read the cluster
           actor: GCP project admin
           instructions: >-
-            The runner reports the Google identity `{{runner.cloudIdentity.principal}}`. Grant it read
-            access to `{{inputs.cluster}}`. IAM has no per-cluster role grant, so Kubernetes Engine Viewer
-            applies to every GKE cluster in project `{{inputs.project}}`, read-only and without Secrets.
+            The runner reports the Google identity `{{runner.cloudIdentity.principal}}`. It needs read
+            access to `{{inputs.cluster}}`. If this identity already has access, no IAM change is needed;
+            confirm the existing access below. Otherwise, a project admin can use the example command.
+            IAM has no per-cluster role grant, so Kubernetes Engine Viewer applies to every GKE cluster
+            in project `{{inputs.project}}`, read-only and without Secrets.
           commands:
             - title: Grant Kubernetes Engine Viewer
               template: gcloud projects add-iam-policy-binding {{inputs.project}} --member=serviceAccount:{{runner.cloudIdentity.principal}} --role=roles/container.viewer
-          confirm: I ran the command
+          confirm: The runner has access
   # eks and aks (script methods, D67) are added with their auth/*.py scripts (CON-5, M3).
 
 # --- what a task may declare and a connection verifies (CD3) ----------------

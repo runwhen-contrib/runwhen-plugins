@@ -632,6 +632,15 @@ def test_the_method_is_a_script_method_with_the_agreed_shape():
     assert {"kubeconfig", "in-cluster", "gke"} <= set(integration()["authMethods"])
 
 
+def test_gke_access_confirmation_does_not_attest_to_a_new_iam_change():
+    step = next(s for s in integration()["authMethods"]["gke"]["setup"]["steps"] if s["id"] == "grant")
+    assert step["when"] == {"step": "key", "equals": "cloud-identity"}
+    # The admin may be reusing an identity that already has the required access.
+    # Confirmation records the prerequisite, rather than claiming the example ran.
+    assert step["confirm"] == "The runner has access"
+    assert step["commands"][0]["template"].startswith("gcloud projects add-iam-policy-binding ")
+
+
 def test_the_plugin_validates_with_the_connector_as_declared():
     from runwhen_capability.plugin import load_dir, validate_tree
 
