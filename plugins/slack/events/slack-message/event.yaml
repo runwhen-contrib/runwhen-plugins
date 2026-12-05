@@ -1,0 +1,41 @@
+apiVersion: runwhen.com/event/v1
+connector: slack
+name: message.received
+title: Slack message
+description: Mentions, DMs and replies in open threads, refetched with exact initiating actor and occurrence
+  version.
+subject: thread
+payloadSchema: ./schemas/message.v1.json
+matchFields:
+  channel:
+    path: channel
+    type: string
+  conversation_type:
+    path: conversation_type
+    type: string
+  addressed_bot:
+    path: addressed_bot
+    type: boolean
+sources:
+  webhook:
+    auth:
+      type: slack
+      secret: provided
+    ref: slack.message
+    task: refetch
+    setup:
+      steps:
+      - id: slack-app
+        type: external-action
+        title: Configure Slack Events API
+        actor: Slack app owner
+        instructions: Set the Slack app signing secret as verification material. Configure {{event.webhook.url}}
+          as the Events API request URL. Subscribe to app_mention, message.im, message.channels and message.groups;
+          invite the app to selected channels.
+        confirm: I configured the Slack app
+  poll:
+    task: poll
+    every: 5m
+    filter:
+    - channel
+followUps: true

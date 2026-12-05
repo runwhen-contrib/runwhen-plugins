@@ -1,0 +1,41 @@
+# Documented Slack API response fixture; synthetic IDs, no credentials or live customer data.
+resource: slack/connections/test
+now: '2026-12-05T12:00:00.000Z'
+inputs:
+  id: C1:100.000002
+  text: Done
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -X
+  - POST
+  - https://slack.com/api/chat.update
+  - -H
+  - 'Content-Type: application/json'
+  - --data
+  - '{"channel":"C1","text":"Done","ts":"100.000002"}'
+  - --variable
+  - '%SLACK_BOT_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{SLACK_BOT_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"ok":true}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    objects:
+    - kind: slack/message
+      id: C1:100.000002
+      title: Slack reply
+      action: updated
