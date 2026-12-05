@@ -1,0 +1,68 @@
+# Documented Slack API response fixture; synthetic IDs, no credentials or live customer data.
+resource: slack/connections/test
+now: '2026-12-05T12:00:00.000Z'
+inputs:
+  ref: '{"team": "T1", "channel": "C1", "ts": "100.000001", "thread_ts": "100.000001", "actor": "U1",
+    "action": "message", "version": "100.000001", "event_id": "Ev1"}'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - https://slack.com/api/auth.test
+  - --variable
+  - '%SLACK_BOT_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{SLACK_BOT_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"ok":true,"team_id":"T1","user_id":"UBOT"}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - https://slack.com/api/auth.test
+  - --variable
+  - '%SLACK_READ_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{SLACK_READ_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"ok":true,"team_id":"T1","user_id":"UBOT"}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - https://slack.com/api/conversations.history?channel=C1&oldest=100.000001&latest=100.000001&inclusive=true&limit=15
+  - --variable
+  - '%SLACK_READ_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{SLACK_READ_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{}
+
+    429'
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - rate_limited

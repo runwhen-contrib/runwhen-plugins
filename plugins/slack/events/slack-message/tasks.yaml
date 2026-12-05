@@ -1,0 +1,63 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: slack/api
+  timeout: 60s
+settings:
+  channels:
+    type: string[]
+    default: []
+    description: Channel and DM IDs to scan; empty fails closed
+  startAt:
+    type: string
+    description: Slack timestamp lower bound; set before enabling polling
+    default: '0.000000'
+  maxPages:
+    type: integer
+    min: 1
+    max: 5
+    default: 1
+    description: API pages per poll; increase only after checking tenant limits
+tasks:
+- name: refetch
+  title: Refetch Slack occurrence
+  description: Fetch exactly the signed message occurrence; reject stale content and actor mismatches.
+  script: scripts/refetch.py
+  readOnly: true
+  idempotent: true
+  inputs:
+    ref:
+      type: string
+      description: Signed composite Slack reference JSON
+  outputs:
+    events:
+      kind: rw.events.v1
+      description: Verified source occurrences
+  timeout: 90s
+- name: poll
+  title: Poll Slack messages
+  description: Bounded history/replies pages. Requires reader scope and tracks at most 200 threads.
+  script: scripts/poll.py
+  readOnly: true
+  idempotent: true
+  inputs:
+    cursor:
+      type: object
+      schema:
+        type: object
+      default: {}
+      description: Opaque committed cursor
+    filter:
+      type: object
+      schema:
+        type: object
+      default: {}
+      description: Subscription channel filter
+  outputs:
+    events:
+      kind: rw.events.v1
+      description: Source occurrences
+    nextCursor:
+      schema: ./schemas/cursor.v1.json
+      description: Commit atomically with events
+  timeout: 180s

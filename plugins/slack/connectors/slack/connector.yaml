@@ -1,0 +1,66 @@
+apiVersion: runwhen.com/connector/v1
+title: Slack
+docs: https://docs.slack.dev/apis/events-api/
+credentialTypes:
+  slack/api:
+    title: Slack Web API tokens
+    description: Runner-held bot token and optional same-workspace reader token. Signing material belongs
+      only to event edge verification.
+    materialize:
+      env:
+      - SLACK_BOT_TOKEN
+      - SLACK_READ_TOKEN
+      - SLACK_TEAM_ID
+      - SLACK_BOT_USER_ID
+      nonSecret:
+      - SLACK_TEAM_ID
+      - SLACK_BOT_USER_ID
+authMethods:
+  token:
+    title: Slack app bot token
+    description: Bot token for replies; optional user reader token for channel/private-channel thread
+      history.
+    produces: slack/api
+    accepts:
+    - k8s-secret
+    - vault
+    - file
+    script: auth/token.py
+    inputs:
+      eventIdentity:
+        type: object
+        schema:
+          type: object
+          properties:
+            authority:
+              type: string
+            botUserId:
+              type: string
+            accountLink:
+              type: object
+            statusReply:
+              type: object
+          required:
+          - authority
+          - botUserId
+          additionalProperties: false
+        required: true
+        description: Admin-controlled team ID, bot user ID, and deterministic account-link task config
+    setup:
+      steps:
+      - id: identity
+        type: input
+        inputs:
+        - eventIdentity
+      - id: token
+        type: secret
+        keys:
+        - name: botToken
+          title: Bot User OAuth Token
+        - name: readToken
+          title: Optional same-workspace user reader token
+      - id: check
+        type: verify
+permissions:
+  schema: ./schemas/permission.v1.json
+check: check
