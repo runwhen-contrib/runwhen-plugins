@@ -159,6 +159,8 @@ def envelope(message, team, channel, bot, actor=None, version=None):
     text = message.get("text", "")
     if not isinstance(text, str) or len(text) > 40000:
         raise RwError("invalid_input", "Slack message text is invalid or exceeds 40000 characters")
+    # Own replies can contain private account-link proofs; keep routing, never their body.
+    is_self = message.get("user") == bot
     addressed = f"<@{bot}>" in text
     direct = channel.startswith("D")
     kind = "created" if (direct or addressed) and not message.get("edited") else "updated"
@@ -167,7 +169,7 @@ def envelope(message, team, channel, bot, actor=None, version=None):
         "channel": channel,
         "ts": ts,
         "thread_ts": root,
-        "text": text,
+        "text": "" if is_self else text,
         "author": message.get("user", ""),
         "conversation_type": "im" if direct else "channel",
         "addressed_bot": addressed,
@@ -177,7 +179,7 @@ def envelope(message, team, channel, bot, actor=None, version=None):
         "kind": kind,
         "subject": {"type": "thread", "key": team + ":" + channel + ":" + root},
         "actor": {"authority": team, "id": actor},
-        "self": message.get("user") == bot,
+        "self": is_self,
         "payload": payload,
     }
 

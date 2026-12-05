@@ -256,7 +256,21 @@ def test_account_link_is_private_and_has_no_bearer_output():
                             "unfurl_media": False,
                         },
                     )
-                ): (0, json.dumps({"ok": True, "channel": "D1", "ts": "100.000001"}) + "\n200", ""),
+                ): (
+                    0,
+                    json.dumps(
+                        {
+                            "ok": True,
+                            "channel": "D1",
+                            "ts": "100.000001",
+                            "message": {
+                                "text": "Link your RunWhen account to continue: https://app.example/link/token"
+                            },
+                        }
+                    )
+                    + "\n200",
+                    "",
+                ),
             },
         )
         result = run_main(
@@ -439,3 +453,70 @@ def test_working_status_is_deterministic_and_threaded():
         )
         result = run_main(lambda ctx: api.working_status(ctx, event), tc)
         assert result["outputs"]["objects"][0]["id"] == "C1:100.000003"
+
+
+def test_self_envelope_omits_body_but_preserves_human_text_and_timeline_ids():
+    api = load("events/slack-message", "event_api")
+    proof = "https://app.example/link/synthetic-private-bearer-proof"
+    message = {"ts": "100.000001", "user": "UBOT", "text": "Link your RunWhen account: " + proof}
+    own = api.envelope(message, "T1", "D1", "UBOT")
+    assert proof not in json.dumps(own)
+    assert own["payload"]["text"] == ""
+    assert own["self"] is True
+    assert own["actor"] == {"authority": "T1", "id": "UBOT"}
+    assert own["subject"] == {"type": "thread", "key": "T1:D1:100.000001"}
+    assert own["version"] == "100.000001:100.000001"
+    human = api.envelope({**message, "user": "U1"}, "T1", "D1", "UBOT")
+    assert human["self"] is False
+    assert human["payload"]["text"] == message["text"]
+
+
+@pytest.mark.parametrize("source", ["webhook", "poll"])
+def test_account_link_bot_echo_has_no_body_in_source_result(source):
+    api = load("events/slack-message", "event_api")
+    proof = "https://app.example/link/synthetic-private-bearer-proof"
+    message = {"ts": "100.000001", "user": "UBOT", "text": "Link your RunWhen account: " + proof}
+    identity = {"ok": True, "team_id": "T1", "user_id": "UBOT"}
+    body = {
+        "channel": "D1",
+        "oldest": "100.000001",
+        "latest": "100.000001",
+        "inclusive": True,
+        "limit": 15,
+    }
+    if source == "poll":
+        body.update(oldest="100.000000", latest="200.000000")
+    with make_context(
+        resource={"path": "slack/demo"},
+        settings={"channels": ["D1"], "startAt": "100.000000", "maxPages": 1},
+    ) as tc:
+        stub_commands(
+            tc,
+            {
+                tuple(api.argv("auth.test", {})): (0, json.dumps(identity) + "\n200", ""),
+                tuple(api.argv("auth.test", {}, True)): (0, json.dumps(identity) + "\n200", ""),
+                tuple(api.argv("conversations.history", body, True)): (
+                    0,
+                    json.dumps({"ok": True, "messages": [message]}) + "\n200",
+                    "",
+                ),
+            },
+        )
+        if source == "poll":
+            result = run_main(lambda ctx: api.poll(ctx, {"upper": "200.000000"}), tc)
+        else:
+            ref = {
+                "team": "T1",
+                "channel": "D1",
+                "ts": "100.000001",
+                "thread_ts": "100.000001",
+                "actor": "UBOT",
+                "action": "message",
+                "version": "100.000001",
+                "event_id": "Ev1",
+            }
+            result = run_main(lambda ctx: {"events": api.refetch(ctx, json.dumps(ref))}, tc)
+        assert result["status"] == "ok"
+        assert proof not in json.dumps(result)
+        assert result["outputs"]["events"][0]["self"] is True
+        assert result["outputs"]["events"][0]["payload"]["text"] == ""

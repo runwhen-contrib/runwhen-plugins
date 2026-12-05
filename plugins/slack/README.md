@@ -26,7 +26,9 @@ material, and set Slack's **Request URL** to its minted webhook URL. The platfor
 `slack` profile verifies timestamped signatures, answers challenges and extracts only typed
 message references. Tokens stay on the runner. The task refetches the specific occurrence,
 rejecting mismatched editor/version/authority. Ordinary bot messages without a human `user` ID
-are excluded; an app's own message with its authenticated `user` ID is marked `self`.
+are excluded; an app's own message with its authenticated `user` ID is marked `self`. Self events
+retain routing and timeline IDs with an empty message body, so private account-link proofs are
+not copied from Slack back into stored source events. Human message text is preserved.
 
 ## Replies and identity
 
