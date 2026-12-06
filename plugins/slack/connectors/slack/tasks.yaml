@@ -1,0 +1,27 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: slack/api
+  timeout: 60s
+tasks:
+- name: check
+  title: Check Slack connection
+  description: Verifies bot and reader are in the same team. Reports requested scopes unverified without
+    mutating Slack; setup must grant scopes explicitly.
+  script: scripts/check.py
+  readOnly: true
+  idempotent: true
+  inputs:
+    rules:
+      type: object[]
+      schema:
+        type: object
+        minProperties: 1
+      description: Requested Slack scope rules
+  outputs:
+    access:
+      kind: rw.access.v1
+      description: Permission verdicts
+    principal:
+      schema: ./schemas/principal.v1.json
+      description: Verified Slack team and bot user IDs; configure eventIdentity explicitly

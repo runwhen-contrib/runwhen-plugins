@@ -1,0 +1,141 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: slack/api
+  timeout: 60s
+tasks:
+- name: post-message
+  title: Post message
+  description: Posts one message; an ambiguous outcome requires reconciliation before retry.
+  script: scripts/post.py
+  readOnly: false
+  idempotent: false
+  destructive: false
+  effects:
+  - Sends or updates Slack content visible to conversation members
+  actsOn:
+  - slack/message
+  creates:
+  - slack/message
+  permissions:
+  - scope: chat:write
+  inputs:
+    channel:
+      type: string
+      description: Slack conversation ID
+    text:
+      type: string
+      description: Reply text
+    threadTs:
+      type: string
+      description: Parent thread timestamp
+      default: ''
+    operationId:
+      type: string
+      description: Stable UUID for reconciliation
+      default: ''
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: Slack message objects for the run ledger
+- name: update-message
+  title: Update message
+  description: Updates a message created by this bot, using its ledger object ID.
+  script: scripts/update.py
+  readOnly: false
+  idempotent: true
+  destructive: false
+  effects:
+  - Sends or updates Slack content visible to conversation members
+  actsOn:
+  - slack/message
+  permissions:
+  - scope: chat:write
+  inputs:
+    id:
+      type: string
+      description: slack/message object ID from the ledger
+    text:
+      type: string
+      description: Replacement text
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: Slack message objects for the run ledger
+- name: react
+  title: React
+  description: Adds a reaction to the message. An existing reaction is success.
+  script: scripts/react.py
+  readOnly: false
+  idempotent: true
+  destructive: false
+  effects:
+  - Sends or updates Slack content visible to conversation members
+  actsOn:
+  - slack/message
+  permissions:
+  - scope: reactions:write
+  inputs:
+    id:
+      type: string
+      description: slack/message object ID from the ledger
+    name:
+      type: string
+      description: Emoji name without colons
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: Slack message objects for the run ledger
+- name: send-account-link
+  title: Send account link
+  description: Deterministic private account-link reply; platform dispatch only, before any agent turn.
+  script: scripts/send_account_link.py
+  readOnly: false
+  idempotent: false
+  destructive: false
+  effects:
+  - Sends or updates Slack content visible to conversation members
+  actsOn:
+  - slack/message
+  creates:
+  - slack/message
+  permissions:
+  - scope: chat:write
+  - scope: im:write
+  inputs:
+    actorId:
+      type: string
+      description: Verified initiating Slack user ID
+    signInUrl:
+      type: string
+      description: RunWhen generated HTTPS account-link URL
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: Slack message objects for the run ledger
+- name: working-status
+  title: Post working status
+  description: "Deterministically posts Working\u2026 in the admitted source thread before any model call,\
+    \ subject to normal write policy."
+  script: scripts/working_status.py
+  readOnly: false
+  idempotent: false
+  destructive: false
+  effects:
+  - Posts a status message visible to source conversation members
+  creates:
+  - slack/message
+  actsOn:
+  - slack/message
+  permissions:
+  - scope: chat:write
+  inputs:
+    event:
+      type: object
+      schema:
+        type: object
+      description: Full admitted source event envelope; only authority/channel/thread IDs are read
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: Working status ledger object; update this for final reply
