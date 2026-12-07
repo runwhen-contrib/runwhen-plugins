@@ -1,0 +1,70 @@
+# A visible stable operation reconciles without another PATCH.
+resource: servicenow/connections/demo
+inputs:
+  id: INC0010002
+  text: 'Checked the checkout deploy: p95 rose right after release 2026.48. Rolling back is the likely fix; waiting on the
+    release owner.'
+  operationId: fixture-work-note-1
+now: '2026-11-30T19:48:10.138Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/incident?sysparm_display_value=false&sysparm_limit=1&sysparm_offset=0&sysparm_query=number%3DINC0010002&sysparm_fields=sys_id'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"result": [{"sys_id": "d1000000000000000000000000000002"}]}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/sys_journal_field?sysparm_display_value=false&sysparm_limit=2&sysparm_offset=0&sysparm_query=element_id%3Dd1000000000000000000000000000002%5Eelement%3Dwork_notes%5Esys_created_by%3Drw-integration%5EvalueLIKE%5Brunwhen-work-note%3A68e1394d6632e6ac987f51edd198a782cf8d7537549b04b11ba126fa9a5d960d%3A&sysparm_fields=sys_id%2Cvalue%2Csys_created_by%2Celement_id%2Celement'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"result": [{"sys_id": "7787a3b9ed764facaeae023a23779cce", "value": "Checked the checkout deploy: p95 rose right
+    after release 2026.48. Rolling back is the likely fix; waiting on the release owner.\n\n[runwhen-work-note:68e1394d6632e6ac987f51edd198a782cf8d7537549b04b11ba126fa9a5d960d:70ae03461a3f5cfcb5e991f1b1b08948c8a6b2de66e5ab251d8ae076418ecc2b]",
+    "sys_created_by": "rw-integration", "element_id": "d1000000000000000000000000000002", "element": "work_notes"}]}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    objects:
+    - kind: servicenow/work_note
+      id: 7787a3b9ed764facaeae023a23779cce
+      title: Work note added to INC0010002
+      action: created
+settings:
+  principal: rw-integration

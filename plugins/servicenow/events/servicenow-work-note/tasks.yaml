@@ -1,0 +1,23 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults: {credentials: servicenow/api, timeout: 180s}
+settings:
+  maxPages: {type: integer, default: 2, min: 1, max: 5, description: Journal pages per task run}
+  pageSize: {type: integer, default: 100, min: 1, max: 100, description: Records per journal page before ACL evaluation}
+  overlapSeconds: {type: integer, default: 120, min: 1, max: 3600, description: Inclusive late-visibility window after each completed scan}
+  botUserId: {type: string, default: '', description: "Required immutable sys_user ID for bot-write correlation; empty or invalid fails closed, including bootstrap"}
+  addressedMarker: {type: string, default: '@runwhen', description: Explicit text mention that can open a conversation}
+  instance: {type: string, default: '', description: Canonical HTTPS instance URL for recorded tests; credential environment wins}
+tasks:
+- name: poll-work-notes
+  title: Poll incident internal work notes
+  description: Read journal pages through a fixed upper watermark, join incident state and groups, and uniquely resolve journal authors. Empty cursor starts now; the next scan includes the overlap. Missing ACL fields or count headers fail closed. Cursor and events must commit atomically. Customer-visible comments are excluded.
+  script: scripts/poll_work_notes.py
+  readOnly: true
+  idempotent: true
+  inputs:
+    cursor: {type: string, default: '', description: Opaque committed journal scan cursor}
+    filter: {type: object, schema: {type: object}, default: {}, description: Pushdown hint only; groups are joined from current incident state and matched by the platform}
+  outputs:
+    events: {kind: rw.events.v1, description: Journal-specific occurrences with immutable actors}
+    nextCursor: {schema: ./schemas/cursor.v1.json, description: Commit only with all emitted events}

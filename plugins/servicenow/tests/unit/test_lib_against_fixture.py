@@ -222,6 +222,7 @@ def test_a_comment_goes_to_the_comments_element(instance):
 
 
 def test_an_object_carries_the_record_url_when_the_instance_is_known(instance, monkeypatch):
+    monkeypatch.setenv("SNOW_USERNAME", USER)
     monkeypatch.setenv("SNOW_INSTANCE_URL", "https://acme.service-now.com/")
     url = writes.add_work_note(instance, "INC0010002", "x")[0]["url"]
     assert url == "https://acme.service-now.com/incident.do?sys_id=d1000000000000000000000000000002"
