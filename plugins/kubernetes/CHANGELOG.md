@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2
+
+- Page CRD discovery through the Kubernetes API and hash each page before loading the next,
+  keeping schema-heavy inventories within executor memory limits. A failed, truncated or
+  timed-out page never marks its partition complete. No permission changes.
+
 ## 0.7.0
 
 - Plugin format v2 (D158 D159 D160 D162): the connector, discovery and platform tasks move out of
