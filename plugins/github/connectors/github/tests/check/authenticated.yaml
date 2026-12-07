@@ -6,7 +6,37 @@ inputs:
   rules:
   - permission: pull_requests
     access: read
+  - permission: pull_requests
+    access: write
+  - permission: checks
+    access: write
 calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/app/installations/5
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_APP_JWT'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_APP_JWT:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"id":5,"app_id":3,"suspended_at":null,"permissions":{"metadata":"read","issues":"read","pull_requests":"write","checks":"write"}}
+
+    200'
+  stderr: ''
 - argv:
   - curl
   - -sS
@@ -47,6 +77,17 @@ expect:
         rule:
           permission: pull_requests
           access: read
-        verdict: unverified
-        evidence: Installation authentication verified; grant each App permission and test selected repository
-          access separately
+        verdict: granted
+        evidence: Authenticated App installation permissions were checked for the exact requested rule
+      - hash: sha256:37e1d553f756dbe66566b8e6ade294342f2153789723da1d67db82beacbb23bc
+        rule:
+          permission: pull_requests
+          access: write
+        verdict: granted
+        evidence: Authenticated App installation permissions were checked for the exact requested rule
+      - hash: sha256:2925967861b42f23926d878a247a1f22744e575052f1d5d0275da2f215bd8eea
+        rule:
+          permission: checks
+          access: write
+        verdict: granted
+        evidence: Authenticated App installation permissions were checked for the exact requested rule
