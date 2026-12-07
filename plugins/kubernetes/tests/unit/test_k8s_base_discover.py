@@ -7,6 +7,7 @@ import importlib.util
 import json
 import urllib.error
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import yaml
@@ -131,6 +132,26 @@ class Cluster:
                     return 1, "", f'Error from server (NotFound): namespaces "{a[2]}" not found'
                 return 0, json.dumps(obj(a[2])), ""
             return 0, json.dumps({"items": [obj(n) for n in self.namespaces]}), ""
+        if a[:2] == ["get", "--raw"]:
+            parsed = urlsplit(a[2])
+            assert parsed.path == "/apis/apiextensions.k8s.io/v1/customresourcedefinitions"
+            if "customresourcedefinition" in self.forbidden:
+                return 1, "", FORBIDDEN.format(arg="customresourcedefinitions")
+            query = parse_qs(parsed.query)
+            start = int(query.get("continue", ["0"])[0])
+            limit = int(query["limit"][0])
+            items = self.objects.get("customresourcedefinition", [])
+            end = start + limit
+            return (
+                0,
+                json.dumps(
+                    {
+                        "items": items[start:end],
+                        "metadata": {"continue": str(end) if end < len(items) else ""},
+                    }
+                ),
+                "",
+            )
         assert a[0] == "get" and a[-2:] == ["-o", "json"], a
         arg = a[1]
         type_name = next(t[0] for t in TYPES if discovery.resource_arg(t[2], t[3]) == arg)
@@ -189,7 +210,9 @@ def basic():
 
 
 def test_the_table_is_types_yaml_without_ephemeral_types_and_the_root():
-    types = yaml.safe_load((PLUGIN / "discovery" / "kubernetes" / "types.yaml").read_text())["types"]
+    types = yaml.safe_load((PLUGIN / "discovery" / "kubernetes" / "types.yaml").read_text())[
+        "types"
+    ]
     expected = [
         # a type with no parent hangs below the connection root (cluster-scoped): scope "cluster"
         (n, s.get("parent", "cluster"), s["plural"], s["native"]["group"], s["native"]["kind"])
@@ -255,7 +278,12 @@ def test_a_namespaced_type_has_one_complete_partition_per_namespace():
         "kubernetes/connections/kind/namespaces/b",
     }
     assert parts(doc, "node") == [
-        {"type": "node", "status": "complete", "parentPath": "kubernetes/connections/kind", "count": 1}
+        {
+            "type": "node",
+            "status": "complete",
+            "parentPath": "kubernetes/connections/kind",
+            "count": 1,
+        }
     ]
     deploy = items_of(doc, "deployment")[0]
     assert [c["type"] for c in deploy["identity"]["chain"]] == ["namespace", "deployment"]
@@ -620,6 +648,8 @@ def rbac_needs(argv):
     a = argv[1:]
     if a[:3] == ["get", "--raw", "/version"]:
         return {("url", "/version", "get")}
+    if a[:2] == ["get", "--raw"]:
+        return {("apiextensions.k8s.io", "customresourcedefinitions", "list")}
     if a[0] == "api-resources":
         return {
             ("url", "/api", "get"),
@@ -675,7 +705,9 @@ def test_discovery_requires_only_version_and_api_discovery():
 
 
 def test_the_connector_and_discovery_declare_their_tasks():
-    connector = yaml.safe_load((PLUGIN / "connectors" / "kubernetes" / "connector.yaml").read_text())
+    connector = yaml.safe_load(
+        (PLUGIN / "connectors" / "kubernetes" / "connector.yaml").read_text()
+    )
     discovery = yaml.safe_load((SKILL / "discovery.yaml").read_text())
     assert discovery["task"] == "discover" and discovery["schedule"] == "*/15 * * * *"
     assert connector["check"] == "check-permissions"
@@ -1390,7 +1422,9 @@ def test_a_bad_server_url_or_port_is_invalid_input(bad):
 
 def test_skill_md_lists_every_ephemeral_type_and_explains_held_commits():
     text = (BASE_SKILL / "SKILL.md").read_text()
-    types = yaml.safe_load((PLUGIN / "discovery" / "kubernetes" / "types.yaml").read_text())["types"]
+    types = yaml.safe_load((PLUGIN / "discovery" / "kubernetes" / "types.yaml").read_text())[
+        "types"
+    ]
     ephemeral = [n for n, t in types.items() if t.get("ephemeral")]
     assert ephemeral and all(f"`{n}`" in text for n in ephemeral), [
         n for n in ephemeral if f"`{n}`" not in text
@@ -1524,7 +1558,9 @@ def test_a_rejected_item_fails_exactly_its_own_partition_for_any_integration_sha
     item, parent_path
 ):
     t = item["identity"]["chain"][-1]["type"]
-    other = parent_path + "/deeper/other"  # a sibling partition one level below (one sync = one root)
+    other = (
+        parent_path + "/deeper/other"
+    )  # a sibling partition one level below (one sync = one root)
     partitions = [
         {"type": t, "status": "complete", "parentPath": parent_path, "count": 3},
         {"type": t, "status": "complete", "parentPath": other, "count": 2},
@@ -1540,3 +1576,178 @@ def test_a_partition_without_parent_path_is_never_matched():
     partitions = [{"type": "deployment", "status": "forbidden"}]
     item = _item("kubernetes", ("cluster", "c"), ("namespace", "ns"), ("deployment", "web"))
     assert sync.fail_rejected(partitions, [(*sync._key(item), {})]) == partitions
+
+
+# CRDs carry large schemas: only a bounded API page may enter kubectl/Python at a time.
+CRD_URL = "/apis/apiextensions.k8s.io/v1/customresourcedefinitions"
+
+
+class PagedCrds(Cluster):
+    def __init__(self, pages, **kwargs):
+        super().__init__(**kwargs)
+        self.pages = iter(pages)
+        self.crd_calls = []
+
+    def answer(self, argv):
+        if argv[:2] == ["get", "--raw"] and argv[2].startswith(CRD_URL):
+            self.crd_calls.append(argv[2])
+            answer = next(self.pages)
+            if isinstance(answer, tuple):
+                return answer
+            return 0, json.dumps(answer), ""
+        return super().answer(argv)
+
+
+def crd_page(names, token=""):
+    return {
+        "metadata": {"continue": token},
+        "items": [
+            obj(
+                n,
+                spec={
+                    "group": "example.com",
+                    "scope": "Namespaced",
+                    "names": {"kind": "Foo"},
+                    "versions": [
+                        {
+                            "name": "v1",
+                            "served": True,
+                            "storage": True,
+                            "schema": {"openAPIV3Schema": {"description": "x" * 20000}},
+                        }
+                    ],
+                },
+            )
+            for n in names
+        ],
+    }
+
+
+def test_crd_pages_project_schemas_before_reading_next_page(monkeypatch):
+    token = "opaque+/=&?token"
+    cluster = PagedCrds([crd_page(["a.example.com"], token), crd_page(["b.example.com"])])
+    original = cluster.answer
+    projected = []
+    build = dd.build_item
+
+    def track(*args):
+        item = build(*args)
+        if args[2] == "CustomResourceDefinition":
+            projected.append(item)
+        return item
+
+    def answer(argv):
+        if argv[:2] == ["get", "--raw"] and "continue=" in argv[2]:
+            assert len(projected) == 1
+            assert "openAPIV3Schema" not in json.dumps(projected)
+        return original(argv)
+
+    monkeypatch.setattr(dd, "build_item", track)
+    cluster.answer = answer
+    env, doc, errors = run(cluster)
+    assert env["status"] == "ok" and errors == []
+    assert len(cluster.crd_calls) == 2
+    assert parse_qs(urlsplit(cluster.crd_calls[1]).query)["continue"] == [token]
+    assert parse_qs(urlsplit(cluster.crd_calls[0]).query)["limit"] == ["10"]
+    assert parts(doc, "customresourcedefinition")[0]["status"] == "complete"
+    assert len(items_of(doc, "customresourcedefinition")) == 2
+    assert len(projected[0]["document"]["spec"]["schemaSha256"]) == 64
+
+
+@pytest.mark.parametrize(
+    "last",
+    [
+        (1, "", "Error from server (Forbidden): cannot list customresourcedefinitions"),
+        (1, "", "Error from server: unavailable"),
+        {"metadata": {"continue": "again"}, "items": []},
+        {"metadata": {"continue": 42}, "items": []},
+        {"metadata": {}, "items": "invalid"},
+    ],
+)
+def test_late_crd_page_failure_never_commits_a_complete_partition(last):
+    cluster = PagedCrds([crd_page(["a.example.com"], "again"), last])
+    env, doc, errors = run(cluster)
+    assert env["status"] == "partial"
+    assert parts(doc, "customresourcedefinition")[0]["status"] in ("failed", "forbidden")
+    assert not items_of(doc, "customresourcedefinition")
+    assert any(e["scope"] == "customresourcedefinition" for e in errors)
+
+
+def test_crd_max_items_stops_before_fetching_unneeded_pages():
+    cluster = PagedCrds([crd_page(["a.example.com", "b.example.com"], "next")])
+    env, doc, _ = run(cluster, {"maxItems": 1})
+    assert env["status"] == "partial"
+    assert len(cluster.crd_calls) == 1
+    assert parts(doc, "customresourcedefinition")[0]["status"] == "failed"
+    assert len(items_of(doc, "customresourcedefinition")) == 1
+
+
+def test_crd_exact_max_items_is_complete_only_without_continuation():
+    for token in ("", "next"):
+        cluster = PagedCrds([crd_page(["a.example.com"], token)])
+        _, doc, _ = run(cluster, {"maxItems": 1})
+        part = parts(doc, "customresourcedefinition")[0]
+        assert part["status"] == ("failed" if token else "complete")
+        assert len(cluster.crd_calls) == 1
+
+
+def test_crd_deadline_stops_between_pages(monkeypatch):
+    clock = [0.0]
+    monkeypatch.setattr(discovery, "_now", lambda: clock[0])
+    cluster = PagedCrds([crd_page(["a.example.com"], "next")])
+    original = cluster.answer
+
+    def answer(argv):
+        out = original(argv)
+        if argv[:2] == ["get", "--raw"] and argv[2].startswith(CRD_URL):
+            clock[0] = 5.0
+        return out
+
+    cluster.answer = answer
+    env, doc, errors = run(cluster, {"deadline": "1s"})
+    assert env["status"] == "partial" and len(cluster.crd_calls) == 1
+    assert parts(doc, "customresourcedefinition")[0]["status"] == "failed"
+    assert not items_of(doc, "customresourcedefinition")
+    assert any(e["code"] == "timeout" and e["scope"] == "customresourcedefinition" for e in errors)
+
+
+def test_crd_empty_pages_are_bounded_even_when_tokens_keep_changing():
+    cluster = PagedCrds([crd_page([], "a"), crd_page([], "b"), crd_page([], "c")])
+    env, doc, _ = run(cluster, {"maxItems": 1})
+    assert env["status"] == "partial" and len(cluster.crd_calls) <= 2
+    assert parts(doc, "customresourcedefinition")[0]["status"] == "failed"
+
+
+@pytest.mark.parametrize("metadata", [None, [], 0, "", False, "invalid", [1]])
+def test_crd_present_malformed_page_metadata_never_completes_or_sweeps(metadata):
+    cluster = PagedCrds([crd_page(["a.example.com"], "next"), {"items": [], "metadata": metadata}])
+    env, doc, errors = run(cluster)
+    assert env["status"] == "partial"
+    assert parts(doc, "customresourcedefinition")[0]["status"] == "failed"
+    assert not items_of(doc, "customresourcedefinition")
+    assert any(e["scope"] == "customresourcedefinition" and e["code"] == "internal" for e in errors)
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        None,
+        [],
+        0,
+        "",
+        False,
+        {},
+        {"metadata": None},
+        {"metadata": []},
+        {"metadata": {}},
+        {"metadata": {"name": ""}},
+        {"metadata": {"name": 42}},
+    ],
+)
+def test_crd_malformed_item_fails_only_its_partition(item):
+    cluster = PagedCrds([crd_page(["a.example.com"], "next"), {"items": [item], "metadata": {}}])
+    env, doc, errors = run(cluster)
+    assert env["status"] == "partial"
+    assert parts(doc, "customresourcedefinition")[0]["status"] == "failed"
+    assert not items_of(doc, "customresourcedefinition")
+    assert any(e["scope"] == "customresourcedefinition" and e["code"] == "internal" for e in errors)

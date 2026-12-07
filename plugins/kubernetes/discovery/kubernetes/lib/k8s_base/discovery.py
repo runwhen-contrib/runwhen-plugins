@@ -16,7 +16,7 @@ a list cut at maxItems are never complete.
 import json
 import re
 import time
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 from k8s_base import discovery_doc as dd
 from k8s_base.discovery_types import TYPES
@@ -25,6 +25,8 @@ from k8s_base.k8s import classify_error, run_kubectl, run_kubectl_result
 
 LIST_TIMEOUT = 50
 SIDE_TIMEOUT = 20
+CRD_PAGE_SIZE = 10
+CRD_PATH = "/apis/apiextensions.k8s.io/v1/customresourcedefinitions"
 EXCLUDED_TYPES = {"secret": "secrets are never synced"}
 _now = time.monotonic  # replaced in tests
 _GROUP_VERSION = re.compile(r"([A-Za-z0-9][A-Za-z0-9.-]*)/v\d+(?:alpha\d+|beta\d+)?\b")
@@ -191,7 +193,9 @@ class Run:
         )
 
     def chain(self, *pairs):
-        return list(pairs)  # the connection is the root (D160): chains start at the first discovered type
+        return list(
+            pairs
+        )  # the connection is the root (D160): chains start at the first discovered type
 
     def add(self, items, type_name, bucket):
         bucket.extend(items)
@@ -281,6 +285,9 @@ class Run:
         return objs, None
 
     def cluster_scoped(self, type_name, plural, group, kind):
+        if type_name == "customresourcedefinition":
+            self._crds(kind)
+            return
         arg = resource_arg(plural, group)
         try:
             objs = list_items(self.ctx, ["get", arg, "-o", "json"])
@@ -289,6 +296,74 @@ class Run:
             return
         objs, cut_at = self._cap(objs)
         self._push(type_name, kind, objs, None, self.scope, cut_at)
+
+    def _crds(self, kind):
+        """Reduce one raw API page at a time: kubectl's normal list output aggregates every schema."""
+        type_name = "customresourcedefinition"
+        items = []
+        token = ""
+        seen = set()
+        cut_at = None
+        try:
+            # Even an API returning empty pages with fresh tokens must terminate.
+            for _ in range(self.max_items + 1):
+                if self.expired():
+                    raise RwError("timeout", "the deadline passed while CRDs were being listed")
+                query = {"limit": min(CRD_PAGE_SIZE, self.max_items - len(items))}
+                if token:
+                    query["continue"] = token
+                timeout = LIST_TIMEOUT
+                if self.deadline_at is not None:
+                    timeout = min(timeout, max(0.001, self.deadline_at - _now()))
+                page = get_json(
+                    self.ctx, ["get", "--raw", f"{CRD_PATH}?{urlencode(query)}"], timeout
+                )
+                objects = page.get("items")
+                # Older recorded list replies omit metadata; present metadata must be an object.
+                metadata = page.get("metadata", {})
+                if not isinstance(objects, list) or not isinstance(metadata, dict):
+                    raise RwError("internal", "the CRD API returned an invalid list page")
+                token = metadata.get("continue", "")
+                if not isinstance(token, str) or token in seen:
+                    raise RwError(
+                        "internal", "the CRD API returned an invalid or repeated continuation token"
+                    )
+                if any(
+                    not isinstance(obj, dict)
+                    or not isinstance(obj.get("metadata"), dict)
+                    or not isinstance(obj["metadata"].get("name"), str)
+                    or not obj["metadata"]["name"]
+                    for obj in objects
+                ):
+                    raise RwError("internal", "the CRD API returned an invalid resource item")
+                room = self.max_items - len(items)
+                cut = len(objects) > room or (len(objects) == room and bool(token))
+                items.extend(
+                    dd.build_item(
+                        self.chain((type_name, obj["metadata"]["name"])), obj, kind, self.max_string
+                    )
+                    for obj in objects[:room]
+                )
+                # Drop raw schemas before starting the next request; only projected items survive.
+                del objects, page, metadata
+                if cut:
+                    cut_at = f"CRD list cut at maxItems {self.max_items}"
+                    self.ctx.error("internal", cut_at, scope=type_name)
+                    break
+                if not token:
+                    break
+                seen.add(token)
+            else:
+                raise RwError("internal", "the CRD API exceeded the bounded page count")
+        except RwError as exc:
+            self._failed(type_name, exc, self.scope)
+            return
+        self.add(items, type_name, self.rest)
+        self.partitions.append(
+            dd.partition(type_name, "failed", self.scope, reason=cut_at)
+            if cut_at
+            else dd.partition(type_name, "complete", self.scope, len(items))
+        )
 
     def namespaced(self, type_name, plural, group, kind, namespaces):
         arg = resource_arg(plural, group)
