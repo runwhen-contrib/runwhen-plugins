@@ -1716,3 +1716,38 @@ def test_crd_empty_pages_are_bounded_even_when_tokens_keep_changing():
     env, doc, _ = run(cluster, {"maxItems": 1})
     assert env["status"] == "partial" and len(cluster.crd_calls) <= 2
     assert parts(doc, "customresourcedefinition")[0]["status"] == "failed"
+
+
+@pytest.mark.parametrize("metadata", [None, [], 0, "", False, "invalid", [1]])
+def test_crd_present_malformed_page_metadata_never_completes_or_sweeps(metadata):
+    cluster = PagedCrds([crd_page(["a.example.com"], "next"), {"items": [], "metadata": metadata}])
+    env, doc, errors = run(cluster)
+    assert env["status"] == "partial"
+    assert parts(doc, "customresourcedefinition")[0]["status"] == "failed"
+    assert not items_of(doc, "customresourcedefinition")
+    assert any(e["scope"] == "customresourcedefinition" and e["code"] == "internal" for e in errors)
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        None,
+        [],
+        0,
+        "",
+        False,
+        {},
+        {"metadata": None},
+        {"metadata": []},
+        {"metadata": {}},
+        {"metadata": {"name": ""}},
+        {"metadata": {"name": 42}},
+    ],
+)
+def test_crd_malformed_item_fails_only_its_partition(item):
+    cluster = PagedCrds([crd_page(["a.example.com"], "next"), {"items": [item], "metadata": {}}])
+    env, doc, errors = run(cluster)
+    assert env["status"] == "partial"
+    assert parts(doc, "customresourcedefinition")[0]["status"] == "failed"
+    assert not items_of(doc, "customresourcedefinition")
+    assert any(e["scope"] == "customresourcedefinition" and e["code"] == "internal" for e in errors)

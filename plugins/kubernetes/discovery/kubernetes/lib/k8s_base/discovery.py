@@ -319,7 +319,8 @@ class Run:
                     self.ctx, ["get", "--raw", f"{CRD_PATH}?{urlencode(query)}"], timeout
                 )
                 objects = page.get("items")
-                metadata = page.get("metadata") or {}
+                # Older recorded list replies omit metadata; present metadata must be an object.
+                metadata = page.get("metadata", {})
                 if not isinstance(objects, list) or not isinstance(metadata, dict):
                     raise RwError("internal", "the CRD API returned an invalid list page")
                 token = metadata.get("continue", "")
@@ -327,6 +328,14 @@ class Run:
                     raise RwError(
                         "internal", "the CRD API returned an invalid or repeated continuation token"
                     )
+                if any(
+                    not isinstance(obj, dict)
+                    or not isinstance(obj.get("metadata"), dict)
+                    or not isinstance(obj["metadata"].get("name"), str)
+                    or not obj["metadata"]["name"]
+                    for obj in objects
+                ):
+                    raise RwError("internal", "the CRD API returned an invalid resource item")
                 room = self.max_items - len(items)
                 cut = len(objects) > room or (len(objects) == room and bool(token))
                 items.extend(
