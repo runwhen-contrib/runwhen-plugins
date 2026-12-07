@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.2
+
+- Connector: the `in-cluster` auth method's setup gains its placement step (`identity`, a `secret`
+  step of content `kubeconfig`). papi records a connection's credential only in a `secret` step, so
+  without it an in-cluster connection could never verify (`E_INPUT_MISSING`, "no credential has
+  been placed yet"). The step offers the one placement the method accepts: the runner's ServiceAccount.
+
 ## 0.7.0
 
 - Plugin format v2 (D158 D159 D160 D162): the connector, discovery and platform tasks move out of
