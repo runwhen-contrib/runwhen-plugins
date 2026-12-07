@@ -258,16 +258,23 @@ def refetch(ctx, ref, kind, original_comment):
         raise RwError("permission_denied", "GitHub editor cannot be verified")
     edit = (result.get("data") or {}).get("node")
     actor = bind_comment(comment, ref, kind, edit, original_body=original_comment.get("body"))
-    return [
-        envelope(
-            comment,
-            ref,
-            kind,
-            actor,
-            identifier(os.environ.get("GITHUB_BOT_USER_ID")),
-            os.environ.get("GITHUB_BOT_LOGIN", ""),
-        )
-    ]
+    event = envelope(
+        comment,
+        ref,
+        kind,
+        actor,
+        identifier(os.environ.get("GITHUB_BOT_USER_ID")),
+        os.environ.get("GITHUB_BOT_LOGIN", ""),
+    )
+    pr = call(ctx, "/repos/" + repo + "/pulls/" + number)
+    head, base = (pr.get("head") or {}).get("sha"), (pr.get("base") or {}).get("sha")
+    if str(pr.get("number")) != number or any(
+        not isinstance(value, str) or not re.fullmatch(r"[0-9a-fA-F]{40,64}", value)
+        for value in (head, base)
+    ):
+        raise RwError("permission_denied", "GitHub comment PR snapshot is unavailable")
+    event["payload"].update(head_sha=head, base_sha=base)
+    return [event]
 
 
 def _delivery(ctx, ref):

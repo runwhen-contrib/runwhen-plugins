@@ -196,6 +196,7 @@ def update(ctx, object_id, text):
         != API + "/repos/" + repo + "/" + segment + "/" + number
     ):
         raise RwError("permission_denied", "GitHub ledger subject mismatch")
+    text = _preserve_status_marker(existing, text, kind, number)
     doc = call(ctx, path, method="PATCH", body=_body(text), write=True)
     return {"objects": [_object(doc, repo, number, kind, "updated")]}
 
@@ -270,19 +271,147 @@ def read_pr(ctx, repo, number, head_sha="", expected_base_sha=""):
     }
 
 
-def working_status(ctx, event):
+_STATUS_MARKER = re.compile(
+    r"<!-- runwhen-status:v1:([1-9][0-9]{0,19}):([1-9][0-9]{0,19}):(issue|review):([1-9][0-9]{0,19}) -->"
+)
+
+
+def _preserve_status_marker(existing, text, kind, number):
+    body = existing.get("body") or ""
+    found = list(_STATUS_MARKER.finditer(body))
+    supplied = list(_STATUS_MARKER.finditer(text)) if isinstance(text, str) else []
+    if not found:
+        if supplied:
+            raise RwError(
+                "invalid_input", "Cannot add a RunWhen status marker to an ordinary comment"
+            )
+        return text
+    if len(found) != 1 or not body.rstrip().endswith(found[0].group(0)):
+        raise RwError("invalid_input", "RunWhen status marker needs reconciliation")
+    match = found[0]
+    expected_thread = (
+        number if kind == "issue" else str(existing.get("in_reply_to_id") or existing.get("id"))
+    )
+    if (
+        match.group(1) != os.environ.get("GITHUB_INSTALLATION_ID")
+        or match.group(3) != kind
+        or match.group(4) != expected_thread
+    ):
+        raise RwError("permission_denied", "RunWhen status marker belongs to another thread")
+    marker = match.group(0)
+    if supplied:
+        if (
+            len(supplied) != 1
+            or supplied[0].group(0) != marker
+            or not text.rstrip().endswith(marker)
+        ):
+            raise RwError("invalid_input", "Replacement text contains an unrelated status marker")
+        text = text.rstrip()[: -len(marker)].rstrip()
+    return text + "\n\n" + marker
+
+
+def _status_pr_live(ctx, repo, number, head, base):
+    current = call(ctx, "/repos/" + repo + "/pulls/" + number)
+    return (
+        str(current.get("number")) == number
+        and current.get("state") == "open"
+        and (current.get("head") or {}).get("sha") == head
+        and (current.get("base") or {}).get("sha") == base
+    )
+
+
+def _sticky_comment(ctx, repo, number, kind, root, marker):
+    bot = identifier(os.environ.get("GITHUB_BOT_USER_ID"))
+    segment = "issues" if kind == "issue" else "pulls"
+    found = []
+    for page in range(1, ctx.settings.max_status_pages + 1):
+        values = call(
+            ctx,
+            "/repos/"
+            + repo
+            + "/"
+            + segment
+            + "/"
+            + number
+            + "/comments?per_page=100&page="
+            + str(page),
+        )
+        if not isinstance(values, list):
+            raise RwError("internal", "GitHub status comment inventory invalid")
+        for value in values:
+            body = value.get("body") or ""
+            if str((value.get("user") or {}).get("id")) != bot or marker not in body:
+                continue
+            if body.count(marker) != 1 or not body.rstrip().endswith(marker):
+                raise RwError("invalid_input", "GitHub sticky marker needs reconciliation")
+            if kind == "review" and str(value.get("in_reply_to_id") or value.get("id")) != root:
+                raise RwError(
+                    "permission_denied", "GitHub sticky marker belongs to another review thread"
+                )
+            found.append(value)
+            if len(found) > 1:
+                raise RwError(
+                    "invalid_input", "Duplicate GitHub sticky comments require reconciliation"
+                )
+        if len(values) < 100:
+            return found[0] if found else None
+    raise RwError(
+        "invalid_input", "GitHub status lookup exceeds bounded pages; reconcile before retry"
+    )
+
+
+def working_status(ctx, event, status=None):
     payload = event.get("payload") or {}
+    if event.get("kind") in ("closed", "deleted") or payload.get("action") == "closed":
+        return {"objects": []}
     if payload.get("installation") != os.environ.get("GITHUB_INSTALLATION_ID"):
         raise RwError("permission_denied", "Status target belongs to another installation")
+    if not isinstance(status, dict):
+        raise RwError("invalid_input", "Working status requires trusted run/episode context")
+    run_id = identifier(status.get("runId"))
+    identifier(status.get("episodeId"))
+    identifier(status.get("sequence"))
+    repo, number = repository(payload.get("repository")), identifier(payload.get("number"))
+    head, base = _sha(payload.get("head_sha")), _sha(payload.get("base_sha"))
+    if not _status_pr_live(ctx, repo, number, head, base):
+        return {"objects": []}
+    kind, root = "issue", number
     if payload.get("comment_kind") == "review":
-        return reply(
-            ctx,
-            payload.get("repository"),
-            payload.get("number"),
-            payload.get("comment_id"),
-            "Working…",
+        kind = "review"
+        target = call(
+            ctx, "/repos/" + repo + "/pulls/comments/" + identifier(payload.get("comment_id"))
         )
-    return post(ctx, payload.get("repository"), payload.get("number"), "Working…")
+        if target.get("pull_request_url") != API + "/repos/" + repo + "/pulls/" + number:
+            raise RwError("permission_denied", "Status review comment belongs to another PR")
+        root = identifier(target.get("in_reply_to_id") or target.get("id"))
+    marker = (
+        "<!-- runwhen-status:v1:"
+        + identifier(os.environ.get("GITHUB_INSTALLATION_ID"))
+        + ":"
+        + run_id
+        + ":"
+        + kind
+        + ":"
+        + root
+        + " -->"
+    )
+    existing = _sticky_comment(ctx, repo, number, kind, root, marker)
+    # Approval and the bounded lookup can outlive a push/close; fence once more immediately before writing.
+    if not _status_pr_live(ctx, repo, number, head, base):
+        return {"objects": []}
+    body = {"body": "Working…\n\n" + marker}
+    segment = "issues" if kind == "issue" else "pulls"
+    if existing is not None:
+        path = "/repos/" + repo + "/" + segment + "/comments/" + identifier(existing.get("id"))
+        doc = call(ctx, path, method="PATCH", body=body, write=True)
+        return {"objects": [_object(doc, repo, number, kind, "updated")]}
+    path = (
+        "/repos/" + repo + "/issues/" + number + "/comments"
+        if kind == "issue"
+        else "/repos/" + repo + "/pulls/" + number + "/comments/" + root + "/replies"
+    )
+    doc = call(ctx, path, method="POST", body=body, write=True)
+    return {"objects": [_object(doc, repo, number, kind)]}
 
 
 CHECK_NAME = "RunWhen PR Review"

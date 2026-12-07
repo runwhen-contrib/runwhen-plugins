@@ -22,8 +22,11 @@ issue_comment event subscription. Read checks alone do not prove write permissio
 `read-pr` reads a bounded set of changed files and patches for one expected head SHA. It reports
 complete=false for missing patches or truncated coverage; use permitted repository reads for the
 rest before claiming a complete review. `working-status` is a deterministic source-routed write
-that posts Working… and returns the ledger object for the final update. It requires ordinary
-approval and is enabled only through explicit eventIdentity.statusReply setup.
+that reuses one own sticky Working… comment per run and PR/review thread and returns its ledger
+object for the final update. update-comment preserves that comment's hidden marker. It requires
+ordinary approval and eventIdentity.statusReply.context:true so trusted run/episode identity is
+available. Missing context fails closed. Closed/deleted/stale PR snapshots publish no working
+comment; duplicate markers or incomplete bounded scans require manual reconciliation.
 
 
 `create-check-run` creates a queued check only for the current open PR revision. `update-check-run`

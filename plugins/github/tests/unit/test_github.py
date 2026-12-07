@@ -160,6 +160,11 @@ def test_refetch_rechecks_repo_id_and_excludes_issue(monkeypatch):
         "/repos/example/demo": {"id": 7, "full_name": "example/demo"},
         "/repos/example/demo/issues/comments/99": comment(),
         "/repos/example/demo/issues/12": {"number": 12},
+        "/repos/example/demo/pulls/12": {
+            "number": 12,
+            "head": {"sha": "a" * 40},
+            "base": {"sha": "b" * 40},
+        },
         "/graphql": {"data": {"node": {"body": comment()["body"], "updatedAt": VERSION}}},
     }
     monkeypatch.setattr(api, "call", lambda ctx, path, **kw: responses[path])
@@ -255,31 +260,53 @@ def test_read_pr_binds_requested_head_and_bounds_patch(monkeypatch):
 
 
 def test_working_status_preserves_review_thread_kind(monkeypatch):
+    from types import SimpleNamespace
+
     api = load("skills/github-comments", "status_api")
     monkeypatch.setenv("GITHUB_INSTALLATION_ID", "5")
-    seen = []
-    monkeypatch.setattr(
-        api,
-        "reply",
-        lambda ctx, repo, number, comment_id, text: (
-            seen.append((repo, number, comment_id, text)) or {"objects": []}
-        ),
-    )
-    api.working_status(
-        None,
-        {
-            "payload": {
-                "installation": "5",
-                "repository": "example/demo",
-                "number": "12",
-                "comment_kind": "review",
-                "comment_id": "99",
+    monkeypatch.setenv("GITHUB_BOT_USER_ID", "8")
+    written = []
+
+    def call(ctx, path, **kw):
+        if kw.get("write"):
+            written.append(path)
+            return {"id": 100}
+        if path.endswith("/pulls/12"):
+            return {
+                "number": 12,
+                "state": "open",
+                "head": {"sha": "a" * 40},
+                "base": {"sha": "b" * 40},
             }
-        },
-    )
-    assert seen == [("example/demo", "12", "99", "Working…")]
+        if path.endswith("/pulls/comments/99"):
+            return {
+                "id": 99,
+                "in_reply_to_id": 98,
+                "pull_request_url": "https://api.github.com/repos/example/demo/pulls/12",
+            }
+        return []
+
+    monkeypatch.setattr(api, "call", call)
+    context = SimpleNamespace(settings=SimpleNamespace(max_status_pages=2))
+    source = {
+        "payload": {
+            "installation": "5",
+            "repository": "example/demo",
+            "number": "12",
+            "comment_kind": "review",
+            "comment_id": "99",
+            "head_sha": "a" * 40,
+            "base_sha": "b" * 40,
+        }
+    }
+    api.working_status(context, source, {"runId": 11, "episodeId": 22, "sequence": 1})
+    assert written == ["/repos/example/demo/pulls/12/comments/98/replies"]
     with pytest.raises(RwError):
-        api.working_status(None, {"payload": {"installation": "6"}})
+        api.working_status(
+            context,
+            {"payload": {"installation": "6"}},
+            {"runId": 11, "episodeId": 22, "sequence": 1},
+        )
 
 
 def test_only_verified_bot_login_addresses_bot():

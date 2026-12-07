@@ -1,16 +1,50 @@
 # Documented GitHub App response fixture; synthetic IDs, no credentials or customer data.
 resource: github/connections/fixture
 now: '2026-12-07T12:00:00.000Z'
-settings: {}
+settings:
+  maxStatusPages: 2
 inputs:
   event:
+    kind: created
     payload:
       installation: '5'
       repository: example/demo
       number: '12'
       comment_kind: review
       comment_id: '99'
+      head_sha: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      base_sha: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  status:
+    runId: 11
+    episodeId: 22
+    sequence: 1
 calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/repos/example/demo/pulls/12
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_INSTALLATION_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_INSTALLATION_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"number":12,"state":"open","head":{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"base":{"sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}
+
+    200'
+  stderr: ''
 - argv:
   - curl
   - -sS
@@ -33,7 +67,59 @@ calls:
 
     %{http_code}'
   rc: 0
-  stdout: '{"pull_request_url":"https://api.github.com/repos/example/demo/pulls/12"}
+  stdout: '{"id":99,"in_reply_to_id":98,"pull_request_url":"https://api.github.com/repos/example/demo/pulls/12"}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/repos/example/demo/pulls/12/comments?per_page=100&page=1
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_INSTALLATION_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_INSTALLATION_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '[]
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/repos/example/demo/pulls/12
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_INSTALLATION_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_INSTALLATION_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"number":12,"state":"open","head":{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"base":{"sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}
 
     200'
   stderr: ''
@@ -45,7 +131,7 @@ calls:
   - -i
   - -X
   - POST
-  - https://api.github.com/repos/example/demo/pulls/12/comments/99/replies
+  - https://api.github.com/repos/example/demo/pulls/12/comments/98/replies
   - -H
   - 'Accept: application/vnd.github+json'
   - -H
@@ -53,7 +139,7 @@ calls:
   - -H
   - 'Content-Type: application/json'
   - --data
-  - '{"body":"Working\u2026"}'
+  - '{"body":"Working\u2026\n\n<!-- runwhen-status:v1:5:11:review:98 -->"}'
   - --variable
   - '%GITHUB_INSTALLATION_TOKEN'
   - --expand-header

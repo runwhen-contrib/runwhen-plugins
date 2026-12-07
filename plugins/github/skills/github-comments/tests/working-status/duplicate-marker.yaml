@@ -1,13 +1,21 @@
 # Documented GitHub App response fixture; synthetic IDs, no credentials or customer data.
 resource: github/connections/fixture
 now: '2026-12-07T12:00:00.000Z'
-settings: {}
+settings:
+  maxStatusPages: 2
 inputs:
   event:
+    kind: created
     payload:
       installation: '5'
       repository: example/demo
       number: '12'
+      head_sha: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      base_sha: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  status:
+    runId: 11
+    episodeId: 22
+    sequence: 1
 calls:
 - argv:
   - curl
@@ -17,7 +25,7 @@ calls:
   - -i
   - -X
   - GET
-  - https://api.github.com/repos/example/demo/issues/12
+  - https://api.github.com/repos/example/demo/pulls/12
   - -H
   - 'Accept: application/vnd.github+json'
   - -H
@@ -31,7 +39,7 @@ calls:
 
     %{http_code}'
   rc: 0
-  stdout: '{"pull_request":{"url":"present"}}
+  stdout: '{"number":12,"state":"open","head":{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"base":{"sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}
 
     200'
   stderr: ''
@@ -42,16 +50,12 @@ calls:
   - '20'
   - -i
   - -X
-  - POST
-  - https://api.github.com/repos/example/demo/issues/12/comments
+  - GET
+  - https://api.github.com/repos/example/demo/issues/12/comments?per_page=100&page=1
   - -H
   - 'Accept: application/vnd.github+json'
   - -H
   - 'X-GitHub-Api-Version: 2026-03-10'
-  - -H
-  - 'Content-Type: application/json'
-  - --data
-  - '{"body":"Working\u2026"}'
   - --variable
   - '%GITHUB_INSTALLATION_TOKEN'
   - --expand-header
@@ -61,17 +65,14 @@ calls:
 
     %{http_code}'
   rc: 0
-  stdout: '{"id":100}
+  stdout: '[{"id":100,"user":{"id":8},"issue_url":"https://api.github.com/repos/example/demo/issues/12","body":"Previous
+    findings\n\n<!-- runwhen-status:v1:5:11:issue:12 -->"},{"id":101,"user":{"id":8},"issue_url":"https://api.github.com/repos/example/demo/issues/12","body":"Previous
+    findings\n\n<!-- runwhen-status:v1:5:11:issue:12 -->"}]
 
     200'
   stderr: ''
 expect:
-  status: ok
-  errorCodes: []
-  outputs:
-    objects:
-    - kind: github/comment
-      action: created
-      id: 5:issue:example/demo:12:100
-      title: GitHub issue comment 100
-      url: https://github.com/example/demo/pull/12#issuecomment-100
+  status: failed
+  errorCodes:
+  - invalid_input
+  outputs: {}
