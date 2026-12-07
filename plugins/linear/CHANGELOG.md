@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Use the agent package `writes_without_approval` policy. Only tasks listed here may skip approval when the connection policy is also `auto`; every other write asks for approval. Requires the December 2026 agent-version backend contract.
+
 ## 0.4.0
 
 - Adds optional connector `eventIdentity` input with the Linear organization UUID as `authority`; `check` returns `viewer.organizationId` for setup. Read-only task connections may omit it. **Upgrade prerequisite:** before enabling event subscriptions, configure the authority and admin-confirmed actor links. Existing event connections without this identity configuration fail closed for human actors after upgrade. No automatic user linking or email matching.

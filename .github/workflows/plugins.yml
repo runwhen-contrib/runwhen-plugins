@@ -11,9 +11,9 @@ permissions:
 env:
   # The runwhen-capability SDK (rwtask) the plugins are validated and replayed with. The
   # repo variable overrides the pin; bump the pin with the SDK the plugins target.
-  # SDK PR #59: optional coalesceUpdates for reviewed GitHub PR subscription templates.
+  # Agent package schema: approval exemptions, scalar helper model and optional avatar.
   # Immutable public commit; Samir owns SDK merge/release.
-  SDK_REF: ${{ vars.SDK_REF || '628031035407c047c116b54c697263adc685feff' }}
+  SDK_REF: ${{ vars.SDK_REF || '73a6a3fa22fbfe5ae13b7b67fc76aa75315d33ae' }}
 
 jobs:
   changed:
@@ -38,9 +38,9 @@ jobs:
     if: needs.changed.outputs.plugins != '[]'
     runs-on: ubuntu-latest
     env:
-      # GitHub requires SDK #59 while its merge/release is pending; an older repo variable
-      # must not override this schema pin. Other plugins retain the repository override.
-      SDK_REF: ${{ matrix.plugin == 'github' && '628031035407c047c116b54c697263adc685feff' || vars.SDK_REF || '628031035407c047c116b54c697263adc685feff' }}
+      # These templates require the new agent schema while its public PR remains open;
+      # an older repository override must not downgrade their schema pin.
+      SDK_REF: ${{ contains(fromJSON('["github", "linear", "servicenow", "slack"]'), matrix.plugin) && '73a6a3fa22fbfe5ae13b7b67fc76aa75315d33ae' || vars.SDK_REF || '73a6a3fa22fbfe5ae13b7b67fc76aa75315d33ae' }}
     strategy:
       fail-fast: false
       matrix:
