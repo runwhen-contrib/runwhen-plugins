@@ -20,12 +20,12 @@ tasks:
       nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor to pass to the next run: the newest updatedAt emitted (when maxPages cut the run, the issues sharing the newest updatedAt read are held back to the next run)" }
   - name: get-issue-event
     title: Get an issue as an event
-    description: Re-fetches one issue by id (the webhook's data.id) or identifier and returns it as one trigger envelope. `kind` is closed when the state type is completed or canceled, else updated. `self` is true when the connection's viewer made the newest change, taken from the later of the issue's newest history entry and its newest comment (the issue's creator when it has neither). `version` is the issue's updatedAt, or the newest comment's updatedAt when that is later. Read-only.
+    description: Re-fetches the issue named by an authenticated linear.issue occurrence reference, verifies its organization and source revision, and returns one event. Issue removal emits deleted without fetching the removed issue. Comment events use the signed actor and comment revision. Polling cannot discover hard deletes or comments that leave the issue updatedAt unchanged; configure Issues and Comments webhooks for those. Read-only.
     script: scripts/get_issue_event.py
     tags: [issue]
     readOnly: true
     idempotent: true
     inputs:
-      ref: { type: string, description: "The issue's id (uuid) or identifier (ENG-123)" }
+      ref: { type: string, description: "The compact JSON occurrence reference emitted by the linear.issue edge profile" }
     outputs:
       events: { kind: rw.events.v1, description: "One envelope" }

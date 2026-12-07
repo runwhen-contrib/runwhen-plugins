@@ -23,6 +23,19 @@ authMethods:
     produces: linear/api-key
     accepts: [k8s-secret, vault, file]
     native: passthrough
+    inputs:
+      eventIdentity:
+        type: object
+        required: false
+        description: Optional for read-only connections. Event subscriptions require the Linear organization UUID returned by check and admin-confirmed actor links; this does not link users automatically.
+        schema:
+          type: object
+          properties:
+            authority:
+              type: string
+              pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+          required: [authority]
+          additionalProperties: false
     setup:
       steps:
         - id: create-key
@@ -35,6 +48,19 @@ authMethods:
           confirm: I created the key
         - { id: key, type: secret, keys: [{ name: apiKey, title: API key }] }
         - { id: check, type: verify }
+        - id: event-identity-help
+          type: external-action
+          title: Configure identity before enabling event subscriptions
+          actor: RunWhen workspace admin
+          instructions: >-
+            For event subscriptions, copy organizationId from the check result into eventIdentity.authority.
+            Confirm each event user's Linear actor identity through RunWhen's admin-confirmed actor links.
+            Event actors without a matching authority and confirmed link receive no agent turn.
+            Read-only task connections may omit eventIdentity. Do not link users by email matching.
+          confirm: I configured event identity, or will use read-only tasks
+        - id: event-identity
+          type: input
+          inputs: [eventIdentity]
 
 # --- what a task may declare and a connection verifies (CD3) ----------------
 permissions:

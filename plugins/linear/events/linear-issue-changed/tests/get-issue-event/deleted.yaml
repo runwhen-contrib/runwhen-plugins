@@ -1,0 +1,59 @@
+# Synthetic public Linear responses; replayed through the real SDK.
+resource: linear/connections/acme
+inputs:
+  ref: '{"action":"remove","actor":"u-me","id":"i-100","organization":"org-1","version":"deleted:2026-11-30T11:59:00.000Z"}'
+now: '2026-11-30T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - https://api.linear.app/graphql
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%LINEAR_API_KEY'
+  - --expand-header
+  - 'Authorization: {{LINEAR_API_KEY:trim}}'
+  - --data
+  - '{"query":"query { viewer { id organization { id } } }"}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |
+    {
+     "data": {
+      "viewer": {
+       "id": "u-me",
+       "organization": {
+        "id": "org-1"
+       }
+      }
+     }
+    }
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+    - subject:
+        type: issue
+        key: i-100
+      kind: deleted
+      self: true
+      version: deleted:2026-11-30T11:59:00.000Z
+      match: {}
+      payload:
+        id: i-100
+        identifier: ''
+        updatedAt: '2026-11-30T11:59:00.000Z'
+      actor:
+        authority: org-1
+        id: u-me

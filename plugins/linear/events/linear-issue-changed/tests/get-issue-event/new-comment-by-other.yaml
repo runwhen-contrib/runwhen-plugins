@@ -1,9 +1,7 @@
-# Written from a fake GraphQL responder shaped like Linear's documented responses (no live key
-# was used). `calls` holds what curl printed: the body, a newline, then the HTTP status.
-# `rwtask test` replays this file.
+# Synthetic public Linear responses; replayed through the real SDK.
 resource: linear/connections/acme
 inputs:
-  ref: i-100
+  ref: '{"action":"update","actor":"u-ada","comment":"comment-1","id":"i-100","organization":"org-1","version":"2026-11-30T11:55:00.000Z"}'
 now: '2026-11-30T12:00:00.000Z'
 calls:
 - argv:
@@ -21,20 +19,24 @@ calls:
   - --expand-header
   - 'Authorization: {{LINEAR_API_KEY:trim}}'
   - --data
-  - '{"query":"query($id: String!) { viewer { id } issue(id: $id) {\n  id identifier title url priority
-    createdAt updatedAt\n  state { name type }\n  team { key name }\n  assignee { id name email }\n  labels
-    { nodes { name } }\n creator { id } history(first: 1) { nodes { createdAt actor { id } } } comments(first:
-    1) { nodes { updatedAt user { id } } } } }","variables":{"id":"i-100"}}'
+  - '{"query":"query($id: String!, $comment: String!) { viewer { id organization { id } } issue(id: $id)
+    {\n  id identifier title url priority createdAt updatedAt\n  state { name type }\n  team { key name
+    }\n  assignee { id name email }\n  labels { nodes { name } }\n creator { id } history(first: 1) {
+    nodes { createdAt actor { id } } } comments(first: 1, orderBy: updatedAt) { nodes { id updatedAt user
+    { id } } } }  comment(id: $comment) { id updatedAt user { id } issue { id } } }","variables":{"comment":"comment-1","id":"i-100"}}'
   - -w
-  - |2-
+  - '
 
-    %{http_code}
+    %{http_code}'
   rc: 0
   stdout: |
     {
      "data": {
       "viewer": {
-       "id": "u-me"
+       "id": "u-me",
+       "organization": {
+        "id": "org-1"
+       }
       },
       "issue": {
        "id": "i-100",
@@ -83,9 +85,20 @@ calls:
           "updatedAt": "2026-11-30T11:55:00.000Z",
           "user": {
            "id": "u-ada"
-          }
+          },
+          "id": "comment-1"
          }
         ]
+       }
+      },
+      "comment": {
+       "updatedAt": "2026-11-30T11:55:00.000Z",
+       "user": {
+        "id": "u-ada"
+       },
+       "id": "comment-1",
+       "issue": {
+        "id": "i-100"
        }
       }
      }
@@ -132,3 +145,6 @@ expect:
           email: ada@acme.test
         labels:
         - bug
+      actor:
+        authority: org-1
+        id: u-ada

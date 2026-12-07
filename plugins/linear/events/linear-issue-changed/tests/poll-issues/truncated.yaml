@@ -1,7 +1,4 @@
-# Hand-written from Linear's documented GraphQL responses (no live key was used). `calls` holds what
-# curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
-# maxPages 1 cuts the run: ENG-203 and ENG-204 share the newest updatedAt read, so they are held
-# back (one of them may continue on the unread page) and the cursor stops at ENG-202.
+# Synthetic public Linear responses; replayed through the real SDK.
 resource: linear/connections/acme
 inputs:
   cursor: '2026-11-30T11:00:00.000Z'
@@ -24,21 +21,25 @@ calls:
   - --expand-header
   - 'Authorization: {{LINEAR_API_KEY:trim}}'
   - --data
-  - '{"query":"query($cursor: DateTimeOrDuration!, $before: String) { viewer { id } issues(filter: {updatedAt:
-    {gt: $cursor}}, orderBy: updatedAt, last: 100, before: $before) { nodes {\n  id identifier title url
-    priority createdAt updatedAt\n  state { name type }\n  team { key name }\n  assignee { id name email
-    }\n  labels { nodes { name } }\n creator { id } history(first: 1) { nodes { actor { id } } } } pageInfo
-    { hasPreviousPage startCursor } } }","variables":{"before":null,"cursor":"2026-11-30T11:00:00.000Z"}}'
+  - '{"query":"query($cursor: DateTimeOrDuration!, $before: String) { viewer { id organization { id }
+    } issues(filter: {updatedAt: {gt: $cursor}}, orderBy: updatedAt, last: 100, before: $before) { nodes
+    {\n  id identifier title url priority createdAt updatedAt\n  state { name type }\n  team { key name
+    }\n  assignee { id name email }\n  labels { nodes { name } }\n creator { id } history(first: 1) {
+    nodes { createdAt actor { id } } } comments(first: 1, orderBy: updatedAt) { nodes { id updatedAt user
+    { id } } } } pageInfo { hasPreviousPage startCursor } } }","variables":{"before":null,"cursor":"2026-11-30T11:00:00.000Z"}}'
   - -w
-  - |2-
+  - '
 
-    %{http_code}
+    %{http_code}'
   rc: 0
   stdout: |
     {
      "data": {
       "viewer": {
-       "id": "u-me"
+       "id": "u-me",
+       "organization": {
+        "id": "org-1"
+       }
       },
       "issues": {
        "nodes": [
@@ -70,9 +71,13 @@ calls:
            {
             "actor": {
              "id": "u-b"
-            }
+            },
+            "createdAt": "2026-11-30T11:20:00.000Z"
            }
           ]
+         },
+         "comments": {
+          "nodes": []
          }
         },
         {
@@ -103,9 +108,13 @@ calls:
            {
             "actor": {
              "id": "u-b"
-            }
+            },
+            "createdAt": "2026-11-30T11:20:00.000Z"
            }
           ]
+         },
+         "comments": {
+          "nodes": []
          }
         },
         {
@@ -136,9 +145,13 @@ calls:
            {
             "actor": {
              "id": "u-me"
-            }
+            },
+            "createdAt": "2026-11-30T11:15:00.000Z"
            }
           ]
+         },
+         "comments": {
+          "nodes": []
          }
         },
         {
@@ -169,9 +182,13 @@ calls:
            {
             "actor": {
              "id": "u-b"
-            }
+            },
+            "createdAt": "2026-11-30T11:10:00.000Z"
            }
           ]
+         },
+         "comments": {
+          "nodes": []
          }
         }
        ],
@@ -218,6 +235,9 @@ expect:
           name: Engineering
         assignee: null
         labels: *id001
+      actor:
+        authority: org-1
+        id: u-b
     - subject:
         type: issue
         key: i-202
@@ -247,4 +267,7 @@ expect:
           name: Engineering
         assignee: null
         labels: *id002
+      actor:
+        authority: org-1
+        id: u-me
     nextCursor: '2026-11-30T11:15:00.000Z'

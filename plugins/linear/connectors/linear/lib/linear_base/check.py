@@ -47,5 +47,9 @@ def check(ctx, rules):
     access = {"checkedAt": ctx.now().strftime("%Y-%m-%dT%H:%M:%SZ"), "rules": out}
     return {
         "access": access,
-        "viewer": {"id": viewer["id"], "name": viewer.get("name") or ""},
+        "viewer": {
+            "id": viewer["id"],
+            "name": viewer.get("name") or "",
+            "organizationId": (viewer.get("organization") or {}).get("id"),
+        },
     }
