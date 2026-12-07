@@ -1,0 +1,141 @@
+# Documented GitHub App response fixture; synthetic IDs, no credentials or customer data.
+resource: github/connections/fixture
+now: '2026-12-07T12:00:00.000Z'
+settings:
+  maxDeliveryPages: 2
+inputs:
+  ref: '{"guid": "12345678-1234-1234-1234-123456789012", "installation": "5", "event_type": "installation_repositories",
+    "action": "removed", "repository_id": "", "number": "", "version": "12345678-1234-1234-1234-123456789012",
+    "actor": "42"}'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/app/hook/deliveries?per_page=100
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_APP_JWT'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_APP_JWT:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '[{"guid":"12345678-1234-1234-1234-123456789012","id":101}]
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/app/hook/deliveries/101
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_APP_JWT'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_APP_JWT:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"guid":"12345678-1234-1234-1234-123456789012","event":"installation_repositories","request":{"payload":{"installation":{"id":5,"repository_selection":"selected","suspended_at":null},"sender":{"id":42},"action":"removed","repositories_added":[],"repositories_removed":[{"id":7,"full_name":"example/demo","private":true}]}}}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/app/installations/5
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_APP_JWT'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_APP_JWT:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"id":5,"suspended_at":null}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/installation/repositories?per_page=100&page=1
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_INSTALLATION_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_INSTALLATION_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"total_count":0,"repositories":[]}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+    - version: 12345678-1234-1234-1234-123456789012
+      kind: updated
+      subject:
+        type: installation
+        key: '5'
+      actor:
+        authority: '5'
+        id: '42'
+      self: false
+      payload:
+        event_type: installation_repositories
+        action: removed
+        installation: '5'
+        repository_selection: selected
+        repositories_added: []
+        repositories_removed:
+        - id: '7'
+          full_name: example/demo
+          private: true
+        suspended: false
+        delivery_id: 12345678-1234-1234-1234-123456789012
+        addressed_bot: false

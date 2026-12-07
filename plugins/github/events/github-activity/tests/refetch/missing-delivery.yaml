@@ -1,0 +1,41 @@
+# Documented GitHub App response fixture; synthetic IDs, no credentials or customer data.
+resource: github/connections/fixture
+now: '2026-12-07T12:00:00.000Z'
+settings:
+  maxDeliveryPages: 2
+inputs:
+  ref: '{"guid": "12345678-1234-1234-1234-123456789012", "installation": "5", "event_type": "pull_request",
+    "action": "opened", "repository_id": "7", "number": "12", "version": "2026-12-07T12:00:00Z:opened:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "actor": "42"}'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/app/hook/deliveries?per_page=100
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_APP_JWT'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_APP_JWT:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '[]
+
+    200'
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found
+  outputs: {}

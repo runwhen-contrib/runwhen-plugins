@@ -11,9 +11,9 @@ permissions:
 env:
   # The runwhen-capability SDK (rwtask) the plugins are validated and replayed with. The
   # repo variable overrides the pin; bump the pin with the SDK the plugins target.
-  # Reviewed SDK PR #58: v2 layout, Slack protocol profile and initiating actor envelope.
+  # SDK PR #59: optional coalesceUpdates for reviewed GitHub PR subscription templates.
   # Immutable public commit; Samir owns SDK merge/release.
-  SDK_REF: ${{ vars.SDK_REF || 'eb48b7d3c6a67bb62d0ecf1fcf87620d0ea83555' }}
+  SDK_REF: ${{ vars.SDK_REF || '628031035407c047c116b54c697263adc685feff' }}
 
 jobs:
   changed:
@@ -75,6 +75,12 @@ jobs:
           python3 ci/papi_register_check.py "$out"/*.compiled.json
       - name: Test (replay recorded fixtures)
         if: env.SDK_REF != ''
+        env:
+          # Nonsecret identities of the documented GitHub fixtures; live auth derives and verifies them.
+          GITHUB_INSTALLATION_ID: ${{ matrix.plugin == 'github' && '5' || '' }}
+          GITHUB_BOT_USER_ID: ${{ matrix.plugin == 'github' && '8' || '' }}
+          GITHUB_BOT_LOGIN: ${{ matrix.plugin == 'github' && 'review-bot[bot]' || '' }}
+          GITHUB_INSTALLATION_STATUS: ${{ matrix.plugin == 'github' && 'active' || '' }}
         run: |
           set -euo pipefail
           # Units: skills/<n> -> <n>; connectors/<n> -> connector-<n>; discovery/<n> -> discovery-<n>;

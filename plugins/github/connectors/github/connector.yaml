@@ -1,0 +1,101 @@
+apiVersion: runwhen.com/connector/v1
+title: GitHub App
+docs: https://docs.github.com/en/apps/creating-github-apps
+credentialTypes:
+  github/app:
+    title: GitHub App installation
+    description: Runner-minted short-lived App JWT and installation access token;
+      private key stays on runner.
+    materialize:
+      env:
+      - GITHUB_APP_JWT
+      - GITHUB_INSTALLATION_TOKEN
+      - GITHUB_INSTALLATION_ID
+      - GITHUB_BOT_USER_ID
+      - GITHUB_BOT_LOGIN
+      - GITHUB_INSTALLATION_STATUS
+      nonSecret:
+      - GITHUB_INSTALLATION_ID
+      - GITHUB_BOT_USER_ID
+      - GITHUB_BOT_LOGIN
+      - GITHUB_INSTALLATION_STATUS
+authMethods:
+  app:
+    title: GitHub App private key
+    description: RSA PEM private-key reference and one installation selection. GitHub.com
+      only. App JWT permits delivery refetch after installation revocation.
+    produces: github/app
+    accepts:
+    - k8s-secret
+    - vault
+    - file
+    script: auth/app.py
+    inputs:
+      appId:
+        type: string
+        description: Numeric GitHub App ID
+        required: true
+      installationId:
+        type: string
+        description: Numeric GitHub installation ID
+        required: true
+      eventIdentity:
+        type: object
+        description: Admin-confirmed installation authority and App bot user ID
+        schema:
+          type: object
+          properties:
+            authority:
+              type: string
+              pattern: ^[1-9][0-9]*$
+            botUserId:
+              type: string
+              pattern: ^[1-9][0-9]*$
+            statusReply:
+              type: object
+              description: Optional deterministic working-status task under ordinary
+                write policy
+            available:
+              type: boolean
+              default: true
+              readOnly: true
+              description: Control-plane lifecycle availability, set from verified
+                App events
+            availabilityAt:
+              type: string
+              maxLength: 128
+              readOnly: true
+              description: Control-plane receipt ordering fence for verified lifecycle
+                events
+            repositoryAt:
+              type: object
+              additionalProperties:
+                type: string
+                maxLength: 128
+              maxProperties: 500
+              readOnly: true
+              description: Control-plane per-repository receipt fences, including
+                removal tombstones
+          required:
+          - authority
+          - botUserId
+          additionalProperties: false
+        required: true
+    setup:
+      steps:
+      - id: identity
+        type: input
+        inputs:
+        - appId
+        - installationId
+        - eventIdentity
+      - id: private-key
+        type: secret
+        keys:
+        - name: privateKey
+          title: App RSA private key (PEM)
+      - id: check
+        type: verify
+permissions:
+  schema: ./schemas/permission.v1.json
+check: check

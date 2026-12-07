@@ -1,0 +1,74 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: github/app
+  timeout: 300s
+settings:
+  maxDeliveryPages:
+    type: integer
+    description: App delivery history pages per refetch; missing GUID fails closed
+    min: 1
+    max: 3
+    default: 2
+tasks:
+- name: refetch
+  title: Refetch GitHub App occurrence
+  description: Read exact App delivery and current comment by ID; bind initiating
+    actor, action, subject and version.
+  script: scripts/refetch.py
+  readOnly: true
+  idempotent: true
+  inputs:
+    ref:
+      type: string
+      description: Verified ID-only App delivery reference JSON
+  outputs:
+    events:
+      kind: rw.events.v1
+      description: Bound PR, comment or installation activity
+- name: review-filter
+  title: Select PR review inputs
+  description: Deterministic auto-review, push, draft, branch and text gates; comments
+    must address this App.
+  script: scripts/filter.py
+  readOnly: true
+  idempotent: true
+  inputs:
+    event:
+      type: object
+      description: Full verified event envelope
+      schema:
+        type: object
+    autoReview:
+      type: boolean
+      description: Review new PRs automatically
+      default: true
+    reviewOnPush:
+      type: boolean
+      description: Review new head revisions
+      default: true
+    includeDrafts:
+      type: boolean
+      description: Include draft PRs
+      default: false
+    baseBranches:
+      type: string[]
+      description: Allowed base branches; empty means all
+      default: []
+    titleContains:
+      type: string
+      description: Required title text, case insensitive
+      default: ''
+    bodyContains:
+      type: string
+      description: Description keyword that substitutes for autoReview when automatic
+        review is disabled
+      default: ''
+    ignoreTitleKeywords:
+      type: string[]
+      description: Exclude titles containing any keyword, case insensitive
+      default: []
+  outputs:
+    decision:
+      kind: rw.filter.v1
+      description: Accept or skip this occurrence

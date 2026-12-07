@@ -1,0 +1,52 @@
+# Documented GitHub App response fixture; synthetic IDs, no credentials or customer data.
+resource: github/connections/fixture
+now: '2026-12-07T12:00:00.000Z'
+settings: {}
+inputs:
+  rules:
+  - permission: pull_requests
+    access: read
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/installation/repositories?per_page=1
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_INSTALLATION_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_INSTALLATION_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"repositories":[{"id":7,"full_name":"example/demo"}]}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    principal:
+      authority: '5'
+      botUserId: '8'
+    access:
+      checkedAt: '2026-12-07T12:00:00Z'
+      rules:
+      - hash: sha256:1d514678bd6a0cd1ca745940f39208c95991811b26a7f1b99f2c5e287bda82b2
+        rule:
+          permission: pull_requests
+          access: read
+        verdict: unverified
+        evidence: Installation authentication verified; grant each App permission and test selected repository
+          access separately
