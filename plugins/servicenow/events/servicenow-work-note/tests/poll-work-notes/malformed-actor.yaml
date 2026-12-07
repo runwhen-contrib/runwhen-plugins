@@ -1,0 +1,86 @@
+# Synthetic ServiceNow Table API recording; no customer data.
+"resource": "servicenow/connections/demo"
+"inputs":
+  "cursor": "{\"watermark\":\"2026-12-07 11:59:00\"}"
+"settings":
+  "instance": "https://demo.service-now.com"
+  "botUserId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+"now": "2026-12-07T12:00:00Z"
+"calls":
+- "argv":
+  - "curl"
+  - "-sS"
+  - "--include"
+  - "--max-time"
+  - "30"
+  - "--variable"
+  - "%SNOW_INSTANCE_URL"
+  - "--variable"
+  - "%SNOW_AUTH"
+  - "--expand-url"
+  - "{{SNOW_INSTANCE_URL:trim}}/api/now/table/sys_journal_field?sysparm_display_value=all&sysparm_limit=100&sysparm_offset=0&sysparm_query=name%3Dincident%5Eelement%3Dwork_notes%5Esys_created_on%3E%3D2026-12-07+11%3A57%3A00%5Esys_created_on%3C%3D2026-12-07+12%3A00%3A00%5EORDERBYsys_created_on%5EORDERBYsys_id&sysparm_fields=sys_id%2Cname%2Celement%2Celement_id%2Cvalue%2Csys_created_on%2Csys_created_by"
+  - "-H"
+  - "Accept: application/json"
+  - "--expand-header"
+  - "Authorization: {{SNOW_AUTH:trim}}"
+  - "-w"
+  - "\n%{http_code}"
+  "rc": !!int "0"
+  "stdout": "HTTP/1.1 200 OK\r\nX-Total-Count: 1\r\n\r\n{\"result\": [{\"sys_id\"\
+    : \"00000000000000000000000000000001\", \"name\": \"incident\", \"element\": \"\
+    work_notes\", \"element_id\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"value\"\
+    : \"@runwhen investigate\", \"sys_created_on\": \"2026-12-07 11:59:30\", \"sys_created_by\"\
+    : \"engineer\"}]}\n200"
+  "stderr": ""
+- "argv":
+  - "curl"
+  - "-sS"
+  - "--include"
+  - "--max-time"
+  - "30"
+  - "--variable"
+  - "%SNOW_INSTANCE_URL"
+  - "--variable"
+  - "%SNOW_AUTH"
+  - "--expand-url"
+  - "{{SNOW_INSTANCE_URL:trim}}/api/now/table/incident?sysparm_display_value=all&sysparm_limit=2&sysparm_offset=0&sysparm_query=sys_id%3Daaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&sysparm_fields=sys_id%2Cnumber%2Cshort_description%2Cstate%2Cassignment_group%2Cpriority%2Ccategory"
+  - "-H"
+  - "Accept: application/json"
+  - "--expand-header"
+  - "Authorization: {{SNOW_AUTH:trim}}"
+  - "-w"
+  - "\n%{http_code}"
+  "rc": !!int "0"
+  "stdout": "HTTP/1.1 200 OK\r\nX-Total-Count: 1\r\n\r\n{\"result\": [{\"sys_id\"\
+    : \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"number\": \"INC1001\", \"short_description\"\
+    : \"Synthetic issue\", \"state\": {\"value\": \"2\", \"display_value\": \"In Progress\"\
+    }, \"assignment_group\": {\"value\": \"cccccccccccccccccccccccccccccccc\", \"\
+    display_value\": \"Operations\"}, \"priority\": \"2\", \"category\": \"software\"\
+    }]}\n200"
+  "stderr": ""
+- "argv":
+  - "curl"
+  - "-sS"
+  - "--include"
+  - "--max-time"
+  - "30"
+  - "--variable"
+  - "%SNOW_INSTANCE_URL"
+  - "--variable"
+  - "%SNOW_AUTH"
+  - "--expand-url"
+  - "{{SNOW_INSTANCE_URL:trim}}/api/now/table/sys_user?sysparm_display_value=all&sysparm_limit=2&sysparm_offset=0&sysparm_query=user_name%3Dengineer&sysparm_fields=sys_id%2Cuser_name"
+  - "-H"
+  - "Accept: application/json"
+  - "--expand-header"
+  - "Authorization: {{SNOW_AUTH:trim}}"
+  - "-w"
+  - "\n%{http_code}"
+  "rc": !!int "0"
+  "stdout": "HTTP/1.1 200 OK\r\nX-Total-Count: 1\r\n\r\n{\"result\": [{\"sys_id\"\
+    : \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"user_name\": \"wrong\"}]}\n200"
+  "stderr": ""
+"expect":
+  "status": "failed"
+  "errorCodes":
+  - "permission_denied"

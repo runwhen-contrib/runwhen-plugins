@@ -2,6 +2,7 @@ apiVersion: runwhen.com/tasks/v1
 runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
 defaults: { credentials: servicenow/api, timeout: 60s }
 settings:
+  principal: { type: string, default: "", description: "Exact integration user name when SNOW_USERNAME is unavailable; required for correlated work-note attribution" }
   maxPages: { type: integer, default: 5, min: 1, max: 5, description: "Pages of 100 records a poll or list reads in one run, oldest change first; when more changed than that, the next run continues from the newest change emitted" }
   slaWarningPercent: { type: integer, default: 75, min: 1, max: 100, description: "incident.sla_warning fires for an active SLA at or past this percentage elapsed" }
 tasks:
@@ -27,7 +28,7 @@ tasks:
       values: { schema: ./schemas/values.v1.json, description: "Group names" }
   - name: add-work-note
     title: Add a work note
-    description: Adds an internal work note to an incident (PATCH work_notes) and reports the journal entry it created as an object. Not visible to the customer. Writes to ServiceNow.
+    description: Adds an internal work note with a correlation suffix (PATCH work_notes) and reports the exact journal entry as an object. With a stable operationId, reconciles an already visible identical note before appending. Requires the exact integration user name. An ambiguous append must be inspected before retry. Not visible to the customer. Writes to ServiceNow.
     script: scripts/add_work_note.py
     tags: [incident, write]
     readOnly: false
@@ -37,9 +38,10 @@ tasks:
     actsOn: [servicenow/incident]
     inputs:
       id: { type: string, description: "The incident's sys_id or number" }
-      text: { type: string, description: "The note, at most 65000 characters" }
+      text: { type: string, description: "The internal note; text plus the correlation suffix must fit 65000 characters" }
+      operationId: { type: string, default: "", description: "Stable identifier for this intended reply, e.g. source journal version plus reply purpose. A visible identical operation returns its existing object. Never automatically retry an ambiguous append before checking journal visibility." }
     outputs:
-      objects: { kind: rw.objects.v1, description: "The work note created" }
+      objects: { kind: rw.objects.v1, description: "The correlated work note created or reconciled; absent on ambiguous readback" }
   - name: add-comment
     title: Add a customer-visible comment
     description: Adds an additional comment to an incident (PATCH comments), which the caller sees and is notified of, and reports the journal entry it created as an object. Writes to ServiceNow.

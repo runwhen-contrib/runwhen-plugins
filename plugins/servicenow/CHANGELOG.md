@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0
+
+- Add poll-based `incident.work_note` conversations, journal-specific occurrence versions,
+  immutable actor attribution, and a bounded overlap scan for late-visible journal rows.
+- Correlate `add-work-note` appends with their journal objects. An optional stable `operationId`
+  allows a visible prior result to be reconciled without another append; ambiguous writes still
+  require reconciliation before retry. Customer-visible `add-comment` stays separate.
+- The ticket agent subscribes to addressed work notes and requires approval for all three writes,
+  including internal work notes. Review the copied template and its approval policies before use.
+- **Permission increase:** journal conversation polling requires readable `sys_journal_field`
+  attribution/content, `sys_user.user_name` and immutable `sys_user.sys_id`, plus incident state and
+  assignment-group fields. Table access alone does not establish field/record ACL coverage.
+
 ## 0.2.1
 
 - The `ticket-agent` template's model is `primary: chat` (was `primary: standard, helpers: [fast]`): `standard` is not a
