@@ -8,8 +8,9 @@ permissions:
   contents: write
 
 env:
-  # The runwhen-capability SDK (rwtask). Required: set vars.SDK_REF to v0.8.0 when the SDK is tagged.
-  SDK_REF: ${{ vars.SDK_REF }}
+  # GitHub requires reviewed SDK #59; its release must not inherit an older repository override.
+  # Other plugin releases retain their configured SDK_REF behavior.
+  SDK_REF: ${{ startsWith(github.ref_name, 'github/v') && '628031035407c047c116b54c697263adc685feff' || vars.SDK_REF }}
 
 jobs:
   release:
@@ -46,6 +47,13 @@ jobs:
         run: rwtask validate "plugins/${{ steps.tag.outputs.plugin }}"
       - name: Test (replay recorded fixtures)
         if: env.SDK_REF != ''
+        env:
+          # Synthetic nonsecret identities for GitHub fixture replay only; never live credentials.
+          GITHUB_APP_ID: ${{ startsWith(github.ref_name, 'github/v') && '3' || '' }}
+          GITHUB_INSTALLATION_ID: ${{ startsWith(github.ref_name, 'github/v') && '5' || '' }}
+          GITHUB_BOT_USER_ID: ${{ startsWith(github.ref_name, 'github/v') && '8' || '' }}
+          GITHUB_BOT_LOGIN: ${{ startsWith(github.ref_name, 'github/v') && 'review-bot[bot]' || '' }}
+          GITHUB_INSTALLATION_STATUS: ${{ startsWith(github.ref_name, 'github/v') && 'active' || '' }}
         run: |
           set -euo pipefail
           plugin="plugins/${{ steps.tag.outputs.plugin }}"
