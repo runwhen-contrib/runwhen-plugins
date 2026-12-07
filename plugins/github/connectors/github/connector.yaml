@@ -14,11 +14,13 @@ credentialTypes:
       - GITHUB_BOT_USER_ID
       - GITHUB_BOT_LOGIN
       - GITHUB_INSTALLATION_STATUS
+      - GITHUB_APP_ID
       nonSecret:
       - GITHUB_INSTALLATION_ID
       - GITHUB_BOT_USER_ID
       - GITHUB_BOT_LOGIN
       - GITHUB_INSTALLATION_STATUS
+      - GITHUB_APP_ID
 authMethods:
   app:
     title: GitHub App private key
@@ -76,6 +78,53 @@ authMethods:
               readOnly: true
               description: Control-plane per-repository receipt fences, including
                 removal tombstones
+            lifecycleStatus:
+              type: object
+              description: Ordinary policy-gated lifecycle task with optional inputs
+                and payload match, separate from comment status
+            repositoryFenceAt:
+              type: string
+              maxLength: 128
+              readOnly: true
+              description: Control-plane installation deletion receipt fence; blocks
+                older repository resurrection
+            pendingRepositoryChanges:
+              type: object
+              maxProperties: 500
+              readOnly: true
+              additionalProperties:
+                type: object
+                properties:
+                  action:
+                    enum:
+                    - added
+                    - removed
+                  repository:
+                    type: object
+                    properties:
+                      id:
+                        type:
+                        - integer
+                        - string
+                      full_name:
+                        type: string
+                      private:
+                        type: boolean
+                    required:
+                    - id
+                    - full_name
+                    - private
+                    additionalProperties: false
+                  receipt:
+                    type: string
+                    maxLength: 128
+                required:
+                - action
+                - repository
+                - receipt
+                additionalProperties: false
+              description: Control-plane normalized repository changes deferred during
+                suspension; drain atomically on verified restore
           required:
           - authority
           - botUserId

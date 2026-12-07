@@ -83,7 +83,7 @@ def request(path, token, body=None):
             raise ValueError("GitHub authentication response exceeds limit")
         result = json.loads(raw)
         if not isinstance(result, dict):
-            raise ValueError("GitHub authentication response is not an object")
+            raise TypeError("GitHub authentication response is not an object")
         return result
 
 
@@ -120,6 +120,7 @@ def build(env):
         ("GITHUB_APP_JWT", app_jwt),
         ("GITHUB_INSTALLATION_TOKEN", token),
         ("GITHUB_INSTALLATION_ID", installation),
+        ("GITHUB_APP_ID", app),
         ("GITHUB_BOT_USER_ID", identity["botUserId"]),
         ("GITHUB_BOT_LOGIN", bot_login),
         ("GITHUB_INSTALLATION_STATUS", status),
@@ -134,7 +135,7 @@ def main(env=None):
         with os.fdopen(descriptor, "w") as output:
             os.fchmod(output.fileno(), 0o600)
             output.write("".join(f"{k}={v}\n" for k, v in pairs))
-    except (KeyError, ValueError, OSError, UnicodeError, subprocess.SubprocessError):
+    except (KeyError, TypeError, ValueError, OSError, UnicodeError, subprocess.SubprocessError):
         if env.get("RW_AUTH_OUT_ERROR"):
             Path(env["RW_AUTH_OUT_ERROR"]).write_text(
                 json.dumps(

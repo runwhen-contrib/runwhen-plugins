@@ -25,6 +25,10 @@ tasks:
       type: string
       description: Expected head SHA from the incoming occurrence
       default: ''
+    expectedBaseSha:
+      type: string
+      description: Expected PR base SHA from the source occurrence
+      default: ''
   outputs:
     pullRequest:
       schema: ./schemas/pull-request.v1.json
@@ -149,6 +153,165 @@ tasks:
     objects:
       kind: rw.objects.v1
       description: Working status object to update with the final response
+- name: create-check-run
+  title: Create queued PR CheckRun
+  description: App-owned, head-fenced CheckRun write. Reconcile ambiguous POST outcomes;
+    never retry them blindly.
+  script: scripts/create_check.py
+  readOnly: false
+  idempotent: false
+  destructive: false
+  effects:
+  - Publishes or updates a repository-visible PR review check
+  actsOn:
+  - github/check-run
+  permissions:
+  - permission: checks
+    access: write
+  - permission: pull_requests
+    access: read
+  inputs:
+    repository: &id001
+      type: string
+      description: GitHub owner/repository
+    number: &id002
+      type: string
+      description: PR number
+    headSha: &id003
+      type: string
+      description: Expected immutable PR head SHA
+    externalId:
+      type: string
+      description: Stable reconciliation reference
+      default: ''
+    expectedBaseSha:
+      type: string
+      description: Expected base SHA from source occurrence
+      default: ''
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: CheckRun objects for the run ledger
+  timeout: 180s
+  creates:
+  - github/check-run
+- name: update-check-run
+  title: Update owned PR CheckRun
+  description: App-owned, head-fenced CheckRun write. Reconcile ambiguous POST outcomes;
+    never retry them blindly.
+  script: scripts/update_check.py
+  readOnly: false
+  idempotent: true
+  destructive: false
+  effects:
+  - Publishes or updates a repository-visible PR review check
+  actsOn:
+  - github/check-run
+  permissions:
+  - permission: checks
+    access: write
+  - permission: pull_requests
+    access: read
+  inputs:
+    id:
+      type: string
+      description: github/check-run ledger object ID
+    repository: *id001
+    number: *id002
+    headSha: *id003
+    status:
+      type: string
+      enum:
+      - queued
+      - in_progress
+      - completed
+      description: Allowed CheckRun state
+    conclusion:
+      type: string
+      enum:
+      - ''
+      - success
+      - failure
+      - neutral
+      - cancelled
+      - skipped
+      - timed_out
+      - action_required
+      default: ''
+      description: Required only when completed; GitHub alone can set stale
+    summary:
+      type: string
+      description: Repository-visible summary, at most65535characters
+      default: ''
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: CheckRun objects for the run ledger
+  timeout: 180s
+- name: check-status
+  title: Publish deterministic PR lifecycle check
+  description: App-owned, head-fenced CheckRun write. Reconcile ambiguous POST outcomes;
+    never retry them blindly.
+  script: scripts/check_status.py
+  readOnly: false
+  idempotent: false
+  destructive: false
+  effects:
+  - Publishes or updates a repository-visible PR review check
+  actsOn:
+  - github/check-run
+  permissions:
+  - permission: checks
+    access: write
+  - permission: pull_requests
+    access: read
+  inputs:
+    event:
+      type: object
+      schema:
+        type: object
+      description: Original admitted PR occurrence envelope
+    status:
+      type: object
+      schema:
+        type: object
+        properties:
+          phase:
+            enum:
+            - queued
+            - completed
+            - cancelled
+          outcome:
+            type: string
+          reason:
+            type: string
+            maxLength: 2000
+          runId:
+            type: integer
+            minimum: 1
+          episodeId:
+            type: integer
+            minimum: 1
+          sequence:
+            type: integer
+            minimum: 1
+        required:
+        - phase
+        - outcome
+        - reason
+        - runId
+        - episodeId
+        - sequence
+        additionalProperties: false
+      description: Platform lifecycle phase and stable run/episode identity; normal
+        write policy still applies
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: CheckRun objects for the run ledger
+  timeout: 180s
+  creates:
+  - github/check-run
 settings:
   maxFiles:
     type: integer
@@ -162,3 +325,10 @@ settings:
     max: 500000
     default: 100000
     description: Total patch character budget across files
+  maxCheckPages:
+    type: integer
+    min: 1
+    max: 3
+    default: 2
+    description: Bounded CheckRun lookup pages; ambiguous duplicate or incomplete
+      scans fail visibly

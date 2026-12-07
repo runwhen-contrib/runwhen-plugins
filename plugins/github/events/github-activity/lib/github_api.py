@@ -136,7 +136,7 @@ def _ref(value):
     return value
 
 
-def bind_comment(comment, ref, kind, edit=None):
+def bind_comment(comment, ref, kind, edit=None, *, original_body):
     if (
         str(comment.get("id")) != ref.get("comment_id")
         or comment.get("updated_at") != ref.get("version")
@@ -145,8 +145,22 @@ def bind_comment(comment, ref, kind, edit=None):
         raise RwError(
             "permission_denied", "GitHub comment no longer matches the verified occurrence"
         )
+    if (
+        not isinstance(original_body, str)
+        or comment.get("body") != original_body
+        or not isinstance(edit, dict)
+        or edit.get("body") != original_body
+        or edit.get("updatedAt") != ref.get("version")
+    ):
+        raise RwError(
+            "permission_denied", "GitHub comment content differs from its recorded occurrence"
+        )
     if ref.get("action") == "created":
-        if comment.get("created_at") != ref.get("version"):
+        if (
+            comment.get("created_at") != ref.get("version")
+            or edit.get("lastEditedAt") is not None
+            or edit.get("editor") is not None
+        ):
             raise RwError("permission_denied", "GitHub comment changed before refetch")
         actor = str((comment.get("user") or {}).get("id", ""))
     elif ref.get("action") == "edited":
@@ -193,7 +207,7 @@ def envelope(comment, ref, kind, actor, bot_id, bot_login):
         "addressed_bot": addressed,
     }
     return {
-        "version": ref["version"] + ":" + kind + ":" + ref["comment_id"],
+        "version": ref["version"] + ":" + kind + ":" + ref["comment_id"] + ":" + ref["guid"],
         "kind": "created" if addressed and ref["action"] == "created" else "updated",
         "subject": {"type": "pull-request", "key": ref["repository_id"] + ":" + ref["number"]},
         "actor": {"authority": ref["installation"], "id": actor},
@@ -202,7 +216,7 @@ def envelope(comment, ref, kind, actor, bot_id, bot_login):
     }
 
 
-def refetch(ctx, ref, kind):
+def refetch(ctx, ref, kind, original_comment):
     ref = _ref(ref)
     if ref.get("action") == "deleted":
         return []  # Deleting one comment never closes its PR subject.
@@ -228,24 +242,22 @@ def refetch(ctx, ref, kind):
         issue = call(ctx, "/repos/" + repo + "/issues/" + number)
         if not isinstance(issue.get("pull_request"), dict):
             return []
-    edit = None
-    if ref.get("action") == "edited":
-        node_id = comment.get("node_id")
-        if not isinstance(node_id, str) or not node_id or len(node_id) > 200:
-            raise RwError("permission_denied", "GitHub comment has no verifiable node identity")
-        typename = "IssueComment" if kind == "issue" else "PullRequestReviewComment"
-        query = (
-            "query($id:ID!){node(id:$id){... on "
-            + typename
-            + "{body updatedAt lastEditedAt editor{... on User{databaseId} ... on Bot{databaseId}}}}}"
-        )
-        result = call(
-            ctx, "/graphql", method="POST", body={"query": query, "variables": {"id": node_id}}
-        )
-        if result.get("errors"):
-            raise RwError("permission_denied", "GitHub editor cannot be verified")
-        edit = (result.get("data") or {}).get("node")
-    actor = bind_comment(comment, ref, kind, edit)
+    node_id = comment.get("node_id")
+    if not isinstance(node_id, str) or not node_id or len(node_id) > 200:
+        raise RwError("permission_denied", "GitHub comment has no verifiable node identity")
+    typename = "IssueComment" if kind == "issue" else "PullRequestReviewComment"
+    query = (
+        "query($id:ID!){node(id:$id){... on "
+        + typename
+        + "{body updatedAt lastEditedAt editor{... on User{databaseId} ... on Bot{databaseId}}}}}"
+    )
+    result = call(
+        ctx, "/graphql", method="POST", body={"query": query, "variables": {"id": node_id}}
+    )
+    if result.get("errors"):
+        raise RwError("permission_denied", "GitHub editor cannot be verified")
+    edit = (result.get("data") or {}).get("node")
+    actor = bind_comment(comment, ref, kind, edit, original_body=original_comment.get("body"))
     return [
         envelope(
             comment,
@@ -351,6 +363,7 @@ def activity(ctx, value):
             repo.get("full_name"), ref.get("repository"), "GitHub delivery repository name mismatch"
         )
         direct = {
+            "guid": ref["guid"],
             "repository": repository(repo.get("full_name")),
             "repository_id": identifier(repo.get("id")),
             "number": identifier(subject.get("number")),
@@ -361,7 +374,7 @@ def activity(ctx, value):
             "action": action,
             "version": comment.get("updated_at"),
         }
-        return refetch(ctx, json.dumps(direct), kind)
+        return refetch(ctx, json.dumps(direct), kind, comment)
     if event_type == "pull_request":
         pr, repo = body.get("pull_request") or {}, body.get("repository") or {}
         _same(repo.get("id"), ref.get("repository_id"), "GitHub delivery repository mismatch")

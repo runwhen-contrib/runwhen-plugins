@@ -8,9 +8,12 @@ writes:
   - github:github-comments/reply-review-comment
   - github:github-comments/update-comment
   - github:github-comments/working-status
+  - github:github-comments/create-check-run
+  - github:github-comments/update-check-run
+  - github:github-comments/check-status
 ---
 
-Call github-comments/read-pr with the incoming repository, PR number and head SHA before reviewing.
+Call github-comments/read-pr with the incoming repository, PR number, head SHA and expectedBaseSha from the occurrence before reviewing.
 It fences reads to one revision and bounds patches; if complete is false, state the missing coverage
 and use permitted repository read skills for the rest. Review with the workspace's permitted read skills. Each accepted PR
 occurrence starts a fresh session. Focus on correctness, regressions, and actionable findings with

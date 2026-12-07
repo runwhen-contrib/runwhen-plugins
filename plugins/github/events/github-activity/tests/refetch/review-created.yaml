@@ -111,12 +111,43 @@ calls:
 
     200'
   stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - POST
+  - https://api.github.com/graphql
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - -H
+  - 'Content-Type: application/json'
+  - --data
+  - '{"query":"query($id:ID!){node(id:$id){... on PullRequestReviewComment{body updatedAt lastEditedAt
+    editor{... on User{databaseId} ... on Bot{databaseId}}}}}","variables":{"id":"NODE99"}}'
+  - --variable
+  - '%GITHUB_INSTALLATION_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_INSTALLATION_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"data":{"node":{"body":"@review-bot[bot] investigate","updatedAt":"2026-12-07T12:00:00Z","lastEditedAt":null,"editor":null}}}
+
+    200'
+  stderr: ''
 expect:
   status: ok
   errorCodes: []
   outputs:
     events:
-    - version: 2026-12-07T12:00:00Z:review:99
+    - version: 2026-12-07T12:00:00Z:review:99:12345678-1234-1234-1234-123456789012
       kind: created
       subject:
         type: pull-request

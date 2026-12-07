@@ -22,6 +22,7 @@ def load(item="events/github-activity", name="github_event"):
 
 def reference(kind="issue", action="created", actor="42"):
     return {
+        "guid": "12345678-1234-1234-1234-123456789012",
         "repository": "example/demo",
         "repository_id": "7",
         "number": "12",
@@ -51,12 +52,29 @@ def comment(**kw):
 @pytest.mark.parametrize("kind", ["issue", "review"])
 def test_binds_exact_comment_version_actor_subject(kind):
     api = load()
-    result = api.bind_comment(comment(), reference(kind), kind)
+    result = api.bind_comment(
+        comment(),
+        reference(kind),
+        kind,
+        {"body": comment()["body"], "updatedAt": VERSION},
+        original_body=comment()["body"],
+    )
     assert result == "42"
     with pytest.raises(RwError):
-        api.bind_comment({**comment(), "updated_at": "2026-12-07T12:01:00Z"}, reference(kind), kind)
+        api.bind_comment(
+            {**comment(), "updated_at": "2026-12-07T12:01:00Z"},
+            reference(kind),
+            kind,
+            original_body=comment()["body"],
+        )
     with pytest.raises(RwError):
-        api.bind_comment({**comment(), "user": {"id": 43}}, reference(kind), kind)
+        api.bind_comment(
+            {**comment(), "user": {"id": 43}},
+            reference(kind),
+            kind,
+            {"body": comment()["body"], "updatedAt": VERSION},
+            original_body=comment()["body"],
+        )
 
 
 def test_edited_comment_binds_editor_not_author():
@@ -68,13 +86,27 @@ def test_edited_comment_binds_editor_not_author():
         "updatedAt": VERSION,
         "body": comment()["body"],
     }
-    assert api.bind_comment(comment(), ref, "issue", edited) == "43"
+    assert (
+        api.bind_comment(comment(), ref, "issue", edited, original_body=comment()["body"]) == "43"
+    )
     with pytest.raises(RwError):
-        api.bind_comment(comment(), ref, "issue", {**edited, "editor": {"databaseId": 42}})
+        api.bind_comment(
+            comment(),
+            ref,
+            "issue",
+            {**edited, "editor": {"databaseId": 42}},
+            original_body=comment()["body"],
+        )
     with pytest.raises(RwError):
-        api.bind_comment(comment(), ref, "issue", {**edited, "body": "concurrently changed"})
+        api.bind_comment(
+            comment(),
+            ref,
+            "issue",
+            {**edited, "body": "concurrently changed"},
+            original_body=comment()["body"],
+        )
     with pytest.raises(RwError):
-        api.bind_comment(comment(), ref, "issue")
+        api.bind_comment(comment(), ref, "issue", original_body=comment()["body"])
 
 
 def test_event_kind_self_and_distinct_comment_kinds():
@@ -82,7 +114,7 @@ def test_event_kind_self_and_distinct_comment_kinds():
     ref = reference()
     issue = api.envelope(comment(), ref, "issue", "42", "8", "review-bot[bot]")
     review = api.envelope(comment(), reference("review"), "review", "42", "8", "review-bot[bot]")
-    assert issue["version"] == VERSION + ":issue:99"
+    assert issue["version"] == VERSION + ":issue:99:" + ref["guid"]
     assert review["version"] != issue["version"]
     assert issue["subject"] == {"type": "pull-request", "key": "7:12"}
     assert issue["actor"] == {"authority": "5", "id": "42"}
@@ -128,14 +160,15 @@ def test_refetch_rechecks_repo_id_and_excludes_issue(monkeypatch):
         "/repos/example/demo": {"id": 7, "full_name": "example/demo"},
         "/repos/example/demo/issues/comments/99": comment(),
         "/repos/example/demo/issues/12": {"number": 12},
+        "/graphql": {"data": {"node": {"body": comment()["body"], "updatedAt": VERSION}}},
     }
     monkeypatch.setattr(api, "call", lambda ctx, path, **kw: responses[path])
-    assert api.refetch(None, json.dumps(reference()), "issue") == []
+    assert api.refetch(None, json.dumps(reference()), "issue", comment()) == []
     responses["/repos/example/demo/issues/12"] = {"number": 12, "pull_request": {"url": "present"}}
-    assert api.refetch(None, json.dumps(reference()), "issue")[0]["actor"]["id"] == "42"
+    assert api.refetch(None, json.dumps(reference()), "issue", comment())[0]["actor"]["id"] == "42"
     responses["/repos/example/demo"]["id"] = 9
     with pytest.raises(RwError):
-        api.refetch(None, json.dumps(reference()), "issue")
+        api.refetch(None, json.dumps(reference()), "issue", comment())
 
 
 def test_write_timeout_is_ambiguous_and_does_not_retry():

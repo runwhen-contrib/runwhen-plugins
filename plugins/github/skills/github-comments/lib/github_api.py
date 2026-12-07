@@ -200,12 +200,19 @@ def update(ctx, object_id, text):
     return {"objects": [_object(doc, repo, number, kind, "updated")]}
 
 
-def read_pr(ctx, repo, number, head_sha=""):
+def read_pr(ctx, repo, number, head_sha="", expected_base_sha=""):
     repo, number = repository(repo), identifier(number)
     pr = call(ctx, "/repos/" + repo + "/pulls/" + number)
     actual = (pr.get("head") or {}).get("sha")
     if not isinstance(actual, str) or not re.fullmatch(r"[0-9a-f]{40,64}", actual):
         raise RwError("invalid_input", "GitHub PR head SHA unavailable")
+    base = (pr.get("base") or {}).get("sha")
+    if not isinstance(base, str) or not re.fullmatch(r"[0-9a-f]{40,64}", base):
+        raise RwError("invalid_input", "GitHub PR base SHA unavailable")
+    if expected_base_sha and base != expected_base_sha:
+        raise RwError(
+            "invalid_input", "PR base changed; review the new occurrence before publishing"
+        )
     if head_sha and actual != head_sha:
         raise RwError(
             "invalid_input", "PR head changed; review the new occurrence before publishing"
@@ -240,14 +247,21 @@ def read_pr(ctx, repo, number, head_sha=""):
     complete = complete and len(files) == pr.get("changed_files")
     # Fence concurrent pushes after paginating; do not combine files from different heads.
     current = call(ctx, "/repos/" + repo + "/pulls/" + number)
-    if (current.get("head") or {}).get("sha") != actual:
-        raise RwError("invalid_input", "PR head changed during file fetch; retry a new read")
+    if (
+        (current.get("head") or {}).get("sha") != actual
+        or (current.get("base") or {}).get("sha") != base
+        or current.get("changed_files") != pr.get("changed_files")
+    ):
+        raise RwError(
+            "invalid_input",
+            "PR head, base or changed-file snapshot moved during file fetch; retry a new read",
+        )
     return {
         "pullRequest": {
             "repository": repo,
             "number": number,
             "headSha": actual,
-            "baseSha": str((pr.get("base") or {}).get("sha", "")),
+            "baseSha": base,
             "title": str(pr.get("title", ""))[:1024],
             "body": str(pr.get("body") or "")[:65536],
             "files": files,
@@ -269,3 +283,195 @@ def working_status(ctx, event):
             "Working…",
         )
     return post(ctx, payload.get("repository"), payload.get("number"), "Working…")
+
+
+CHECK_NAME = "RunWhen PR Review"
+_CHECK_CONCLUSIONS = {
+    "success",
+    "failure",
+    "neutral",
+    "cancelled",
+    "skipped",
+    "timed_out",
+    "action_required",
+}
+
+
+def _sha(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{40,64}", value):
+        raise RwError("invalid_input", "Expected a GitHub commit SHA")
+    return value
+
+
+def check_body(status, conclusion, summary):
+    if (
+        status not in ("queued", "in_progress", "completed")
+        or (status == "completed" and conclusion not in _CHECK_CONCLUSIONS)
+        or (status != "completed" and conclusion)
+    ):
+        raise RwError("invalid_input", "Check status and conclusion are inconsistent")
+    if not isinstance(summary, str) or len(summary) > 65535:
+        raise RwError("invalid_input", "Check summary exceeds 65535 characters")
+    body = {"status": status}
+    if conclusion:
+        body["conclusion"] = conclusion
+    if summary:
+        body["output"] = {"title": CHECK_NAME, "summary": summary}
+    return body
+
+
+def _check_owned(doc, head):
+    if (
+        str((doc.get("app") or {}).get("id")) != identifier(os.environ.get("GITHUB_APP_ID"))
+        or doc.get("head_sha") != head
+    ):
+        raise RwError("permission_denied", "CheckRun belongs to another App or PR revision")
+    identifier(doc.get("id"))
+    return doc
+
+
+def _check_object(doc, repo, action="updated"):
+    return {
+        "kind": "github/check-run",
+        "id": identifier(os.environ.get("GITHUB_INSTALLATION_ID"))
+        + ":"
+        + identifier(doc.get("id")),
+        "url": "https://github.com/" + repo + "/runs/" + identifier(doc.get("id")),
+        "title": CHECK_NAME,
+        "action": action,
+        "state": str(doc.get("status", "")),
+    }
+
+
+def _current_pr_head(ctx, repo, number, head, expected_base_sha=""):
+    pr = call(ctx, "/repos/" + repo + "/pulls/" + number)
+    if (
+        str(pr.get("number")) != number
+        or (pr.get("head") or {}).get("sha") != head
+        or pr.get("state") != "open"
+    ):
+        raise RwError(
+            "invalid_input", "PR is closed or its head changed before queued check creation"
+        )
+    if expected_base_sha and (pr.get("base") or {}).get("sha") != _sha(expected_base_sha):
+        raise RwError("invalid_input", "PR base changed before queued check creation")
+
+
+def create_check(ctx, repo, number, head_sha, external_id="", expected_base_sha=""):
+    repo, number, head = repository(repo), identifier(number), _sha(head_sha)
+    if not isinstance(external_id, str) or len(external_id) > 128:
+        raise RwError("invalid_input", "Check external ID exceeds 128 characters")
+    _current_pr_head(ctx, repo, number, head, expected_base_sha)
+    body = {"name": CHECK_NAME, "head_sha": head, "status": "queued"}
+    if external_id:
+        body["external_id"] = external_id
+    doc = call(ctx, "/repos/" + repo + "/check-runs", method="POST", body=body, write=True)
+    return {"objects": [_check_object(_check_owned(doc, head), repo, "created")]}
+
+
+def update_check(ctx, object_id, repo, number, head_sha, status, conclusion="", summary=""):
+    repo, number, head = repository(repo), identifier(number), _sha(head_sha)
+    parts = object_id.split(":") if isinstance(object_id, str) else []
+    if len(parts) != 2 or parts[0] != os.environ.get("GITHUB_INSTALLATION_ID"):
+        raise RwError("invalid_input", "Use a github/check-run ledger ID from this installation")
+    check_id = identifier(parts[1])
+    body = check_body(status, conclusion, summary)
+    path = "/repos/" + repo + "/check-runs/" + check_id
+    current = _check_owned(call(ctx, path), head)
+    if current.get("status") == "completed":
+        if status != "completed" or conclusion != current.get("conclusion"):
+            raise RwError("invalid_input", "Completed CheckRun cannot rewind or change conclusion")
+        return {"objects": [_check_object(current, repo)]}
+    if status in ("queued", "in_progress"):
+        _current_pr_head(ctx, repo, number, head)
+    doc = call(ctx, path, method="PATCH", body=body, write=True)
+    return {"objects": [_check_object(_check_owned(doc, head), repo)]}
+
+
+def _episode_check(ctx, repo, head, external_id):
+    app_id = identifier(os.environ.get("GITHUB_APP_ID"))
+    found = []
+    for page in range(1, ctx.settings.max_check_pages + 1):
+        path = (
+            "/repos/"
+            + repo
+            + "/commits/"
+            + head
+            + "/check-runs?check_name=RunWhen%20PR%20Review&filter=all&per_page=100&page="
+            + str(page)
+        )
+        result = call(ctx, path)
+        values = result.get("check_runs")
+        total = result.get("total_count")
+        if (
+            not isinstance(values, list)
+            or not isinstance(total, int)
+            or isinstance(total, bool)
+            or total < 0
+        ):
+            raise RwError("internal", "GitHub CheckRun inventory invalid")
+        found.extend(
+            v
+            for v in values
+            if str((v.get("app") or {}).get("id")) == app_id and v.get("external_id") == external_id
+        )
+        if len(found) > 1:
+            raise RwError("invalid_input", "Duplicate episode CheckRuns require reconciliation")
+        if page * 100 >= total:
+            return _check_owned(found[0], head) if found else None
+    raise RwError(
+        "invalid_input", "GitHub CheckRun inventory exceeds bounded scan; reconcile before retry"
+    )
+
+
+def check_status(ctx, event, status):
+    payload = event.get("payload") or {}
+    if payload.get("event_type") != "pull_request":
+        return {"objects": []}
+    if payload.get("installation") != os.environ.get("GITHUB_INSTALLATION_ID") or not isinstance(
+        status, dict
+    ):
+        raise RwError("permission_denied", "Check status target belongs to another installation")
+    phase = status.get("phase")
+    if phase not in ("queued", "completed", "cancelled"):
+        raise RwError("invalid_input", "Unsupported lifecycle status phase")
+    repo, number, head = (
+        repository(payload.get("repository")),
+        identifier(payload.get("number")),
+        _sha(payload.get("head_sha")),
+    )
+    external_id = (
+        "runwhen:" + identifier(status.get("runId")) + ":" + identifier(status.get("episodeId"))
+    )
+    current = _episode_check(ctx, repo, head, external_id)
+    if current is not None and (current.get("status") == "completed" or phase == "queued"):
+        return {"objects": [_check_object(current, repo)]}
+    if phase == "queued":
+        return create_check(ctx, repo, number, head, external_id, payload.get("base_sha", ""))
+    conclusion = (
+        "cancelled"
+        if phase == "cancelled"
+        else {"ok": "success", "failed": "failure", "skipped": "skipped"}.get(status.get("outcome"))
+    )
+    if conclusion is None:
+        raise RwError("invalid_input", "Unsupported lifecycle completion outcome")
+    summary = "RunWhen review " + phase + "."
+    reason = status.get("reason", "")
+    if not isinstance(reason, str) or len(reason) > 2000:
+        raise RwError("invalid_input", "Lifecycle status reason exceeds 2000 characters")
+    if reason:
+        summary += " " + reason
+    body = check_body("completed", conclusion, summary)
+    if current is not None:
+        doc = call(
+            ctx,
+            "/repos/" + repo + "/check-runs/" + identifier(current["id"]),
+            method="PATCH",
+            body=body,
+            write=True,
+        )
+        return {"objects": [_check_object(_check_owned(doc, head), repo)]}
+    # Cancellation/completion of an old head is intentional; only queued creation fences current open PR state.
+    body.update(name=CHECK_NAME, head_sha=head, external_id=external_id)
+    doc = call(ctx, "/repos/" + repo + "/check-runs", method="POST", body=body, write=True)
+    return {"objects": [_check_object(_check_owned(doc, head), repo, "created")]}
