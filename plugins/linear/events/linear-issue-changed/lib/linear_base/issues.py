@@ -50,7 +50,7 @@ def kind_of(issue):
     return "created" if gap < CREATED_WINDOW_SECONDS else "updated"
 
 
-def envelope(issue, actor_id, viewer_id, kind=None, version=None):
+def envelope(issue, actor_id, viewer_id, kind=None, version=None, organization=None):
     """A D144 envelope. `self` is true when the key's own user made the last change. `kind` and
     `version` default to the poll's: kind_of(issue) and the issue's updatedAt."""
     state = issue.get("state") or {}
@@ -72,7 +72,7 @@ def envelope(issue, actor_id, viewer_id, kind=None, version=None):
         match["assigneeEmail"] = assignee["email"]
     if issue.get("priority") is not None:
         match["priority"] = issue["priority"]
-    return {
+    result = {
         "subject": subject,
         "kind": kind or kind_of(issue),
         "self": bool(actor_id) and actor_id == viewer_id,
@@ -80,3 +80,7 @@ def envelope(issue, actor_id, viewer_id, kind=None, version=None):
         "match": match,
         "payload": issue,
     }
+
+    if actor_id and organization:
+        result["actor"] = {"authority": organization, "id": actor_id}
+    return result

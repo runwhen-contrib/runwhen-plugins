@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- Adds optional connector `eventIdentity` input with the Linear organization UUID as `authority`; `check` returns `viewer.organizationId` for setup. Read-only task connections may omit it. **Upgrade prerequisite:** before enabling event subscriptions, configure the authority and admin-confirmed actor links. Existing event connections without this identity configuration fail closed for human actors after upgrade. No automatic user linking or email matching.
+
+- Bind webhook refetches to authenticated Linear occurrence IDs, actors and source revisions; explicit issue removals emit `deleted` instead of treating a missing issue as deletion. Requires the platform `linear.issue` edge profile.
+- Webhook comment refetches address the signed comment ID directly and verify its issue and revision; latest-activity reads explicitly order comments by `updatedAt`, so editing an older comment is observed.
+- Poll and webhook envelopes report actor organization identity and share comment-aware self detection and revision selection. Polling reads issues selected by their `updatedAt`; comment-only changes that leave it unchanged, and hard deletes, require Issues + Comments webhooks.
+- Completed and canceled state types continue to emit `closed`; write tasks continue to report ledger objects.
+
 ## 0.3.1
 
 - The `issue-agent` template's model is `primary: chat` (was `primary: standard, helpers: [fast]`): `standard` is not a

@@ -1,0 +1,152 @@
+# Synthetic public Linear responses; replayed through the real SDK.
+resource: linear/connections/acme
+inputs:
+  cursor: '2026-11-30T11:00:00.000Z'
+now: '2026-11-30T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - https://api.linear.app/graphql
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%LINEAR_API_KEY'
+  - --expand-header
+  - 'Authorization: {{LINEAR_API_KEY:trim}}'
+  - --data
+  - '{"query":"query($cursor: DateTimeOrDuration!, $before: String) { viewer { id organization { id }
+    } issues(filter: {updatedAt: {gt: $cursor}}, orderBy: updatedAt, last: 100, before: $before) { nodes
+    {\n  id identifier title url priority createdAt updatedAt\n  state { name type }\n  team { key name
+    }\n  assignee { id name email }\n  labels { nodes { name } }\n creator { id } history(first: 1) {
+    nodes { createdAt actor { id } } } comments(first: 1, orderBy: updatedAt) { nodes { id updatedAt user
+    { id } } } } pageInfo { hasPreviousPage startCursor } } }","variables":{"before":null,"cursor":"2026-11-30T11:00:00.000Z"}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |
+    {
+     "data": {
+      "viewer": {
+       "id": "u-me",
+       "organization": {
+        "id": "org-1"
+       }
+      },
+      "issues": {
+       "nodes": [
+        {
+         "id": "i-100",
+         "identifier": "ENG-100",
+         "title": "Checkout 500s",
+         "url": "https://linear.app/acme/issue/ENG-100",
+         "priority": 2,
+         "createdAt": "2026-11-01T09:00:00.000Z",
+         "updatedAt": "2026-11-30T11:50:00.000Z",
+         "state": {
+          "name": "In Progress",
+          "type": "started"
+         },
+         "team": {
+          "key": "ENG",
+          "name": "Engineering"
+         },
+         "assignee": {
+          "id": "u-a",
+          "name": "Ada",
+          "email": "ada@acme.test"
+         },
+         "labels": {
+          "nodes": [
+           {
+            "name": "bug"
+           },
+           {
+            "name": "prod"
+           }
+          ]
+         },
+         "creator": {
+          "id": "u-me"
+         },
+         "history": {
+          "nodes": [
+           {
+            "actor": {
+             "id": "u-ada"
+            },
+            "createdAt": "2026-11-30T11:50:00.000Z"
+           }
+          ]
+         },
+         "comments": {
+          "nodes": [
+           {
+            "id": "comment-1",
+            "updatedAt": "2026-11-30T11:58:00.000Z",
+            "user": {
+             "id": "u-me"
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "pageInfo": {}
+      }
+     }
+    }
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    nextCursor: '2026-11-30T11:50:00.000Z'
+    events:
+    - subject:
+        type: issue
+        key: i-100
+        external_id: ENG-100
+        title: Checkout 500s
+        state: In Progress
+      kind: updated
+      self: true
+      version: '2026-11-30T11:58:00.000Z'
+      match:
+        teamKey: ENG
+        assigneeEmail: ada@acme.test
+        priority: 2
+        labels:
+        - bug
+        - prod
+      payload:
+        id: i-100
+        identifier: ENG-100
+        title: Checkout 500s
+        url: https://linear.app/acme/issue/ENG-100
+        priority: 2
+        createdAt: '2026-11-01T09:00:00.000Z'
+        updatedAt: '2026-11-30T11:50:00.000Z'
+        state:
+          name: In Progress
+          type: started
+        team:
+          key: ENG
+          name: Engineering
+        assignee:
+          id: u-a
+          name: Ada
+          email: ada@acme.test
+        labels:
+        - bug
+        - prod
+      actor:
+        authority: org-1
+        id: u-me
