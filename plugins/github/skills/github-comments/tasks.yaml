@@ -1,0 +1,360 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: github/app
+  timeout: 90s
+tasks:
+- name: read-pr
+  title: Read PR revision and changed files
+  description: Bounded PR files and patches fenced to one head SHA; incomplete coverage
+    is explicit.
+  script: scripts/read_pr.py
+  readOnly: true
+  idempotent: true
+  permissions:
+  - permission: pull_requests
+    access: read
+  inputs:
+    repository:
+      type: string
+      description: GitHub owner/repository
+    number:
+      type: string
+      description: PR number
+    headSha:
+      type: string
+      description: Expected head SHA from the incoming occurrence
+      default: ''
+    expectedBaseSha:
+      type: string
+      description: Expected PR base SHA from the source occurrence
+      default: ''
+  outputs:
+    pullRequest:
+      schema: ./schemas/pull-request.v1.json
+      description: One PR revision, bounded file patches and completeness flag
+  timeout: 180s
+- name: post-comment
+  title: Post PR conversation comment
+  description: Use the correct GitHub comment API and report a ledger object. Ambiguous
+    writes require reconciliation before retry.
+  script: scripts/post.py
+  readOnly: false
+  idempotent: false
+  destructive: false
+  effects:
+  - Publishes or changes a comment visible to repository members
+  actsOn:
+  - github/comment
+  permissions:
+  - permission: pull_requests
+    access: write
+  inputs:
+    repository:
+      type: string
+      description: GitHub owner/repository
+    number:
+      type: string
+      description: PR number
+    text:
+      type: string
+      description: Comment body
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: Comment objects for the run ledger
+  creates:
+  - github/comment
+- name: reply-review-comment
+  title: Reply to PR review comment
+  description: Use the correct GitHub comment API and report a ledger object. Ambiguous
+    writes require reconciliation before retry.
+  script: scripts/reply.py
+  readOnly: false
+  idempotent: false
+  destructive: false
+  effects:
+  - Publishes or changes a comment visible to repository members
+  actsOn:
+  - github/comment
+  permissions:
+  - permission: pull_requests
+    access: write
+  inputs:
+    repository:
+      type: string
+      description: GitHub owner/repository
+    number:
+      type: string
+      description: PR number
+    commentId:
+      type: string
+      description: Review comment database ID
+    text:
+      type: string
+      description: Reply body
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: Comment objects for the run ledger
+  creates:
+  - github/comment
+- name: update-comment
+  title: Update App comment
+  description: Use the correct GitHub comment API and report a ledger object. Ambiguous
+    writes require reconciliation before retry.
+  script: scripts/update.py
+  readOnly: false
+  idempotent: true
+  destructive: false
+  effects:
+  - Publishes or changes a comment visible to repository members
+  actsOn:
+  - github/comment
+  permissions:
+  - permission: pull_requests
+    access: write
+  inputs:
+    id:
+      type: string
+      description: github/comment object ID from this run ledger
+    text:
+      type: string
+      description: Replacement body
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: Comment objects for the run ledger
+- name: working-status
+  title: Post working status
+  description: Reconcile one own sticky comment per run/thread, refuse closed/stale
+    snapshots, and post or update under ordinary write policy.
+  script: scripts/status.py
+  readOnly: false
+  idempotent: false
+  destructive: false
+  effects:
+  - Publishes a working status visible to repository members
+  creates:
+  - github/comment
+  actsOn:
+  - github/comment
+  permissions:
+  - permission: pull_requests
+    access: write
+  inputs:
+    event:
+      type: object
+      schema:
+        type: object
+      description: Verified source event; only installation, repository, PR and comment
+        routing IDs are read
+    status:
+      type: object
+      schema:
+        type: object
+        properties:
+          runId:
+            type: integer
+            minimum: 1
+          episodeId:
+            type: integer
+            minimum: 1
+          sequence:
+            type: integer
+            minimum: 1
+        additionalProperties: false
+      default: {}
+      description: Trusted run/episode context supplied only when statusReply.context
+        is enabled; missing values fail closed
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: Working status object to update with the final response
+  timeout: 180s
+- name: create-check-run
+  title: Create queued PR CheckRun
+  description: App-owned, head-fenced CheckRun write. Reconcile ambiguous POST outcomes;
+    never retry them blindly.
+  script: scripts/create_check.py
+  readOnly: false
+  idempotent: false
+  destructive: false
+  effects:
+  - Publishes or updates a repository-visible PR review check
+  actsOn:
+  - github/check-run
+  permissions:
+  - permission: checks
+    access: write
+  - permission: pull_requests
+    access: read
+  inputs:
+    repository: &id001
+      type: string
+      description: GitHub owner/repository
+    number: &id002
+      type: string
+      description: PR number
+    headSha: &id003
+      type: string
+      description: Expected immutable PR head SHA
+    externalId:
+      type: string
+      description: Stable reconciliation reference
+      default: ''
+    expectedBaseSha:
+      type: string
+      description: Expected base SHA from source occurrence
+      default: ''
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: CheckRun objects for the run ledger
+  timeout: 180s
+  creates:
+  - github/check-run
+- name: update-check-run
+  title: Update owned PR CheckRun
+  description: App-owned, head-fenced CheckRun write. Reconcile ambiguous POST outcomes;
+    never retry them blindly.
+  script: scripts/update_check.py
+  readOnly: false
+  idempotent: true
+  destructive: false
+  effects:
+  - Publishes or updates a repository-visible PR review check
+  actsOn:
+  - github/check-run
+  permissions:
+  - permission: checks
+    access: write
+  - permission: pull_requests
+    access: read
+  inputs:
+    id:
+      type: string
+      description: github/check-run ledger object ID
+    repository: *id001
+    number: *id002
+    headSha: *id003
+    status:
+      type: string
+      enum:
+      - queued
+      - in_progress
+      - completed
+      description: Allowed CheckRun state
+    conclusion:
+      type: string
+      enum:
+      - ''
+      - success
+      - failure
+      - neutral
+      - cancelled
+      - skipped
+      - timed_out
+      - action_required
+      default: ''
+      description: Required only when completed; GitHub alone can set stale
+    summary:
+      type: string
+      description: Repository-visible summary, at most65535characters
+      default: ''
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: CheckRun objects for the run ledger
+  timeout: 180s
+- name: check-status
+  title: Publish deterministic PR lifecycle check
+  description: App-owned, head-fenced CheckRun write. Reconcile ambiguous POST outcomes;
+    never retry them blindly.
+  script: scripts/check_status.py
+  readOnly: false
+  idempotent: false
+  destructive: false
+  effects:
+  - Publishes or updates a repository-visible PR review check
+  actsOn:
+  - github/check-run
+  permissions:
+  - permission: checks
+    access: write
+  - permission: pull_requests
+    access: read
+  inputs:
+    event:
+      type: object
+      schema:
+        type: object
+      description: Original admitted PR occurrence envelope
+    status:
+      type: object
+      schema:
+        type: object
+        properties:
+          phase:
+            enum:
+            - queued
+            - completed
+            - cancelled
+          outcome:
+            type: string
+          reason:
+            type: string
+            maxLength: 2000
+          runId:
+            type: integer
+            minimum: 1
+          episodeId:
+            type: integer
+            minimum: 1
+          sequence:
+            type: integer
+            minimum: 1
+        required:
+        - phase
+        - outcome
+        - reason
+        - runId
+        - episodeId
+        - sequence
+        additionalProperties: false
+      description: Platform lifecycle phase and stable run/episode identity; normal
+        write policy still applies
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: CheckRun objects for the run ledger
+  timeout: 180s
+  creates:
+  - github/check-run
+settings:
+  maxFiles:
+    type: integer
+    min: 1
+    max: 300
+    default: 100
+    description: Maximum changed files to inspect; incomplete snapshots are explicit
+  maxPatchCharacters:
+    type: integer
+    min: 1
+    max: 500000
+    default: 100000
+    description: Total patch character budget across files
+  maxCheckPages:
+    type: integer
+    min: 1
+    max: 3
+    default: 2
+    description: Bounded CheckRun lookup pages; ambiguous duplicate or incomplete
+      scans fail visibly
+  maxStatusPages:
+    type: integer
+    min: 1
+    max: 3
+    default: 2
+    description: Bounded own sticky-comment inventory pages; duplicates or incomplete
+      scans require reconciliation

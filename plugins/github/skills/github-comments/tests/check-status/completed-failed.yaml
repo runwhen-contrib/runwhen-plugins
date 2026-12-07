@@ -1,0 +1,89 @@
+# Documented GitHub App response fixture; synthetic IDs, no credentials or customer data.
+resource: github/connections/fixture
+now: '2026-12-07T12:00:00.000Z'
+settings:
+  maxCheckPages: 2
+inputs:
+  event:
+    payload:
+      event_type: pull_request
+      installation: '5'
+      repository: example/demo
+      number: '12'
+      head_sha: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      base_sha: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  status:
+    phase: completed
+    outcome: failed
+    reason: ''
+    runId: 11
+    episodeId: 22
+    sequence: 1
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/repos/example/demo/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/check-runs?check_name=RunWhen%20PR%20Review&filter=all&per_page=100&page=1
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_INSTALLATION_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_INSTALLATION_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"total_count":1,"check_runs":[{"id":100,"app":{"id":3},"head_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","external_id":"runwhen:11:22","status":"queued","conclusion":null}]}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - PATCH
+  - https://api.github.com/repos/example/demo/check-runs/100
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - -H
+  - 'Content-Type: application/json'
+  - --data
+  - '{"conclusion":"failure","output":{"summary":"RunWhen review completed.","title":"RunWhen PR Review"},"status":"completed"}'
+  - --variable
+  - '%GITHUB_INSTALLATION_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_INSTALLATION_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"id":100,"app":{"id":3},"head_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","external_id":"runwhen:11:22","status":"completed","conclusion":"failure"}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    objects:
+    - kind: github/check-run
+      id: 5:100
+      url: https://github.com/example/demo/runs/100
+      title: RunWhen PR Review
+      action: updated
+      state: completed

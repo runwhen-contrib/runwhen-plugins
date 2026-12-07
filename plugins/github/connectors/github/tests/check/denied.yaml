@@ -1,0 +1,44 @@
+# Documented GitHub App response fixture; synthetic IDs, no credentials or customer data.
+resource: github/connections/fixture
+now: '2026-12-07T12:00:00.000Z'
+settings: {}
+inputs:
+  rules:
+  - permission: pull_requests
+    access: read
+  - permission: pull_requests
+    access: write
+  - permission: checks
+    access: write
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/app/installations/5
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_APP_JWT'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_APP_JWT:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{}
+
+    403'
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - permission_denied
+  outputs: {}

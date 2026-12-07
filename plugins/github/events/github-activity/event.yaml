@@ -1,0 +1,47 @@
+apiVersion: runwhen.com/event/v1
+connector: github
+name: activity.received
+title: GitHub PR and installation activity
+description: One App callback refetches recorded delivery GUIDs, binds comment occurrences
+  and preserves PR/lifecycle actions.
+subject: pull-request
+payloadSchema: ./schemas/activity.v1.json
+matchFields:
+  repository:
+    path: repository
+    type: string
+  repository_id:
+    path: repository_id
+    type: string
+  event_type:
+    path: event_type
+    type: string
+  action:
+    path: action
+    type: string
+  addressed_bot:
+    path: addressed_bot
+    type: boolean
+sources:
+  webhook:
+    auth:
+      type: hmac-sha256
+      signatureHeader: x-hub-signature-256
+      prefix: sha256=
+      encoding: hex
+      secret: provided
+    ref: github.delivery
+    task: refetch
+    setup:
+      steps:
+      - id: github-app
+        type: external-action
+        title: Configure the GitHub App callback
+        actor: GitHub App owner
+        instructions: Set {{event.webhook.url}} as the single App callback URL, JSON
+          content type and the supplied webhook verification secret. Subscribe to
+          issue_comment, pull_request_review_comment, pull_request, installation and
+          installation_repositories. Disable the old PR processor for this App before
+          enabling new writes.
+        confirm: I configured this GitHub App callback
+followUps: true
