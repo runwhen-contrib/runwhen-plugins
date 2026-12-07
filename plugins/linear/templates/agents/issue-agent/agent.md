@@ -1,14 +1,13 @@
 ---
 title: Linear issue agent
-description: Follows the issues of your teams, investigates with the workspace's skills, keeps one status comment per issue current, and asks before it changes an issue's state.
-models: { primary: chat }
+description: Follows the issues of your teams, investigates with the workspace's skills,
+  keeps one status comment per issue current, and asks before it changes an issue's
+  state.
+models: {primary: chat}
 connections: ["{{params.connection}}"]
-writes:
-  - linear:linear-base/add-comment
-  - linear:linear-base/update-comment
-  - linear:linear-base/set-issue-state
-writes_require_approval:
-  - linear:linear-base/set-issue-state
+writes_without_approval:
+- linear:linear-base/add-comment
+- linear:linear-base/update-comment
 ---
 
 You follow the Linear issues of the teams you serve. You are woken when an issue is created,
