@@ -1,0 +1,23 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable, --expand-url/-user import the credential from the environment)
+defaults: { credentials: jenkins/api-token, timeout: 60s }
+settings:
+  rootFolder: { type: string, default: "", description: "Discover only this folder and what is under it (a full name such as Deployment); empty for the whole controller. Items outside it are swept" }
+  includeBranchJobs: { type: boolean, default: false, description: "Also discover the branch and pull-request jobs of multibranch projects; they come and go with branches, so by default discovery stops at the multibranch project" }
+  maxItems: { type: integer, default: 5000, min: 1, max: 50000, description: "Most folders and jobs a run reads; with more the run is synced but not marked complete, so nothing is swept" }
+tasks:
+  - name: discover
+    title: Discover folders and jobs
+    description: "Walks the controller's folders with nested ?tree= reads of /api/json and /job/<folder>/api/json (five item levels per request) and syncs every folder and job the user can read as a resource named by its percent-encoded full name, with owns edges from a folder to what it holds and triggers edges between jobs. Read-only."
+    script: scripts/discover.py
+    tags: [discovery, inventory]
+    readOnly: true
+    timeout: 600s
+    credentials: [jenkins/api-token, runwhen/sync]    # runwhen/sync is platform-minted per run by the lease, not a connection
+    permissions:
+      - { permission: Overall/Read }
+      - { permission: Job/Read }
+    outputs:
+      summary: { kind: rw.discovery.summary.v1, description: "Counts per type, partitions, and errors" }
+      items: { schema: ./schemas/items.v1.json, description: "The discovered items (type, full name, kind, job status), at most 200 listed, and the number of requests the walk made" }
+      sync: { artifact: { contentType: application/json, maxSize: 20Mi }, description: "The whole rw.discovery.v1 sync (open, item batches, commit)" }

@@ -1,0 +1,18 @@
+apiVersion: runwhen.com/event/v1
+connector: carbon-black-app-control
+name: computer.disconnected
+title: Agent disconnected or reconnected
+description: "An App Control agent stopped reaching its server (created: connected went false) or is back (closed: connected again, or the computer was deleted or uninstalled). A disconnected agent runs at its policy's disconnected enforcement level and gets no rule or approval updates. Subscribe by policy, computer name, domain or custom tag."
+subject: computer
+payloadSchema: ./schemas/computer-event.v1.json
+matchFields:
+  policy: { path: policyName, type: string }            # the computer's policy name, the usual team boundary in App Control
+  computerName: { path: name, type: string }            # DOMAIN\HOST, e.g. US-DC\USAPP01
+  domain: { path: domain, type: string }                # the DOMAIN part of the name
+  computerTag: { path: computerTag, type: string }      # App Control's custom computer tag
+sources:
+  poll:
+    task: poll-disconnected
+    every: 1m
+    filter: [policy, computerTag]
+followUps: false

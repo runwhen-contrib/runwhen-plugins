@@ -1,0 +1,21 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: carbon-black-app-control/api-token, timeout: 120s }
+settings:
+  maxItems: { type: integer, default: 5000, min: 1, max: 20000, description: "Most disconnected computers one poll reads (pages of 500, by id); when more are disconnected, the ones past the last id read keep their last known state until a poll reads them" }
+tasks:
+  - name: poll-disconnected
+    title: Poll agents that disconnected or reconnected since the cursor
+    description: "Lists the disconnected computers that are not deleted or uninstalled (GET computer?q=connected:false, by id) and diffs them with the ids the cursor remembers: created for a newly disconnected computer (version its lastPollDate), closed for a remembered one that is connected again, deleted or uninstalled (read back by id; version its new lastPollDate, or the poll time), deleted for one App Control no longer returns. Oldest first, at most 500. With no cursor it reads the disconnected set, emits nothing and remembers it. self is always false (the plugin never writes). Read-only."
+    script: scripts/poll_disconnected.py
+    tags: [computer, agent]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: View computers }
+    inputs:
+      cursor: { type: string, default: "", description: "The opaque cursor the previous run returned (the poll time and the ids it saw disconnected); empty on the first run" }
+      filter: { type: object, schema: { type: object, additionalProperties: { type: array } }, default: {}, description: "Pushdown hint: the union of the values the active subscriptions ask for, per matchField. policy and computerTag become q conditions (policyName:a|b, computerTag:x); the platform still matches every event afterwards" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope per computer that disconnected, reconnected or went away, oldest first" }
+      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor for the next run" }

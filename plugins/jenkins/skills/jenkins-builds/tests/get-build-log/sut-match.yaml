@@ -1,0 +1,123 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system jenkins-eu, scenario
+# predeploy-check-bit9-connection-failure). `rwtask test` replays this file.
+# The target is the discovered job; match returns the matching lines with their line numbers.
+resource: jenkins/connections/jenkins-eu/jobs/Deployment%2FPre-Deployment%20Checks%2F00.%20All%20Deployemnt%20Checks
+inputs:
+  build: lastFailedBuild
+  match: FAILED|Failed checks
+now: '2026-12-10T06:02:06.845Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/lastFailedBuild/api/json?tree=number%2Cresult%2Cbuilding%2Curl'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.FreeStyleBuild","building":false,"number":21984,"result":"FAILURE","url":"http://jenkins-eu-212.localhost:8023/job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/21984/"}
+    2.516.3|
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --head
+  - -o
+  - /dev/null
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/21984/logText/progressiveText?start=0'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: text/plain'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%header{x-text-size}|%header{x-more-data}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |2-
+
+    2.516.3|785||
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/21984/logText/progressiveText?start=0'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: text/plain'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%header{x-text-size}|%header{x-more-data}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    Started by timer
+    Running as SYSTEM
+    Building remotely on WIN-PREDEPLOY-EU01 (windows) in workspace D:\Jenkins\workspace\Deployment\Pre-Deployment Checks\00. All Deployemnt Checks
+    [00. All Deployemnt Checks] $ powershell.exe -NonInteractive -ExecutionPolicy Bypass -File C:\Windows\TEMP\jenkins3265751341873190933.ps1
+    Cell:EU Environment:Prod
+    [Check] Invoke-LedgerCloudTestTenant ... OK
+    [Check] WinRM ... OK
+    [Check] Database ... OK
+    [Check] Scheduler ... OK
+    [Check] Automation Folder ... OK
+    [Check] Bit9 Connection ... FAILED: Unable to connect to the remote server (bit9.us-dc.example.com:443)
+    Failed checks: Bit9 Connection,
+    Build step 'PowerShell' marked build as failure
+    [description-setter] Description set: Cell:EU Environment:Prod Failed checks: Bit9 Connection,
+    Finished: FAILURE
+
+    2.516.3|785||
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    log:
+      matchCount: 3
+      matches:
+        $contains:
+        - { line: 11, text: '[Check] Bit9 Connection ... FAILED: Unable to connect to the remote server (bit9.us-dc.example.com:443)' }

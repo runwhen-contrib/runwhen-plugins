@@ -1,0 +1,37 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system netcool, ObjectServer NCOMS, scenario
+# runaway-bpq-worker-cpu: one Critical row, Serial 3917148, ZBX:ukapp01:system.cpu.util, forwarded from Zabbix).
+# A Serial no row has: the ObjectServer answers an empty rowset and the task fails not_found.
+# `rwtask test` replays this file.
+resource: netcool/connections/sut-212
+inputs:
+  alert: '1'
+now: '2026-12-10T06:01:09.957Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status?filter=Serial%20%3D%201'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"rowset":{"osname":"NCOMS","dbname":"alerts","tblname":"status","affectedRows":0,"coldesc":[{"name":"Identifier","type":"string","size":255},{"name":"Serial","type":"integer","size":4},{"name":"Node","type":"string","size":64},{"name":"NodeAlias","type":"string","size":64},{"name":"Manager","type":"string","size":64},{"name":"Agent","type":"string","size":64},{"name":"AlertGroup","type":"string","size":255},{"name":"AlertKey","type":"string","size":255},{"name":"Severity","type":"integer","size":4},{"name":"Summary","type":"string","size":255},{"name":"StateChange","type":"utc","size":4},{"name":"FirstOccurrence","type":"utc","size":4},{"name":"LastOccurrence","type":"utc","size":4},{"name":"InternalLast","type":"utc","size":4},{"name":"Poll","type":"integer","size":4},{"name":"Type","type":"integer","size":4},{"name":"Tally","type":"integer","size":4},{"name":"Class","type":"integer","size":4},{"name":"Grade","type":"integer","size":4},{"name":"Location","type":"string","size":64},{"name":"OwnerUID","type":"integer","size":4},{"name":"OwnerGID","type":"integer","size":4},{"name":"Acknowledged","type":"integer","size":4},{"name":"Flash","type":"integer","size":4},{"name":"EventId","type":"string","size":255},{"name":"ExpireTime","type":"integer","size":4},{"name":"ProcessReq","type":"integer","size":4},{"name":"SuppressEscl","type":"integer","size":4},{"name":"Customer","type":"string","size":64},{"name":"Service","type":"string","size":64},{"name":"URL","type":"string","size":1024},{"name":"ExtendedAttr","type":"string","size":4096},{"name":"ServerName","type":"string","size":64},{"name":"ServerSerial","type":"integer","size":4},{"name":"BSM_Identity","type":"string","size":1024}],"rows":[]}}
+    200
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

@@ -1,0 +1,79 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system zabbix-emea, Zabbix 6.4.18,
+# scenario runaway-bpq-worker-cpu: one open High problem, 8812001, CPU on ukapp01).
+# The subscriptions ask only for Disaster, so problem.get (severities [5]) does not return the known open
+# High problem: event.get says it is still open, so it stays in the cursor and nothing is emitted.
+# `rwtask test` replays this file.
+resource: zabbix/connections/sut-212
+inputs:
+  cursor: '{"v":1,"at":1796882275,"max":8812001,"open":{"8812001":"4|0|0|0"}}'
+  filter:
+    severity:
+    - Disaster
+now: '2026-12-10T06:03:21.154Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"problem.get","params":{"limit":2001,"output":["eventid","objectid","clock","r_eventid","r_clock","name","severity","acknowledged","suppressed","opdata"],"recent":true,"selectAcknowledges":"count","selectTags":["tag","value"],"severities":[5],"sortfield":["eventid"],"sortorder":"DESC"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc":"2.0","result":[],"id":1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"event.get","params":{"eventids":["8812001"],"output":["eventid","objectid","clock","value","name","severity","acknowledged","suppressed","r_eventid","opdata"],"selectHosts":["hostid","host","name"],"selectTags":["tag","value"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc":"2.0","result":[{"eventid":"8812001","objectid":"23001","clock":"1796880233","value":"1","name":"Windows OS: The server is utilizing a high amount of CPU (99.55 %).","severity":"4","acknowledged":"0","suppressed":"0","r_eventid":"0","opdata":"","hosts":[{"hostid":"10501","host":"ukapp01","name":"ukapp01"}],"tags":[{"tag":"class","value":"os"},{"tag":"component","value":"cpu"},{"tag":"target","value":"windows"}]}],"id":1}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events: []
+    nextCursor: '{"v":1,"at":1796882601,"max":8812001,"open":{"8812001":"4|0|0|0"}}'

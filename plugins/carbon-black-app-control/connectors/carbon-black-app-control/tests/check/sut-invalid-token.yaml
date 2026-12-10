@@ -1,0 +1,86 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system bit9, scenario
+# healthy). `rwtask test` replays this file.
+# Recorded with a wrong token: App Control answers 401 to every read, so the check fails.
+resource: carbon-black-app-control/connections/sut-212
+inputs:
+  rules:
+  - permission: View computers
+  - permission: View policies
+now: '2026-12-10T05:57:11.004Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%CBAC_SERVER_URL'
+  - --variable
+  - '%CBAC_API_TOKEN'
+  - --expand-url
+  - '{{CBAC_SERVER_URL:trim}}/api/bit9platform/v1/whoAmI'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'X-Auth-Token: {{CBAC_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"message": "Unauthorized"}
+    401
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%CBAC_SERVER_URL'
+  - --variable
+  - '%CBAC_API_TOKEN'
+  - --expand-url
+  - '{{CBAC_SERVER_URL:trim}}/api/bit9platform/v1/computer?limit=1'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'X-Auth-Token: {{CBAC_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"message": "Unauthorized"}
+    401
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%CBAC_SERVER_URL'
+  - --variable
+  - '%CBAC_API_TOKEN'
+  - --expand-url
+  - '{{CBAC_SERVER_URL:trim}}/api/bit9platform/v1/policy?limit=1'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'X-Auth-Token: {{CBAC_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"message": "Unauthorized"}
+    401
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - permission_denied

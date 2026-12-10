@@ -1,0 +1,57 @@
+apiVersion: runwhen.com/connector/v1
+title: Harness
+docs: https://apidocs.harness.io/
+
+# --- what tools read (D38, D45) ---------------------------------------------
+#   HARNESS_ENDPOINT          scheme + host (https://app.harness.io); tasks add /pipeline/api/..., /ng/api/...
+#   HARNESS_ACCOUNT_ID        the account identifier, sent as accountIdentifier on every call
+#   HARNESS_ORG_ID            the organization the connection covers, sent as orgIdentifier
+#   HARNESS_PLATFORM_API_KEY  a service account token (sat.<account>.<id>.<secret>) or a personal
+#                             access token (pat....), sent as `x-api-key: <token>`
+# A task never puts the key, the account or the endpoint in argv: curl reads them from the
+# environment (harness_base/client.py).
+credentialTypes:
+  harness/api-key:
+    title: Harness API key
+    description: "The Harness URL in HARNESS_ENDPOINT, the account and organization identifiers in HARNESS_ACCOUNT_ID and HARNESS_ORG_ID, and an API key (service account token or personal access token) in HARNESS_PLATFORM_API_KEY."
+    materialize:
+      env: [HARNESS_ENDPOINT, HARNESS_ACCOUNT_ID, HARNESS_ORG_ID, HARNESS_PLATFORM_API_KEY]
+      nonSecret: [HARNESS_ENDPOINT, HARNESS_ACCOUNT_ID, HARNESS_ORG_ID]
+
+# --- how a credential reference becomes that type (D67) -----------------------
+# Harness' NextGen APIs take only API keys (x-api-key); there is no OAuth client for them. A service
+# account token is the one to use: a personal access token works the same way but acts as a person.
+authMethods:
+  api-key:
+    title: API key (service account token)
+    description: "A Harness service account token (or a personal access token) with view roles, from a Secret, Vault or a file, plus the Harness URL, account and organization."
+    produces: harness/api-key
+    accepts: [k8s-secret, vault, file]
+    script: auth/api_key.py
+    inputs:
+      baseUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The Harness URL, scheme and host only: https://app.harness.io (or app3.harness.io, accounts.harness.io, your self-managed host; http only for a test system)" }
+      accountId: { type: string, required: true, pattern: "^[A-Za-z0-9_-]{1,128}$", description: "The account identifier (Account Settings › Account Details, or the part after /account/ in a Harness URL)" }
+      orgId: { type: string, required: true, pattern: "^[A-Za-z_][0-9A-Za-z_$]{0,127}$", description: "The organization this connection covers, by identifier (the built-in one is `default`); one connection per organization" }
+    setup:
+      steps:
+        - { id: account, type: input, inputs: [baseUrl, accountId, orgId] }
+        - id: create-service-account
+          type: external-action
+          title: Create a read-only service account and an API key in Harness
+          actor: Harness account admin
+          instructions: >-
+            In Harness, open Account Settings › Access Control › Service Accounts › New Service Account. Name it
+            `runwhen-{{connection.name}}`. Open it, Manage Role Bindings, and add the Organization Viewer role (or a
+            custom role with core_project_view and core_pipeline_view) on the resource group "All Resources Including
+            Child Scopes" of the organization this connection covers. To limit it to some projects, bind a viewer role
+            inside those projects instead and name them in the plugin's `projects` settings (check, discovery,
+            events). Then open the service account, API Keys › New API Key, name it `runwhen`, add a Token and copy it
+            (it starts with `sat.` and is shown once).
+          confirm: I created the service account and copied its token
+        - { id: api-key, type: secret, keys: [{ name: platformApiKey, title: Service account token }] }
+        - { id: check, type: verify }
+
+# --- what a task may declare and a connection verifies (CD3) ----------------
+permissions:
+  schema: ./schemas/harness-permission.json   # one permission = one Harness RBAC permission (D68)
+check: check

@@ -1,0 +1,51 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system dynatrace, scenario
+# core-services-process-crash-loop). `rwtask test` replays this file.
+resource: dynatrace/connections/sut-212
+inputs:
+  status: open
+now: '2026-12-10T05:14:22.858Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/problems?from=now-24h&problemSelector=status%28%22open%22%29&sort=-startTime&pageSize=50'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"totalCount":1,"pageSize":50,"nextPageKey":null,"problems":[{"problemId":"-9725625226280983823_1796877933000V2","displayId":"P-90000404","title":"Failure rate increase","impactLevel":"SERVICES","severityLevel":"ERROR","status":"OPEN","affectedEntities":[{"entityId":{"id":"SERVICE-2B4D6F8091A3C5E7","type":"SERVICE"},"name":"SessionManager"}],"impactedEntities":[{"entityId":{"id":"SERVICE-2B4D6F8091A3C5E7","type":"SERVICE"},"name":"SessionManager"}],"rootCauseEntity":{"entityId":{"id":"PROCESS_GROUP_INSTANCE-7A1B2C3D4E5F6071","type":"PROCESS_GROUP_INSTANCE"},"name":"LC.Core.Services.Host.exe_US-PROD"},"managementZones":[{"id":"2959","name":"LedgerCloud Prod"}],"entityTags":[{"context":"CONTEXTLESS","key":"HostGroup","value":"US_PROD","stringRepresentation":"HostGroup:US_PROD"},{"context":"CONTEXTLESS","key":"cell","value":"US","stringRepresentation":"cell:US"},{"context":"CONTEXTLESS","key":"role","value":"App","stringRepresentation":"role:App"},{"context":"CONTEXTLESS","key":"color","value":"Green","stringRepresentation":"color:Green"},{"context":"CONTEXTLESS","key":"environment","value":"PROD","stringRepresentation":"environment:PROD"}],"problemFilters":[{"id":"45320b06-0000-4000-8000-21c7b3416abd","name":"LedgerCloud SaaS Technical Support"}],"startTime":1796877933000,"endTime":-1}]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    problems:
+      total: 1
+      omitted: 0
+      items:
+        $contains:
+        - problemId: -9725625226280983823_1796877933000V2
+          displayId: P-90000404
+          title: Failure rate increase
+          status: OPEN
+          impactLevel: SERVICES
+          affectedEntities:
+          - id: SERVICE-2B4D6F8091A3C5E7
+            type: SERVICE
+            name: SessionManager
+          managementZones:
+          - LedgerCloud Prod

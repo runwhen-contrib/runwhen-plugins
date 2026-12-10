@@ -1,0 +1,61 @@
+# Hand-written from IBM's Netcool/OMNIbus 8.1 HTTP interface reference (https://www.ibm.com/docs/en/SSSHTQ_8.1.0/omnibus/wip/api/reference/omn_api_http_tablecollectionservices.html); no live system was used.
+# The SUT has one alert, so it cannot show a cut list. The interface has no row limit: four rows match,
+# limit 2 keeps the first two, omitted says 2 and bySeverity counts all four. A real rowset carries RowSerial,
+# which list-alerts does not return. `rwtask test` replays this file.
+resource: netcool/connections/acme-agg
+inputs:
+  location: lon-dc1
+  limit: 2
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status?collist=Serial%2CIdentifier%2CNode%2CNodeAlias%2CManager%2CAgent%2CAlertGroup%2CAlertKey%2CSeverity%2CSummary%2CType%2CTally%2CFirstOccurrence%2CLastOccurrence%2CStateChange%2CAcknowledged%2COwnerUID%2COwnerGID%2CLocation%2CCustomer%2CService%2CSuppressEscl%2CServerName%2CServerSerial%2CURL&filter=%28Severity%20%3E%3D%201%29%20AND%20%28Location%20%3D%20%27lon-dc1%27%29&orderby=Severity%20DESC%2C%20LastOccurrence%20DESC'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"rowset":{"osname":"NCOMS","dbname":"alerts","tblname":"status","affectedRows":4,"coldesc":[{"name":"Serial","type":"integer","size":4},{"name":"Identifier","type":"string","size":64},{"name":"Node","type":"string","size":64},{"name":"NodeAlias","type":"string","size":64},{"name":"Manager","type":"string","size":64},{"name":"Agent","type":"string","size":64},{"name":"AlertGroup","type":"string","size":64},{"name":"AlertKey","type":"string","size":64},{"name":"Severity","type":"integer","size":4},{"name":"Summary","type":"string","size":64},{"name":"Type","type":"integer","size":4},{"name":"Tally","type":"integer","size":4},{"name":"FirstOccurrence","type":"utc","size":4},{"name":"LastOccurrence","type":"utc","size":4},{"name":"StateChange","type":"utc","size":4},{"name":"Acknowledged","type":"integer","size":4},{"name":"OwnerUID","type":"integer","size":4},{"name":"OwnerGID","type":"integer","size":4},{"name":"Location","type":"string","size":64},{"name":"Customer","type":"string","size":64},{"name":"Service","type":"string","size":64},{"name":"SuppressEscl","type":"integer","size":4},{"name":"ServerName","type":"string","size":64},{"name":"ServerSerial","type":"integer","size":4},{"name":"URL","type":"string","size":64},{"name":"RowSerial","type":"integer","size":4}],"rows":[{"Serial":41001,"Identifier":"lonrtr01:Link:41001","Node":"lonrtr01","NodeAlias":"192.0.2.10","Manager":"SNMP
+    Trap","Agent":"Cisco","AlertGroup":"Link","AlertKey":"Gi0/1","Severity":5,"Summary":"Link down on Gi0/1","Type":1,"Tally":1,"FirstOccurrence":1796883400,"LastOccurrence":1796884000,"StateChange":1796884000,"Acknowledged":0,"OwnerUID":65534,"OwnerGID":0,"Location":"lon-dc1","Customer":"","Service":"Payments
+    WAN","SuppressEscl":0,"ServerName":"NCOMS","ServerSerial":41001,"URL":"","RowSerial":41008},{"Serial":41002,"Identifier":"lonrtr02:Link:41002","Node":"lonrtr02","NodeAlias":"192.0.2.10","Manager":"SNMP
+    Trap","Agent":"Cisco","AlertGroup":"Link","AlertKey":"Gi0/1","Severity":5,"Summary":"Link down on Gi0/1","Type":1,"Tally":1,"FirstOccurrence":1796883300,"LastOccurrence":1796883900,"StateChange":1796883900,"Acknowledged":0,"OwnerUID":65534,"OwnerGID":0,"Location":"lon-dc1","Customer":"","Service":"Payments
+    WAN","SuppressEscl":0,"ServerName":"NCOMS","ServerSerial":41002,"URL":"","RowSerial":41009},{"Serial":41003,"Identifier":"lonsw07:Link:41003","Node":"lonsw07","NodeAlias":"192.0.2.10","Manager":"SNMP
+    Trap","Agent":"Cisco","AlertGroup":"Link","AlertKey":"Gi0/1","Severity":4,"Summary":"Link down on Gi0/1","Type":1,"Tally":1,"FirstOccurrence":1796883200,"LastOccurrence":1796883800,"StateChange":1796883800,"Acknowledged":0,"OwnerUID":65534,"OwnerGID":0,"Location":"lon-dc1","Customer":"","Service":"Payments
+    WAN","SuppressEscl":0,"ServerName":"NCOMS","ServerSerial":41003,"URL":"","RowSerial":41010},{"Serial":41004,"Identifier":"lonsw08:Link:41004","Node":"lonsw08","NodeAlias":"192.0.2.10","Manager":"SNMP
+    Trap","Agent":"Cisco","AlertGroup":"Link","AlertKey":"Gi0/1","Severity":3,"Summary":"Link down on Gi0/1","Type":1,"Tally":1,"FirstOccurrence":1796883100,"LastOccurrence":1796883700,"StateChange":1796883700,"Acknowledged":1,"OwnerUID":65534,"OwnerGID":0,"Location":"lon-dc1","Customer":"","Service":"Payments
+    WAN","SuppressEscl":0,"ServerName":"NCOMS","ServerSerial":41004,"URL":"","RowSerial":41011}]}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alerts:
+      total: 4
+      omitted: 2
+      bySeverity:
+        Critical: 2
+        Major: 1
+        Minor: 1
+      items:
+        $contains:
+        - serial: 41001
+          node: lonrtr01
+          severityName: Critical
+        - serial: 41002
+          node: lonrtr02
+          severityName: Critical

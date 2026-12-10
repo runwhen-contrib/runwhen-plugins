@@ -1,0 +1,46 @@
+# Hand-written from App Control's REST API v1 reference (https://developer.carbonblack.com/reference/enterprise-protection/8.11.0/rest-api/);
+# no live system was used. The SUT serves no event object (SUT-GAPS 3); the events carry the reference's event fields, the values are made up.
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: carbon-black-app-control/connections/acme-prod
+inputs:
+  path: event
+  params:
+    q:
+    - timestamp>-1d
+    - severity<7
+    sort: timestamp DESC
+    limit: 2
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%CBAC_SERVER_URL'
+  - --variable
+  - '%CBAC_API_TOKEN'
+  - --expand-url
+  - '{{CBAC_SERVER_URL:trim}}/api/bit9platform/v1/event?q=timestamp%3E-1d&q=severity%3C7&sort=timestamp%20DESC&limit=2'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'X-Auth-Token: {{CBAC_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    [{"id":9182734,"timestamp":"2026-12-10T05:41:20Z","receivedTimestamp":"2026-12-10T05:41:21Z","description":"Computer US-DC\\USMQ01 disconnected from the server","type":2,"subtype":0,"subtypeName":"","ipAddress":"203.0.113.41","computerId":1205,"computerName":"US-DC\\USMQ01","policyId":12,"policyName":"LedgerCloud Prod High","severity":5,"userName":"","param1":"","param2":"","param3":""},{"id":9182701,"timestamp":"2026-12-10T05:12:03Z","receivedTimestamp":"2026-12-10T05:12:04Z","description":"Policy 'LedgerCloud Prod High' updated by admin","type":3,"subtype":0,"subtypeName":"","ipAddress":"","computerId":0,"computerName":"","policyId":12,"policyName":"LedgerCloud Prod High","severity":6,"userName":"admin","param1":"","param2":"","param3":""}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    response:
+      path: /api/bit9platform/v1/event
+      truncated: false
+      count: 2

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Netcool/OMNIbus alert (alert.changed and alert.escalated payload)",
+  "description": "One alerts.status row in camelCase, times in RFC 3339, plus what changed. A deleted alert carries only serial, severity, severityName and change: the row is gone.",
+  "type": "object",
+  "$defs": {
+    "str": { "type": ["string", "null"] },
+    "int": { "type": ["integer", "null"] },
+    "time": { "type": ["string", "null"], "description": "RFC 3339, UTC" }
+  },
+  "properties": {
+    "serial": { "type": "integer", "description": "Serial: the row's number on this ObjectServer (the subject key)" },
+    "identifier": { "$ref": "#/$defs/str", "description": "Identifier: the deduplication key" },
+    "node": { "$ref": "#/$defs/str" },
+    "nodeAlias": { "$ref": "#/$defs/str" },
+    "manager": { "$ref": "#/$defs/str", "description": "The probe or source that raised it" },
+    "agent": { "$ref": "#/$defs/str" },
+    "alertGroup": { "$ref": "#/$defs/str" },
+    "alertKey": { "$ref": "#/$defs/str" },
+    "severity": { "type": "integer", "minimum": 0, "maximum": 5, "description": "0 Clear, 1 Indeterminate, 2 Warning, 3 Minor, 4 Major, 5 Critical" },
+    "severityName": { "type": "string" },
+    "summary": { "$ref": "#/$defs/str" },
+    "type": { "$ref": "#/$defs/int" },
+    "typeName": { "$ref": "#/$defs/str" },
+    "tally": { "$ref": "#/$defs/int", "description": "How many times the ObjectServer deduplicated it" },
+    "firstOccurrence": { "$ref": "#/$defs/time" },
+    "lastOccurrence": { "$ref": "#/$defs/time" },
+    "stateChange": { "$ref": "#/$defs/time" },
+    "acknowledged": { "type": ["boolean", "null"] },
+    "ownerUid": { "$ref": "#/$defs/int" },
+    "ownerGid": { "$ref": "#/$defs/int" },
+    "location": { "$ref": "#/$defs/str" },
+    "customer": { "$ref": "#/$defs/str" },
+    "service": { "$ref": "#/$defs/str" },
+    "suppressEscl": { "$ref": "#/$defs/int" },
+    "serverName": { "$ref": "#/$defs/str" },
+    "serverSerial": { "$ref": "#/$defs/int" },
+    "url": { "$ref": "#/$defs/str" },
+    "key": { "$ref": "#/$defs/str", "description": "ServerSerial:ServerName, the row element key (GET .../alerts/status/kf/<key>)" },
+    "extendedAttributes": { "type": "object", "additionalProperties": { "type": "string" }, "description": "ExtendedAttr's name-value pairs" },
+    "change": {
+      "type": "object",
+      "properties": {
+        "what": { "enum": ["new", "escalated", "deescalated", "acknowledged", "unacknowledged", "cleared", "deleted"] },
+        "previousSeverity": { "$ref": "#/$defs/int" },
+        "previousAcknowledged": { "type": ["boolean", "null"] }
+      },
+      "required": ["what", "previousSeverity", "previousAcknowledged"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["serial", "severity", "severityName", "change"],
+  "additionalProperties": false
+}

@@ -1,0 +1,42 @@
+# Hand-written from Zabbix's documented responses (https://www.zabbix.com/documentation/6.4/en/manual/api/reference/item/get); no live system was used.
+# The SUT's hosts have numeric items only. A log item has no trends, so the task refuses before trend.get.
+# `rwtask test` replays this file.
+resource: zabbix/connections/acme-prod
+inputs:
+  item: '45900'
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"item.get","params":{"itemids":["45900"],"output":["itemid","hostid","name","key_","value_type","units","delay","history","trends","status","state","error","lastclock","lastvalue","prevvalue"],"selectHosts":["hostid","host","name"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "result": [{"itemid": "45900", "hostid": "10501", "name": "Windows: Event log", "key_": "eventlog[System]", "value_type": "2", "units": "", "delay": "1m", "history": "7d", "trends": "0", "status": "0", "state": "0", "error": "", "lastclock": "1796883540", "lastvalue": "Service Control Manager: The BPQ worker service entered the running state.", "prevvalue": "99.55", "hosts": [{"hostid": "10501", "host": "ukapp01", "name": "ukapp01"}]}], "id": 1}
+    200
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - invalid_input

@@ -1,0 +1,21 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable, --expand-url/-header/-data import the credential from the environment)
+defaults: { credentials: zabbix/api, timeout: 60s }
+tasks:
+  - name: check
+    title: Check the API identity
+    description: Reads apiinfo.version, then looks the connection's own token or session up with user.checkAuthentication and reads its user role with role.get, and reports each method rule granted or denied the way Zabbix decides it (API access, the role's allow or deny list with wildcards, the user type). Where the lookup is refused or missing it calls each read method it knows (host.get, hostgroup.get, item.get, trigger.get, problem.get, event.get, history.get, trend.get) once with limit 1 and reports any other method unverified. A credential Zabbix does not accept fails the check. Returns the identity it learned. Read-only.
+    script: scripts/check.py
+    tags: [permission-check]
+    readOnly: true
+    timeout: 60s
+    inputs:
+      rules:
+        type: "object[]"
+        schema:   # any non-empty object: a rule that is not a Zabbix API method gets its own `unverified` entry
+          type: object
+          minProperties: 1
+        description: "Permissions to test, in the connector's permission shape ({method: problem.get}); at most 500. The report has one entry per rule, in this order"
+    outputs:
+      access: { kind: rw.access.v1, description: "One entry per rule, in input order: hash, the rule, granted | denied | unverified, and evidence" }
+      identity: { schema: ./schemas/identity.v1.json, description: "How the verdicts were reached (lookup or probe), the API version, and the user, type and role when the lookup answered" }

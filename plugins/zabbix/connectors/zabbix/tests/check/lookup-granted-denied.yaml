@@ -1,0 +1,140 @@
+# Hand-written from Zabbix's documented responses (https://www.zabbix.com/documentation/6.4/en/manual/api/reference/user/checkauthentication,
+# https://www.zabbix.com/documentation/6.4/en/manual/api/reference/role/get); no live system was used. The SUT refuses user.checkAuthentication and has
+# no role.get (SUT-GAPS.md), so the lookup path cannot be recorded. The role has API access with an allow
+# list that names host.*, hostgroup.get, item.get, trigger.get, problem.get and event.get: history.get,
+# trend.get and auditlog.get are denied. `calls` holds what curl printed: the body, a newline, then the
+# HTTP status. `rwtask test` replays this file.
+resource: zabbix/connections/acme-prod
+inputs:
+  rules:
+  - method: problem.get
+  - method: host.get
+  - method: event.get
+  - method: history.get
+  - method: trend.get
+  - method: auditlog.get
+  - method: apiinfo.version
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"apiinfo.version","params":[]}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "result": "6.4.18", "id": 1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --variable
+  - '%ZABBIX_AUTH_TYPE'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-data
+  - '{"id":1,"jsonrpc":"2.0","method":"user.checkAuthentication","params":{"{{ZABBIX_AUTH_TYPE:trim:json}}":"{{ZABBIX_AUTH:trim:json}}"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "id": 1, "result": {"userid": "7", "username": "runwhen-acme-prod", "name": "", "surname": "", "url": "", "autologin": "0", "autologout": "0", "lang": "default", "refresh": "30s", "theme": "default", "attempt_failed": "0", "attempt_ip": "", "attempt_clock": "0", "rows_per_page": "50", "timezone": "default", "roleid": "5", "userdirectoryid": "0", "ts_provisioned": "0", "type": 1, "userip": "203.0.113.10", "debug_mode": 0, "gui_access": "3", "deprovisioned": false, "auth_type": 0}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"role.get","params":{"output":["roleid","name","type"],"roleids":["5"],"selectRules":"extend"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "result": [{"roleid": "5", "name": "runwhen-read", "type": "1", "rules": {"ui": [], "ui.default_access": "0", "services.read.mode": "1", "services.read.list": [], "services.read.tag": {"tag": "", "value": ""}, "services.write.mode": "0", "services.write.list": [], "services.write.tag": {"tag": "", "value": ""}, "modules": [], "modules.default_access": "0", "api.access": "1", "api.mode": "1", "api": ["host.*", "hostgroup.get", "item.get", "trigger.get", "problem.get", "event.get"], "actions": [], "actions.default_access": "0"}}], "id": 1}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    identity:
+      source: lookup
+      apiVersion: 6.4.18
+      username: runwhen-acme-prod
+      userType: User
+      role: runwhen-read
+      apiAccess: true
+      apiMode: allow
+    access:
+      rules:
+        $contains:
+        - rule:
+            method: problem.get
+          verdict: granted
+        - rule:
+            method: host.get
+          verdict: granted
+        - rule:
+            method: event.get
+          verdict: granted
+        - rule:
+            method: history.get
+          verdict: denied
+        - rule:
+            method: trend.get
+          verdict: denied
+        - rule:
+            method: auditlog.get
+          verdict: denied
+        - rule:
+            method: apiinfo.version
+          verdict: granted

@@ -1,0 +1,50 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: xmatters/api, timeout: 60s }
+tasks:
+  - name: list-groups
+    title: List groups
+    description: "Lists the xMatters groups the integration user can see, by name, alphabetically, with type, status, description, site and supervisors; optionally only those matching search words, one group type (ON_CALL, BROADCAST, DYNAMIC) or one status. Use it to find a group's exact name or the on-call groups. Returns at most limit groups (default 100, max 1000). Read-only."
+    script: scripts/list_groups.py
+    tags: [group, on-call]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { resource: groups, access: read }
+    inputs:
+      search: { type: string, default: "", description: "Words in the group's name, description or service (any of them), at least two characters" }
+      groupType: { type: string, default: "", description: "ON_CALL, BROADCAST or DYNAMIC; empty for all" }
+      status: { type: string, default: "", description: "ACTIVE or INACTIVE; empty for both" }
+      limit: { type: integer, default: 100, description: "Most groups to return; values above 1000 are clamped" }
+    outputs:
+      groups: { schema: ./schemas/groups.v1.json, description: "total, omitted and items: id, targetName, groupType, status, description, site, observedByAll, externallyOwned, supervisors" }
+  - name: get-group
+    title: Get a group with its members
+    description: "Reads one xMatters group by name or id with its supervisors (GET /groups/{group}?embed=supervisors) and its members with the shifts each is in (GET /groups/{group}/members?embed=shifts). Use it to see who belongs to the team an alert targeted and who manages its schedule. Read-only."
+    script: scripts/get_group.py
+    tags: [group, on-call]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { resource: groups, access: read }
+    inputs:
+      group: { type: string, description: "The group's name (targetName, e.g. as in an event's targetedGroups) or id" }
+      maxMembers: { type: integer, default: 100, description: "Most members to return; values above 1000 are clamped" }
+    outputs:
+      group: { schema: ./schemas/group.v1.json, description: "The group as in list-groups plus members (total, omitted, items: targetName, recipientType, name, shifts)" }
+  - name: get-on-call
+    title: Get who is on call
+    description: "Reads who is on call for one or more xMatters groups (GET /on-call): by default the shifts active now, or every shift occurrence between since and until, each with its members in escalation order (position, delay, escalation type, temporary replacements). Use it for 'who is on call for X' and 'who should have answered this page'. Read-only."
+    script: scripts/get_on_call.py
+    tags: [on-call, group, schedule]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { resource: on-call, access: read }
+    inputs:
+      groups: { type: string, description: "Comma-separated group names or ids, at most 30" }
+      since: { type: string, default: "", description: "Start of a range: a duration back from now (24h), an ISO timestamp, or now; empty (with until empty) for who is on call now" }
+      until: { type: string, default: "", description: "End of the range, an ISO timestamp (at most 90 days ahead); give it with since" }
+      membersPerShift: { type: integer, default: 10, description: "Most members listed per shift (1 to 100)" }
+    outputs:
+      onCall: { schema: ./schemas/on-call.v1.json, description: "total, omitted and items: group, shift, start, end, members (targetName, name, recipientType, position, delay, escalationType, replacedBy) and membersOmitted" }

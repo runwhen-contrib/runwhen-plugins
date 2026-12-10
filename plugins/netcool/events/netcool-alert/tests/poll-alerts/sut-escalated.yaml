@@ -1,0 +1,66 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system netcool, ObjectServer NCOMS, scenario
+# runaway-bpq-worker-cpu: one Critical row, Serial 3917148, ZBX:ukapp01:system.cpu.util, forwarded from Zabbix).
+# The cursor remembered Serial 3917148 at Minor (3); it is Critical now: updated, change escalated.
+# `rwtask test` replays this file.
+resource: netcool/connections/sut-212
+inputs:
+  cursor: '{"v":1,"at":1796880000,"o":{"3917148":[3,0,1796880000]}}'
+now: '2026-12-10T06:01:26.372Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status?collist=Serial%2CIdentifier%2CNode%2CNodeAlias%2CManager%2CAgent%2CAlertGroup%2CAlertKey%2CSeverity%2CSummary%2CType%2CTally%2CFirstOccurrence%2CLastOccurrence%2CStateChange%2CAcknowledged%2COwnerUID%2COwnerGID%2CLocation%2CCustomer%2CService%2CSuppressEscl%2CServerName%2CServerSerial%2CURL%2CExtendedAttr&filter=StateChange%20%3E%3D%201796879700&orderby=StateChange%20ASC%2C%20Serial%20ASC'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"rowset":{"osname":"NCOMS","dbname":"alerts","tblname":"status","affectedRows":1,"coldesc":[{"name":"Serial","type":"integer","size":4},{"name":"Identifier","type":"string","size":255},{"name":"Node","type":"string","size":64},{"name":"NodeAlias","type":"string","size":64},{"name":"Manager","type":"string","size":64},{"name":"Agent","type":"string","size":64},{"name":"AlertGroup","type":"string","size":255},{"name":"AlertKey","type":"string","size":255},{"name":"Severity","type":"integer","size":4},{"name":"Summary","type":"string","size":255},{"name":"Type","type":"integer","size":4},{"name":"Tally","type":"integer","size":4},{"name":"FirstOccurrence","type":"utc","size":4},{"name":"LastOccurrence","type":"utc","size":4},{"name":"StateChange","type":"utc","size":4},{"name":"Acknowledged","type":"integer","size":4},{"name":"OwnerUID","type":"integer","size":4},{"name":"OwnerGID","type":"integer","size":4},{"name":"Location","type":"string","size":64},{"name":"Customer","type":"string","size":64},{"name":"Service","type":"string","size":64},{"name":"SuppressEscl","type":"integer","size":4},{"name":"ServerName","type":"string","size":64},{"name":"ServerSerial","type":"integer","size":4},{"name":"URL","type":"string","size":1024},{"name":"ExtendedAttr","type":"string","size":4096}],"rows":[{"Serial":3917148,"Identifier":"ZBX:ukapp01:system.cpu.util","Node":"ukapp01","NodeAlias":"198.51.100.21","Manager":"Zabbix","Agent":"ZBX-CM-EMEA","AlertGroup":"Zabbix","AlertKey":"system.cpu.util","Severity":5,"Summary":"ZBX-CM-EMEA:Windows OS: The server is utilizing a high amount of CPU (99.55 %).","Type":1,"Tally":1,"FirstOccurrence":1796880238,"LastOccurrence":1796880238,"StateChange":1796880238,"Acknowledged":0,"OwnerUID":65534,"OwnerGID":0,"Location":"uk-dc","Customer":"","Service":"App CLI PRD Treasury & Risk Mgr SaaS (LedgerCloud) UK","SuppressEscl":0,"ServerName":"NCOMS","ServerSerial":3917148,"URL":"http://zabbix-emea-212.localhost:8012/tr_events.php?triggerid=23001&eventid=8812001","ExtendedAttr":"ZabbixEventId=\"8812001\";ZabbixTriggerId=\"23001\";class=\"os\";component=\"cpu\";target=\"windows\""}]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - subject:
+          type: alert
+          key: '3917148'
+          external_id: ZBX:ukapp01:system.cpu.util
+          state: Critical
+          title: 'ZBX-CM-EMEA:Windows OS: The server is utilizing a high amount of CPU (99.55 %).'
+        kind: updated
+        self: false
+        version: '1796880238.00000001'
+        match:
+          severity: 5
+          node: ukapp01
+          alertGroup: Zabbix
+          manager: Zabbix
+          location: uk-dc
+          service: App CLI PRD Treasury & Risk Mgr SaaS (LedgerCloud) UK
+        payload:
+          serial: 3917148
+          severity: 5
+          tally: 1
+          extendedAttributes:
+            ZabbixEventId: '8812001'
+          change:
+            what: escalated
+            previousSeverity: 3
+            previousAcknowledged: false
+    nextCursor: '{"v":1,"at":1796880238,"o":{"3917148":[5,0,1796880238]}}'

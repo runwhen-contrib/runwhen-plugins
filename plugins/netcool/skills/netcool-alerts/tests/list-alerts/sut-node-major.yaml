@@ -1,0 +1,46 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system netcool, ObjectServer NCOMS, scenario
+# runaway-bpq-worker-cpu: one Critical row, Serial 3917148, ZBX:ukapp01:system.cpu.util, forwarded from Zabbix).
+# node ukapp01, minSeverity major (4) and since 1d become Node, Severity and getdate() conditions.
+# `rwtask test` replays this file.
+resource: netcool/connections/sut-212
+inputs:
+  node: ukapp01
+  minSeverity: major
+  since: 1d
+now: '2026-12-10T06:01:04.323Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status?collist=Serial%2CIdentifier%2CNode%2CNodeAlias%2CManager%2CAgent%2CAlertGroup%2CAlertKey%2CSeverity%2CSummary%2CType%2CTally%2CFirstOccurrence%2CLastOccurrence%2CStateChange%2CAcknowledged%2COwnerUID%2COwnerGID%2CLocation%2CCustomer%2CService%2CSuppressEscl%2CServerName%2CServerSerial%2CURL&filter=%28Severity%20%3E%3D%204%29%20AND%20%28Node%20%3D%20%27ukapp01%27%29%20AND%20%28LastOccurrence%20%3E%3D%20getdate%28%29%20-%2086400%29&orderby=Severity%20DESC%2C%20LastOccurrence%20DESC'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"rowset":{"osname":"NCOMS","dbname":"alerts","tblname":"status","affectedRows":1,"coldesc":[{"name":"Serial","type":"integer","size":4},{"name":"Identifier","type":"string","size":255},{"name":"Node","type":"string","size":64},{"name":"NodeAlias","type":"string","size":64},{"name":"Manager","type":"string","size":64},{"name":"Agent","type":"string","size":64},{"name":"AlertGroup","type":"string","size":255},{"name":"AlertKey","type":"string","size":255},{"name":"Severity","type":"integer","size":4},{"name":"Summary","type":"string","size":255},{"name":"Type","type":"integer","size":4},{"name":"Tally","type":"integer","size":4},{"name":"FirstOccurrence","type":"utc","size":4},{"name":"LastOccurrence","type":"utc","size":4},{"name":"StateChange","type":"utc","size":4},{"name":"Acknowledged","type":"integer","size":4},{"name":"OwnerUID","type":"integer","size":4},{"name":"OwnerGID","type":"integer","size":4},{"name":"Location","type":"string","size":64},{"name":"Customer","type":"string","size":64},{"name":"Service","type":"string","size":64},{"name":"SuppressEscl","type":"integer","size":4},{"name":"ServerName","type":"string","size":64},{"name":"ServerSerial","type":"integer","size":4},{"name":"URL","type":"string","size":1024}],"rows":[{"Serial":3917148,"Identifier":"ZBX:ukapp01:system.cpu.util","Node":"ukapp01","NodeAlias":"198.51.100.21","Manager":"Zabbix","Agent":"ZBX-CM-EMEA","AlertGroup":"Zabbix","AlertKey":"system.cpu.util","Severity":5,"Summary":"ZBX-CM-EMEA:Windows OS: The server is utilizing a high amount of CPU (99.55 %).","Type":1,"Tally":1,"FirstOccurrence":1796880238,"LastOccurrence":1796880238,"StateChange":1796880238,"Acknowledged":0,"OwnerUID":65534,"OwnerGID":0,"Location":"uk-dc","Customer":"","Service":"App CLI PRD Treasury & Risk Mgr SaaS (LedgerCloud) UK","SuppressEscl":0,"ServerName":"NCOMS","ServerSerial":3917148,"URL":"http://zabbix-emea-212.localhost:8012/tr_events.php?triggerid=23001&eventid=8812001"}]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alerts:
+      filter: (Severity >= 4) AND (Node = 'ukapp01') AND (LastOccurrence >= getdate() - 86400)
+      total: 1
+      items:
+        $contains:
+        - serial: 3917148
+          node: ukapp01

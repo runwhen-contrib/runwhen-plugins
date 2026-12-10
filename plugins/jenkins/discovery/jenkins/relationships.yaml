@@ -1,0 +1,26 @@
+# Edges Jenkins states itself, matched to the target by resource name (the encoded full name).
+# `triggers` is declared here: a build trigger between jobs (Build other projects, Build after
+# other projects are built) is neither a call nor ownership. Nothing is inferred.
+edgeTypes:
+  triggers:
+    title: Triggers
+    description: "A finished build of the source job starts a build of the target job (Jenkins' downstream projects)."
+rules:
+  - id: jenkins.folder-owns-item
+    description: The folder holds the job or folder (Jenkins' item hierarchy)
+    edgeType: owns
+    from: { types: [folder] }
+    to: { types: [folder, job] }
+    strategy: reference
+    params: { values: "items", scope: sameRoot }
+    direction: forward
+    confidence: 1.0
+  - id: jenkins.job-triggers-job
+    description: A build of the job triggers a build of the other job (downstreamProjects)
+    edgeType: triggers
+    from: { types: [job] }
+    to: { types: [job] }
+    strategy: reference
+    params: { values: "downstream", scope: sameRoot }
+    direction: forward
+    confidence: 1.0

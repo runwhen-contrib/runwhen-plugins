@@ -1,0 +1,44 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system dynatrace, scenario
+# core-services-process-crash-loop). `rwtask test` replays this file.
+# A relationship entitySelector: the services that run on usapp01.
+resource: dynatrace/connections/sut-212
+inputs:
+  entitySelector: type("SERVICE"),fromRelationships.runsOnHost(type("HOST"),entityName("usapp01.us-dc.example.com"))
+now: '2026-12-10T05:14:02.863Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/entities?entitySelector=type%28%22SERVICE%22%29%2CfromRelationships.runsOnHost%28type%28%22HOST%22%29%2CentityName%28%22usapp01.us-dc.example.com%22%29%29&fields=%2Bproperties%2C%2Btags%2C%2BmanagementZones%2C%2BlastSeenTms%2C%2BfirstSeenTms&pageSize=50'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"totalCount":3,"pageSize":50,"nextPageKey":null,"entities":[{"entityId":"SERVICE-2B4D6F8091A3C5E7","type":"SERVICE","displayName":"SessionManager","firstSeenTms":1763683200000,"lastSeenTms":1796879643297,"properties":{"serviceType":"WEB_SERVICE","serviceTechnologyTypes":["ASP.NET"]},"tags":[{"context":"CONTEXTLESS","key":"HostGroup","value":"US_PROD","stringRepresentation":"HostGroup:US_PROD"},{"context":"CONTEXTLESS","key":"cell","value":"US","stringRepresentation":"cell:US"},{"context":"CONTEXTLESS","key":"role","value":"App","stringRepresentation":"role:App"},{"context":"CONTEXTLESS","key":"color","value":"Green","stringRepresentation":"color:Green"},{"context":"CONTEXTLESS","key":"environment","value":"PROD","stringRepresentation":"environment:PROD"}],"managementZones":[{"id":"2959","name":"LedgerCloud Prod"}]},{"entityId":"SERVICE-3C5E7091A2B4D6F8","type":"SERVICE","displayName":"SystemManager","firstSeenTms":1750118400000,"lastSeenTms":1796879643297,"properties":{"serviceType":"WEB_SERVICE","serviceTechnologyTypes":["ASP.NET"]},"tags":[{"context":"CONTEXTLESS","key":"HostGroup","value":"US_PROD","stringRepresentation":"HostGroup:US_PROD"},{"context":"CONTEXTLESS","key":"cell","value":"US","stringRepresentation":"cell:US"},{"context":"CONTEXTLESS","key":"role","value":"App","stringRepresentation":"role:App"},{"context":"CONTEXTLESS","key":"color","value":"Green","stringRepresentation":"color:Green"},{"context":"CONTEXTLESS","key":"environment","value":"PROD","stringRepresentation":"environment:PROD"}],"managementZones":[{"id":"2959","name":"LedgerCloud Prod"}]},{"entityId":"SERVICE-4D6F8091A2B3C5E7","type":"SERVICE","displayName":"TransformationManager","firstSeenTms":1755648000000,"lastSeenTms":1796879643297,"properties":{"serviceType":"WEB_SERVICE","serviceTechnologyTypes":["ASP.NET"]},"tags":[{"context":"CONTEXTLESS","key":"HostGroup","value":"US_PROD","stringRepresentation":"HostGroup:US_PROD"},{"context":"CONTEXTLESS","key":"cell","value":"US","stringRepresentation":"cell:US"},{"context":"CONTEXTLESS","key":"role","value":"App","stringRepresentation":"role:App"},{"context":"CONTEXTLESS","key":"color","value":"Green","stringRepresentation":"color:Green"},{"context":"CONTEXTLESS","key":"environment","value":"PROD","stringRepresentation":"environment:PROD"}],"managementZones":[{"id":"2959","name":"LedgerCloud Prod"}]}]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    entities:
+      total: 3
+      omitted: 0
+      items:
+        $contains:
+        - displayName: SessionManager
+        - displayName: SystemManager
+        - displayName: TransformationManager

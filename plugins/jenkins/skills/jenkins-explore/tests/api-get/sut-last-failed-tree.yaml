@@ -1,0 +1,48 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system jenkins-eu, scenario
+# predeploy-check-bit9-connection-failure). `rwtask test` replays this file.
+# A tree query narrows the answer to what the question needs.
+resource: jenkins/connections/jenkins-eu
+inputs:
+  path: job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/api/json
+  params:
+    tree: builds[number,result,description]{0,3}
+now: '2026-12-10T06:02:09.176Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/api/json?tree=builds%5Bnumber%2Cresult%2Cdescription%5D%7B0%2C3%7D'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.FreeStyleProject","builds":[{"_class":"hudson.model.FreeStyleBuild","description":"Cell:EU Environment:Prod Failed checks: Bit9 Connection,","number":21984,"result":"FAILURE"},{"_class":"hudson.model.FreeStyleBuild","description":"Cell:EU Environment:Prod All checks passed","number":21983,"result":"SUCCESS"},{"_class":"hudson.model.FreeStyleBuild","description":"Cell:EU Environment:Prod All checks passed","number":21982,"result":"SUCCESS"}]}
+    2.516.3|
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    response:
+      body:
+        builds:
+          $contains:
+          - { number: 21984, result: FAILURE }

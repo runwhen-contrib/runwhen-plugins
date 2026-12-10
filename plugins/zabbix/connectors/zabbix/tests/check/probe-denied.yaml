@@ -1,0 +1,176 @@
+# Hand-written from Zabbix's documented responses (https://www.zabbix.com/documentation/6.4/en/manual/api); no live system was used. The SUT's only
+# identity may call every read method, so it cannot answer 'No permissions to call'. The role does not
+# allow role.get, so the check knows the user but falls back to probes: problem.get answers, history.get
+# is refused. `rwtask test` replays this file.
+resource: zabbix/connections/acme-prod
+inputs:
+  rules:
+  - method: problem.get
+  - method: history.get
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"apiinfo.version","params":[]}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "result": "7.0.6", "id": 1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --variable
+  - '%ZABBIX_AUTH_TYPE'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-data
+  - '{"id":1,"jsonrpc":"2.0","method":"user.checkAuthentication","params":{"{{ZABBIX_AUTH_TYPE:trim:json}}":"{{ZABBIX_AUTH:trim:json}}"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "id": 1, "result": {"userid": "7", "username": "runwhen-acme-prod", "name": "", "surname": "", "url": "", "autologin": "0", "autologout": "0", "lang": "default", "refresh": "30s", "theme": "default", "attempt_failed": "0", "attempt_ip": "", "attempt_clock": "0", "rows_per_page": "50", "timezone": "default", "roleid": "5", "userdirectoryid": "0", "ts_provisioned": "0", "type": 1, "userip": "203.0.113.10", "debug_mode": 0, "gui_access": "3", "deprovisioned": false, "auth_type": 0}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"role.get","params":{"output":["roleid","name","type"],"roleids":["5"],"selectRules":"extend"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "error": {"code": -32500, "message": "Application error.", "data": "No permissions to call \"role.get\"."}, "id": 1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"problem.get","params":{"limit":1,"output":["eventid"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "result": [{"eventid": "8812001"}], "id": 1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"history.get","params":{"itemids":["0"],"limit":1,"output":["itemid"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "error": {"code": -32500, "message": "Application error.", "data": "No permissions to call \"history.get\"."}, "id": 1}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    identity:
+      source: probe
+      apiVersion: 7.0.6
+      username: runwhen-acme-prod
+      probed:
+      - problem.get
+    access:
+      rules:
+        $contains:
+        - rule:
+            method: problem.get
+          verdict: granted
+        - rule:
+            method: history.get
+          verdict: denied

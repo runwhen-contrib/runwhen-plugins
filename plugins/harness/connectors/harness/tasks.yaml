@@ -1,0 +1,23 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable, --expand-url/-header/-data import the credential from the environment)
+defaults: { credentials: harness/api-key, timeout: 60s }
+settings:
+  projects: { type: string, default: "", description: "Comma-separated project identifiers the check covers; empty for every project GET /ng/api/projects lists. Needed when the key may not list the organization's projects (roles bound only inside projects)" }
+tasks:
+  - name: check
+    title: Check the API key's permissions
+    description: Lists the organization's projects (GET /ng/api/projects, or the projects setting), then asks Harness' access control (POST /authz/api/acl) whether the key's own principal has each permission rule in each project, and reports granted (every project), partial (some; scope lists them) or denied. Where the access check endpoint is missing (HTTP 404) it probes core_pipeline_view with a one-row pipeline list per project and core_project_view with the project listing (403 is denied), and reports other permissions unverified. A 401 fails the check. Returns the principal and the projects covered. Read-only.
+    script: scripts/check.py
+    tags: [permission-check]
+    readOnly: true
+    timeout: 60s
+    inputs:
+      rules:
+        type: "object[]"
+        schema:   # any non-empty object: a rule that is not a Harness permission gets its own `unverified` entry
+          type: object
+          minProperties: 1
+        description: "Permissions to test, in the connector's permission shape ({permission: core_pipeline_view}); at most 500. The report has one entry per rule, in this order"
+    outputs:
+      access: { kind: rw.access.v1, description: "One entry per rule, in input order: hash, the rule, granted | partial (with the projects) | denied | unverified, and evidence" }
+      identity: { schema: ./schemas/identity.v1.json, description: "How the verdicts were learned (acl or probe), the principal the access check reported, and the projects covered" }

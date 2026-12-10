@@ -1,0 +1,39 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: xmatters/connections/sut-212
+now: '2026-12-10T06:16:09.656Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/groups?embed=supervisors&sortBy=NAME&sortOrder=ASCENDING&offset=0&limit=1000'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"count":1,"total":1,"data":[{"id":"d7ee44a0-2adf-4df9-b125-63614b405264","targetName":"LedgerCloud SaaS Technical Support","recipientType":"GROUP","links":{"self":"/api/xm/1/groups/d7ee44a0-2adf-4df9-b125-63614b405264"},"groupType":"ON_CALL","status":"ACTIVE","description":"LedgerCloud SaaS Technical Support: on-call escalations for the estate's alerts","observedByAll":true,"externallyOwned":false,"allowDuplicates":true,"useDefaultDevices":true,"created":"2026-04-01T00:00:00.000Z","site":{"id":"252073d9-55f3-4111-9c72-a14188d8bc6d","links":{"self":"/api/xm/1/sites/252073d9-55f3-4111-9c72-a14188d8bc6d"}},"supervisors":{"count":0,"total":0,"data":[],"links":{"self":"/api/xm/1/groups/d7ee44a0-2adf-4df9-b125-63614b405264/supervisors"}}}],"links":{"self":"/api/xm/1/groups?embed=supervisors&sortBy=NAME&sortOrder=ASCENDING&offset=0&limit=1000"}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    summary:
+      counts: {group: 1}
+      partitions: {complete: 1, failed: 0}

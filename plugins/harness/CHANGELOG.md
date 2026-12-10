@@ -1,0 +1,18 @@
+# Changelog
+
+## 0.1.0
+
+- New plugin for Harness NextGen (Pipelines, Continuous Delivery), one organization per connection.
+- Connector `harness`: credential type `harness/api-key` (`HARNESS_ENDPOINT`, `HARNESS_ACCOUNT_ID`,
+  `HARNESS_ORG_ID`, `HARNESS_PLATFORM_API_KEY`), auth method `api-key` (a service account token or personal
+  access token from a Secret, Vault or a file, plus the `baseUrl`, `accountId` and `orgId` inputs).
+  Permissions are RBAC permissions (`{permission: core_pipeline_view}`); `check` asks `POST /authz/api/acl`
+  for every project and reports granted, partial or denied, and falls back to one read per probe-able
+  permission where the access check is missing.
+- Discovery: `project` and `pipeline`, named by identifier, every 30 minutes; `projects` and `maxPipelines`
+  settings.
+- Events `execution.failed` and `execution.completed` (subject `execution`): a poll every minute emits
+  `created` when an execution ends; optional Pipeline Failed / Pipeline End webhook notifications. Match
+  fields: project, pipeline, status, module, environment.
+- Read-only skills: `harness-executions` (list-executions, get-execution), `harness-pipelines`
+  (list-pipelines, get-pipeline) and the explore task `harness-explore/api-read`.

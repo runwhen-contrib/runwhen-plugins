@@ -1,0 +1,39 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system bigpanda, scenario
+# runaway-bpq-worker-cpu: one Critical incident for ukapp01's CPU, from a Zabbix alert Netcool forwarded).
+# An incident id the environment does not hold: BigPanda's 404.
+# `rwtask test` replays this file.
+resource: bigpanda/connections/sut-212
+inputs:
+  incident: 5f00000000000000000ffff0
+now: '2026-12-10T05:54:52.146Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%BIGPANDA_API_URL'
+  - --variable
+  - '%BIGPANDA_API_KEY'
+  - --variable
+  - '%BIGPANDA_ENVIRONMENT_ID'
+  - --expand-url
+  - '{{BIGPANDA_API_URL:trim}}/resources/v2.0/environments/{{BIGPANDA_ENVIRONMENT_ID:trim:url}}/incidents/5f00000000000000000ffff0?expand=alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{BIGPANDA_API_KEY:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":404,"message":"Incident 5f00000000000000000ffff0 not found"}
+    404
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

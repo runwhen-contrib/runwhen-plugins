@@ -1,0 +1,74 @@
+# Hand-written from Jenkins' documented remote-access API (https://www.jenkins.io/doc/book/using/remote-access-api/)
+# and the JSON its classes export; no live system was used.
+# The SUT's builds are timer-started freestyle builds without parameters, tests or SCM changes, so a
+# Pipeline run with all of them is written by hand. Jenkins never exports a password parameter's value.
+resource: jenkins/connections/acme-ci
+inputs:
+  job: payments/release
+  build: '57'
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/payments/job/release/57/api/json?tree=number%2Curl%2CdisplayName%2CfullDisplayName%2Cresult%2Cbuilding%2CinProgress%2Ctimestamp%2Cduration%2CestimatedDuration%2Cdescription%2CbuiltOn%2CkeepLog%2CqueueId%2Cactions%5Bcauses%5BshortDescription%2CuserId%2CuserName%2CupstreamProject%2CupstreamBuild%2CupstreamUrl%5D%2Cparameters%5Bname%2Cvalue%5D%2CfailCount%2CskipCount%2CtotalCount%5D%2Cartifacts%5BfileName%2CrelativePath%5D%2CchangeSet%5Bkind%2Citems%5BcommitId%2Cauthor%5BfullName%5D%2Cmsg%2Ctimestamp%5D%5D%2CchangeSets%5Bkind%2Citems%5BcommitId%2Cauthor%5BfullName%5D%2Cmsg%2Ctimestamp%5D%5D%2Cculprits%5BfullName%5D%2Cexecutor%5Bprogress%2ClikelyStuck%5D%2CpreviousBuild%5Bnumber%5D%2CnextBuild%5Bnumber%5D'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"org.jenkinsci.plugins.workflow.job.WorkflowRun","actions":[{"_class":"hudson.model.CauseAction","causes":[{"_class":"hudson.model.Cause$UserIdCause","shortDescription":"Started by user Ana Diaz","userId":"ana","userName":"Ana Diaz"}]},{"_class":"hudson.model.ParametersAction","parameters":[{"_class":"hudson.model.StringParameterValue","name":"VERSION","value":"4.18.2"},{"_class":"hudson.model.BooleanParameterValue","name":"DRY_RUN","value":false},{"_class":"hudson.model.PasswordParameterValue","name":"SIGNING_KEY"}]},{},{"_class":"hudson.tasks.junit.TestResultAction","failCount":3,"skipCount":1,"totalCount":412}],"artifacts":[{"fileName":"release-notes.md","relativePath":"dist/release-notes.md"}],"building":false,"description":null,"displayName":"#57","duration":754000,"estimatedDuration":690000,"fullDisplayName":"payments \u00bb release #57","inProgress":false,"keepLog":false,"number":57,"queueId":90100,"result":"UNSTABLE","timestamp":1796881000000,"url":"https://ci.example.com/job/payments/job/release/57/","changeSets":[{"_class":"hudson.plugins.git.GitChangeSetList","kind":"git","items":[{"_class":"hudson.plugins.git.GitChangeSet","commitId":"9f2c1e0","author":{"fullName":"Ana Diaz"},"msg":"Retry ledger writes on 409","timestamp":1796880000000}]}],"culprits":[{"fullName":"Ana Diaz"}],"executor":null,"previousBuild":{"number":56},"nextBuild":null}
+    2.516.3|
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    build:
+      number: 57
+      result: UNSTABLE
+      previousBuildNumber: 56
+      causes:
+      - type: Cause$UserIdCause
+        trigger: user
+        description: Started by user Ana Diaz
+        userId: ana
+        userName: Ana Diaz
+      parameters:
+      - name: VERSION
+        value: 4.18.2
+        type: StringParameterValue
+      - name: DRY_RUN
+        value: false
+        type: BooleanParameterValue
+      - name: SIGNING_KEY
+        value: <hidden>
+        type: PasswordParameterValue
+      tests:
+        failCount: 3
+        skipCount: 1
+        totalCount: 412
+      changes:
+      - commitId: 9f2c1e0
+        author: Ana Diaz
+        message: Retry ledger writes on 409
+        timestamp: '2026-12-10T05:20:00.000Z'
+      culprits:
+      - Ana Diaz

@@ -1,0 +1,21 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable, --expand-url/-header/-data import the credential from the environment)
+defaults: { credentials: dynatrace/api-token, timeout: 60s }
+tasks:
+  - name: check
+    title: Check the access token
+    description: Looks the connection's own token up with POST /api/v2/apiTokens/lookup and reports each scope rule granted when the token has the scope and denied when it does not. Where the lookup endpoint is missing (HTTP 404) it probes problems.read, entities.read, events.read and metrics.read with one pageSize=1 read each (403 is denied) and reports any other scope unverified. Returns the token's id, name, owner and scopes. Read-only.
+    script: scripts/check.py
+    tags: [permission-check]
+    readOnly: true
+    timeout: 60s
+    inputs:
+      rules:
+        type: "object[]"
+        schema:   # any non-empty object: a rule that is not a Dynatrace scope gets its own `unverified` entry
+          type: object
+          minProperties: 1
+        description: "Permissions to test, in the connector's permission shape ({scope: problems.read}); at most 500. The report has one entry per rule, in this order"
+    outputs:
+      access: { kind: rw.access.v1, description: "One entry per rule, in input order: hash, the rule, granted | denied | unverified, and evidence" }
+      token: { schema: ./schemas/token.v1.json, description: "The token: how it was learned (lookup or probe), id, name, owner, enabled, scopes, expirationDate" }

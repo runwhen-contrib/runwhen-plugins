@@ -1,0 +1,21 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable, --expand-url/-header import the credential from the environment)
+defaults: { credentials: netcool/objectserver, timeout: 60s }
+tasks:
+  - name: check
+    title: Check the ObjectServer user
+    description: Reads alerts.status with one zero-row query (collist=Serial, filter Serial < 0) to prove the user and password and learn which ObjectServer answers, then reports each {table, permission} rule. select on alerts.status, alerts.journal or alerts.details is granted when that table answers the same kind of zero-row read and denied on HTTP 403. insert, update and delete, other tables and a table that answers 404 are unverified (the check never writes and does not read the security tables). Records an error when the objectserver input names a different ObjectServer than the one that answered. Read-only.
+    script: scripts/check.py
+    tags: [permission-check]
+    readOnly: true
+    timeout: 60s
+    inputs:
+      rules:
+        type: "object[]"
+        schema:   # any non-empty object: a rule that is not a Netcool {table, permission} gets its own `unverified` entry
+          type: object
+          minProperties: 1
+        description: "Permissions to test, in the connector's permission shape ({table: alerts.status, permission: select}); at most 500. The report has one entry per rule, in this order"
+    outputs:
+      access: { kind: rw.access.v1, description: "One entry per rule, in input order: hash, the rule, granted | denied | unverified, and evidence" }
+      principal: { schema: ./schemas/principal.v1.json, description: "The ObjectServer that answered (osname), the configured name when set, and the user" }

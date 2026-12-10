@@ -1,0 +1,24 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: zabbix/api, timeout: 120s }
+settings:
+  maxProblems: { type: integer, default: 2000, min: 10, max: 10000, description: "Most problems one poll reads (newest first); an open problem past the cut is checked with event.get instead, so none is lost" }
+tasks:
+  - name: poll-problems
+    title: Poll problems raised, updated or resolved since the cursor
+    description: Lists the open and recently resolved problems (problem.get recent, newest first) and diffs them against the cursor, keyed by eventid. Emits created for a problem raised since the last poll (version its start time), updated for a known open problem whose severity, acknowledgement, suppression or number of acknowledge actions changed (version the poll time), closed for a known one now resolved (version its recovery time), and deleted for one Zabbix no longer has. A known open problem problem.get stopped returning is read with event.get. Hosts come from trigger.get and host groups from host.get. With no cursor it remembers the problems open now and emits nothing, so a new subscription starts from the present. self is always false (the plugin never writes). Read-only.
+    script: scripts/poll_problems.py
+    tags: [problem]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { method: problem.get }
+      - { method: event.get }
+      - { method: trigger.get }
+      - { method: host.get }
+    inputs:
+      cursor: { type: string, default: "", description: "The opaque cursor the previous run returned (the poll time, the highest eventid seen and the open problems' state); empty on the first run" }
+      filter: { type: object, schema: { type: object, additionalProperties: { type: array } }, default: {}, description: "Pushdown hint: the union of the values the active subscriptions ask for, per matchField. severity becomes problem.get severities; the platform still matches every event afterwards" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope per problem raised, updated, resolved or deleted, oldest first, at most 500" }
+      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor for the next run" }

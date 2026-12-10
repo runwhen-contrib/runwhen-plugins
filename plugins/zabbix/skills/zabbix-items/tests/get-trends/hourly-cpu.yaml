@@ -1,0 +1,89 @@
+# Hand-written from Zabbix's documented responses (https://www.zabbix.com/documentation/6.4/en/manual/api/reference/trend/get); no live system was used.
+# The SUT does not model trend.get (SUT-GAPS.md). Three hours of ukapp01's CPU trends: normal, then the
+# hour the worker started spinning. `rwtask test` replays this file.
+resource: zabbix/connections/acme-prod
+inputs:
+  item: '45001'
+  since: '2026-12-10T03:00:00Z'
+  until: '2026-12-10T06:00:00Z'
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"item.get","params":{"itemids":["45001"],"output":["itemid","hostid","name","key_","value_type","units","delay","history","trends","status","state","error","lastclock","lastvalue","prevvalue"],"selectHosts":["hostid","host","name"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "result": [{"itemid": "45001", "hostid": "10501", "name": "CPU utilization", "key_": "system.cpu.util", "value_type": "0", "units": "%", "delay": "1m", "history": "7d", "trends": "365d", "status": "0", "state": "0", "error": "", "lastclock": "1796883540", "lastvalue": "99.55", "prevvalue": "99.55", "hosts": [{"hostid": "10501", "host": "ukapp01", "name": "ukapp01"}]}], "id": 1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"trend.get","params":{"itemids":["45001"],"limit":2000,"output":["itemid","clock","num","value_min","value_avg","value_max"],"time_from":1796871600,"time_till":1796882400}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "result": [{"itemid": "45001", "clock": "1796878800", "num": "60", "value_min": "14.2075", "value_avg": "48.9113", "value_max": "99.55"}, {"itemid": "45001", "clock": "1796871600", "num": "60", "value_min": "13.8812", "value_avg": "30.0431", "value_max": "46.1942"}, {"itemid": "45001", "clock": "1796875200", "num": "60", "value_min": "14.0001", "value_avg": "29.5507", "value_max": "45.196"}], "id": 1}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    trends:
+      count: 3
+      truncated: false
+      stats:
+        min: 13.8812
+        max: 99.55
+      points:
+        $contains:
+        - clock: '2026-12-10T03:00:00Z'
+          num: 60
+        - clock: '2026-12-10T04:00:00Z'
+          num: 60
+        - clock: '2026-12-10T05:00:00Z'
+          max: 99.55
+          num: 60

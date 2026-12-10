@@ -1,0 +1,90 @@
+# Hand-written from Zabbix's documented responses (https://www.zabbix.com/documentation/6.4/en/manual/api/reference/host/get); no live system was used.
+# The SUT's identity may call host.get, so it cannot answer 'No permissions to call'. The role allows
+# hostgroup.get but not host.get: host groups sync, the host partition is forbidden (nothing is swept)
+# and the run is partial. `rwtask test` replays this file.
+resource: zabbix/connections/acme-prod
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"hostgroup.get","params":{"limit":5001,"output":["groupid","name","flags"],"selectHosts":"count","sortfield":"name"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "result": [{"groupid": "2", "name": "Linux servers", "flags": "0", "hosts": "14"}, {"groupid": "22", "name": "Windows servers/UK", "flags": "0", "hosts": "6"}], "id": 1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"host.get","params":{"limit":5001,"output":["hostid","host","name","status","maintenance_status","description","flags"],"selectHostGroups":["groupid","name"],"selectInterfaces":["interfaceid","type","main","ip","dns","port","useip","available","error"],"selectParentTemplates":["templateid","name"],"selectTags":["tag","value"],"sortfield":"hostid"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "error": {"code": -32500, "message": "Application error.", "data": "No permissions to call \"host.get\"."}, "id": 1}
+    200
+  stderr: ''
+expect:
+  status: partial
+  errorCodes:
+  - permission_denied
+  outputs:
+    summary:
+      counts:
+        host-group: 2
+        host: 0
+      partitions:
+        complete: 1
+        failed: 0
+        forbidden: 1
+        excluded: 0
+    resources:
+      total: 2
+      items:
+      - type: host-group
+        id: '2'
+        displayName: Linux servers
+      - type: host-group
+        id: '22'
+        displayName: Windows servers/UK

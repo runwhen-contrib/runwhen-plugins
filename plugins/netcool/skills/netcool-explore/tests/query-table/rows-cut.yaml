@@ -1,0 +1,43 @@
+# Hand-written from IBM's Netcool/OMNIbus 8.1 HTTP interface reference (https://www.ibm.com/docs/en/SSSHTQ_8.1.0/omnibus/wip/api/reference/omn_api_http_tablecollectionservices.html); no live system was used.
+# The SUT has one alert, so it cannot show a cut answer: four rows, maxRows 3, truncated with omitted 1.
+# `rwtask test` replays this file.
+resource: netcool/connections/acme-agg
+inputs:
+  collist: Serial,Node,Severity
+settings:
+  maxRows: 3
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status?collist=Serial%2CNode%2CSeverity'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"rowset":{"osname":"NCOMS","dbname":"alerts","tblname":"status","affectedRows":4,"coldesc":[{"name":"Serial","type":"integer","size":4},{"name":"Node","type":"string","size":64},{"name":"Severity","type":"integer","size":4}],"rows":[{"Serial":41001,"Node":"lonrtr01","Severity":5},{"Serial":41002,"Node":"lonrtr02","Severity":5},{"Serial":41003,"Node":"lonsw07","Severity":4},{"Serial":41004,"Node":"lonsw08","Severity":3}]}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    response:
+      truncated: true
+      omitted: 1
+      rowset:
+        affectedRows: 4

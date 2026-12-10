@@ -1,0 +1,124 @@
+# Hand-written from Harness' API reference (https://apidocs.harness.io/pipeline/getpipelinelist); no live system was used.
+# Two projects listed; the key's roles do not cover `ledger` (403 on its pipeline list), so that pipeline
+# partition is forbidden (nothing of it is swept) and `payments` still syncs.
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: harness/connections/acme-prod
+now: '2026-12-10T05:57:32.931Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/ng/api/projects?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&pageIndex=0&pageSize=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"status":"SUCCESS","data":{"totalPages":1,"totalItems":2,"pageItemCount":2,"pageSize":100,"content":[{"project":{"orgIdentifier":"default","identifier":"payments","name":"Payments","color":"#0063f7","modules":["CD"],"description":"","tags":{}},"createdAt":1775001600000,"lastModifiedAt":1775001600000,"isFavorite":false},{"project":{"orgIdentifier":"default","identifier":"ledger","name":"Ledger","color":"#0063f7","modules":["CD"],"description":"","tags":{}},"createdAt":1775001600000,"lastModifiedAt":1775001600000,"isFavorite":false}],"pageIndex":0,"empty":false},"metaData":null,"correlationId":"6a5c3d0e-1b2f-4c3d-8e9f-0a1b2c3d4e5f"}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/list?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=payments&page=0&size=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data-binary
+  - '{"filterType":"PipelineSetup"}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"status":"SUCCESS","data":{"content":[{"name":"Deploy payments","identifier":"deploy_payments","description":"","tags":{"team":"payments"},"version":3,"numOfStages":2,"modules":["cd"],"stageNames":["Build","Deploy"],"executionSummaryInfo":{"numOfErrors":[0,0,0,0,0,0,0],"deployments":[1,0,2,0,1,0,0],"lastExecutionTs":1796870000000,"lastExecutionStatus":"Success","lastExecutionId":"kq3JtrSDTsuTZK1z2x2Yfw"},"storeType":"REMOTE"}],"totalElements":1,"totalPages":1,"last":true,"number":0,"size":100},"metaData":null,"correlationId":"6a5c3d0e-1b2f-4c3d-8e9f-0a1b2c3d4e5f"}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/list?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=ledger&page=0&size=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data-binary
+  - '{"filterType":"PipelineSetup"}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"status":"ERROR","code":"NG_ACCESS_DENIED","message":"Missing permission core_pipeline_view on pipeline","correlationId":"6a5c3d0e-1b2f-4c3d-8e9f-0a1b2c3d4e5f","detailedMessage":null,"responseMessages":[{"code":"NG_ACCESS_DENIED","level":"ERROR","message":"Missing
+    permission core_pipeline_view on pipeline","exception":null,"failureTypes":[]}],"metadata":null}
+
+    403'
+  stderr: ''
+expect:
+  status: partial
+  errorCodes:
+  - permission_denied
+  outputs:
+    summary:
+      counts:
+        project: 2
+        pipeline: 1
+      partitions:
+        complete: 2
+        failed: 0
+        forbidden: 1
+        excluded: 0
+  artifacts:
+    sync:
+      contains:
+      - '"status": "forbidden"'
+      - '"parentPath": "harness/connections/acme-prod/projects/ledger"'
+      - '"team": "payments"'

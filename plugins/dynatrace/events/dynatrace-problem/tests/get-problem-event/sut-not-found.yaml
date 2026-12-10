@@ -1,0 +1,37 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system dynatrace, scenario
+# core-services-process-crash-loop: Process unavailable problems open and close every 6 minutes while a
+# Failure rate increase problem stays open). `rwtask test` replays this file.
+# A problemId the environment does not have: Dynatrace's 404.
+resource: dynatrace/connections/sut-212
+inputs:
+  ref: -1234567890_1796879999000V2
+now: '2026-12-10T05:11:59.478Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/problems/-1234567890_1796879999000V2?fields=evidenceDetails'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"error":{"code":404,"message":"The problem -1234567890_1796879999000V2 could not be found."}}
+    404
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

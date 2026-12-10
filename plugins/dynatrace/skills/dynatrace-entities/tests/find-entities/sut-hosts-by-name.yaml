@@ -1,0 +1,49 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system dynatrace, scenario
+# core-services-process-crash-loop). `rwtask test` replays this file.
+resource: dynatrace/connections/sut-212
+inputs:
+  type: HOST
+  name: usapp
+now: '2026-12-10T05:14:01.684Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/entities?entitySelector=type%28%22HOST%22%29%2CentityName.contains%28%22usapp%22%29&fields=%2Bproperties%2C%2Btags%2C%2BmanagementZones%2C%2BlastSeenTms%2C%2BfirstSeenTms&pageSize=50'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"totalCount":2,"pageSize":50,"nextPageKey":null,"entities":[{"entityId":"HOST-4C5D6E7F8091A2B3","type":"HOST","displayName":"usapp01.us-dc.example.com","firstSeenTms":1759449600000,"lastSeenTms":1796879642067,"properties":{"osType":"WINDOWS","osVersion":"Windows Server 2019","ipAddress":["203.0.113.21"],"monitoringMode":"FULL_STACK","hostGroupName":"US_PROD","detectedName":"usapp01","cpuCores":8,"logicalCpuCores":16,"physicalMemory":34359738368,"state":"RUNNING"},"tags":[{"context":"CONTEXTLESS","key":"HostGroup","value":"US_PROD","stringRepresentation":"HostGroup:US_PROD"},{"context":"CONTEXTLESS","key":"cell","value":"US","stringRepresentation":"cell:US"},{"context":"CONTEXTLESS","key":"role","value":"App","stringRepresentation":"role:App"},{"context":"CONTEXTLESS","key":"color","value":"Green","stringRepresentation":"color:Green"},{"context":"CONTEXTLESS","key":"environment","value":"PROD","stringRepresentation":"environment:PROD"}],"managementZones":[{"id":"2959","name":"LedgerCloud Prod"}]},{"entityId":"HOST-5D6E7F8091A2B3C4","type":"HOST","displayName":"usapp02.us-dc.example.com","firstSeenTms":1766275200000,"lastSeenTms":1796879642067,"properties":{"osType":"WINDOWS","osVersion":"Windows Server 2019","ipAddress":["203.0.113.22"],"monitoringMode":"FULL_STACK","hostGroupName":"US_PROD","detectedName":"usapp02","cpuCores":8,"logicalCpuCores":16,"physicalMemory":34359738368,"state":"RUNNING"},"tags":[{"context":"CONTEXTLESS","key":"HostGroup","value":"US_PROD","stringRepresentation":"HostGroup:US_PROD"},{"context":"CONTEXTLESS","key":"cell","value":"US","stringRepresentation":"cell:US"},{"context":"CONTEXTLESS","key":"role","value":"App","stringRepresentation":"role:App"},{"context":"CONTEXTLESS","key":"color","value":"Green","stringRepresentation":"color:Green"},{"context":"CONTEXTLESS","key":"environment","value":"PROD","stringRepresentation":"environment:PROD"}],"managementZones":[{"id":"2959","name":"LedgerCloud Prod"}]}]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    entities:
+      selector: type("HOST"),entityName.contains("usapp")
+      total: 2
+      omitted: 0
+      items:
+        $contains:
+        - entityId: HOST-4C5D6E7F8091A2B3
+          type: HOST
+          displayName: usapp01.us-dc.example.com
+          managementZones:
+          - LedgerCloud Prod
+        - entityId: HOST-5D6E7F8091A2B3C4
+          displayName: usapp02.us-dc.example.com

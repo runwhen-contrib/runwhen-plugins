@@ -1,0 +1,38 @@
+# Hand-written from App Control's REST API v1 reference (https://developer.carbonblack.com/reference/enterprise-protection/8.11.0/rest-api/);
+# no live system was used. The SUT's token can read everything it serves; a user without View files and applications gets 401.
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: carbon-black-app-control/connections/acme-prod
+inputs:
+  path: fileCatalog
+  params:
+    q: fileName:*.exe
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%CBAC_SERVER_URL'
+  - --variable
+  - '%CBAC_API_TOKEN'
+  - --expand-url
+  - '{{CBAC_SERVER_URL:trim}}/api/bit9platform/v1/fileCatalog?q=fileName%3A%2A.exe&limit=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'X-Auth-Token: {{CBAC_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |2-
+
+    401
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - permission_denied

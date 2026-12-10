@@ -1,0 +1,28 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: dynatrace/api-token, timeout: 60s }
+settings:
+  maxBytes: { type: integer, default: 200000, min: 1000, max: 2000000, description: "Largest answer api-get returns, in bytes of JSON; longer lists are cut from the end and the cut counted in `omitted`" }
+tasks:
+  - name: api-get
+    title: GET an Environment API v2 read path
+    description: Sends one GET to an allow-listed Dynatrace Environment API v2 read path (problems, entities, entityTypes, events, eventTypes, eventProperties, metrics, slo, securityProblems, auditlogs, logs/search, logs/aggregate) with any query parameters, and returns the JSON answer, cut to maxBytes. Never reaches tokens, settings or the credential vault, and never writes. For exploration, and the fallback when no other Dynatrace task fits. Read-only.
+    script: scripts/api_get.py
+    tags: [explore]
+    readOnly: true
+    idempotent: true
+    explore: true
+    permissions:
+      - { scope: problems.read }
+      - { scope: entities.read }
+      - { scope: events.read }
+      - { scope: metrics.read }
+    inputs:
+      path: { type: string, description: "The path under /api/v2, e.g. entities, problems/<problemId>, metrics/query, entityTypes/SERVICE" }
+      params:
+        type: object
+        schema: { type: object, additionalProperties: { type: [string, number, boolean, "null"] } }
+        default: {}
+        description: "Query parameters, e.g. {\"entitySelector\": \"type(HOST)\", \"pageSize\": 20}; nextPageKey from a previous answer goes here alone"
+    outputs:
+      response: { schema: ./schemas/response.v1.json, description: "The path sent, whether the answer was cut, how many items each cut list lost, and the JSON body" }

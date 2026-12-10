@@ -1,0 +1,38 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: dynatrace/api-token, timeout: 60s }
+tasks:
+  - name: list-problems
+    title: List problems
+    description: Lists Davis problems active in a timeframe (default the last 24 hours), newest first, optionally only open or closed ones, by severity, impact, management zone, affected entities (entitySelector) or title text. Use it for "what is broken", "open problems in zone X", "problems on this service". Returns at most limit problems (default 50, max 500). Read-only.
+    script: scripts/list_problems.py
+    tags: [problem]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { scope: problems.read }
+    inputs:
+      status: { type: string, default: "", description: "open, closed, or empty for both" }
+      severity: { type: string, default: "", description: "Comma-separated severity levels: AVAILABILITY, ERROR, PERFORMANCE, RESOURCE_CONTENTION, CUSTOM_ALERT, MONITORING_UNAVAILABLE, INFO" }
+      impact: { type: string, default: "", description: "Comma-separated impact levels: APPLICATION, SERVICES, INFRASTRUCTURE, ENVIRONMENT" }
+      managementZone: { type: string, default: "", description: "Comma-separated management zone names (Dynatrace matches names that contain the text, case-insensitive)" }
+      entitySelector: { type: string, default: "", description: "Only problems affecting these entities, e.g. type(\"SERVICE\"),entityName(\"checkout\") or entityId(\"HOST-...\")" }
+      text: { type: string, default: "", description: "Text the problem must contain (title or entity names), at most 30 characters" }
+      since: { type: string, default: "now-24h", description: "Start of the timeframe: now-24h, a duration like 6h, an ISO timestamp or UTC milliseconds" }
+      until: { type: string, default: "", description: "End of the timeframe, same forms; empty for now" }
+      limit: { type: integer, default: 50, description: "Most problems to return; values above 500 are clamped" }
+    outputs:
+      problems: { schema: ./schemas/problems.v1.json, description: "total, omitted and items: problemId, displayId, title, status, severityLevel, impactLevel, start and end time, root cause, affected and impacted entities, management zones, tags" }
+  - name: get-problem
+    title: Get a problem with its evidence
+    description: Reads one problem by problemId or display ID (P-12345) with its evidence (the events and metric changes Davis correlated, which are root-cause relevant), impact analysis and recent comments. Use it once you know which problem, to see why Davis raised it and what it points at. Read-only.
+    script: scripts/get_problem.py
+    tags: [problem]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { scope: problems.read }
+    inputs:
+      problem: { type: string, description: "A problemId (from list-problems or an event) or a display ID such as P-12345" }
+    outputs:
+      problem: { schema: ./schemas/problem.v1.json, description: "The problem as in list-problems plus evidence, impacts, comments and the linked problem" }

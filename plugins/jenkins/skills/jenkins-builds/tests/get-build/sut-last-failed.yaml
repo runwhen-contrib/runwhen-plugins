@@ -1,0 +1,42 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system jenkins-eu, scenario
+# predeploy-check-bit9-connection-failure). `rwtask test` replays this file.
+resource: jenkins/connections/jenkins-eu
+inputs:
+  job: Deployment/Pre-Deployment Checks/00. All Deployemnt Checks
+  build: lastFailedBuild
+now: '2026-12-10T06:02:04.438Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/lastFailedBuild/api/json?tree=number%2Curl%2CdisplayName%2CfullDisplayName%2Cresult%2Cbuilding%2CinProgress%2Ctimestamp%2Cduration%2CestimatedDuration%2Cdescription%2CbuiltOn%2CkeepLog%2CqueueId%2Cactions%5Bcauses%5BshortDescription%2CuserId%2CuserName%2CupstreamProject%2CupstreamBuild%2CupstreamUrl%5D%2Cparameters%5Bname%2Cvalue%5D%2CfailCount%2CskipCount%2CtotalCount%5D%2Cartifacts%5BfileName%2CrelativePath%5D%2CchangeSet%5Bkind%2Citems%5BcommitId%2Cauthor%5BfullName%5D%2Cmsg%2Ctimestamp%5D%5D%2CchangeSets%5Bkind%2Citems%5BcommitId%2Cauthor%5BfullName%5D%2Cmsg%2Ctimestamp%5D%5D%2Cculprits%5BfullName%5D%2Cexecutor%5Bprogress%2ClikelyStuck%5D%2CpreviousBuild%5Bnumber%5D%2CnextBuild%5Bnumber%5D'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.FreeStyleBuild","actions":[{"_class":"hudson.model.CauseAction","causes":[{"_class":"hudson.triggers.TimerTrigger$TimerTriggerCause","shortDescription":"Started by timer"}]},{},{"_class":"org.jenkinsci.plugins.displayurlapi.actions.RunDisplayAction"}],"artifacts":[],"building":false,"description":"Cell:EU Environment:Prod Failed checks: Bit9 Connection,","displayName":"#21984","duration":178000,"estimatedDuration":168333,"executor":null,"fullDisplayName":"Deployment » Pre-Deployment Checks » 00. All Deployemnt Checks #21984","inProgress":false,"keepLog":false,"number":21984,"queueId":453890,"result":"FAILURE","timestamp":1796882200000,"url":"http://jenkins-eu-212.localhost:8023/job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/21984/","builtOn":"WIN-PREDEPLOY-EU01","changeSet":{"_class":"hudson.scm.EmptyChangeLogSet","items":[],"kind":null},"culprits":[]}
+    2.516.3|
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    build: { job: "Deployment/Pre-Deployment Checks/00. All Deployemnt Checks", number: 21984, result: FAILURE, description: 'Cell:EU Environment:Prod Failed checks: Bit9 Connection,', builtOn: WIN-PREDEPLOY-EU01 }

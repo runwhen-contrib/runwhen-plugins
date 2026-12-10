@@ -1,0 +1,31 @@
+# Projections over the stored documents (harness_base/discovery.py): a project's identifier, name,
+# description, modules, tags; a pipeline's name, modules, stageNames, numOfStages, storeType, tags,
+# lastExecution and last7Days.
+facets:
+  - key: hzProject
+    title: Project
+    description: "The project's name, description, enabled modules (CD, CI, ...) and tags."
+    appliesTo: { types: [project] }
+    schema: ./schemas/hzProject.v1.json
+    populator:
+      kind: projection
+      expression: "{name: name, description: description, modules: modules, tags: tags}"
+    volatility: config
+  - key: hzPipeline
+    title: Pipeline
+    description: "What the pipeline is: its modules (cd for a deployment, ci, pms for a custom pipeline), stage names, stage count, where its YAML is stored (INLINE or REMOTE) and its tags."
+    appliesTo: { types: [pipeline] }
+    schema: ./schemas/hzPipeline.v1.json
+    populator:
+      kind: projection
+      expression: "{modules: modules, stageNames: stageNames, numOfStages: numOfStages, storeType: storeType, tags: tags}"
+    volatility: config
+  - key: hzLastExecution
+    title: Last execution
+    description: "The pipeline's most recent execution (id, status, start) and its executions and failures over the last 7 days, as of the last discovery run."
+    appliesTo: { types: [pipeline] }
+    schema: ./schemas/hzLastExecution.v1.json
+    populator:
+      kind: projection
+      expression: "{lastExecution: lastExecution, executions7d: last7Days.executions, failed7d: last7Days.failed}"
+    volatility: state

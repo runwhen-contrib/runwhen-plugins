@@ -1,0 +1,43 @@
+# Hand-written from Dynatrace's documented responses (https://docs.dynatrace.com/docs/dynatrace-api/environment-api/tokens-v2/api-tokens/post-token-lookup);
+# the SUT serves no token lookup, so no live system was used. `calls` holds what curl printed:
+# the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: dynatrace/connections/acme-prod
+inputs:
+  rules:
+  - scope: problems.read
+now: '2026-12-10T05:06:41.998Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/apiTokens/lookup'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --expand-data
+  - '{"token":"{{DT_API_TOKEN:trim:json}}"}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 6
+  stdout: ''
+  stderr: 'curl: (6) Could not resolve host: abc12345.live.dynatrace.com
+
+    '
+expect:
+  status: failed
+  errorCodes:
+  - unreachable

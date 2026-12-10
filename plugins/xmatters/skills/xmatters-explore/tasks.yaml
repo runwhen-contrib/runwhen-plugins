@@ -1,0 +1,26 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: xmatters/api, timeout: 60s }
+settings:
+  maxBytes: { type: integer, default: 200000, min: 1000, max: 2000000, description: "Largest answer api-get returns, in bytes of JSON; longer lists are cut from the end and the cut counted in `omitted`" }
+tasks:
+  - name: api-get
+    title: GET an xMatters REST API read path
+    description: "Sends one GET to an allow-listed xMatters REST API v1 read path (events and their annotations and user-deliveries, event-suppressions, audits, groups with members, supervisors, shifts and occurrences, on-call, on-call-summary, people with group-memberships and supervisors, roles, plans, forms, sites, services, incidents) with any query parameters, and returns the JSON answer, cut to maxBytes. Never reaches the OAuth token endpoint, devices, workflow endpoints or constants, imports or security audits, and never writes. For exploration, and the fallback when no other xMatters task fits. Read-only."
+    script: scripts/api_get.py
+    tags: [explore]
+    readOnly: true
+    idempotent: true
+    explore: true
+    permissions:
+      - { resource: events, access: read }
+      - { resource: groups, access: read }
+    inputs:
+      path: { type: string, description: "The path under /api/xm/1, e.g. events, events/<id>/annotations, groups/<group>/shifts, audits" }
+      params:
+        type: object
+        schema: { type: object, additionalProperties: { type: [string, number, boolean, "null", array] } }
+        default: {}
+        description: "Query parameters, e.g. {\"status\": \"ACTIVE\", \"limit\": 20}; a list value is sent comma-separated (each item encoded)"
+    outputs:
+      response: { schema: ./schemas/response.v1.json, description: "The path sent, whether the answer was cut, how many items each cut list lost, and the JSON body" }

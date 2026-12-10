@@ -1,0 +1,40 @@
+# Projections over the stored document (zabbix_base/discovery.py): a host's is zabbix_base.hosts.compact
+# (hostid, host, name, status, inMaintenance, availability, interfaces, hostGroups, templates, tags, ...);
+# a host group's is {groupid, name, hostCount, discovered}.
+facets:
+  - key: zbxHost
+    title: Host
+    description: "The host's technical name, whether it is monitored, its interfaces (agent, SNMP, IPMI, JMX with IP or DNS) and the templates that monitor it."
+    appliesTo: { types: [host] }
+    schema: ./schemas/zbxHost.v1.json
+    populator:
+      kind: projection
+      expression: "{host: host, status: status, discovered: discovered, interfaces: interfaces[].{type: type, ip: ip, dns: dns, port: port, main: main}, templates: templates}"
+    volatility: config
+  - key: zbxOwnership
+    title: Host groups and tags
+    description: "The host groups the host is in and its tags (tag:value), the usual way a Zabbix server says which team owns what."
+    appliesTo: { types: [host] }
+    schema: ./schemas/zbxOwnership.v1.json
+    populator:
+      kind: projection
+      expression: "{hostGroups: hostGroups, tags: tagStrings}"
+    volatility: config
+  - key: zbxHostState
+    title: Availability and maintenance
+    description: "Whether Zabbix can reach the host's interfaces (available, unavailable, unknown) and whether it is in a maintenance period, as of the last discovery."
+    appliesTo: { types: [host] }
+    schema: ./schemas/zbxHostState.v1.json
+    populator:
+      kind: projection
+      expression: "{availability: availability, inMaintenance: inMaintenance}"
+    volatility: state
+  - key: zbxHostGroup
+    title: Host group
+    description: "The group's name, how many hosts it holds, and whether host discovery created it."
+    appliesTo: { types: [host-group] }
+    schema: ./schemas/zbxHostGroup.v1.json
+    populator:
+      kind: projection
+      expression: "{name: name, hostCount: hostCount, discovered: discovered}"
+    volatility: config

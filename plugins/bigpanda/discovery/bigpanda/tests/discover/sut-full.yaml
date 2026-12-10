@@ -1,0 +1,55 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system bigpanda, scenario
+# runaway-bpq-worker-cpu: one Critical incident for ukapp01's CPU, from a Zabbix alert Netcool forwarded).
+# The SUT's key sees one environment.
+# `rwtask test` replays this file.
+resource: bigpanda/connections/sut-212
+now: '2026-12-10T05:54:40.802Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%BIGPANDA_API_URL'
+  - --variable
+  - '%BIGPANDA_API_KEY'
+  - --expand-url
+  - '{{BIGPANDA_API_URL:trim}}/resources/v2.0/environments'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{BIGPANDA_API_KEY:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    [{"id":"env-lc-emea","name":"env-lc-emea","description":"","type":"custom","condition":"","created_on":1775001600,"updated_on":1775001600}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    summary:
+      counts:
+        environment: 1
+      partitions:
+        complete: 1
+        failed: 0
+        forbidden: 0
+        excluded: 0
+    environments:
+      total: 1
+      omitted: 0
+      items:
+      - id: env-lc-emea
+        name: env-lc-emea
+  artifacts:
+    sync:
+      contains:
+      - '"apiVersion": "rw.discovery.v1"'
+      - '"type": "environment"'
+      - '"name": "env-lc-emea"'

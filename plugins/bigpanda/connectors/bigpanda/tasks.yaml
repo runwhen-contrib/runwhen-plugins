@@ -1,0 +1,21 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable, --expand-url/-header import the credential from the environment)
+defaults: { credentials: bigpanda/api-key, timeout: 60s }
+tasks:
+  - name: check
+    title: Check the API key
+    description: "Probes what the connection's API key may read, since BigPanda cannot report a key's roles. environments/view is GET /resources/v2.0/environments; incidents/view is one search of the rule's environment (default the connection's): an answer is granted, 403 denied, 404 denied (no such environment for this key). full rules (Incident actions, Manage Environments Full Access) are unverified: only a write would prove them. A 401 (wrong, expired or deactivated key) fails the check. Returns the environments the key can list. Read-only."
+    script: scripts/check.py
+    tags: [permission-check]
+    readOnly: true
+    timeout: 60s
+    inputs:
+      rules:
+        type: "object[]"
+        schema:   # any non-empty object: a rule that is not a BigPanda permission gets its own `unverified` entry
+          type: object
+          minProperties: 1
+        description: "Permissions to test, in the connector's permission shape ({resource: incidents, access: view}); at most 500. The report has one entry per rule, in this order"
+    outputs:
+      access: { kind: rw.access.v1, description: "One entry per rule, in input order: hash, the rule, granted | denied | unverified, and evidence" }
+      key: { schema: ./schemas/key.v1.json, description: "What the probes learned about the key: authenticated, the environments it lists, what was probed" }

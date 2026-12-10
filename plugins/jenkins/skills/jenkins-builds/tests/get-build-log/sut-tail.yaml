@@ -1,0 +1,117 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system jenkins-us, scenario
+# healthy). `rwtask test` replays this file.
+# The target is a discovered job; HEAD learns the size, then the whole (small) log is read.
+resource: jenkins/connections/jenkins-us/jobs/Deployment%2FPre-Deployment%20Checks%2F00.%20All%20Deployemnt%20Checks
+inputs:
+  tailLines: 5
+now: '2026-12-10T06:00:44.600Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/lastBuild/api/json?tree=number%2Cresult%2Cbuilding%2Curl'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.FreeStyleBuild","building":false,"number":5821,"result":"SUCCESS","url":"http://jenkins-us-212.localhost:8023/job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/5821/"}
+    2.516.3|
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --head
+  - -o
+  - /dev/null
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/5821/logText/progressiveText?start=0'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: text/plain'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%header{x-text-size}|%header{x-more-data}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |2-
+
+    2.516.3|637||
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/5821/logText/progressiveText?start=0'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: text/plain'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%header{x-text-size}|%header{x-more-data}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    Started by timer
+    Running as SYSTEM
+    Building remotely on WIN-PREDEPLOY-US01 (windows) in workspace D:\Jenkins\workspace\Deployment\Pre-Deployment Checks\00. All Deployemnt Checks
+    [00. All Deployemnt Checks] $ powershell.exe -NonInteractive -ExecutionPolicy Bypass -File C:\Windows\TEMP\jenkins9217821267077768461.ps1
+    Cell:US Environment:Prod
+    [Check] Invoke-LedgerCloudTestTenant ... OK
+    [Check] WinRM ... OK
+    [Check] Database ... OK
+    [Check] Scheduler ... OK
+    [Check] Automation Folder ... OK
+    [Check] Bit9 Connection ... OK
+    All checks passed.
+    [description-setter] Description set: Cell:US Environment:Prod All checks passed
+    Finished: SUCCESS
+
+    2.516.3|637||
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    log: { job: "Deployment/Pre-Deployment Checks/00. All Deployemnt Checks", result: SUCCESS, building: false, fromByte: 0, truncated: false }

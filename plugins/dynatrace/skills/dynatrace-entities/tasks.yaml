@@ -1,0 +1,36 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: dynatrace/api-token, timeout: 60s }
+tasks:
+  - name: find-entities
+    title: Find monitored entities
+    description: Finds Dynatrace monitored entities (services, hosts, process groups, applications, ...) by an entitySelector, or by type plus a name fragment, tag and management zone, with their properties, tags and zones. Use it to turn a name from a ticket ("usapp02", "SessionManager") into entity IDs. Returns at most limit entities (default 50, max 500). Read-only.
+    script: scripts/find_entities.py
+    tags: [entity, topology]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { scope: entities.read }
+    inputs:
+      entitySelector: { type: string, default: "", description: "A full entitySelector, e.g. type(\"SERVICE\"),tag(\"team:payments\"); when set, the other filters are ignored" }
+      type: { type: string, default: "", description: "Entity type: SERVICE, HOST, PROCESS_GROUP, PROCESS_GROUP_INSTANCE, APPLICATION, SYNTHETIC_TEST, ..." }
+      name: { type: string, default: "", description: "Part of the display name (case-insensitive contains)" }
+      tag: { type: string, default: "", description: "A tag the entity carries: key:value or key" }
+      managementZone: { type: string, default: "", description: "A management zone name" }
+      since: { type: string, default: "", description: "Only entities seen since: now-72h, a duration like 7d, an ISO timestamp; empty for Dynatrace's default (72 hours)" }
+      limit: { type: integer, default: 50, description: "Most entities to return; values above 500 are clamped" }
+    outputs:
+      entities: { schema: ./schemas/entities.v1.json, description: "The selector used, total, omitted and items: entityId, type, displayName, properties, tags, managementZones, first and last seen" }
+  - name: get-entity
+    title: Get an entity with its relationships
+    description: Reads one entity by ID (SERVICE-..., HOST-..., PROCESS_GROUP_INSTANCE-...) with its properties, tags, management zones and Smartscape relationships (runs on, calls, called by, process of, ...). Use it to walk from a problem's root cause to what depends on it. Read-only.
+    script: scripts/get_entity.py
+    tags: [entity, topology]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { scope: entities.read }
+    inputs:
+      entityId: { type: string, description: "The entity ID, e.g. HOST-4C5D6E7F8091A2B3" }
+    outputs:
+      entity: { schema: ./schemas/entity.v1.json, description: "The entity plus fromRelationships and toRelationships ({relation: [entity ids]})" }

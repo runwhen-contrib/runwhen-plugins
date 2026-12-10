@@ -1,0 +1,49 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system netcool, ObjectServer NCOMS, scenario
+# runaway-bpq-worker-cpu: one Critical row, Serial 3917148, ZBX:ukapp01:system.cpu.util, forwarded from Zabbix).
+# A filter, a column list and an order, passed through as the ObjectServer's filter, collist and orderby.
+# `rwtask test` replays this file.
+resource: netcool/connections/sut-212
+inputs:
+  filter: Severity >= 4
+  collist: Serial,Node,Severity,Summary,Tally,ExtendedAttr
+  orderby: Severity desc
+now: '2026-12-10T06:01:11.096Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status?collist=Serial%2CNode%2CSeverity%2CSummary%2CTally%2CExtendedAttr&filter=Severity%20%3E%3D%204&orderby=Severity%20DESC'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"rowset":{"osname":"NCOMS","dbname":"alerts","tblname":"status","affectedRows":1,"coldesc":[{"name":"Serial","type":"integer","size":4},{"name":"Node","type":"string","size":64},{"name":"Severity","type":"integer","size":4},{"name":"Summary","type":"string","size":255},{"name":"Tally","type":"integer","size":4},{"name":"ExtendedAttr","type":"string","size":4096}],"rows":[{"Serial":3917148,"Node":"ukapp01","Severity":5,"Summary":"ZBX-CM-EMEA:Windows OS: The server is utilizing a high amount of CPU (99.55 %).","Tally":1,"ExtendedAttr":"ZabbixEventId=\"8812001\";ZabbixTriggerId=\"23001\";class=\"os\";component=\"cpu\";target=\"windows\""}]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    response:
+      truncated: false
+      rowset:
+        rows:
+        - Serial: 3917148
+          Node: ukapp01
+          Severity: 5
+          Tally: 1
+          Summary: 'ZBX-CM-EMEA:Windows OS: The server is utilizing a high amount of CPU (99.55 %).'
+          ExtendedAttr: ZabbixEventId="8812001";ZabbixTriggerId="23001";class="os";component="cpu";target="windows"

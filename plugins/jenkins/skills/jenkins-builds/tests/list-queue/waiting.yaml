@@ -1,0 +1,59 @@
+# Hand-written from Jenkins' documented remote-access API (https://www.jenkins.io/doc/book/using/remote-access-api/)
+# and the JSON its classes export; no live system was used.
+# The SUT's queue is always empty, so a queue with a stuck and a blocked item is written by hand;
+# folder narrows it to payments.
+resource: jenkins/connections/acme-ci
+inputs:
+  folder: payments
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/queue/api/json?tree=items%5Bid%2CinQueueSince%2Cwhy%2Cblocked%2Cbuildable%2Cstuck%2Ctask%5Bname%2CfullName%2Curl%5D%2Cactions%5Bcauses%5BshortDescription%2CuserId%2CuserName%2CupstreamProject%2CupstreamBuild%2CupstreamUrl%5D%5D%5D'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.Queue","discoverableItems":[],"items":[{"_class":"hudson.model.Queue$BuildableItem","actions":[{"_class":"hudson.model.CauseAction","causes":[{"_class":"hudson.model.Cause$UpstreamCause","shortDescription":"Started by upstream project \"payments/build\" build number 812","upstreamBuild":812,"upstreamProject":"payments/build","upstreamUrl":"job/payments/job/build/"}]}],"blocked":false,"buildable":true,"id":90211,"inQueueSince":1796882400000,"stuck":true,"task":{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowJob","fullName":"payments/release","name":"release","url":"https://ci.example.com/job/payments/job/release/"},"why":"Waiting for next available executor on \u2018linux-large\u2019"},{"_class":"hudson.model.Queue$BlockedItem","actions":[{"_class":"hudson.model.CauseAction","causes":[{"_class":"hudson.triggers.TimerTrigger$TimerTriggerCause","shortDescription":"Started by timer"}]}],"blocked":true,"buildable":false,"id":90230,"inQueueSince":1796883600000,"stuck":false,"task":{"_class":"hudson.model.FreeStyleProject","fullName":"nightly/cleanup","name":"cleanup","url":"https://ci.example.com/job/nightly/job/cleanup/"},"why":"Build #77 is already in progress (ETA: 4 min 10 sec)"}]}
+    2.516.3|
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    queue:
+      folder: payments
+      total: 1
+      items:
+        $containsWhere:
+          id: 90211
+          job: payments/release
+          stuck: true
+          waitingMs: 1800000
+          why: Waiting for next available executor on ‘linux-large’
+          causes:
+          - type: Cause$UpstreamCause
+            trigger: upstream
+            description: Started by upstream project "payments/build" build number 812
+            upstreamProject: payments/build
+            upstreamBuild: 812
+            upstreamUrl: job/payments/job/build/

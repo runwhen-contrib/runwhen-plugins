@@ -1,0 +1,61 @@
+# Hand-written from Jenkins' documented behaviour (https://www.jenkins.io/doc/book/using/remote-access-api/,
+# https://www.jenkins.io/doc/book/security/access-control/); no live system was used.
+# The SUT's user has every read; a user without Overall/Read gets Jenkins' Access Denied page (HTTP 403)
+# on /me, and then every Jenkins rule is denied.
+resource: jenkins/connections/acme-ci
+inputs:
+  rules:
+  - permission: Overall/Read
+  - permission: Job/Read
+  - permission: Job/Build
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/me/api/json?tree=id%2CfullName%2CabsoluteUrl'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    <html><head><title>Access Denied [Jenkins]</title></head><body><div id="main-panel"><h1>Access Denied</h1><p>svc-runwhen is missing the Overall/Read permission</p></div></body></html>
+    2.516.3|
+    403
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    principal:
+      id: ''
+    controller:
+      topLevelItems: null
+    access:
+      rules:
+        $contains:
+        - rule:
+            permission: Overall/Read
+          verdict: denied
+        - rule:
+            permission: Job/Read
+          verdict: denied
+        - rule:
+            permission: Job/Build
+          verdict: denied

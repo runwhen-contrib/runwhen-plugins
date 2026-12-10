@@ -1,0 +1,37 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: bigpanda/api-key, timeout: 60s }
+tasks:
+  - name: list-incidents
+    title: List incidents with their alerts
+    description: "Searches one BigPanda environment's incidents (default the connection's), newest change first, with each incident's alerts: status, severity, active, start and last change, hosts, checks, source systems, incident tags and BigPanda's AI root cause. Narrow it with a BPQL query (host = ukapp01, check = \"*CPU*\", source_system = oim.netcool), a folder (active, unhandled, snoozed, resolved, ...) or a time window. Use it for 'what is BigPanda alerting on' or 'incidents on host X'. Returns at most limit incidents (default 20, max 100). Read-only."
+    script: scripts/list_incidents.py
+    tags: [incident, alert]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { resource: incidents, access: view }
+    inputs:
+      environment: { type: string, default: "", description: "An environment id (bigpanda-environments/list-environments); empty for the connection's environment" }
+      query: { type: string, default: "", description: "BPQL over incident and alert tags, at most 2000 characters, e.g. host = ukapp01 AND status IN [critical, warning]; empty for every incident" }
+      folder: { type: string, default: "", description: "One BigPanda folder: active, unhandled, shared, snoozed, maintenance or resolved; empty for all folders" }
+      since: { type: string, default: "", description: "Only incidents active at some point after this: a duration like 24h, an ISO timestamp or epoch seconds; empty for no lower bound" }
+      until: { type: string, default: "", description: "Only incidents active at some point before this, same forms; empty for now" }
+      sortBy: { type: string, default: "last_change", description: "last_change (newest change first), start, status or alerts" }
+      limit: { type: integer, default: 20, description: "Most incidents to return; values above 100 are clamped" }
+    outputs:
+      incidents: { schema: ./schemas/incidents.v1.json, description: "total, omitted and items: id, title, status, severity, active, times, environments, folders, incident tags, AI root cause, hosts, checks, source systems and up to 20 alerts each" }
+  - name: get-incident
+    title: Get an incident with its alerts
+    description: "Reads one BigPanda incident by id with all its alerts (up to 200): each alert's status, source system, primary and secondary property values (host, check), description, times and every tag, plus the incident's tags and AI root cause. Use it once you know which incident, from a list, an event or a ticket that quotes a BigPanda incident id. Read-only."
+    script: scripts/get_incident.py
+    tags: [incident, alert]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { resource: incidents, access: view }
+    inputs:
+      incident: { type: string, description: "The incident id (24 hexadecimal characters in BigPanda), from list-incidents or an event" }
+      environment: { type: string, default: "", description: "The environment id the incident is in; empty for the connection's environment" }
+    outputs:
+      incident: { schema: ./schemas/incident.v1.json, description: "The incident as in list-incidents with up to 200 alerts" }

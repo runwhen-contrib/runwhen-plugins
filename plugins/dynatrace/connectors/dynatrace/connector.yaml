@@ -1,0 +1,48 @@
+apiVersion: runwhen.com/connector/v1
+title: Dynatrace
+docs: https://docs.dynatrace.com/docs/dynatrace-api/environment-api
+
+# --- what tools read (D38, D45) ---------------------------------------------
+#   DT_ENVIRONMENT_URL  the environment, scheme + host (https://<id>.live.dynatrace.com); tasks add /api/v2/...
+#   DT_API_TOKEN        an access token (dt0c01....), sent as `Authorization: Api-Token <token>`
+# A task never puts DT_API_TOKEN in argv: curl reads it from the environment (dynatrace_base/client.py).
+credentialTypes:
+  dynatrace/api-token:
+    title: Dynatrace access token
+    description: "The environment URL in DT_ENVIRONMENT_URL and an Environment API v2 access token in DT_API_TOKEN."
+    materialize:
+      env: [DT_ENVIRONMENT_URL, DT_API_TOKEN]
+      nonSecret: [DT_ENVIRONMENT_URL]
+
+# --- how a credential reference becomes that type (D67) -----------------------
+# OAuth clients and platform tokens (dt0s16., Bearer) serve the Dynatrace platform APIs (Grail,
+# AutomationEngine), not the Environment API v2 this plugin reads; they are not in 0.1.0.
+authMethods:
+  api-token:
+    title: Access token
+    description: "An access token with the read scopes this plugin's tasks use, from a Secret, Vault or a file, plus the environment URL."
+    produces: dynatrace/api-token
+    accepts: [k8s-secret, vault, file]
+    script: auth/api_token.py
+    inputs:
+      environmentUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The environment URL, scheme and host only: https://<environment-id>.live.dynatrace.com (http only for a test system)" }
+    setup:
+      steps:
+        - { id: environment, type: input, inputs: [environmentUrl] }
+        - id: create-token
+          type: external-action
+          title: Generate an access token in Dynatrace
+          actor: Dynatrace environment admin
+          instructions: >-
+            In Dynatrace, open Access tokens › Generate new token. Name it `runwhen-{{connection.name}}`
+            and select the scopes Read problems (problems.read), Read entities (entities.read), Read events
+            (events.read) and Read metrics (metrics.read). Generate it and copy the token (it starts with
+            dt0c01. and is shown once).
+          confirm: I generated the token
+        - { id: token, type: secret, keys: [{ name: apiToken, title: Access token }] }
+        - { id: check, type: verify }
+
+# --- what a task may declare and a connection verifies (CD3) ----------------
+permissions:
+  schema: ./schemas/dynatrace-permission.json   # one permission = one token scope (D68)
+check: check

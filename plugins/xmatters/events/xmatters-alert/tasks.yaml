@@ -1,0 +1,22 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: xmatters/api, timeout: 120s }
+settings:
+  maxItems: { type: integer, default: 5000, min: 1, max: 50000, description: "Most open events one poll reads (pages of 1000); when more are open, the ones not read keep their last known state until the next poll" }
+  maxRefetch: { type: integer, default: 50, min: 1, max: 500, description: "Most events one poll re-reads to learn that they closed; the rest are re-read on the next poll" }
+tasks:
+  - name: poll-alerts
+    title: Poll alerts started or terminated since the cursor
+    description: "Lists the open xMatters events (GET /events?status=ACTIVE,SUSPENDED with properties and targeted recipients) and diffs them with the ids the cursor remembers, since xMatters has no updated-since query: created for an event the last poll did not see (version its created time); for one it saw that is no longer open, re-reads GET /events/{id} and emits closed when it is TERMINATED (version its terminated time) or deleted when it is gone. With no cursor it reads the open events, emits nothing and remembers them, so a new subscription starts from the present. self is always false (the plugin never writes). Read-only."
+    script: scripts/poll_alerts.py
+    tags: [alert, event]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { resource: events, access: read }
+    inputs:
+      cursor: { type: string, default: "", description: "The opaque cursor the previous run returned (the poll time and the event ids it saw open); empty on the first run" }
+      filter: { type: object, schema: { type: object, additionalProperties: { type: array } }, default: {}, description: "Pushdown hint: the union of the values the active subscriptions ask for, per matchField. priority, form, plan and group become GET /events parameters (priority, form, plan, targetedRecipients); the platform still matches every event afterwards" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope per event that started, terminated or disappeared, oldest first" }
+      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor for the next run" }

@@ -1,0 +1,21 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: xmatters/api, timeout: 60s }
+settings:
+  groupTypes: { type: string, default: "", description: "Comma-separated group types to discover (ON_CALL, BROADCAST, DYNAMIC); empty for every group the user can see" }
+  maxItems: { type: integer, default: 5000, min: 1, max: 50000, description: "Most groups a run reads; with more, the run syncs what it read but does not mark the partition complete, so nothing is swept" }
+tasks:
+  - name: discover
+    title: Discover groups
+    description: "Lists the groups the integration user can see (GET /groups with supervisors, paged by 1000) and syncs them as resources named by group id, with the group name as display name and its type, status, description, site and supervisors as the xmGroup facet. Read-only."
+    script: scripts/discover.py
+    tags: [discovery, inventory]
+    readOnly: true
+    timeout: 600s
+    credentials: [xmatters/api, runwhen/sync]    # runwhen/sync is platform-minted per run by the lease, not a connection
+    permissions:
+      - { resource: groups, access: read }
+    outputs:
+      summary: { kind: rw.discovery.summary.v1, description: "Counts per type, partitions, and per-type errors" }
+      groups: { schema: ./schemas/groups.v1.json, description: "The discovered groups (id, name, type), at most 200 listed" }
+      sync: { artifact: { contentType: application/json, maxSize: 20Mi }, description: "The whole rw.discovery.v1 sync (open, item batches, commit)" }

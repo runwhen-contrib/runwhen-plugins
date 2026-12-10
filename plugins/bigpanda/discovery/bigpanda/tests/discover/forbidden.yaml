@@ -1,0 +1,50 @@
+# Hand-written from BigPanda's documentation (https://api-docs.bigpanda.io/search-incidents-37770096e0,
+# https://docs.bigpanda.io/reference/retrieve-incident-by-id); no live system was used.
+# The SUT's key may list environments; a key whose role lacks Manage Environments is refused (403).
+# The partition is forbidden, so nothing is swept.
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: bigpanda/connections/acme-prod
+inputs: {}
+now: '2026-12-10T06:00:00Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%BIGPANDA_API_URL'
+  - --variable
+  - '%BIGPANDA_API_KEY'
+  - --expand-url
+  - '{{BIGPANDA_API_URL:trim}}/resources/v2.0/environments'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{BIGPANDA_API_KEY:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"status":403,"errors":["Forbidden"]}
+    403
+  stderr: ''
+expect:
+  status: partial
+  errorCodes:
+  - permission_denied
+  outputs:
+    summary:
+      counts:
+        environment: 0
+      partitions:
+        complete: 0
+        failed: 0
+        forbidden: 1
+        excluded: 0
+    environments:
+      total: 0
+      omitted: 0
+      items: []

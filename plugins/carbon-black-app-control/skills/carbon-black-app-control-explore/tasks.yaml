@@ -1,0 +1,28 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: carbon-black-app-control/api-token, timeout: 60s }
+settings:
+  maxBytes: { type: integer, default: 200000, min: 1000, max: 2000000, description: "Largest answer api-get returns, in bytes of JSON; a longer list is cut from the end and the cut counted in `omitted`" }
+tasks:
+  - name: api-get
+    title: GET an App Control REST API v1 read object
+    description: "Sends one GET to an allow-listed App Control REST API v1 object (computer, policy, event, internalEvent, approvalRequest, fileCatalog, fileInstance, fileRule, publisher, certificate, updater, driftReport, ...) or <object>/<id>, with q conditions, limit, offset, sort and group parameters, and returns the JSON answer cut to maxBytes. Never reaches users, API tokens or server configuration, and never writes. For exploration, and the fallback when no other App Control task fits. Read-only."
+    script: scripts/api_get.py
+    tags: [explore]
+    readOnly: true
+    idempotent: true
+    explore: true
+    permissions:
+      - { permission: View computers }
+      - { permission: View policies }
+      - { permission: View events }
+      - { permission: View files and applications }
+    inputs:
+      path: { type: string, description: "An object, or <object>/<id>, under /api/bit9platform/v1: computer, event, fileInstance, policy/12, ..." }
+      params:
+        type: object
+        schema: { type: object, additionalProperties: { type: [string, number, boolean, "null", array], items: { type: [string, number] } } }
+        default: {}
+        description: "Query parameters: q (a condition or a list of them, ANDed), limit (1..1000, -1 for a count; default 100), offset, sort, group, groupType, groupStep, expand"
+    outputs:
+      response: { schema: ./schemas/response.v1.json, description: "The path sent, whether the answer was cut, how many items each cut list lost, the item count, and the JSON body" }

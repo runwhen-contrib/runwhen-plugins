@@ -1,0 +1,143 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system zabbix-emea, Zabbix 6.4.18,
+# scenario runaway-bpq-worker-cpu: hosts ukapp01 and uksql01 in Windows servers; problem 8812001, High,
+# CPU on ukapp01 since 05:23:53).
+# host ukapp01 (host.get by technical name), minSeverity High (severities 4, 5), tag component:cpu,
+# unacknowledged only.
+# `rwtask test` replays this file.
+resource: zabbix/connections/sut-212
+inputs:
+  host: ukapp01
+  minSeverity: High
+  tag: component:cpu
+  acknowledged: 'false'
+now: '2026-12-10T06:04:17.519Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"host.get","params":{"filter":{"host":["ukapp01"]},"output":["hostid","host"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc":"2.0","result":[{"hostid":"10501","host":"ukapp01"}],"id":1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"problem.get","params":{"acknowledged":false,"evaltype":0,"hostids":["10501"],"limit":51,"output":["eventid","objectid","clock","r_eventid","r_clock","name","severity","acknowledged","suppressed","opdata"],"selectTags":["tag","value"],"severities":[4,5],"sortfield":["eventid"],"sortorder":"DESC","tags":[{"operator":1,"tag":"component","value":"cpu"}]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc":"2.0","result":[{"eventid":"8812001","objectid":"23001","clock":"1796880233","r_eventid":"0","r_clock":"0","name":"Windows OS: The server is utilizing a high amount of CPU (99.55 %).","severity":"4","acknowledged":"0","suppressed":"0","opdata":"","tags":[{"tag":"class","value":"os"},{"tag":"component","value":"cpu"},{"tag":"target","value":"windows"}]}],"id":1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"trigger.get","params":{"output":["triggerid"],"selectHosts":["hostid","host","name"],"triggerids":["23001"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc":"2.0","result":[{"triggerid":"23001","hosts":[{"hostid":"10501","host":"ukapp01","name":"ukapp01"}]}],"id":1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"host.get","params":{"hostids":["10501"],"output":["hostid"],"selectHostGroups":["groupid","name"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc":"2.0","result":[{"hostid":"10501","hostgroups":[{"groupid":"118","name":"Windows servers"}]}],"id":1}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    problems:
+      count: 1
+      items:
+        $contains:
+        - { eventid: '8812001', severity: 4, hostNames: [ukapp01] }

@@ -1,0 +1,80 @@
+apiVersion: runwhen.com/connector/v1
+title: xMatters
+docs: https://help.xmatters.com/xmapi/
+
+# --- what tools read (D38, D45) ---------------------------------------------
+# Both auth methods produce the same type, so every task is method-agnostic:
+#   XMATTERS_BASE_URL  the REST API base URL, https://<company>.xmatters.com/api/xm/1 (the auth
+#                      script adds /api/xm/1 to the instanceUrl input); tasks add /events, /groups, ...
+#   XMATTERS_USERNAME  the integration user (or `x-api-key-<key>`): the connection's principal; the
+#                      check looks it up with GET /people/{username}?embed=roles
+#   XMATTERS_AUTH      the whole Authorization header value, `Basic <base64>` or `Bearer <token>`
+# A task never puts XMATTERS_AUTH in argv: curl reads it from the environment (xmatters_base/client.py).
+credentialTypes:
+  xmatters/api:
+    title: xMatters REST API access
+    description: "The REST API base URL, the integration user's name and the Authorization header value the xMatters REST API v1 takes."
+    materialize:
+      env: [XMATTERS_BASE_URL, XMATTERS_USERNAME, XMATTERS_AUTH]
+      nonSecret: [XMATTERS_BASE_URL, XMATTERS_USERNAME]
+
+# --- how a credential reference becomes that type (D67) -----------------------
+authMethods:
+  basic:
+    title: Username and password (or API key)
+    description: "HTTP Basic with a REST Web Service user's user ID and password, or with an xMatters API key (username x-api-key-<key>, password the key's secret). The default."
+    produces: xmatters/api
+    accepts: [k8s-secret, vault, file]
+    script: auth/basic.py
+    inputs:
+      instanceUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The xMatters instance, scheme and host only: https://<company>.xmatters.com (the plugin adds /api/xm/1; http only for a test system)" }
+    setup:
+      steps:
+        - { id: instance, type: input, title: xMatters instance, inputs: [instanceUrl] }
+        - id: create-user
+          type: external-action
+          title: Create the integration user in xMatters
+          actor: xMatters company supervisor
+          instructions: >-
+            In xMatters, open Users › Add User. Give it the User ID `runwhen-{{connection.name}}`, the role
+            REST Web Service User (an API-only role; it reads events, groups, on-call schedules and people)
+            and a strong password. Add it as an observer role, or leave observedByAll on, for the groups
+            RunWhen should see. To let RunWhen read who was notified of an event and how they responded
+            (user deliveries and audits), ask xMatters Support to add the ability.act.HistoricalDataAccess
+            permission to a function of one of the user's roles. To use an API key instead of the password,
+            open the user's profile › API Keys › Add API Key and use `x-api-key-<key>` as the username and the
+            key's secret as the password.
+          confirm: I created the user
+        - { id: credentials, type: secret, keys: [{ name: username, title: User ID (or x-api-key-<key>) }, { name: password, title: Password (or API key secret) }] }
+        - { id: check, type: verify }
+  oauth-password:
+    title: OAuth (password grant)
+    description: "The integration user's user ID and password traded for a short-lived bearer token with xMatters' OAuth2 password grant (POST /api/xm/1/oauth2/token with the instance's client ID) each time a task runs."
+    produces: xmatters/api
+    accepts: [k8s-secret, vault, file]
+    script: auth/oauth_password.py
+    inputs:
+      instanceUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The xMatters instance, scheme and host only: https://<company>.xmatters.com (the plugin adds /api/xm/1; http only for a test system)" }
+      clientId: { type: string, required: true, pattern: "^[A-Za-z0-9-]{8,64}$", description: "The instance's OAuth client ID, a GUID shown under Workflows › OAuth (an identifier, not a secret)" }
+    setup:
+      steps:
+        - { id: instance, type: input, title: xMatters instance, inputs: [instanceUrl] }
+        - id: create-user
+          type: external-action
+          title: Create the integration user in xMatters
+          actor: xMatters company supervisor
+          instructions: >-
+            In xMatters, open Users › Add User. Give it the User ID `runwhen-{{connection.name}}`, the role
+            REST Web Service User and a strong password. To let RunWhen read who was notified of an event
+            (user deliveries and audits), ask xMatters Support to add the ability.act.HistoricalDataAccess
+            permission to a function of one of the user's roles. Then open Workflows › OAuth and copy the
+            client ID it shows.
+          confirm: I created the user and copied the client ID
+        - { id: client, type: input, title: OAuth client ID, inputs: [clientId] }
+        - { id: credentials, type: secret, keys: [{ name: username, title: User ID }, { name: password, title: Password }] }
+        - { id: check, type: verify }
+
+# --- what a task may declare and a connection verifies (CD3) ----------------
+permissions:
+  schema: ./schemas/xmatters-permission.json   # one permission = read (or write) access to one API resource (D68)
+check: check

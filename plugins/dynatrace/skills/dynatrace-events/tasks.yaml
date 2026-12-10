@@ -1,0 +1,36 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: dynatrace/api-token, timeout: 60s }
+tasks:
+  - name: list-events
+    title: List events
+    description: Lists Dynatrace events in a timeframe (default the last 24 hours), newest first, by event type (PROCESS_UNAVAILABLE, CPU_SATURATED, CUSTOM_DEPLOYMENT, CUSTOM_CONFIGURATION, ...), status, an eventSelector or the entities they are on. Use it for "what changed or happened on X before the problem" (deployments, config changes, restarts, availability events). Each event names the problems it belongs to. Returns at most limit events (default 100, max 1000). Read-only.
+    script: scripts/list_events.py
+    tags: [event, change]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { scope: events.read }
+    inputs:
+      eventType: { type: string, default: "", description: "Comma-separated event types, e.g. CUSTOM_DEPLOYMENT,PROCESS_RESTART" }
+      status: { type: string, default: "", description: "OPEN, CLOSED, or empty for both" }
+      eventSelector: { type: string, default: "", description: "More eventSelector criteria, e.g. property.dt.event.is_rootcause_relevant(true)" }
+      entitySelector: { type: string, default: "", description: "Only events on these entities, e.g. entityId(\"HOST-...\") or type(\"SERVICE\"),entityName(\"checkout\")" }
+      since: { type: string, default: "now-24h", description: "Start of the timeframe: now-24h, a duration like 6h, an ISO timestamp or UTC milliseconds" }
+      until: { type: string, default: "", description: "End of the timeframe, same forms; empty for now" }
+      limit: { type: integer, default: 100, description: "Most events to return; values above 1000 are clamped" }
+    outputs:
+      events: { schema: ./schemas/events.v1.json, description: "total, omitted and items: eventId, eventType, title, status, start and end time, entity, properties, problemIds, management zones, tags" }
+  - name: get-event
+    title: Get an event
+    description: Reads one Dynatrace event by eventId with its properties (description, deployment version, changed configuration, ...) and the problems it belongs to. Read-only.
+    script: scripts/get_event.py
+    tags: [event]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { scope: events.read }
+    inputs:
+      eventId: { type: string, description: "The eventId, from list-events or a problem's evidence" }
+    outputs:
+      event: { schema: ./schemas/event.v1.json, description: "The event" }

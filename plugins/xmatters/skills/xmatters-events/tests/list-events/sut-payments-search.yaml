@@ -1,0 +1,50 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system xmatters, scenario
+# payments-stuck-after-bank-sftp-outage: the payments monitor raised an xMatters event, no Dynatrace
+# problem). `rwtask test` replays this file.
+# Search words (all must match) and status ACTIVE: the payments event, with the files left in Temp.
+resource: xmatters/connections/sut-212
+inputs:
+  search: PAYMENTS NORTW
+  status: ACTIVE
+now: '2026-12-10T05:59:40.659Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/events?status=ACTIVE&search=PAYMENTS%20NORTW&from=2026-12-09T05%3A59%3A40.659Z&embed=properties,targetedRecipients&sortBy=START_TIME&sortOrder=DESCENDING&offset=0&limit=50'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"count":1,"total":1,"data":[{"id":"773fb33f-aa1e-4e5f-b40b-59aadaa39f3d","name":"[CUSTOMER] Prod-US NORTW [PAYMENTS] ACTION REQUIRED - payments error","eventId":"44468196","eventType":"STANDARD","created":"2026-12-10T05:59:31.000Z","terminated":null,"status":"ACTIVE","priority":"MEDIUM","incident":null,"expirationInMinutes":1440,"form":{"id":"ac95e72d-d158-475b-b56d-6fbc6fec5629","name":"LEDGERCLOUD-PAYMENTS"},"plan":{"id":"3626abf7-5dd1-48fc-a60c-27ec5cd33d5c","name":"LedgerCloud SaaS Monitoring"},"submitter":{"id":"bdb6233d-b679-4627-83b6-510fd3ba96ec","targetName":"ledgercloud-payments-monitor","recipientType":"PERSON","links":{"self":"/api/xm/1/people/bdb6233d-b679-4627-83b6-510fd3ba96ec"}},"requestId":"2472e0cb-6075-4189-a438-750ae5ab3d8d","responseCountsEnabled":false,"bypassPhoneIntro":false,"requirePhonePassword":false,"escalationOverride":false,"overrideDeviceRestrictions":false,"properties":{"title":"[CUSTOMER] Prod-US NORTW [PAYMENTS] ACTION REQUIRED - payments error","cell":"Prod-US","customer":"NORTW","incompleteFiles":"Temp\nPAYOUT_BANKA_20261210054516011.xml\nPAYOUT_BANKA_20261210054517011.xml","jobName":"Payments export - BANKA","monitoringMessageId":"20261210-LEDGERCLOUD-PAYMENTS-Prod-US-NORTW","source":"LEDGERCLOUD-PAYMENTS"},"links":{"self":"/api/xm/1/events/773fb33f-aa1e-4e5f-b40b-59aadaa39f3d"}}],"links":{"self":"/api/xm/1/events?status=ACTIVE&search=PAYMENTS+NORTW&from=2026-12-09T05%3A59%3A40.659Z&embed=properties%2CtargetedRecipients&sortBy=START_TIME&sortOrder=DESCENDING&offset=0&limit=50"}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      total: 1
+      items:
+        $contains:
+        - eventId: "44468196"
+          status: ACTIVE
+          form:
+            name: LEDGERCLOUD-PAYMENTS
+          submitter: ledgercloud-payments-monitor
+          properties:
+            customer: NORTW
+            jobName: Payments export - BANKA

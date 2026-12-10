@@ -1,0 +1,165 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system harness, scenario
+# release-misconfigures-one-app-node: release 356 to Prod-US ended 30 minutes before onset, and a
+# PreDeployment_Checks run failed earlier in the deploy window). `rwtask test` replays this file.
+# The cursor's poll time is 03:50Z: since then PreDeployment_Checks #861 failed (03:57Z) and release 356
+# succeeded (05:02Z); both ended, oldest first.
+resource: harness/connections/sut-212
+inputs:
+  cursor: '{"at":1796874600000,"from":1796874600000,"running":{},"v":1}'
+  filter:
+    project:
+    - LCPRODUS
+    - LCPRODEU
+    - LC_DM
+now: '2026-12-10T05:58:09.477Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/execution/summary?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=LCPRODUS&page=0&size=100&sort=startTs%2CDESC'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data-binary
+  - '{"filterType":"PipelineExecution","timeRange":{"startTime":1796874000000}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"SUCCESS","data":{"content":[{"pipelineIdentifier":"Stage_2_Deployment_on_Live_Color","orgIdentifier":"LedgerCloud","projectIdentifier":"LCPRODUS","planExecutionId":"ExecRelease356PrdUs0001","name":"Stage 2 Deployment on Live Color","yamlVersion":"0","status":"Success","tags":[{"key":"cell","value":"Cloud-LcProd-Prod-US"},{"key":"release","value":"356"}],"labels":[],"executionTriggerInfo":{"triggerType":"MANUAL","triggeredBy":{"uuid":"q4zt6jTMqWoVoDEjeWraYa","identifier":"release.manager","extraInfo":{"email":"release.manager@example.com"},"triggerIdentifier":"","triggerName":""},"isRerun":false,"isAutomatedRerun":false},"moduleInfo":{"cd":{"__recast":"io.harness.cdng.pipeline.executions.beans.CDPipelineModuleInfo","envGroupIdentifiers":[],"envIdentifiers":["Prod"],"environmentTypes":["Production"],"infrastructureIdentifiers":["Cloud_LcProd_Prod_US"],"infrastructureNames":["Cloud-LcProd-Prod-US"],"infrastructureTypes":["CustomDeployment"],"serviceDefinitionTypes":["CustomDeployment"],"serviceIdentifiers":["LedgerCloud"],"freezeIdentifiers":[]}},"layoutNodeMap":{"UrhPig0Uv0RCI4Ypn4DcZo":{"nodeType":"Deployment","nodeGroup":"STAGE","nodeIdentifier":"Deploy_to_Live_Color","name":"Deploy to Live Color","nodeUuid":"UrhPig0Uv0RCI4Ypn4DcZo","status":"Success","module":"cd","moduleInfo":{"cd":{"envGroupIdentifiers":[],"envIdentifiers":["Prod"],"environmentTypes":["Production"],"infrastructureIdentifiers":["Cloud_LcProd_Prod_US"],"infrastructureNames":["Cloud-LcProd-Prod-US"],"infrastructureTypes":["CustomDeployment"],"serviceDefinitionTypes":["CustomDeployment"],"serviceIdentifiers":["LedgerCloud"],"freezeIdentifiers":[]}},"startTs":1796875358000,"endTs":1796878958000,"edgeLayoutList":{"currentNodeChildren":[],"nextIds":[]},"nodeRunInfo":{"whenCondition":"<+OnPipelineSuccess>","evaluatedCondition":true,"expressions":[{"expression":"OnPipelineSuccess","expressionValue":"true","count":1}]},"failureInfo":{"message":""},"failureInfoDTO":{"message":"","failureTypeList":[],"responseMessages":[]},"nodeExecutionId":"I5fYf0H41OPfS1P2eoeX01","executionInputConfigured":false,"isRollbackStageNode":false}},"modules":["cd"],"startingNodeId":"UrhPig0Uv0RCI4Ypn4DcZo","startTs":1796875358000,"endTs":1796878958000,"createdAt":1796875358000,"canRetry":true,"showRetryHistory":false,"runSequence":356,"successfulStagesCount":1,"runningStagesCount":0,"failedStagesCount":0,"totalStagesCount":1,"storeType":"INLINE","executionInputConfigured":false,"allowStageExecutions":false,"stagesExecution":false},{"pipelineIdentifier":"PreDeployment_Checks","orgIdentifier":"LedgerCloud","projectIdentifier":"LCPRODUS","planExecutionId":"ExecPreDeploy0000000002","name":"PreDeployment Checks","yamlVersion":"0","status":"Failed","tags":[{"key":"cell","value":"Cloud-LcProd-Prod-US"},{"key":"release","value":"356"}],"labels":[],"executionTriggerInfo":{"triggerType":"MANUAL","triggeredBy":{"uuid":"q4zt6jTMqWoVoDEjeWraYa","identifier":"release.manager","extraInfo":{"email":"release.manager@example.com"},"triggerIdentifier":"","triggerName":""},"isRerun":false,"isAutomatedRerun":false},"moduleInfo":{},"layoutNodeMap":{"oXQZUtXrHK7BjeBwCw5lfU":{"nodeType":"Custom","nodeGroup":"STAGE","nodeIdentifier":"Run_Checks","name":"Run Checks","nodeUuid":"oXQZUtXrHK7BjeBwCw5lfU","status":"Failed","module":"pms","moduleInfo":{},"startTs":1796874758000,"endTs":1796875058000,"edgeLayoutList":{"currentNodeChildren":[],"nextIds":[]},"nodeRunInfo":{"whenCondition":"<+OnPipelineSuccess>","evaluatedCondition":true,"expressions":[{"expression":"OnPipelineSuccess","expressionValue":"true","count":1}]},"failureInfo":{"message":"Check 'Database' failed: TENANT02_LIVE login timed out"},"failureInfoDTO":{"message":"Check 'Database' failed: TENANT02_LIVE login timed out","failureTypeList":["APPLICATION_ERROR"],"responseMessages":[{"code":"DEFAULT_ERROR_CODE","level":"ERROR","message":"Check 'Database' failed: TENANT02_LIVE login timed out","exception":null,"failureTypes":["APPLICATION_ERROR"]}]},"nodeExecutionId":"kOi3YScuQPO7cmJqL-8LmT","executionInputConfigured":false,"isRollbackStageNode":false}},"modules":["pms"],"startingNodeId":"oXQZUtXrHK7BjeBwCw5lfU","startTs":1796874758000,"endTs":1796875058000,"createdAt":1796874758000,"canRetry":true,"showRetryHistory":false,"runSequence":861,"successfulStagesCount":0,"runningStagesCount":0,"failedStagesCount":1,"totalStagesCount":1,"storeType":"INLINE","executionInputConfigured":false,"allowStageExecutions":false,"stagesExecution":false,"executionErrorInfo":{"message":"Check 'Database' failed: TENANT02_LIVE login timed out"},"failureInfo":{"message":"Check 'Database' failed: TENANT02_LIVE login timed out","failureTypeList":["APPLICATION_ERROR"],"responseMessages":[{"code":"DEFAULT_ERROR_CODE","level":"ERROR","message":"Check 'Database' failed: TENANT02_LIVE login timed out","exception":null,"failureTypes":["APPLICATION_ERROR"]}]}}],"pageable":{"sort":{"sorted":true,"unsorted":false,"empty":false},"pageNumber":0,"pageSize":100,"offset":0,"paged":true,"unpaged":false},"totalElements":2,"totalPages":1,"last":true,"numberOfElements":2,"size":100,"number":0,"sort":{"sorted":true,"unsorted":false,"empty":false},"first":true,"empty":false},"metaData":null,"correlationId":"df968476-03a7-4e93-b19f-3e06611677b7"}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/execution/summary?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=LCPRODEU&page=0&size=100&sort=startTs%2CDESC'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data-binary
+  - '{"filterType":"PipelineExecution","timeRange":{"startTime":1796874000000}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"SUCCESS","data":{"content":[],"pageable":{"sort":{"sorted":true,"unsorted":false,"empty":false},"pageNumber":0,"pageSize":100,"offset":0,"paged":true,"unpaged":false},"totalElements":0,"totalPages":0,"last":true,"numberOfElements":0,"size":100,"number":0,"sort":{"sorted":true,"unsorted":false,"empty":false},"first":true,"empty":true},"metaData":null,"correlationId":"89930ca4-d203-45df-babe-8b6c495a772c"}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/execution/summary?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=LC_DM&page=0&size=100&sort=startTs%2CDESC'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data-binary
+  - '{"filterType":"PipelineExecution","timeRange":{"startTime":1796874000000}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"SUCCESS","data":{"content":[],"pageable":{"sort":{"sorted":true,"unsorted":false,"empty":false},"pageNumber":0,"pageSize":100,"offset":0,"paged":true,"unpaged":false},"totalElements":0,"totalPages":0,"last":true,"numberOfElements":0,"size":100,"number":0,"sort":{"sorted":true,"unsorted":false,"empty":false},"first":true,"empty":true},"metaData":null,"correlationId":"4f13d23c-b75e-4e5e-8a36-8c205b3789c5"}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - subject:
+          type: execution
+          key: ExecPreDeploy0000000002
+          external_id: 'PreDeployment_Checks #861'
+          state: Failed
+        kind: created
+        self: false
+        version: '2026-12-10T03:57:38.000Z'
+        match:
+          project: LCPRODUS
+          pipeline: PreDeployment_Checks
+          status: Failed
+          module:
+          - pms
+          environment: []
+        payload:
+          failureMessage: 'Check ''Database'' failed: TENANT02_LIVE login timed out'
+          triggeredBy: release.manager
+      - subject:
+          type: execution
+          key: ExecRelease356PrdUs0001
+          external_id: 'Stage_2_Deployment_on_Live_Color #356'
+          state: Success
+        kind: created
+        self: false
+        version: '2026-12-10T05:02:38.000Z'
+        match:
+          project: LCPRODUS
+          pipeline: Stage_2_Deployment_on_Live_Color
+          status: Success
+          module:
+          - cd
+          environment:
+          - Prod
+        payload:
+          tags:
+          - cell:Cloud-LcProd-Prod-US
+          - release:356
+          environments:
+          - Prod
+          infrastructures:
+          - Cloud_LcProd_Prod_US

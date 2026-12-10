@@ -1,0 +1,39 @@
+# Hand-written from Jenkins' documented remote-access API (https://www.jenkins.io/doc/book/using/remote-access-api/)
+# and the JSON its classes export; no live system was used.
+# The user lacks Overall/Read: /api/json answers Jenkins' Access Denied page (HTTP 403).
+resource: jenkins/connections/acme-ci
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/api/json?tree=jobs%5Bname%2CfullName%2CdisplayName%2CfullDisplayName%2Cdescription%2Curl%2Cbuildable%2Cdisabled%2Ccolor%2ChealthReport%5Bscore%2Cdescription%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2CupstreamProjects%5BfullName%5D%2CdownstreamProjects%5BfullName%5D%2Cproperty%5BparameterDefinitions%5Bname%2Ctype%5D%5D%2Cjobs%5Bname%2CfullName%2CdisplayName%2CfullDisplayName%2Cdescription%2Curl%2Cbuildable%2Cdisabled%2Ccolor%2ChealthReport%5Bscore%2Cdescription%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2CupstreamProjects%5BfullName%5D%2CdownstreamProjects%5BfullName%5D%2Cproperty%5BparameterDefinitions%5Bname%2Ctype%5D%5D%2Cjobs%5Bname%2CfullName%2CdisplayName%2CfullDisplayName%2Cdescription%2Curl%2Cbuildable%2Cdisabled%2Ccolor%2ChealthReport%5Bscore%2Cdescription%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2CupstreamProjects%5BfullName%5D%2CdownstreamProjects%5BfullName%5D%2Cproperty%5BparameterDefinitions%5Bname%2Ctype%5D%5D%2Cjobs%5Bname%2CfullName%2CdisplayName%2CfullDisplayName%2Cdescription%2Curl%2Cbuildable%2Cdisabled%2Ccolor%2ChealthReport%5Bscore%2Cdescription%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2CupstreamProjects%5BfullName%5D%2CdownstreamProjects%5BfullName%5D%2Cproperty%5BparameterDefinitions%5Bname%2Ctype%5D%5D%2Cjobs%5Bname%2CfullName%2CdisplayName%2CfullDisplayName%2Cdescription%2Curl%2Cbuildable%2Cdisabled%2Ccolor%2ChealthReport%5Bscore%2Cdescription%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2CupstreamProjects%5BfullName%5D%2CdownstreamProjects%5BfullName%5D%2Cproperty%5BparameterDefinitions%5Bname%2Ctype%5D%5D%2Cjobs%5Bname%5D%5D%5D%5D%5D%5D'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    <html><body><h1>Access Denied</h1><p>svc-runwhen is missing the Overall/Read permission</p></body></html>
+    2.516.3|
+    403
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - permission_denied

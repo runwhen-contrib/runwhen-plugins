@@ -1,0 +1,35 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system dynatrace, scenario
+# core-services-process-crash-loop). `rwtask test` replays this file.
+resource: dynatrace/connections/sut-212
+inputs:
+  entityId: HOST-0000000000000000
+now: '2026-12-10T05:14:07.903Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/entities/HOST-0000000000000000?fields=%2Bproperties%2C%2Btags%2C%2BmanagementZones%2C%2BfromRelationships%2C%2BtoRelationships%2C%2BlastSeenTms%2C%2BfirstSeenTms%2C%2Bicon'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"error":{"code":404,"message":"Entity with ID HOST-0000000000000000 not found"}}
+    404
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

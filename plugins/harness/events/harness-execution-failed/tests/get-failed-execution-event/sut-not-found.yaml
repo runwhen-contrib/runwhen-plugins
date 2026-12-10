@@ -1,0 +1,49 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system harness, scenario
+# release-misconfigures-one-app-node). The notification body is hand-written in the shape of Harness' pipeline
+# webhook notification (https://developer.harness.io/docs/continuous-delivery/x-platform-cd-features/cd-steps/notify-users-of-pipeline-events);
+# the re-fetch of the execution is recorded. `rwtask test` replays this file.
+# The execution does not exist: Harness answers 400 "does not exist", reported as not_found.
+resource: harness/connections/sut-212
+inputs:
+  body:
+    eventData:
+      accountIdentifier: acctExample0001
+      orgIdentifier: LedgerCloud
+      projectIdentifier: LCPRODUS
+      pipelineIdentifier: PreDeployment_Checks
+      planExecutionId: ExecDoesNotExist000001
+      eventType: PipelineFailed
+now: '2026-12-10T05:58:29.964Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/execution/v2/ExecDoesNotExist000001?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=LCPRODUS'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"ERROR","code":"INVALID_REQUEST","message":"Invalid request: Plan Execution Summary does not exist or has been deleted for planExecutionId: ExecDoesNotExist000001","correlationId":"677c78c8-2f24-46f5-b299-cf5edf599f70","detailedMessage":null,"responseMessages":[{"code":"INVALID_REQUEST","level":"ERROR","message":"Invalid request: Plan Execution Summary does not exist or has been deleted for planExecutionId: ExecDoesNotExist000001","exception":null,"failureTypes":[]}],"metadata":null}
+    400
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

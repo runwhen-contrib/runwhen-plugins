@@ -1,0 +1,58 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system zabbix-emea, Zabbix 6.4.18,
+# scenario runaway-bpq-worker-cpu: hosts ukapp01 and uksql01 in Windows servers; problem 8812001, High,
+# CPU on ukapp01 since 05:23:53).
+# event.get with no limit: api-call adds limit 1000 and says so.
+# `rwtask test` replays this file.
+resource: zabbix/connections/sut-212
+inputs:
+  method: event.get
+  params:
+    output:
+    - eventid
+    - name
+    - clock
+    - value
+    hostids:
+    - '10501'
+now: '2026-12-10T06:04:44.486Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"event.get","params":{"hostids":["10501"],"limit":1000,"output":["eventid","name","clock","value"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc":"2.0","result":[{"eventid":"8812001","name":"Windows OS: The server is utilizing a high amount of CPU (99.55 %).","clock":"1796880233","value":"1"}],"id":1}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    response:
+      method: event.get
+      note: 'limit 1000 was added: pass limit (or countOutput) to change it'
+      result:
+        $contains:
+        - { eventid: '8812001', value: '1' }

@@ -1,0 +1,22 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: harness/api-key, timeout: 60s }
+settings:
+  projects: { type: string, default: "", description: "Comma-separated project identifiers to discover; empty for every project GET /ng/api/projects lists. When the key may not list projects (HTTP 403), these are discovered as they are" }
+  maxPipelines: { type: integer, default: 2000, min: 1, max: 20000, description: "Most pipelines of one project a run reads; a project with more is synced but its pipeline partition is not marked complete, so nothing of it is swept" }
+tasks:
+  - name: discover
+    title: Discover projects and pipelines
+    description: Lists the organization's projects (GET /ng/api/projects, or the projects setting) and each project's pipelines (POST /pipeline/api/pipelines/list) and syncs them as project and pipeline resources named by identifier, with each pipeline's modules, stages and last execution. Read-only.
+    script: scripts/discover.py
+    tags: [discovery, inventory]
+    readOnly: true
+    timeout: 600s
+    credentials: [harness/api-key, runwhen/sync]    # runwhen/sync is platform-minted per run by the lease, not a connection
+    permissions:
+      - { permission: core_project_view }
+      - { permission: core_pipeline_view }
+    outputs:
+      summary: { kind: rw.discovery.summary.v1, description: "Counts per type, partitions, and per-type errors" }
+      resources: { schema: ./schemas/resources.v1.json, description: "The discovered projects and pipelines (type, project, identifier, name), at most 200 listed, and where the project list came from" }
+      sync: { artifact: { contentType: application/json, maxSize: 20Mi }, description: "The whole rw.discovery.v1 sync (open, item batches, commit)" }

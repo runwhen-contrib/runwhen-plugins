@@ -1,0 +1,48 @@
+# Hand-written from IBM's Netcool/OMNIbus 8.1 HTTP interface reference (https://www.ibm.com/docs/en/SSSHTQ_8.1.0/omnibus/wip/api/reference/omn_api_http_rowelementservices.html); no live system was used.
+# alerts.status's row element key is ServerSerial:ServerName, read with GET .../alerts/status/kf/12510%3ANCOMS
+# (IBM's own example). The SUT keys kf by Identifier (or a bare Serial), so it answers this key with an empty
+# rowset: see SUT-GAPS.md. `rwtask test` replays this file.
+resource: netcool/connections/acme-agg
+inputs:
+  alert: 12510:NCOMS
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status/kf/12510%3ANCOMS'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"rowset":{"osname":"NCOMS","dbname":"alerts","tblname":"status","affectedRows":1,"coldesc":[{"name":"Serial","type":"integer","size":4},{"name":"Identifier","type":"string","size":64},{"name":"Node","type":"string","size":64},{"name":"NodeAlias","type":"string","size":64},{"name":"Manager","type":"string","size":64},{"name":"Agent","type":"string","size":64},{"name":"AlertGroup","type":"string","size":64},{"name":"AlertKey","type":"string","size":64},{"name":"Severity","type":"integer","size":4},{"name":"Summary","type":"string","size":64},{"name":"Type","type":"integer","size":4},{"name":"Tally","type":"integer","size":4},{"name":"FirstOccurrence","type":"utc","size":4},{"name":"LastOccurrence","type":"utc","size":4},{"name":"StateChange","type":"utc","size":4},{"name":"Acknowledged","type":"integer","size":4},{"name":"OwnerUID","type":"integer","size":4},{"name":"OwnerGID","type":"integer","size":4},{"name":"Location","type":"string","size":64},{"name":"Customer","type":"string","size":64},{"name":"Service","type":"string","size":64},{"name":"SuppressEscl","type":"integer","size":4},{"name":"ServerName","type":"string","size":64},{"name":"ServerSerial","type":"integer","size":4},{"name":"URL","type":"string","size":64},{"name":"ExtendedAttr","type":"string","size":64},{"name":"RowSerial","type":"integer","size":4}],"rows":[{"Serial":12510,"Identifier":"lonrtr01:Link:12510","Node":"lonrtr01","NodeAlias":"192.0.2.10","Manager":"SNMP
+    Trap","Agent":"Cisco","AlertGroup":"Link","AlertKey":"Gi0/1","Severity":4,"Summary":"Link down on Gi0/1","Type":1,"Tally":1,"FirstOccurrence":1796883400,"LastOccurrence":1796884000,"StateChange":1796884000,"Acknowledged":0,"OwnerUID":65534,"OwnerGID":0,"Location":"lon-dc1","Customer":"","Service":"Payments
+    WAN","SuppressEscl":0,"ServerName":"NCOMS","ServerSerial":12510,"URL":"","ExtendedAttr":"ifIndex=\"10101\"","RowSerial":12517}]}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alert:
+      serial: 12510
+      lookup: key
+      key: 12510:NCOMS
+      severityName: Major
+      extendedAttributes:
+        ifIndex: '10101'
+      columns:
+        RowSerial: 12517

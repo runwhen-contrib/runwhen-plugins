@@ -1,0 +1,38 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: harness/api-key, timeout: 120s }
+tasks:
+  - name: list-executions
+    title: List pipeline executions
+    description: Lists pipeline executions that started in a time window (default the last 7 days) in one or more projects (default every project of the organization), newest first, optionally only one pipeline, some statuses or a search term. Each has its status, start and end, trigger, modules, environments, tags, stages and failure message. Use it for "what was deployed recently", "what failed today", "what ran before this incident". Returns at most limit executions (default 20, max 100). Read-only.
+    script: scripts/list_executions.py
+    tags: [execution, deployment]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: core_pipeline_view }
+      - { permission: core_project_view }
+    inputs:
+      project: { type: string, default: "", description: "Comma-separated project identifiers; empty for every project the key can list" }
+      pipeline: { type: string, default: "", description: "Comma-separated pipeline identifiers; empty for all" }
+      status: { type: string, default: "", description: "Comma-separated statuses, case-insensitive: Success, Failed, Errored, Aborted, Expired, ApprovalRejected, Running, ApprovalWaiting, ..." }
+      since: { type: string, default: "7d", description: "Earliest start: a duration back from now (30m, 24h, 7d), an ISO timestamp or epoch milliseconds" }
+      until: { type: string, default: "", description: "Latest start, same forms; empty for now" }
+      search: { type: string, default: "", description: "Harness' searchTerm: text in the pipeline name, identifier or tags" }
+      limit: { type: integer, default: 20, description: "Most executions to return; values above 100 are clamped" }
+    outputs:
+      executions: { schema: ./schemas/executions.v1.json, description: "projects read, total, omitted and items: planExecutionId, runSequence, pipeline, project, status, times, trigger, modules, environments, services, tags, stages, failure message" }
+  - name: get-execution
+    title: Get an execution with its steps
+    description: Reads one pipeline execution (GET /pipeline/api/pipelines/execution/v2/{planExecutionId} with the full graph) with every stage and step in run order, each step's type, status, times, the parameters it ran with and its failure message. Use it once you know which execution, to see what a release actually did or why a run failed. Read-only.
+    script: scripts/get_execution.py
+    tags: [execution, deployment]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: core_pipeline_view }
+    inputs:
+      project: { type: string, description: "The project identifier the execution ran in" }
+      planExecutionId: { type: string, description: "The execution's planExecutionId (from list-executions, an event or a Harness URL)" }
+    outputs:
+      execution: { schema: ./schemas/execution.v1.json, description: "The execution as in list-executions plus steps (stage, stepType, status, times, parameters, failure message), stepsOmitted and failedSteps" }

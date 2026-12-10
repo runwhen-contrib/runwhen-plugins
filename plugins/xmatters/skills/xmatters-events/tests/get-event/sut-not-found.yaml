@@ -1,0 +1,35 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system xmatters): an event number
+# the instance does not have answers xMatters' 404. `rwtask test` replays this file.
+resource: xmatters/connections/sut-212
+inputs:
+  event: '99999999'
+now: '2026-12-10T05:59:03.997Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/events/99999999?embed=properties,recipients,responseOptions,annotations'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"code":404,"reason":"Not Found","message":"Could not find an event with id 99999999"}
+    404
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

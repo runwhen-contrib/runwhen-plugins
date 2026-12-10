@@ -1,0 +1,34 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: harness/api-key, timeout: 120s }
+tasks:
+  - name: list-pipelines
+    title: List pipelines
+    description: Lists the pipelines of one or more projects (default every project of the organization) with their modules, stage names, tags, last execution (id, status, start) and executions and failures over the last 7 days, optionally matching a search term. Use it for "which pipelines exist", "which deploy", "which are failing lately". Returns at most limit pipelines (default 100, max 500). Read-only.
+    script: scripts/list_pipelines.py
+    tags: [pipeline]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: core_pipeline_view }
+      - { permission: core_project_view }
+    inputs:
+      project: { type: string, default: "", description: "Comma-separated project identifiers; empty for every project the key can list" }
+      search: { type: string, default: "", description: "Harness' searchTerm: text in the pipeline name, identifier or tags" }
+      limit: { type: integer, default: 100, description: "Most pipelines to return; values above 500 are clamped" }
+    outputs:
+      pipelines: { schema: ./schemas/pipelines.v1.json, description: "projects read, total, omitted and items: identifier, name, project, description, modules, stageNames, numOfStages, storeType, tags, lastExecution, last7Days" }
+  - name: get-pipeline
+    title: Get a pipeline's YAML
+    description: Reads one pipeline (GET /pipeline/api/pipelines/{pipelineIdentifier}) and returns its YAML definition (stages, steps, scripts, inputs, failure strategies), its modules, where it is stored (INLINE or REMOTE with the Git repo and branch) and whether it is valid. Use it to learn what a pipeline or one of its steps is meant to do. Read-only.
+    script: scripts/get_pipeline.py
+    tags: [pipeline]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: core_pipeline_view }
+    inputs:
+      project: { type: string, description: "The project identifier" }
+      pipeline: { type: string, description: "The pipeline identifier (from list-pipelines or an execution's pipelineIdentifier)" }
+    outputs:
+      pipeline: { schema: ./schemas/pipeline.v1.json, description: "identifier, project, modules, storeType, valid, gitDetails, yaml (cut at 60000 characters) and yamlTruncated" }

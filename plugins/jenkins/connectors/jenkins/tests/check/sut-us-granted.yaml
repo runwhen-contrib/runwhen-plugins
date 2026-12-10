@@ -1,0 +1,79 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system jenkins-us, scenario
+# healthy). `rwtask test` replays this file.
+resource: jenkins/connections/jenkins-us
+inputs:
+  rules:
+  - permission: Overall/Read
+  - permission: Job/Read
+  - permission: Run/Replay
+now: '2026-12-10T05:59:14.699Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/me/api/json?tree=id%2CfullName%2CabsoluteUrl'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.User","absoluteUrl":"http://jenkins-us-212.localhost:8023/user/svc-runwhen","fullName":"svc-runwhen","id":"svc-runwhen"}
+    2.516.3|
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/api/json?tree=url%2Cjobs%5Bname%5D'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.Hudson","jobs":[{"_class":"com.cloudbees.hudson.plugins.folder.Folder","name":"Deployment"}],"url":"http://jenkins-us-212.localhost:8023/"}
+    2.516.3|
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    principal: { id: svc-runwhen }
+    access:
+      rules:
+        $contains:
+        - { rule: { permission: Overall/Read }, verdict: granted }
+        - { rule: { permission: Job/Read }, verdict: granted }
+        - { rule: { permission: Run/Replay }, verdict: unverified }

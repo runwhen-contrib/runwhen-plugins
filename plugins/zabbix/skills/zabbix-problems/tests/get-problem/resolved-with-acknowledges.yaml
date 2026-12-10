@@ -1,0 +1,161 @@
+# Hand-written from Zabbix's documented responses (https://www.zabbix.com/documentation/6.4/en/manual/api/reference/event/get, https://www.zabbix.com/documentation/6.4/en/manual/api/reference/trigger/get);
+# no live system was used. The SUT's scenario has no resolved problem and its event.get returns no
+# acknowledges (SUT-GAPS.md). A resolved problem on uksql01 that a DBA acknowledged and commented on.
+# `rwtask test` replays this file.
+resource: zabbix/connections/acme-prod
+inputs:
+  eventid: '8790411'
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"event.get","params":{"eventids":["8790411"],"output":["eventid","objectid","clock","value","name","severity","acknowledged","suppressed","r_eventid","opdata"],"selectHosts":["hostid","host","name"],"selectTags":["tag","value"],"select_acknowledges":"extend"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "result": [{"eventid": "8790411", "objectid": "23002", "clock": "1796790000", "value": "1", "name": "Windows OS: The server is utilizing a high amount of CPU (97.1 %).", "severity": "4", "acknowledged": "1", "suppressed": "0", "r_eventid": "8790412", "opdata": "", "hosts": [{"hostid": "10502", "host": "uksql01", "name": "uksql01"}], "tags": [{"tag": "component", "value": "cpu"}], "acknowledges": [{"acknowledgeid": "301", "userid": "12", "username": "dba.oncall", "name": "Dana", "surname": "Ops", "eventid": "8790411", "clock": "1796790420", "message": "Archiving job running, watching", "action": "6", "old_severity": "0", "new_severity": "0", "suppress_until": "0", "taskid": "0"}, {"acknowledgeid": "305", "userid": "12", "username": "dba.oncall", "name": "Dana", "surname": "Ops", "eventid": "8790411", "clock": "1796791500", "message": "Job finished, CPU back to normal", "action": "4", "old_severity": "0", "new_severity": "0", "suppress_until": "0", "taskid": "0"}]}], "id": 1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"event.get","params":{"eventids":["8790412"],"output":["eventid","clock","userid"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "result": [{"eventid": "8790412", "clock": "1796791380", "userid": "0"}], "id": 1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"host.get","params":{"hostids":["10502"],"output":["hostid"],"selectHostGroups":["groupid","name"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "result": [{"hostid": "10502", "hostgroups": [{"groupid": "118", "name": "Windows servers"}]}], "id": 1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"trigger.get","params":{"expandExpression":true,"output":["triggerid","description","expression","recovery_expression","priority","value","lastchange","comments","url","status"],"selectItems":["itemid","hostid","name","key_","value_type","units","lastclock","lastvalue"],"triggerids":["23002"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "result": [{"triggerid": "23002", "description": "Windows OS: The server is utilizing a high amount of CPU ({ITEM.LASTVALUE}).", "expression": "min(/uksql01/system.cpu.util,5m)>90", "recovery_expression": "", "priority": "4", "value": "0", "lastchange": "1796791380", "comments": "", "url": "", "status": "0", "items": [{"itemid": "45002", "hostid": "10502", "name": "CPU utilization", "key_": "system.cpu.util", "value_type": "0", "units": "%", "lastclock": "1796883540", "lastvalue": "31.2"}]}], "id": 1}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    problem:
+      eventid: '8790411'
+      status: RESOLVED
+      resolvedAt: '2026-12-09T04:43:00Z'
+      durationSeconds: 1380
+      hostNames:
+      - uksql01
+      hostGroups:
+      - Windows servers
+      trigger:
+        state: OK
+        expression: min(/uksql01/system.cpu.util,5m)>90
+      items:
+        $contains:
+        - itemid: '45002'
+          key: system.cpu.util
+          valueType: float
+      acknowledges:
+        $contains:
+        - username: dba.oncall
+          actions:
+          - acknowledge
+          - message
+          message: Archiving job running, watching
+        - username: dba.oncall
+          actions:
+          - message
+          message: Job finished, CPU back to normal

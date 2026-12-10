@@ -1,0 +1,47 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system dynatrace, scenario
+# core-services-process-crash-loop). `rwtask test` replays this file.
+resource: dynatrace/connections/sut-212
+inputs:
+  text: cpu
+now: '2026-12-10T05:14:31.580Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/metrics?text=cpu&fields=%2BdisplayName%2C%2Bdescription%2C%2Bunit%2C%2BentityType%2C%2BaggregationTypes%2C%2BdimensionDefinitions&pageSize=50'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"totalCount":2,"nextPageKey":null,"metrics":[{"metricId":"builtin:host.cpu.usage","displayName":"CPU usage %","description":"","unit":"Percent","dduBillable":false,"created":0,"lastWritten":1796879671981,"entityType":["HOST"],"aggregationTypes":["auto","avg","max","min"],"transformations":["filter","fold","limit","names","sort","splitBy","default"],"defaultAggregation":{"type":"avg"},"dimensionDefinitions":[{"key":"dt.entity.host","name":"dt.entity.host","displayName":"dt.entity.host","index":0,"type":"ENTITY"}],"tags":[],"metricValueType":{"type":"unknown"},"scalar":false,"resolutionInfSupported":true},{"metricId":"builtin:tech.generic.cpu.usage","displayName":"Process CPU usage","description":"","unit":"Percent","dduBillable":false,"created":0,"lastWritten":1796879671981,"entityType":["PROCESS_GROUP_INSTANCE"],"aggregationTypes":["auto","avg","max","min"],"transformations":["filter","fold","limit","names","sort","splitBy","default"],"defaultAggregation":{"type":"avg"},"dimensionDefinitions":[{"key":"dt.entity.process_group_instance","name":"dt.entity.process_group_instance","displayName":"dt.entity.process_group_instance","index":0,"type":"ENTITY"}],"tags":[],"metricValueType":{"type":"unknown"},"scalar":false,"resolutionInfSupported":true}]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    metrics:
+      total: 2
+      omitted: 0
+      items:
+        $contains:
+        - metricId: builtin:host.cpu.usage
+          unit: Percent
+          entityType:
+          - HOST
+          dimensions:
+          - dt.entity.host
+        - metricId: builtin:tech.generic.cpu.usage

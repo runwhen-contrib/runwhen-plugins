@@ -1,0 +1,120 @@
+# Hand-written from Dynatrace's documented responses (token lookup missing on an older Managed
+# cluster, then a 403 for a scope the token lacks; https://docs.dynatrace.com/docs/dynatrace-api/basics/dynatrace-api-response-codes).
+# The SUT's only token has every scope, so it cannot answer 403. `rwtask test` replays this file.
+resource: dynatrace/connections/acme-prod
+inputs:
+  rules:
+  - scope: problems.read
+  - scope: events.read
+now: '2026-12-10T05:06:41.998Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/apiTokens/lookup'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --expand-data
+  - '{"token":"{{DT_API_TOKEN:trim:json}}"}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |
+    {
+     "error": {
+      "code": 404,
+      "message": "HTTP 404 Not Found"
+     }
+    }
+    404
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/problems?pageSize=1'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |
+    {
+     "totalCount": 0,
+     "pageSize": 1,
+     "nextPageKey": null,
+     "problems": []
+    }
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/events?pageSize=1'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |
+    {
+     "error": {
+      "code": 403,
+      "message": "Token is missing required scope. Use one of: events.read (Read events)"
+     }
+    }
+    403
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    token:
+      source: probe
+      scopes:
+      - problems.read
+    access:
+      rules:
+        $contains:
+        - rule:
+            scope: problems.read
+          verdict: granted
+        - rule:
+            scope: events.read
+          verdict: denied

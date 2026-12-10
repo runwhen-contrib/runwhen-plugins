@@ -1,0 +1,43 @@
+# Hand-written from Harness' API reference (https://apidocs.harness.io/pipeline/getpipeline); no live system was used.
+# A pipeline identifier the project does not have: Harness answers 404 ENTITY_NOT_FOUND.
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: harness/connections/acme-prod
+inputs:
+  project: payments
+  pipeline: no_such_pipeline
+now: '2026-12-10T05:57:32.931Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/no_such_pipeline?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=payments'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"status":"ERROR","code":"ENTITY_NOT_FOUND","message":"Pipeline [no_such_pipeline] under Project[payments], Organization
+    [default] doesn''t exist or has been deleted.","correlationId":"6a5c3d0e-1b2f-4c3d-8e9f-0a1b2c3d4e5f","detailedMessage":null,"responseMessages":[{"code":"ENTITY_NOT_FOUND","level":"ERROR","message":"Pipeline
+    [no_such_pipeline] under Project[payments], Organization [default] doesn''t exist or has been deleted.","exception":null,"failureTypes":[]}],"metadata":null}
+
+    404'
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

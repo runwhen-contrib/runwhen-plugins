@@ -1,0 +1,50 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system zabbix-emea, Zabbix 6.4.18,
+# scenario runaway-bpq-worker-cpu: hosts ukapp01 and uksql01 in Windows servers; problem 8812001, High,
+# CPU on ukapp01 since 05:23:53).
+# key system.cpu on every host: one CPU item per host.
+# `rwtask test` replays this file.
+resource: zabbix/connections/sut-212
+inputs:
+  key: system.cpu
+now: '2026-12-10T06:04:35.616Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"item.get","params":{"limit":51,"output":["itemid","hostid","name","key_","value_type","units","delay","history","trends","status","state","error","lastclock","lastvalue","prevvalue"],"search":{"key_":"system.cpu"},"searchWildcardsEnabled":true,"selectHosts":["hostid","host","name"],"sortfield":"name"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc":"2.0","result":[{"itemid":"45001","hostid":"10501","name":"CPU utilization","key_":"system.cpu.util","value_type":"0","units":"%","delay":"1m","history":"7d","trends":"365d","status":"0","state":"0","error":"","lastclock":"1796882640","lastvalue":"99.55","prevvalue":"99.55","hosts":[{"hostid":"10501","host":"ukapp01","name":"ukapp01"}]},{"itemid":"45002","hostid":"10502","name":"CPU utilization","key_":"system.cpu.util","value_type":"0","units":"%","delay":"1m","history":"7d","trends":"365d","status":"0","state":"0","error":"","lastclock":"1796882640","lastvalue":"25.3481","prevvalue":"15.0557","hosts":[{"hostid":"10502","host":"uksql01","name":"uksql01"}]}],"id":1}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    items:
+      count: 2
+      items:
+        $contains:
+        - { itemid: '45001', host: ukapp01 }
+        - { itemid: '45002', host: uksql01 }

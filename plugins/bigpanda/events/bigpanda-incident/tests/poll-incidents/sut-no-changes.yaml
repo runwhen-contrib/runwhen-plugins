@@ -1,0 +1,41 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system bigpanda, scenario
+# runaway-bpq-worker-cpu: one Critical incident for ukapp01's CPU, from a Zabbix alert Netcool forwarded).
+# The cursor already knew the incident at this last_change: nothing to emit.
+# `rwtask test` replays this file.
+resource: bigpanda/connections/sut-212
+inputs:
+  cursor: '{"v":1,"lc":1796880248,"open":["5f0000000000000000000a01"],"recent":{"5f0000000000000000000a01":1796880248}}'
+now: '2026-12-10T05:55:32.892Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%BIGPANDA_API_URL'
+  - --variable
+  - '%BIGPANDA_API_KEY'
+  - --variable
+  - '%BIGPANDA_ENVIRONMENT_ID'
+  - --expand-url
+  - '{{BIGPANDA_API_URL:trim}}/resources/v2.0/environments/{{BIGPANDA_ENVIRONMENT_ID:trim:url}}/incidents?expand=alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{BIGPANDA_API_KEY:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"total":1,"items":[{"id":"5f0000000000000000000a01","status":"Critical","severity":"Critical","environments":["env-lc-emea"],"active":true,"flapping":false,"start":1796880248,"last_change":1796880248,"is_split":false,"alerts":[{"id":"90b8c9d291377dc37d89fdd8","alert_id":"90b8c9d291377dc37d89fdd8","incident_id":"5f0000000000000000000a01","status":"Critical","severity":"Critical","active":true,"flapping":false,"start":1796880248,"last_change":1796880248,"source_system":"oim.tivoli_netcool","primary_property":"host","secondary_property":"check","host":"ukapp01","check":"ZBX-CM-EMEA:Windows OS: The server is utilizing a high amount of CPU (99.55 %).","cmdb_ci":"ukapp01","business_app":"App CLI PRD Treasury & Risk Mgr SaaS (LedgerCloud) UK"}],"incident_tags":[{"tag_id":"business_app","tag_value":"App CLI PRD Treasury & Risk Mgr SaaS (LedgerCloud) UK"}],"tags":[{"tag_id":"business_app","tag_value":"App CLI PRD Treasury & Risk Mgr SaaS (LedgerCloud) UK"}],"ai_root_cause":"The suspected root cause of the incident is sustained high CPU utilization (99.55 %) on Windows Server ukapp01 likely due to resource-intensive processes"}]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events: []
+    nextCursor: '{"v":1,"lc":1796880248,"open":["5f0000000000000000000a01"],"recent":{"5f0000000000000000000a01":1796880248}}'

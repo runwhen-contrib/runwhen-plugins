@@ -1,0 +1,73 @@
+# Hand-written from the xMatters REST API reference (https://help.xmatters.com/xmapi/); no live system was used.
+# The SUT serves no groups or on-call schedules (SUT-GAPS.md). `rwtask test` replays this file.
+# The group is named (spaces are percent-encoded); its members are read by the id the first answer gave.
+resource: xmatters/connections/acme-prod
+inputs:
+  group: LedgerCloud SaaS Technical Support
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/groups/LedgerCloud%20SaaS%20Technical%20Support?embed=supervisors'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"id":"d7ee44a0-2adf-4df9-b125-63614b405264","targetName":"LedgerCloud SaaS Technical Support","recipientType":"GROUP","groupType":"ON_CALL","status":"ACTIVE","externallyOwned":false,"allowDuplicates":false,"useDefaultDevices":true,"observedByAll":true,"description":"Technical support for the LedgerCloud treasury SaaS","site":{"id":"dbf90cbf-a745-a054-abf0-cb3b5b56e6bd","links":{"self":"/api/xm/1/sites/dbf90cbf-a745-a054-abf0-cb3b5b56e6bd"}},"supervisors":{"count":1,"total":1,"data":[{"id":"ceb08e86-2674-4812-9145-d157b0e24c17","targetName":"mmcbride","firstName":"Mary","lastName":"McBride","recipientType":"PERSON"}]},"links":{"self":"/api/xm/1/groups/d7ee44a0-2adf-4df9-b125-63614b405264"}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/groups/d7ee44a0-2adf-4df9-b125-63614b405264/members?embed=shifts&offset=0&limit=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"count":2,"total":2,"data":[{"group":{"id":"d7ee44a0-2adf-4df9-b125-63614b405264","targetName":"LedgerCloud SaaS Technical Support","recipientType":"GROUP"},"member":{"id":"ceb08e86-2674-4812-9145-d157b0e24c17","targetName":"mmcbride","firstName":"Mary","lastName":"McBride","recipientType":"PERSON"},"shifts":{"count":1,"total":1,"data":[{"id":"62bdfe6b-6825-4c53-82e4-d147269666ff","name":"24x7 Primary"}]}},{"group":{"id":"d7ee44a0-2adf-4df9-b125-63614b405264","targetName":"LedgerCloud SaaS Technical Support","recipientType":"GROUP"},"member":{"id":"e87403fb-f8ca-40e7-a105-0330e2d125ba","targetName":"balves","firstName":"Benito","lastName":"Alves","recipientType":"PERSON"},"shifts":{"count":1,"total":1,"data":[{"id":"62bdfe6b-6825-4c53-82e4-d147269666ff","name":"24x7 Primary"}]}}],"links":{"self":"/api/xm/1/x?offset=0&limit=100"}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    group:
+      id: d7ee44a0-2adf-4df9-b125-63614b405264
+      supervisors:
+      - mmcbride
+      members:
+        total: 2
+        omitted: 0
+        items:
+          $contains:
+          - targetName: balves
+            name: Benito Alves
+            shifts:
+            - 24x7 Primary

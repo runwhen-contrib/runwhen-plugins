@@ -1,0 +1,48 @@
+# Hand-written from BigPanda's documentation (https://api-docs.bigpanda.io/search-incidents-37770096e0,
+# https://docs.bigpanda.io/reference/retrieve-incident-by-id); no live system was used.
+# The SUT's incident never resolves in this scenario. A resolved incident re-fetched for the webhook is closed.
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: bigpanda/connections/acme-prod
+inputs:
+  ref: 65a1b2c3d4e5f60718293a4c
+now: '2026-12-10T06:00:00Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%BIGPANDA_API_URL'
+  - --variable
+  - '%BIGPANDA_API_KEY'
+  - --variable
+  - '%BIGPANDA_ENVIRONMENT_ID'
+  - --expand-url
+  - '{{BIGPANDA_API_URL:trim}}/resources/v2.0/environments/{{BIGPANDA_ENVIRONMENT_ID:trim:url}}/incidents/65a1b2c3d4e5f60718293a4c?expand=alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{BIGPANDA_API_KEY:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"id":"65a1b2c3d4e5f60718293a4c","status":"Ok","severity":"Critical","active":false,"flapping":false,"start":1796879000,"changed_at":1796880900,"updated_at":1796880900,"environments":["63bd568809cb331300ffa555"],"folders":["resolved"],"alerts":[{"id":"65a1b2c3d4e5f60718291001","status":"Ok","start":1796879000,"changed_at":1796880900,"source_system":"nagios","primary_property":"host","secondary_property":"check","description":"queue depth on mq-01","host":"mq-01","check":"queue depth","end":1796880900}],"incident_tags":[{"tag_id":"priority","tag_value":"P2"}],"end":1796880900}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - subject:
+          type: incident
+          key: 65a1b2c3d4e5f60718293a4c
+          state: Ok
+        kind: closed
+        self: false
+        version: '2026-12-10T05:35:00Z'

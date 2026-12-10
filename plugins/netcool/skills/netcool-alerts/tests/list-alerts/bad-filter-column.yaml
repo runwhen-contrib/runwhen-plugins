@@ -1,0 +1,37 @@
+# Hand-written from IBM's Netcool/OMNIbus 8.1 HTTP interface reference (https://www.ibm.com/docs/en/SSSHTQ_8.1.0/omnibus/wip/api/reference/omn_api_http_responsecodes.html); no live system was used.
+# A filter naming a column the table lacks is a bad request (400) with the JSON error payload (https://www.ibm.com/docs/en/SSSHTQ_8.1.0/omnibus/wip/api/reference/omn_api_http_jsonerrorpayload.html);
+# the message text is illustrative. The SUT answers an unmodeled column with its own 404 + TODO instead.
+# `rwtask test` replays this file.
+resource: netcool/connections/acme-agg
+inputs:
+  filter: Escalated = 1
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status?collist=Serial%2CIdentifier%2CNode%2CNodeAlias%2CManager%2CAgent%2CAlertGroup%2CAlertKey%2CSeverity%2CSummary%2CType%2CTally%2CFirstOccurrence%2CLastOccurrence%2CStateChange%2CAcknowledged%2COwnerUID%2COwnerGID%2CLocation%2CCustomer%2CService%2CSuppressEscl%2CServerName%2CServerSerial%2CURL&filter=%28Severity%20%3E%3D%201%29%20AND%20%28Escalated%20%3D%201%29&orderby=Severity%20DESC%2C%20LastOccurrence%20DESC'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"statusCode":400,"message":"Bad request","moreInfo":"Column ''Escalated'' not found in table ''alerts.status''"}
+
+    400'
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - invalid_input

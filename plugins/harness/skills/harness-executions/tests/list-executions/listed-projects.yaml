@@ -1,0 +1,133 @@
+# The project listing is hand-written from Harness' API reference (https://apidocs.harness.io/project/getprojectlist); the pipeline lists are
+# recorded from rw-sut topology 212 (system harness), which has no GET /ng/api/projects yet (SUT-GAPS.md 1).
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+# With no project input the task lists the organization's projects and reads each.
+resource: harness/connections/sut-212
+inputs:
+  since: 7d
+now: '2026-12-10T05:58:42.227Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/ng/api/projects?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&pageIndex=0&pageSize=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"status":"SUCCESS","data":{"totalPages":1,"totalItems":2,"pageItemCount":2,"pageSize":100,"content":[{"project":{"orgIdentifier":"default","identifier":"LCPRODUS","name":"LedgerCloud
+    Prod US","color":"#0063f7","modules":["CD"],"description":"","tags":{}},"createdAt":1775001600000,"lastModifiedAt":1775001600000,"isFavorite":false},{"project":{"orgIdentifier":"default","identifier":"LCPRODEU","name":"LedgerCloud
+    Prod EU","color":"#0063f7","modules":["CD"],"description":"","tags":{}},"createdAt":1775001600000,"lastModifiedAt":1775001600000,"isFavorite":false}],"pageIndex":0,"empty":false},"metaData":null,"correlationId":"6a5c3d0e-1b2f-4c3d-8e9f-0a1b2c3d4e5f"}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/execution/summary?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=LCPRODUS&page=0&size=20&sort=startTs%2CDESC'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data-binary
+  - '{"filterType":"PipelineExecution","timeRange":{"startTime":1796277522227}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"status":"SUCCESS","data":{"content":[{"pipelineIdentifier":"Stage_2_Deployment_on_Live_Color","orgIdentifier":"LedgerCloud","projectIdentifier":"LCPRODUS","planExecutionId":"ExecRelease356PrdUs0001","name":"Stage
+    2 Deployment on Live Color","yamlVersion":"0","status":"Success","tags":[{"key":"cell","value":"Cloud-LcProd-Prod-US"},{"key":"release","value":"356"}],"labels":[],"executionTriggerInfo":{"triggerType":"MANUAL","triggeredBy":{"uuid":"q4zt6jTMqWoVoDEjeWraYa","identifier":"release.manager","extraInfo":{"email":"release.manager@example.com"},"triggerIdentifier":"","triggerName":""},"isRerun":false,"isAutomatedRerun":false},"moduleInfo":{"cd":{"__recast":"io.harness.cdng.pipeline.executions.beans.CDPipelineModuleInfo","envGroupIdentifiers":[],"envIdentifiers":["Prod"],"environmentTypes":["Production"],"infrastructureIdentifiers":["Cloud_LcProd_Prod_US"],"infrastructureNames":["Cloud-LcProd-Prod-US"],"infrastructureTypes":["CustomDeployment"],"serviceDefinitionTypes":["CustomDeployment"],"serviceIdentifiers":["LedgerCloud"],"freezeIdentifiers":[]}},"layoutNodeMap":{"UrhPig0Uv0RCI4Ypn4DcZo":{"nodeType":"Deployment","nodeGroup":"STAGE","nodeIdentifier":"Deploy_to_Live_Color","name":"Deploy
+    to Live Color","nodeUuid":"UrhPig0Uv0RCI4Ypn4DcZo","status":"Success","module":"cd","moduleInfo":{"cd":{"envGroupIdentifiers":[],"envIdentifiers":["Prod"],"environmentTypes":["Production"],"infrastructureIdentifiers":["Cloud_LcProd_Prod_US"],"infrastructureNames":["Cloud-LcProd-Prod-US"],"infrastructureTypes":["CustomDeployment"],"serviceDefinitionTypes":["CustomDeployment"],"serviceIdentifiers":["LedgerCloud"],"freezeIdentifiers":[]}},"startTs":1796875358000,"endTs":1796878958000,"edgeLayoutList":{"currentNodeChildren":[],"nextIds":[]},"nodeRunInfo":{"whenCondition":"<+OnPipelineSuccess>","evaluatedCondition":true,"expressions":[{"expression":"OnPipelineSuccess","expressionValue":"true","count":1}]},"failureInfo":{"message":""},"failureInfoDTO":{"message":"","failureTypeList":[],"responseMessages":[]},"nodeExecutionId":"I5fYf0H41OPfS1P2eoeX01","executionInputConfigured":false,"isRollbackStageNode":false}},"modules":["cd"],"startingNodeId":"UrhPig0Uv0RCI4Ypn4DcZo","startTs":1796875358000,"endTs":1796878958000,"createdAt":1796875358000,"canRetry":true,"showRetryHistory":false,"runSequence":356,"successfulStagesCount":1,"runningStagesCount":0,"failedStagesCount":0,"totalStagesCount":1,"storeType":"INLINE","executionInputConfigured":false,"allowStageExecutions":false,"stagesExecution":false},{"pipelineIdentifier":"PreDeployment_Checks","orgIdentifier":"LedgerCloud","projectIdentifier":"LCPRODUS","planExecutionId":"ExecPreDeploy0000000002","name":"PreDeployment
+    Checks","yamlVersion":"0","status":"Failed","tags":[{"key":"cell","value":"Cloud-LcProd-Prod-US"},{"key":"release","value":"356"}],"labels":[],"executionTriggerInfo":{"triggerType":"MANUAL","triggeredBy":{"uuid":"q4zt6jTMqWoVoDEjeWraYa","identifier":"release.manager","extraInfo":{"email":"release.manager@example.com"},"triggerIdentifier":"","triggerName":""},"isRerun":false,"isAutomatedRerun":false},"moduleInfo":{},"layoutNodeMap":{"oXQZUtXrHK7BjeBwCw5lfU":{"nodeType":"Custom","nodeGroup":"STAGE","nodeIdentifier":"Run_Checks","name":"Run
+    Checks","nodeUuid":"oXQZUtXrHK7BjeBwCw5lfU","status":"Failed","module":"pms","moduleInfo":{},"startTs":1796874758000,"endTs":1796875058000,"edgeLayoutList":{"currentNodeChildren":[],"nextIds":[]},"nodeRunInfo":{"whenCondition":"<+OnPipelineSuccess>","evaluatedCondition":true,"expressions":[{"expression":"OnPipelineSuccess","expressionValue":"true","count":1}]},"failureInfo":{"message":"Check
+    ''Database'' failed: TENANT02_LIVE login timed out"},"failureInfoDTO":{"message":"Check ''Database'' failed: TENANT02_LIVE
+    login timed out","failureTypeList":["APPLICATION_ERROR"],"responseMessages":[{"code":"DEFAULT_ERROR_CODE","level":"ERROR","message":"Check
+    ''Database'' failed: TENANT02_LIVE login timed out","exception":null,"failureTypes":["APPLICATION_ERROR"]}]},"nodeExecutionId":"kOi3YScuQPO7cmJqL-8LmT","executionInputConfigured":false,"isRollbackStageNode":false}},"modules":["pms"],"startingNodeId":"oXQZUtXrHK7BjeBwCw5lfU","startTs":1796874758000,"endTs":1796875058000,"createdAt":1796874758000,"canRetry":true,"showRetryHistory":false,"runSequence":861,"successfulStagesCount":0,"runningStagesCount":0,"failedStagesCount":1,"totalStagesCount":1,"storeType":"INLINE","executionInputConfigured":false,"allowStageExecutions":false,"stagesExecution":false,"executionErrorInfo":{"message":"Check
+    ''Database'' failed: TENANT02_LIVE login timed out"},"failureInfo":{"message":"Check ''Database'' failed: TENANT02_LIVE
+    login timed out","failureTypeList":["APPLICATION_ERROR"],"responseMessages":[{"code":"DEFAULT_ERROR_CODE","level":"ERROR","message":"Check
+    ''Database'' failed: TENANT02_LIVE login timed out","exception":null,"failureTypes":["APPLICATION_ERROR"]}]}}],"pageable":{"sort":{"sorted":true,"unsorted":false,"empty":false},"pageNumber":0,"pageSize":20,"offset":0,"paged":true,"unpaged":false},"totalElements":2,"totalPages":1,"last":true,"numberOfElements":2,"size":20,"number":0,"sort":{"sorted":true,"unsorted":false,"empty":false},"first":true,"empty":false},"metaData":null,"correlationId":"c9eaea21-e751-4d8b-9071-1ba7217e588f"}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/execution/summary?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=LCPRODEU&page=0&size=20&sort=startTs%2CDESC'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data-binary
+  - '{"filterType":"PipelineExecution","timeRange":{"startTime":1796277522227}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"status":"SUCCESS","data":{"content":[],"pageable":{"sort":{"sorted":true,"unsorted":false,"empty":false},"pageNumber":0,"pageSize":20,"offset":0,"paged":true,"unpaged":false},"totalElements":0,"totalPages":0,"last":true,"numberOfElements":0,"size":20,"number":0,"sort":{"sorted":true,"unsorted":false,"empty":false},"first":true,"empty":true},"metaData":null,"correlationId":"a16fa866-5cf2-4cdc-8e0c-c362783a8553"}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    executions:
+      projects:
+      - LCPRODUS
+      - LCPRODEU
+      total: 2
+      omitted: 0
+      items:
+        $contains:
+        - planExecutionId: ExecRelease356PrdUs0001
+          status: Success
+        - planExecutionId: ExecPreDeploy0000000002
+          status: Failed

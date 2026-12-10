@@ -1,0 +1,206 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system harness, scenario
+# release-misconfigures-one-app-node: release 356 to Prod-US ended 30 minutes before onset, and a
+# PreDeployment_Checks run failed earlier in the deploy window). `rwtask test` replays this file.
+# The SUT has no GET /ng/api/projects and no POST /authz/api/acl yet (404, SUT-GAPS.md 1 and 2), so the
+# projects come from the projects setting. The check fell back to one pipeline list per project for core_pipeline_view.
+resource: harness/connections/sut-212
+inputs:
+  rules:
+  - permission: core_pipeline_view
+  - permission: core_project_view
+  - permission: core_pipeline_execute
+  - table: incident
+settings:
+  projects: LCPRODUS,LCPRODEU,LC_DM
+now: '2026-12-10T05:57:32.931Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/ng/api/projects?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&pageIndex=0&pageSize=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status": "ERROR", "code": "RESOURCE_NOT_FOUND_EXCEPTION", "message": "rw-sut has no mock for GET /ng/api/projects (no route matched; todo #4)", "correlationId": "4a524406-90b4-400f-87cd-dc01ab04e57d", "detailedMessage": null, "responseMessages": []}
+    404
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/authz/api/acl?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --expand-data
+  - '{"permissions":[{"resourceScope":{"accountIdentifier":"{{HARNESS_ACCOUNT_ID:trim:json}}","orgIdentifier":"{{HARNESS_ORG_ID:trim:json}}","projectIdentifier":"LCPRODUS"},"resourceType":"PIPELINE","resourceIdentifier":null,"permission":"core_pipeline_view"},{"resourceScope":{"accountIdentifier":"{{HARNESS_ACCOUNT_ID:trim:json}}","orgIdentifier":"{{HARNESS_ORG_ID:trim:json}}","projectIdentifier":"LCPRODEU"},"resourceType":"PIPELINE","resourceIdentifier":null,"permission":"core_pipeline_view"},{"resourceScope":{"accountIdentifier":"{{HARNESS_ACCOUNT_ID:trim:json}}","orgIdentifier":"{{HARNESS_ORG_ID:trim:json}}","projectIdentifier":"LC_DM"},"resourceType":"PIPELINE","resourceIdentifier":null,"permission":"core_pipeline_view"},{"resourceScope":{"accountIdentifier":"{{HARNESS_ACCOUNT_ID:trim:json}}","orgIdentifier":"{{HARNESS_ORG_ID:trim:json}}"},"resourceType":"PROJECT","resourceIdentifier":"LCPRODUS","permission":"core_project_view"},{"resourceScope":{"accountIdentifier":"{{HARNESS_ACCOUNT_ID:trim:json}}","orgIdentifier":"{{HARNESS_ORG_ID:trim:json}}"},"resourceType":"PROJECT","resourceIdentifier":"LCPRODEU","permission":"core_project_view"},{"resourceScope":{"accountIdentifier":"{{HARNESS_ACCOUNT_ID:trim:json}}","orgIdentifier":"{{HARNESS_ORG_ID:trim:json}}"},"resourceType":"PROJECT","resourceIdentifier":"LC_DM","permission":"core_project_view"},{"resourceScope":{"accountIdentifier":"{{HARNESS_ACCOUNT_ID:trim:json}}","orgIdentifier":"{{HARNESS_ORG_ID:trim:json}}","projectIdentifier":"LCPRODUS"},"resourceType":"PIPELINE","resourceIdentifier":null,"permission":"core_pipeline_execute"},{"resourceScope":{"accountIdentifier":"{{HARNESS_ACCOUNT_ID:trim:json}}","orgIdentifier":"{{HARNESS_ORG_ID:trim:json}}","projectIdentifier":"LCPRODEU"},"resourceType":"PIPELINE","resourceIdentifier":null,"permission":"core_pipeline_execute"},{"resourceScope":{"accountIdentifier":"{{HARNESS_ACCOUNT_ID:trim:json}}","orgIdentifier":"{{HARNESS_ORG_ID:trim:json}}","projectIdentifier":"LC_DM"},"resourceType":"PIPELINE","resourceIdentifier":null,"permission":"core_pipeline_execute"}]}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status": "ERROR", "code": "RESOURCE_NOT_FOUND_EXCEPTION", "message": "rw-sut has no mock for POST /authz/api/acl (no route matched; todo #5)", "correlationId": "85da9847-1b8b-49af-834b-704f21822299", "detailedMessage": null, "responseMessages": []}
+    404
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/list?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=LCPRODUS&page=0&size=1'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data-binary
+  - '{"filterType":"PipelineSetup"}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"SUCCESS","data":{"content":[{"name":"PreDeployment Checks","identifier":"PreDeployment_Checks","description":"","tags":{},"version":1,"numOfStages":1,"createdAt":1775001600000,"lastUpdatedAt":1775001600000,"modules":["pms"],"executionSummaryInfo":{"numOfErrors":[0,0,0,0,0,0,1],"deployments":[0,0,0,0,0,0,1],"lastExecutionTs":1796874758000,"lastExecutionStatus":"Failed","lastExecutionId":"ExecPreDeploy0000000002"},"filters":{},"stageNames":["Run Checks"],"storeType":"INLINE","connectorRef":null,"isDraft":false,"yamlVersion":"0","gitDetails":null,"entityValidityDetails":{"valid":true,"invalidYaml":null}}],"pageable":{"sort":{"sorted":true,"unsorted":false,"empty":false},"pageNumber":0,"pageSize":1,"offset":0,"paged":true,"unpaged":false},"totalElements":2,"totalPages":2,"last":false,"numberOfElements":1,"size":1,"number":0,"sort":{"sorted":true,"unsorted":false,"empty":false},"first":true,"empty":false},"metaData":null,"correlationId":"7a362d8a-92e4-4ea8-8a53-546ff2e0d696"}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/list?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=LCPRODEU&page=0&size=1'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data-binary
+  - '{"filterType":"PipelineSetup"}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"SUCCESS","data":{"content":[{"name":"PreDeployment Checks","identifier":"PreDeployment_Checks","description":"","tags":{},"version":1,"numOfStages":1,"createdAt":1775001600000,"lastUpdatedAt":1775001600000,"modules":["pms"],"executionSummaryInfo":{"numOfErrors":[0,0,0,0,0,0,0],"deployments":[0,0,0,0,0,0,0],"lastExecutionTs":null,"lastExecutionStatus":null,"lastExecutionId":null},"filters":{},"stageNames":["Run Checks"],"storeType":"INLINE","connectorRef":null,"isDraft":false,"yamlVersion":"0","gitDetails":null,"entityValidityDetails":{"valid":true,"invalidYaml":null}}],"pageable":{"sort":{"sorted":true,"unsorted":false,"empty":false},"pageNumber":0,"pageSize":1,"offset":0,"paged":true,"unpaged":false},"totalElements":2,"totalPages":2,"last":false,"numberOfElements":1,"size":1,"number":0,"sort":{"sorted":true,"unsorted":false,"empty":false},"first":true,"empty":false},"metaData":null,"correlationId":"09e569f8-c7eb-4604-94a7-457d851a6f25"}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/list?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=LC_DM&page=0&size=1'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data-binary
+  - '{"filterType":"PipelineSetup"}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"SUCCESS","data":{"content":[{"name":"PreDeployment Checks","identifier":"PreDeployment_Checks","description":"","tags":{},"version":1,"numOfStages":1,"createdAt":1775001600000,"lastUpdatedAt":1775001600000,"modules":["pms"],"executionSummaryInfo":{"numOfErrors":[0,0,0,0,0,0,0],"deployments":[0,0,0,0,0,0,0],"lastExecutionTs":null,"lastExecutionStatus":null,"lastExecutionId":null},"filters":{},"stageNames":["Run Checks"],"storeType":"INLINE","connectorRef":null,"isDraft":false,"yamlVersion":"0","gitDetails":null,"entityValidityDetails":{"valid":true,"invalidYaml":null}}],"pageable":{"sort":{"sorted":true,"unsorted":false,"empty":false},"pageNumber":0,"pageSize":1,"offset":0,"paged":true,"unpaged":false},"totalElements":1,"totalPages":1,"last":true,"numberOfElements":1,"size":1,"number":0,"sort":{"sorted":true,"unsorted":false,"empty":false},"first":true,"empty":false},"metaData":null,"correlationId":"4b8ae6e4-4dfe-48d7-b239-61ab1f113cea"}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    identity:
+      source: probe
+      projects:
+      - LCPRODUS
+      - LCPRODEU
+      - LC_DM
+      projectsFrom: configured
+    access:
+      rules:
+        $contains:
+        - rule:
+            permission: core_pipeline_view
+          verdict: granted
+        - rule:
+            permission: core_project_view
+          verdict: unverified
+        - rule:
+            permission: core_pipeline_execute
+          verdict: unverified
+        - rule:
+            table: incident
+          verdict: unverified

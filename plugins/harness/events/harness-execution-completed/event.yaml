@@ -1,0 +1,36 @@
+apiVersion: runwhen.com/event/v1
+connector: harness
+name: execution.completed
+title: Pipeline execution completed
+description: "A pipeline execution ended, in any final status (Success, Failed, Errored, Aborted, Expired, ApprovalRejected, ...; Harness' Pipeline End): one created event per execution. Use it to verify a deployment that just finished (module cd) or to record what changed. Subscribe by project, pipeline, status, module (cd, ci, pms) or environment."
+subject: execution
+payloadSchema: ./schemas/execution-event.v1.json
+matchFields:
+  project: { path: projectIdentifier, type: string }
+  pipeline: { path: pipelineIdentifier, type: string }
+  status: { path: status, type: string }            # Success, Failed, Errored, Aborted, ...
+  module: { path: modules, type: string }           # list: cd, ci, pms, ...
+  environment: { path: environments, type: string } # list of CD environment identifiers
+sources:
+  poll:
+    task: poll-completed-executions
+    every: 1m
+    filter: [project, pipeline]
+  webhook:
+    auth:
+      type: bearer
+      secret: generated
+    task: get-completed-execution-event
+    setup:
+      steps:
+        - id: notification-rule
+          type: external-action
+          title: Add a Pipeline End webhook notification in Harness
+          actor: Harness pipeline owner
+          instructions: >-
+            In Harness, open the pipeline in Pipeline Studio › Notify › New Notification. Name it
+            `runwhen-{{connection.name}}-end`, select the event Pipeline End, choose the method Webhook with the URL
+            `{{event.webhook.url}}`, and add the header `Authorization` with the value `Bearer <the secret shown with
+            this step>`. Save the pipeline. Repeat for each pipeline RunWhen should hear about (or add the rule once in
+            the organization's or project's notification settings where your account has centralized notifications).
+          confirm: I added the notification rule

@@ -1,0 +1,66 @@
+apiVersion: runwhen.com/connector/v1
+title: Jenkins
+docs: https://www.jenkins.io/doc/book/using/remote-access-api/
+
+# --- what tools read (D38, D45) ---------------------------------------------
+#   JENKINS_URL        the controller: scheme, host and context path (https://ci.example.com/jenkins);
+#                      tasks add /api/json, /job/<name>/... themselves
+#   JENKINS_USER_ID    the Jenkins user the API token belongs to: the connection's principal
+#   JENKINS_API_TOKEN  that user's API token, sent as Basic auth (user id:token)
+# The three names are the ones jenkins-cli and most Jenkins tooling read. A task never puts
+# JENKINS_API_TOKEN in argv: curl reads it from the environment (jenkins_base/client.py).
+credentialTypes:
+  jenkins/api-token:
+    title: Jenkins user and API token
+    description: "The controller URL (with any context path) in JENKINS_URL, a Jenkins user id in JENKINS_USER_ID and that user's API token in JENKINS_API_TOKEN."
+    materialize:
+      env: [JENKINS_URL, JENKINS_USER_ID, JENKINS_API_TOKEN]
+      nonSecret: [JENKINS_URL, JENKINS_USER_ID]
+
+# --- how a credential reference becomes that type (D67) -----------------------
+# An API token is how Jenkins documents scripted access (Basic auth as user:token, no CSRF crumb).
+# A password in its place works only with some security realms and is not offered. Controllers
+# behind an SSO proxy that intercepts API calls are not supported in 0.1.0.
+authMethods:
+  api-token:
+    title: User and API token
+    description: "A Jenkins user (ideally a dedicated service user) and one of its API tokens, from a Secret, Vault or a file, plus the controller URL and, when Jenkins is served under a path, that path."
+    produces: jenkins/api-token
+    accepts: [k8s-secret, vault, file]
+    script: auth/api_token.py
+    inputs:
+      controllerUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The controller's scheme and host only, e.g. https://ci.example.com (http only for a test system); a path goes in contextPath" }
+      contextPath: { type: string, required: false, default: "", pattern: "^(/?[A-Za-z0-9._~!$&'()*+,;=:@%-]+)*/?$", description: "The path Jenkins is served under when it is not at the root, e.g. /jenkins (Manage Jenkins › System › Jenkins URL shows it); empty for a controller at the root" }
+    setup:
+      steps:
+        - { id: controller, type: input, inputs: [controllerUrl, contextPath] }
+        - id: create-user
+          type: external-action
+          title: Give RunWhen a read-only Jenkins user
+          actor: Jenkins administrator
+          instructions: >-
+            Create (or pick) a service user for RunWhen, e.g. `svc-runwhen`, in the controller's security
+            realm. Grant it Overall/Read and Job/Read, either everywhere or on the folders RunWhen should
+            see (Manage Jenkins › Security › Authorization: matrix-based or project-based matrix security,
+            or a Role-based Strategy role). No other permission is needed: RunWhen only reads.
+          confirm: The user has Overall/Read and Job/Read
+        - id: create-token
+          type: external-action
+          title: Generate an API token for that user
+          actor: The service user, or a Jenkins administrator
+          instructions: >-
+            Signed in as that user, open the user menu › Security › API Token › Add new Token. Name it
+            `runwhen-{{connection.name}}`, select Generate and copy the token (it is shown once). An
+            administrator can do the same from Manage Jenkins › Users › the user › Security.
+          confirm: I copied the API token
+        - id: credentials
+          type: secret
+          keys:
+            - { name: userId, title: Jenkins user id }
+            - { name: apiToken, title: API token }
+        - { id: check, type: verify }
+
+# --- what a task may declare and a connection verifies (CD3) ----------------
+permissions:
+  schema: ./schemas/jenkins-permission.json   # one permission = one Jenkins permission, optionally on one item (D68)
+check: check

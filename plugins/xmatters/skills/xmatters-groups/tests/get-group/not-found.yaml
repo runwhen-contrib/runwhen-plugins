@@ -1,0 +1,35 @@
+# Hand-written from the xMatters REST API reference (https://help.xmatters.com/xmapi/); no live system was used.
+# The SUT serves no groups or on-call schedules (SUT-GAPS.md). `rwtask test` replays this file.
+resource: xmatters/connections/acme-prod
+inputs:
+  group: Payments On-Call
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/groups/Payments%20On-Call?embed=supervisors'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"code":404,"reason":"Not Found","message":"Could not find a group with id Payments On-Call","subcode":"validation.group.not_found"}
+    404
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found
