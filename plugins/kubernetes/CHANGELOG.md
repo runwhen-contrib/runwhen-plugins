@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.3
+
+- Give the in-cluster auth method an explicit credential placement step before verification,
+  so the runner's ServiceAccount identity is recorded and the connection can verify instead of
+  failing with `E_INPUT_MISSING` ("no credential has been placed yet"). No permission changes.
+
 ## 0.7.2
 
 - Page CRD discovery through the Kubernetes API and hash each page before loading the next,
