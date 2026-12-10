@@ -10,8 +10,8 @@ that start failing and recover. Nothing in this plugin writes to Jenkins.
    (everywhere, or on the folders RunWhen should see).
 2. Signed in as that user, open the user menu › **Security** › **API Token** › **Add new Token**, and copy
    the token.
-3. Store the user id under the key `userId` and the token under `apiToken` in a Kubernetes Secret, a
-   Vault path or a file.
+3. Store the user id and the token as one key, `credentials`, holding `<user id>:<API token>`, in a
+   Kubernetes Secret, a Vault path or a file (the platform holds one key of a plugin's credential).
 4. Create a connection with the `api-token` method: `controllerUrl` is scheme and host only
    (`https://ci.example.com`); a controller served under a path (`https://ci.example.com/jenkins`) also
    sets `contextPath` to `/jenkins`. The check proves Overall/Read and Job/Read with reads; Jenkins has no

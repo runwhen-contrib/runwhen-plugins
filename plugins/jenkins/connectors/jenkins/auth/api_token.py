@@ -1,9 +1,9 @@
 """Auth script for the `api-token` method of the jenkins connector (D67, CONTRACTS F7).
 
 Runs in the executor before the task script. It turns the credential reference (a Secret, Vault
-path or file holding the Jenkins user id under `userId` and that user's API token under `apiToken`)
-and the connection's inputs into the `jenkins/api-token` environment, by writing `NAME=value` lines
-to $RW_AUTH_OUT_ENV:
+path or file holding the Jenkins user id and that user's API token as one key, `credentials`, in the
+form `<user id>:<API token>`) and the connection's inputs into the `jenkins/api-token` environment, by
+writing `NAME=value` lines to $RW_AUTH_OUT_ENV:
 
     JENKINS_URL JENKINS_USER_ID JENKINS_API_TOKEN
 
@@ -11,7 +11,8 @@ to $RW_AUTH_OUT_ENV:
 host only) plus the optional `contextPath` a controller served under a path has
 (https://ci.example.com + /jenkins). Tasks send `JENKINS_USER_ID:JENKINS_API_TOKEN` as Basic auth
 through curl's environment, never argv.
-Reference: keys `userId` and `apiToken` of $RW_AUTH_REF_DIR. Inputs: $RW_AUTH_INPUT_CONTROLLER_URL,
+Reference: key `credentials` of $RW_AUTH_REF_DIR, split on its first ':' (a user id can't hold one, a
+token may). One key because the platform holds one key of a plugin's credential. Inputs: $RW_AUTH_INPUT_CONTROLLER_URL,
 $RW_AUTH_INPUT_CONTEXT_PATH. On a bad reference or input it writes one `{code, message}` JSON line to
 $RW_AUTH_OUT_ERROR and exits 1. It never prints the token, and no message it writes contains it.
 """
@@ -56,6 +57,15 @@ def read_key(ref_dir, key):
     return text
 
 
+def read_pair(ref_dir, key, first, second):
+    """`<first>:<second>` from one reference key, split on the first ':'. Basic authentication's own rule: the
+    user part can't hold a ':', the secret part can. The message names the form, never the value."""
+    user, sep, secret = read_key(ref_dir, key).partition(":")
+    if not sep or not user.strip() or not secret:
+        raise AuthError("invalid_input", f"the credential key {key} must be {first}:{second}")
+    return user.strip(), secret
+
+
 def read_controller_url(env):
     value = (env.get("RW_AUTH_INPUT_CONTROLLER_URL") or "").strip().rstrip("/")
     if not value:
@@ -85,10 +95,9 @@ def build(env):
     """The jenkins/api-token environment as an ordered list of (NAME, value)."""
     url = read_controller_url(env) + read_context_path(env)
     ref_dir = env.get("RW_AUTH_REF_DIR")
-    user = read_key(ref_dir, "userId")
-    token = read_key(ref_dir, "apiToken")
-    if ":" in user or any(c.isspace() for c in user):
-        raise AuthError("invalid_input", "the user id must not contain ':' or spaces")
+    user, token = read_pair(ref_dir, "credentials", "<user id>", "<API token>")
+    if any(c.isspace() for c in user):
+        raise AuthError("invalid_input", "the user id must not contain spaces")
     return [("JENKINS_URL", url), ("JENKINS_USER_ID", user), ("JENKINS_API_TOKEN", token)]
 
 

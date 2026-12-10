@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Auth method `basic` reads one secret key, `credentials`, holding `<username>:<password>`, in place of
+  `username` and `password`. papi holds one key of a plugin connection's credential (`credentialRef.keys` is
+  for its generic integration only, E_INPUT_KEYS), so 0.1.0's two-key credential could not be connected. The
+  script splits on the first `:`; a password may contain one. Breaking: rewrite an existing Secret as one key.
+
 ## 0.1.0
 
 - New plugin for IBM Tivoli Netcool/OMNIbus (ObjectServer HTTP REST interface, 8.1).
