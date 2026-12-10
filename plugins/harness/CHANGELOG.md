@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Events `execution.failed` and `execution.completed` poll only: papi refuses a webhook source without a
+  `ref` until D143, and the re-fetch needs both the execution id and the project. The webhook tasks stay for
+  when it does (papi refused 0.1.0's upload).
+
 ## 0.1.0
 
 - New plugin for Harness NextGen (Pipelines, Continuous Delivery), one organization per connection.

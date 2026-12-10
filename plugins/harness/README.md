@@ -24,8 +24,8 @@ A service account bound only inside some projects cannot list the organization's
 |---|---|---|
 | connector | `harness` | API key connection (`x-api-key`, `accountIdentifier`); `check` asks Harness' access control (`POST /authz/api/acl`) per project, with a read probe fallback |
 | discovery | `harness` | `project` and `pipeline` resources named by identifier, with modules, stages and last execution |
-| event | `execution.failed` | An execution ended Failed, Errored, Expired or ApprovalRejected: a poll every minute, plus an optional Pipeline Failed webhook notification |
-| event | `execution.completed` | An execution ended in any final status: a poll every minute, plus an optional Pipeline End webhook notification |
+| event | `execution.failed` | An execution ended Failed, Errored, Expired or ApprovalRejected: a poll every minute |
+| event | `execution.completed` | An execution ended in any final status: a poll every minute |
 | skill | `harness-executions` | `list-executions`, `get-execution` (stages, steps, step parameters, failures) |
 | skill | `harness-pipelines` | `list-pipelines`, `get-pipeline` (YAML) |
 | skill | `harness-explore` | `api-read`: one GET (or list POST) of an allow-listed read endpoint (explore task) |
@@ -56,7 +56,8 @@ The fixtures cover these from the vendor's documentation; a real system may diff
     routing.
 - Whether `timeRange.startTime` filters on start time the way the poll assumes it does, and the maximum
   page `size` for the summary and pipeline lists (the plugin uses 100).
-- Webhook delivery: that the Authorization header set in a notification rule arrives as is, and the
-  exact `eventData` keys. The fixtures' bodies follow the docs' example.
+- Webhook delivery, once the webhook sources come back (they wait for papi to accept a webhook without a `ref`,
+  D143): that the Authorization header set in a notification rule arrives as is, and the exact `eventData` keys.
+  The fixtures' bodies follow the docs' example.
 - `denied` and `partial` verdicts from a narrower service account (hand-written today).
 - A self-managed install's base path (`/gateway`).

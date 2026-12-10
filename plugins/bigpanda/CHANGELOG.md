@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- The webhook's setup step writes its body example with a space before the closing brace, so papi's template
+  check doesn't read `}}` as an unmatched placeholder (papi refused 0.1.0's upload).
+
 ## 0.1.0
 
 - New plugin for BigPanda (REST API v2.0: Environments and Incidents v2).
