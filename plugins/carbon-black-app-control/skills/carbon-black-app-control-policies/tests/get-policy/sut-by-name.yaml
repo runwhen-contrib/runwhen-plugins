@@ -1,0 +1,63 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system bit9, scenario
+# healthy). `rwtask test` replays this file.
+# An exact name, any case.
+resource: carbon-black-app-control/connections/sut-212
+inputs:
+  policy: ledgercloud prod high
+now: '2026-12-10T05:55:47.072Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%CBAC_SERVER_URL'
+  - --variable
+  - '%CBAC_API_TOKEN'
+  - --expand-url
+  - '{{CBAC_SERVER_URL:trim}}/api/bit9platform/v1/policy?q=name%3Aledgercloud%20prod%20high&limit=10'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'X-Auth-Token: {{CBAC_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    [{"id":12,"name":"LedgerCloud Prod High","description":"","packageName":"LedgerCloudProdHigh","enforcementLevel":20,"disconnectedEnforcementLevel":20,"helpDeskUrl":"","imageUrl":"","dateCreated":"2024-05-01T00:00:00Z","createdBy":"admin","createdByUserId":1,"dateModified":"2026-04-01T00:00:00Z","modifiedBy":"admin","modifiedByUserId":1,"readOnly":false,"hidden":false,"automatic":false,"loadAgentInSafeMode":false,"reputationEnabled":true,"fileTrackingEnabled":true,"customLogo":false,"automaticApprovalsOnTransition":false,"allowAgentUpgrades":true,"totalComputers":10,"connectedComputers":10,"atEnforcementComputers":10,"clVersionMax":3253}]
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%CBAC_SERVER_URL'
+  - --variable
+  - '%CBAC_API_TOKEN'
+  - --expand-url
+  - '{{CBAC_SERVER_URL:trim}}/api/bit9platform/v1/computer?q=policyId%3A12&q=connected%3Afalse&q=deleted%3Afalse&sort=lastPollDate%20DESC&limit=50'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'X-Auth-Token: {{CBAC_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    []
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    policy:
+      id: 12
+      disconnected: []

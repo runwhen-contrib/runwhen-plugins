@@ -1,0 +1,22 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: carbon-black-app-control/api-token, timeout: 60s }
+settings:
+  computerFilter: { type: string, default: "", description: "One extra App Control condition for the computers discovered, e.g. policyName:Servers* or name:US-DC\\\\*; empty for every computer that is not deleted or uninstalled" }
+  maxItems: { type: integer, default: 20000, min: 1, max: 100000, description: "Most objects of one type a run reads; a type with more is synced but not marked complete, so nothing of it is swept" }
+tasks:
+  - name: discover
+    title: Discover computers and policies
+    description: "Lists the server's computers that are not deleted or uninstalled (GET computer, by id in pages of 500) and its policies (GET policy), and syncs them as resources named by id with each computer governed_by its policy. Read-only."
+    script: scripts/discover.py
+    tags: [discovery, inventory]
+    readOnly: true
+    timeout: 600s
+    credentials: [carbon-black-app-control/api-token, runwhen/sync]    # runwhen/sync is platform-minted per run by the lease, not a connection
+    permissions:
+      - { permission: View computers }
+      - { permission: View policies }
+    outputs:
+      summary: { kind: rw.discovery.summary.v1, description: "Counts per type, partitions, and per-type errors" }
+      resources: { schema: ./schemas/resources.v1.json, description: "The discovered computers and policies (type, id, name), at most 200 listed" }
+      sync: { artifact: { contentType: application/json, maxSize: 50Mi }, description: "The whole rw.discovery.v1 sync (open, item batches, commit)" }

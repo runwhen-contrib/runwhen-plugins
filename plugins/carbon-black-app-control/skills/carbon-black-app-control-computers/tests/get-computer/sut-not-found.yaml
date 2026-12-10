@@ -1,0 +1,35 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system bit9, scenario
+# healthy). `rwtask test` replays this file.
+resource: carbon-black-app-control/connections/sut-212
+inputs:
+  computer: '9999'
+now: '2026-12-10T05:55:43.300Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%CBAC_SERVER_URL'
+  - --variable
+  - '%CBAC_API_TOKEN'
+  - --expand-url
+  - '{{CBAC_SERVER_URL:trim}}/api/bit9platform/v1/computer/9999'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'X-Auth-Token: {{CBAC_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |2-
+
+    404
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

@@ -1,0 +1,32 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: carbon-black-app-control/api-token, timeout: 60s }
+tasks:
+  - name: list-policies
+    title: List App Control policies
+    description: "Lists policies with their target enforcement level (connected and disconnected) and how many computers each has, connected, disconnected and at enforcement. Use it to see how groups of hosts are protected. Read-only."
+    script: scripts/list_policies.py
+    tags: [policy]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: View policies }
+    inputs:
+      name: { type: string, default: "", description: "A policy name or pattern (* is a wildcard); empty for all" }
+      limit: { type: integer, default: 200, description: "Most policies to return; values above 1000 are clamped" }
+    outputs:
+      policies: { schema: ./schemas/policies.v1.json, description: "The q conditions sent, total, omitted and items" }
+  - name: get-policy
+    title: Get one App Control policy
+    description: "Reads one policy by id or exact name: its enforcement levels and computer counts, plus up to 50 of its computers that are disconnected, most recently seen first. Use it when one policy's hosts may have lost the server. Read-only."
+    script: scripts/get_policy.py
+    tags: [policy]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: View policies }
+      - { permission: View computers }
+    inputs:
+      policy: { type: string, description: "The policy id (12) or exact name (LedgerCloud Prod High)" }
+    outputs:
+      policy: { schema: ./schemas/policy.v1.json, description: "The policy and its disconnected computers" }

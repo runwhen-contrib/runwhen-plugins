@@ -1,0 +1,99 @@
+# Hand-written from App Control's REST API v1 reference (https://developer.carbonblack.com/reference/enterprise-protection/8.11.0/rest-api/);
+# no live system was used. The SUT serves neither whoAmI nor grantedUserPolicyPermission (SUT-GAPS 1, 2), so the lookup path is hand-written.
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: carbon-black-app-control/connections/acme-prod
+inputs:
+  rules:
+  - permission: View computers
+  - permission: View policies
+  - permission: View events
+  - permission: View files and applications
+  - permission: Manage computers
+  - table: incident
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%CBAC_SERVER_URL'
+  - --variable
+  - '%CBAC_API_TOKEN'
+  - --expand-url
+  - '{{CBAC_SERVER_URL:trim}}/api/bit9platform/v1/whoAmI'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'X-Auth-Token: {{CBAC_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    [{"id":42,"name":"runwhen-acme-prod","userGroupIds":"7","eMailAddress":"","firstName":"","lastName":"","title":"","salutation":"","department":"","homePhone":"","cellPhone":"","backupCellPhone":"","pager":"","backupPager":"","comments":"RunWhen read-only","adminComments":"","registrationDate":"2026-11-02T10:12:44Z","datePasswordSet":null,"readOnly":false,"external":false,"automatic":false,"unified":false,"enabled":true,"passwordHash":null,"passwordSalt":null,"apiToken":null,"mfaSeed":null,"isPasswordTemporary":false}]
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%CBAC_SERVER_URL'
+  - --variable
+  - '%CBAC_API_TOKEN'
+  - --expand-url
+  - '{{CBAC_SERVER_URL:trim}}/api/bit9platform/v1/grantedUserPolicyPermission?q=userId%3A42&limit=0'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'X-Auth-Token: {{CBAC_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    [{"id":"42-0","userId":42,"permissions":"0x0000000000000081","policyId":0},{"id":"42-14","userId":42,"permissions":"0x0000000000020081","policyId":14}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    identity:
+      source: lookup
+      userId: 42
+      userName: runwhen-acme-prod
+      userGroupIds:
+      - '7'
+      enabled: true
+      permissions:
+      - PERMISSION_COMPUTERS_VIEW
+      - PERMISSION_POLICIES_VIEW
+    access:
+      rules:
+        $contains:
+        - rule:
+            permission: View computers
+          verdict: granted
+        - rule:
+            permission: View policies
+          verdict: granted
+        - rule:
+            permission: View events
+          verdict: partial
+          scope:
+          - policy:14
+        - rule:
+            permission: View files and applications
+          verdict: denied
+        - rule:
+            permission: Manage computers
+          verdict: unverified
+        - rule:
+            table: incident
+          verdict: unverified

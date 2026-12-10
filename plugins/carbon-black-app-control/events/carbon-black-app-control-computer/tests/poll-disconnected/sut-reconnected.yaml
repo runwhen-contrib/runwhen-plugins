@@ -1,0 +1,72 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system bit9, scenario
+# planned-reboot-of-messaging-host). `rwtask test` replays this file.
+# The SUT answered as of 2026-12-10T05:45:00Z (X-SUT-Now, sent through $CURL_HOME/.curlrc so argv is the
+# plugin's own), just after the 3-minute reboot of usmq01 (computer 1205); `now` is set to that instant.
+resource: carbon-black-app-control/connections/sut-212
+inputs:
+  cursor: '{"v":1,"at":1796881410000,"down":[1205]}'
+now: '2026-12-10T05:45:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%CBAC_SERVER_URL'
+  - --variable
+  - '%CBAC_API_TOKEN'
+  - --expand-url
+  - '{{CBAC_SERVER_URL:trim}}/api/bit9platform/v1/computer?q=connected%3Afalse&q=deleted%3Afalse&q=uninstalled%3Afalse&sort=id%20ASC&limit=500&offset=0'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'X-Auth-Token: {{CBAC_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    []
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%CBAC_SERVER_URL'
+  - --variable
+  - '%CBAC_API_TOKEN'
+  - --expand-url
+  - '{{CBAC_SERVER_URL:trim}}/api/bit9platform/v1/computer?q=id%3A1205&limit=1'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'X-Auth-Token: {{CBAC_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    [{"id":1205,"name":"US-DC\\USMQ01","computerTag":"","description":"LedgerCloud Prod-US Messaging","policyId":12,"previousPolicyId":12,"policyName":"LedgerCloud Prod High","automaticPolicy":false,"localApproval":false,"users":"US-DC\\svc-ledgercloud","ipAddress":"203.0.113.41","connected":true,"enforcementLevel":20,"disconnectedEnforcementLevel":20,"lastRegisterDate":"2026-04-21T16:09:23Z","lastPollDate":"2026-12-10T05:44:52Z","osShortName":"Windows Server 2019 x64","osName":"Windows Server 2019 Datacenter x64 (10.0.17763)","platformId":1,"virtualized":"Yes","virtualPlatform":"VMware","dateCreated":"2024-12-23T11:24:55Z","agentVersion":"8.9.4.88","daysOffline":0,"uninstalled":false,"deleted":false,"processorCount":4,"processorSpeed":2993.0,"processorModel":"Intel(R) Xeon(R) Gold 6248R CPU @ 3.00GHz","machineModel":"VMware7,1","memorySize":16384,"upgradeStatus":"Up to date","upgradeError":"","upgradeErrorTime":null,"upgradeErrorCount":0,"syncFlags":0,"refreshFlags":0,"policyStatus":"Up To Date","policyStatusDetails":"Up To Date","prioritized":false,"macAddress":"00-50-56-33-11-29","debugLevel":0,"kernelDebugLevel":0,"debugFlags":0,"debugDuration":0,"activeDebugLevel":0,"activeKernelDebugLevel":0,"activeDebugFlags":0,"ccLevel":0,"ccFlags":0,"supportedKernel":true,"forceUpgrade":false,"hasHealthCheckErrors":false,"clVersion":3253,"agentMemoryDumps":0,"systemMemoryDumps":0,"initializing":false,"isActive":true,"tdCount":0,"template":false,"templateComputerId":0,"templateDate":null,"templateCloneCleanupMode":null,"templateCloneCleanupTime":null,"templateCloneCleanupTimeScale":null,"templateTrackModsOnly":false,"cbSensorId":0,"cbSensorVersion":null,"cbSensorFlags":0,"hasDuplicates":false,"SCEPStatus":0,"syncPercent":100,"initPercent":100,"tamperProtectionActive":true,"agentCacheSize":27771,"agentQueueSize":0,"lastRenameDate":null}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    nextCursor: '{"v":1,"at":1796881500000,"down":[]}'
+    events:
+      $contains:
+      - subject:
+          type: computer
+          key: '1205'
+          state: connected
+        kind: closed
+        version: '2026-12-10T05:44:52.000Z'
+        payload:
+          connected: true

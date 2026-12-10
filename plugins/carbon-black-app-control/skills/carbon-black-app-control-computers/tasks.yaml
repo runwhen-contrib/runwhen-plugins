@@ -1,0 +1,36 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: carbon-black-app-control/api-token, timeout: 60s }
+tasks:
+  - name: list-computers
+    title: List App Control computers
+    description: "Lists computers (agents) by connection state, policy, name pattern and extra App Control conditions, with their policy, enforcement level, last poll time, days offline and agent health, plus how many are connected and disconnected. Use it for 'which agents are offline' or 'what is in policy X'. Returns at most limit (default 100, max 1000) and the total. Read-only."
+    script: scripts/list_computers.py
+    tags: [computer, agent]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: View computers }
+    inputs:
+      connected: { type: string, default: "", description: "true for connected agents, false for disconnected ones, empty for both" }
+      policy: { type: string, default: "", description: "A policy id or name (* is a wildcard)" }
+      name: { type: string, default: "", description: "A computer name or pattern; without a domain it also matches the host part (usapp* finds US-DC\\USAPP01)" }
+      q: { type: "string[]", default: [], description: "Extra App Control conditions, ANDed, e.g. [\"daysOffline>7\", \"enforcementLevel:60|80\"]" }
+      includeDeleted: { type: boolean, default: false, description: "Also list computers deleted in App Control" }
+      sort: { type: string, default: "name ASC", description: "One field and ASC or DESC, e.g. lastPollDate DESC" }
+      limit: { type: integer, default: 100, description: "Most computers to return; values above 1000 are clamped" }
+    outputs:
+      computers: { schema: ./schemas/computers.v1.json, description: "The q conditions sent, sort, total, omitted, connected and disconnected counts, and items" }
+  - name: get-computer
+    title: Get one App Control computer
+    description: "Reads one computer by App Control id, or by name (US-DC\\USAPP01 or the host part USAPP01), with its policy, enforcement level, connection, last poll time, agent health, OS build, users, hardware and sync state. Use it when a ticket names a host. Read-only."
+    script: scripts/get_computer.py
+    tags: [computer, agent]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: View computers }
+    inputs:
+      computer: { type: string, description: "The computer id (1201) or name (US-DC\\USAPP01, or USAPP01)" }
+    outputs:
+      computer: { schema: ./schemas/computer.v1.json, description: "The computer: identity, policy and enforcement, connection, health, and details" }

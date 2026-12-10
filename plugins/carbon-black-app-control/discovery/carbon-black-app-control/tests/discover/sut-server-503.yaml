@@ -1,0 +1,33 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system bit9, scenario
+# predeploy-check-bit9-connection-failure: the App Control server answers 503 Service Unavailable). `rwtask test` replays this file.
+resource: carbon-black-app-control/connections/sut-212
+now: '2026-12-10T05:56:58.884Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%CBAC_SERVER_URL'
+  - --variable
+  - '%CBAC_API_TOKEN'
+  - --expand-url
+  - '{{CBAC_SERVER_URL:trim}}/api/bit9platform/v1/computer?q=deleted%3Afalse&q=uninstalled%3Afalse&sort=id%20ASC&limit=500&offset=0'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'X-Auth-Token: {{CBAC_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    Service Unavailable
+    503
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - unreachable

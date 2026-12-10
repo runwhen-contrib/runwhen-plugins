@@ -1,0 +1,47 @@
+# Projections over the stored documents (cbac_base/discovery.py computer_document, policy_document).
+facets:
+  - key: cbacAgent
+    title: Agent
+    description: "The computer as App Control knows it: host and domain, OS, agent version, IP address, description and custom tag."
+    appliesTo: { types: [computer] }
+    schema: ./schemas/cbacAgent.v1.json
+    populator:
+      kind: projection
+      expression: "{hostName: hostName, domain: domain, os: osShortName, agentVersion: agentVersion, ipAddress: ipAddress, description: description, computerTag: computerTag, template: template}"
+    volatility: config
+  - key: cbacEnforcement
+    title: Policy and enforcement
+    description: "The policy the computer is in and its enforcement level when connected and when disconnected (High = block unapproved software)."
+    appliesTo: { types: [computer] }
+    schema: ./schemas/cbacEnforcement.v1.json
+    populator:
+      kind: projection
+      expression: "{policyId: policyId, policyName: policyName, enforcementLevel: enforcementLevel, enforcement: enforcement, disconnectedEnforcement: disconnectedEnforcement}"
+    volatility: config
+  - key: cbacHealth
+    title: Agent connection and health
+    description: "Whether the agent is connected to the server, days offline, health check errors, policy and upgrade status and tamper protection, as of the last discovery run."
+    appliesTo: { types: [computer] }
+    schema: ./schemas/cbacHealth.v1.json
+    populator:
+      kind: projection
+      expression: "{connected: connected, daysOffline: daysOffline, hasHealthCheckErrors: hasHealthCheckErrors, policyStatus: policyStatus, upgradeStatus: upgradeStatus, tamperProtectionActive: tamperProtectionActive}"
+    volatility: state
+  - key: cbacPolicy
+    title: Policy
+    description: "The policy's target enforcement level (connected and disconnected), installer package, AD mapping and whether it is read-only or hidden."
+    appliesTo: { types: [policy] }
+    schema: ./schemas/cbacPolicy.v1.json
+    populator:
+      kind: projection
+      expression: "{enforcementLevel: enforcementLevel, enforcement: enforcement, disconnectedEnforcement: disconnectedEnforcement, packageName: packageName, automatic: automatic, readOnly: readOnly, hidden: hidden}"
+    volatility: config
+  - key: cbacPolicyComputers
+    title: Computers in the policy
+    description: "How many computers the policy has, how many are connected and disconnected, and how many run at the policy's target enforcement level."
+    appliesTo: { types: [policy] }
+    schema: ./schemas/cbacPolicyComputers.v1.json
+    populator:
+      kind: projection
+      expression: "{total: totalComputers, connected: connectedComputers, disconnected: disconnectedComputers, atEnforcement: atEnforcementComputers}"
+    volatility: state

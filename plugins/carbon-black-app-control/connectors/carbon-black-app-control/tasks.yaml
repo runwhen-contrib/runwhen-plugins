@@ -1,0 +1,21 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable, --expand-url/-header import the credential from the environment)
+defaults: { credentials: carbon-black-app-control/api-token, timeout: 60s }
+tasks:
+  - name: check
+    title: Check the API token's permissions
+    description: "Reads the API user with GET whoAmI and its permission flags with GET grantedUserPolicyPermission?q=userId:<id>, and reports each console-permission rule granted (on all policies), partial (only some policies, in scope) or denied. Where either lookup is missing or refused (404, 401, 403) it probes the object each known permission guards with one limit=1 read: 200 granted, 401 or 403 denied once some read proved the token (App Control answers 401 to a bad token too), 404 unverified. Rules it cannot map are unverified. Returns the user it learned. Read-only."
+    script: scripts/check.py
+    tags: [permission-check]
+    readOnly: true
+    timeout: 60s
+    inputs:
+      rules:
+        type: "object[]"
+        schema:   # any non-empty object: a rule that is not an App Control permission gets its own `unverified` entry
+          type: object
+          minProperties: 1
+        description: "Permissions to test, in the connector's permission shape ({permission: View computers}); at most 500. The report has one entry per rule, in this order"
+    outputs:
+      access: { kind: rw.access.v1, description: "One entry per rule, in input order: hash, the rule, granted | partial | denied | unverified, scope for partial, and evidence" }
+      identity: { schema: ./schemas/identity.v1.json, description: "The API user: how its permissions were learned (lookup or probe), id, name, roles and PERMISSION_* flags" }

@@ -1,0 +1,62 @@
+apiVersion: runwhen.com/connector/v1
+title: Carbon Black App Control
+docs: https://developer.carbonblack.com/reference/enterprise-protection/8.11.0/rest-api/
+
+# --- what tools read (D38, D45) ---------------------------------------------
+#   CBAC_SERVER_URL   the App Control server, scheme + host (https://appcontrol.example.com); tasks add /api/bit9platform/v1/...
+#   CBAC_API_TOKEN    a console user's API token (a GUID), sent as `X-Auth-Token: <token>`
+#   CBAC_VERIFY_TLS   true, or false to skip certificate verification (cbapi's ssl_verify)
+# A task never puts CBAC_API_TOKEN in argv: curl reads it from the environment (cbac_base/client.py).
+credentialTypes:
+  carbon-black-app-control/api-token:
+    title: App Control API token
+    description: "The server URL in CBAC_SERVER_URL, a console user's API token in CBAC_API_TOKEN and whether to verify the server's certificate in CBAC_VERIFY_TLS."
+    materialize:
+      env: [CBAC_SERVER_URL, CBAC_API_TOKEN, CBAC_VERIFY_TLS]
+      nonSecret: [CBAC_SERVER_URL, CBAC_VERIFY_TLS]
+
+# --- how a credential reference becomes that type (D67) -----------------------
+# App Control's REST API v1 takes one kind of credential: a console user's API token, with exactly
+# that user's permissions. cbapi's credentials.protection file holds the same three values (url,
+# token, ssl_verify): put its token under apiToken and its url in serverUrl.
+authMethods:
+  api-token:
+    title: API token
+    description: "The API token of a dedicated App Control console user with read-only permissions, from a Secret, Vault or a file, plus the server URL."
+    produces: carbon-black-app-control/api-token
+    accepts: [k8s-secret, vault, file]
+    script: auth/api_token.py
+    inputs:
+      serverUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The App Control server, scheme and host only: https://appcontrol.example.com (http only for a test system). The plugin adds /api/bit9platform/v1" }
+      verifyTls: { type: boolean, default: true, description: "Verify the server's TLS certificate against the runner's CA store; false only for a server with a self-signed certificate (cbapi's ssl_verify=False)" }
+    setup:
+      steps:
+        - { id: server, type: input, inputs: [serverUrl, verifyTls] }
+        - id: create-role
+          type: external-action
+          title: Create a read-only user role in App Control
+          actor: App Control administrator
+          instructions: >-
+            In the App Control console, open Administration › Login Accounts › User Roles and add a role
+            named `RunWhen read-only`. Under its permissions select only View computers, View policies,
+            View events and View files and applications (plus View login accounts and user roles if the
+            check should read the user's exact permissions instead of probing). Leave every Manage,
+            Delete and Approve permission cleared. Save.
+          confirm: I created the role
+        - id: create-user
+          type: external-action
+          title: Create the API user and generate its token
+          actor: App Control administrator
+          instructions: >-
+            Open Administration › Login Accounts › Users › Add User. Name it `runwhen-{{connection.name}}`,
+            give it only the `RunWhen read-only` role, and save. Open the user again, select Show API Token
+            (Generate API Token on older versions) and copy the token. A token acts as its user: never use an
+            administrator's token.
+          confirm: I copied the API token
+        - { id: token, type: secret, keys: [{ name: apiToken, title: API token }] }
+        - { id: check, type: verify }
+
+# --- what a task may declare and a connection verifies (CD3) ----------------
+permissions:
+  schema: ./schemas/cbac-permission.json   # one permission = one console permission, e.g. View computers (D68)
+check: check

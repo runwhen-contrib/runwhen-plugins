@@ -1,0 +1,37 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system bit9, scenario
+# planned-reboot-of-messaging-host). `rwtask test` replays this file.
+# The SUT answered as of 2026-12-10T05:40:30Z (X-SUT-Now, sent through $CURL_HOME/.curlrc so argv is the
+# plugin's own), just before the 3-minute reboot of usmq01 (computer 1205); `now` is set to that instant.
+resource: carbon-black-app-control/connections/sut-212
+now: '2026-12-10T05:40:30.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%CBAC_SERVER_URL'
+  - --variable
+  - '%CBAC_API_TOKEN'
+  - --expand-url
+  - '{{CBAC_SERVER_URL:trim}}/api/bit9platform/v1/computer?q=connected%3Afalse&q=deleted%3Afalse&q=uninstalled%3Afalse&sort=id%20ASC&limit=500&offset=0'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'X-Auth-Token: {{CBAC_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    []
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events: []
+    nextCursor: '{"v":1,"at":1796881230000,"down":[]}'
