@@ -1,0 +1,35 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: bigpanda/api-key, timeout: 120s }
+settings:
+  overlapSeconds: { type: integer, default: 120, min: 0, max: 3600, description: "Each poll re-reads incidents that changed up to this many seconds before the newest change it saw, so a change BigPanda indexes late is not missed; the cursor keeps it from being emitted twice" }
+  maxPages: { type: integer, default: 10, min: 1, max: 50, description: "Pages of 10 incidents (alerts expanded) one poll reads; when more changed since the last poll, the oldest of those changes are not emitted" }
+tasks:
+  - name: poll-incidents
+    title: Poll incidents changed since the cursor
+    description: "Reads the connection environment's incidents newest change first (GET /resources/v2.0/environments/{id}/incidents?expand=alerts, sort_by last_change) down to the previous poll's newest change minus overlapSeconds, and emits created for an active incident not seen open before, updated for one seen open whose last_change moved, and closed for one seen open that is now resolved, oldest first, version its last_change. With no cursor it reads the newest changes, remembers the open incidents, and emits nothing, so a new subscription starts from the present. self is always false (the plugin never writes). Read-only."
+    script: scripts/poll_incidents.py
+    tags: [incident]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { resource: incidents, access: view }
+    inputs:
+      cursor: { type: string, default: "", description: "The opaque cursor the previous run returned (the newest last_change seen, the open incident ids, recent changes); empty on the first run" }
+      filter: { type: object, schema: { type: object, additionalProperties: { type: array } }, default: {}, description: "Pushdown hint: the union of the values the active subscriptions ask for, per matchField. severity, host and sourceSystem become a BPQL query; the platform still matches every event afterwards" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope per incident that opened, changed or resolved, oldest change first" }
+      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor for the next run" }
+  - name: get-incident-event
+    title: Get an incident as an event
+    description: "Re-fetches the incident a Notifications Webhook v2 call names (GET /resources/v2.0/environments/{id}/incidents/{incident_id}?expand=alerts, in the connection's environment) and returns one envelope: closed for a resolved incident, else updated, version its last_change. Read-only."
+    script: scripts/get_incident_event.py
+    tags: [incident]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { resource: incidents, access: view }
+    inputs:
+      ref: { type: string, description: "The incident id from the webhook body (incident.id)" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope" }

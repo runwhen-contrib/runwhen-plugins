@@ -1,0 +1,43 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system bigpanda, scenario
+# runaway-bpq-worker-cpu: one Critical incident for ukapp01's CPU, from a Zabbix alert Netcool forwarded).
+# A query nothing matches (the alert's source is the Netcool integration).
+# `rwtask test` replays this file.
+resource: bigpanda/connections/sut-212
+inputs:
+  query: source_system = zabbix
+now: '2026-12-10T05:54:49.676Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%BIGPANDA_API_URL'
+  - --variable
+  - '%BIGPANDA_API_KEY'
+  - --variable
+  - '%BIGPANDA_ENVIRONMENT_ID'
+  - --expand-url
+  - '{{BIGPANDA_API_URL:trim}}/resources/v2.0/environments/{{BIGPANDA_ENVIRONMENT_ID:trim:url}}/incidents?query=source_system%20%3D%20zabbix&expand=alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{BIGPANDA_API_KEY:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"total":0,"items":[]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    incidents:
+      total: 0
+      omitted: 0
+      items: []

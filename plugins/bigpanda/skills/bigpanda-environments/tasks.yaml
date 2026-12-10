@@ -1,0 +1,30 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: bigpanda/api-key, timeout: 60s }
+tasks:
+  - name: list-environments
+    title: List environments
+    description: "Lists the BigPanda environments the key can see, by name: id, name, description, type and the BPQL filter that decides which incidents each holds. Use it to find the environment id another task needs, or to see which environment would hold an incident. Read-only."
+    script: scripts/list_environments.py
+    tags: [environment]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { resource: environments, access: view }
+    inputs:
+      name: { type: string, default: "", description: "Only environments whose name or id contains this text (case-insensitive); empty for all" }
+    outputs:
+      environments: { schema: ./schemas/environments.v1.json, description: "total and items: id, name, description, type, filter, starred, createdOn, updatedOn" }
+  - name: get-environment
+    title: Get an environment
+    description: "Reads one BigPanda environment by id (default the connection's): its name, description, type and BPQL filter. Use it to see why an incident is or is not in an environment. Read-only."
+    script: scripts/get_environment.py
+    tags: [environment]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { resource: environments, access: view }
+    inputs:
+      environment: { type: string, default: "", description: "The environment id; empty for the connection's environment" }
+    outputs:
+      environment: { schema: ./schemas/environment.v1.json, description: "id, name, description, type, filter, starred, createdOn, updatedOn" }

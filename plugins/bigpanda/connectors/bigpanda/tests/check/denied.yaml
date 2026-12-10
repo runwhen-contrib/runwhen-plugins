@@ -1,0 +1,83 @@
+# Hand-written from BigPanda's documented responses (https://api-docs.bigpanda.io/search-incidents-37770096e0,
+# error-response-v1 with status and errors; https://docs.bigpanda.io/docs/api-key-management); no live system was used.
+# The SUT's only key may read everything, so it cannot answer 403;
+# a key whose role lacks Manage Environments and View incidents is refused both reads.
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: bigpanda/connections/acme-prod
+inputs:
+  rules:
+  - resource: environments
+    access: view
+  - resource: incidents
+    access: view
+now: '2026-12-10T05:53:08.811Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%BIGPANDA_API_URL'
+  - --variable
+  - '%BIGPANDA_API_KEY'
+  - --expand-url
+  - '{{BIGPANDA_API_URL:trim}}/resources/v2.0/environments'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{BIGPANDA_API_KEY:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"status":403,"errors":["Forbidden"]}
+    403
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%BIGPANDA_API_URL'
+  - --variable
+  - '%BIGPANDA_API_KEY'
+  - --variable
+  - '%BIGPANDA_ENVIRONMENT_ID'
+  - --expand-url
+  - '{{BIGPANDA_API_URL:trim}}/resources/v2.0/environments/{{BIGPANDA_ENVIRONMENT_ID:trim:url}}/incidents'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{BIGPANDA_API_KEY:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"status":403,"errors":["Forbidden"]}
+    403
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    key:
+      source: probe
+      authenticated: true
+      environments: null
+    access:
+      rules:
+        $contains:
+        - rule:
+            resource: environments
+            access: view
+          verdict: denied
+        - rule:
+            resource: incidents
+            access: view
+          verdict: denied

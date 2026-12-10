@@ -1,0 +1,42 @@
+# Hand-written from BigPanda's documentation (https://api-docs.bigpanda.io/search-incidents-37770096e0,
+# https://docs.bigpanda.io/reference/retrieve-incident-by-id); no live system was used.
+# An expanded search with page_size above 10 is BigPanda's documented 400. The SUT does not model page_size.
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: bigpanda/connections/acme-prod
+inputs:
+  path: environments/{environmentId}/incidents
+  params:
+    expand: alerts
+    page_size: 50
+now: '2026-12-10T06:00:00Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%BIGPANDA_API_URL'
+  - --variable
+  - '%BIGPANDA_API_KEY'
+  - --variable
+  - '%BIGPANDA_ENVIRONMENT_ID'
+  - --expand-url
+  - '{{BIGPANDA_API_URL:trim}}/resources/v2.0/environments/{{BIGPANDA_ENVIRONMENT_ID:trim:url}}/incidents?expand=alerts&page_size=50'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{BIGPANDA_API_KEY:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"status":400,"errors":["page_size cannot be larger than 10 when expand is used"]}
+    400
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - invalid_input

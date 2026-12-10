@@ -1,0 +1,41 @@
+apiVersion: runwhen.com/event/v1
+connector: bigpanda
+name: incident.changed
+title: Incident opened, changed or resolved
+description: "A BigPanda incident in the connection's environment opened (created), changed (updated: an alert correlated in, its status or severity moved, it flapped) or resolved (closed). Subscribe by severity, status, host, check, source system or incident tag."
+subject: incident
+payloadSchema: ./schemas/incident-event.v1.json
+matchFields:
+  severity: { path: severity, type: string }           # Critical, Warning, Unknown, Ok
+  status: { path: status, type: string }               # the incident's current status
+  host: { path: hosts, type: string }                  # list of the alerts' host tags: list membership
+  check: { path: checks, type: string }                # list of the alerts' check tags: list membership
+  sourceSystem: { path: sourceSystems, type: string }  # list of the alerts' source systems (oim.netcool, zabbix, ...)
+  incidentTag: { path: incidentTagList, type: string } # list of incident tags as tag_id:value, e.g. business_app:Payments
+sources:
+  poll:
+    task: poll-incidents
+    every: 1m
+    filter: [severity, host, sourceSystem]
+  webhook:
+    auth:
+      type: bearer
+      secret: generated
+    ref: incident.id
+    task: get-incident-event
+    setup:
+      steps:
+        - id: notifications-webhook
+          type: external-action
+          title: Add a Notifications Webhook v2 integration in BigPanda
+          actor: BigPanda administrator
+          instructions: >-
+            Notifications Webhook v2 is created through BigPanda's API only, by a user (not a service account)
+            with the Integrations permission: POST /resources/v2.1/integrations with "parent_system_id":
+            "webhook_v2", the name `runwhen-{{connection.name}}`, the URL `{{event.webhook.url}}`, the header
+            `Authorization: Bearer <the secret shown with this step>`, and for the triggers incident#new,
+            incident#updated, incident#reopen and incident#closed a body of the form `{"incident": {"id": "<id>"}}`, where
+            <id> is BigPanda's dynamic variable incident.id written in double curly braces.
+            Then add an AutoShare rule on the connection's environment that shares to the new integration.
+          confirm: I added the webhook and the AutoShare rule
+followUps: false

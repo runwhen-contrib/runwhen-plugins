@@ -1,0 +1,26 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: bigpanda/api-key, timeout: 60s }
+settings:
+  maxBytes: { type: integer, default: 200000, min: 1000, max: 2000000, description: "Largest answer api-get returns, in bytes of JSON; longer lists are cut from the end and the cut counted in `omitted`" }
+tasks:
+  - name: api-get
+    title: GET a BigPanda v2.0 read path
+    description: "Sends one GET to an allow-listed BigPanda /resources/v2.0 read path (environments, an environment's incidents and one incident, incident tags, incident tag definitions, incident activities) with any query parameters, and returns the JSON answer, cut to maxBytes. {environmentId} in the path stands for the connection's environment. Never reaches API keys, users, roles or integrations, and never writes. For exploration, and the fallback when no other BigPanda task fits. Read-only."
+    script: scripts/api_get.py
+    tags: [explore]
+    readOnly: true
+    idempotent: true
+    explore: true
+    permissions:
+      - { resource: environments, access: view }
+      - { resource: incidents, access: view }
+    inputs:
+      path: { type: string, description: "The path under /resources/v2.0, e.g. environments, environments/{environmentId}/incidents, environments/<id>/incidents/<incident id>, incidents/<incident id>/activities" }
+      params:
+        type: object
+        schema: { type: object, additionalProperties: { type: [string, number, boolean, "null"] } }
+        default: {}
+        description: "Query parameters, e.g. {\"query\": \"host = ukapp01\", \"expand\": \"alerts\", \"page\": 2}"
+    outputs:
+      response: { schema: ./schemas/response.v1.json, description: "The path sent, whether the answer was cut, how many items each cut list lost, and the JSON body" }

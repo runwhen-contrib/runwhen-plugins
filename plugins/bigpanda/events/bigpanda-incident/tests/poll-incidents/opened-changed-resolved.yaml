@@ -1,0 +1,91 @@
+# Hand-written from BigPanda's documentation (https://api-docs.bigpanda.io/search-incidents-37770096e0,
+# https://docs.bigpanda.io/reference/retrieve-incident-by-id); no live system was used.
+# The SUT's incident stays open, so no incident changes or resolves while recording. Since the last poll
+# (watermark 05:24:08): C opened, A gained an alert, B resolved. Emitted oldest change first;
+# the incident at the watermark the cursor already holds is skipped.
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: bigpanda/connections/acme-prod
+inputs:
+  cursor: '{"v":1,"lc":1796880248,"open":["65a1b2c3d4e5f60718293a4b","65a1b2c3d4e5f60718293a4c"],"recent":{"65a1b2c3d4e5f60718293a4b":1796880248,"65a1b2c3d4e5f60718293a4c":1796880248}}'
+now: '2026-12-10T06:00:00Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%BIGPANDA_API_URL'
+  - --variable
+  - '%BIGPANDA_API_KEY'
+  - --variable
+  - '%BIGPANDA_ENVIRONMENT_ID'
+  - --expand-url
+  - '{{BIGPANDA_API_URL:trim}}/resources/v2.0/environments/{{BIGPANDA_ENVIRONMENT_ID:trim:url}}/incidents?expand=alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{BIGPANDA_API_KEY:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"total":4,"items":[{"id":"65a1b2c3d4e5f60718293a4c","status":"Ok","severity":"Critical","active":false,"flapping":false,"start":1796879000,"changed_at":1796880900,"updated_at":1796880900,"environments":["63bd568809cb331300ffa555"],"folders":["resolved"],"alerts":[{"id":"65a1b2c3d4e5f60718291001","status":"Ok","start":1796879000,"changed_at":1796880900,"source_system":"nagios","primary_property":"host","secondary_property":"check","description":"queue depth on mq-01","host":"mq-01","check":"queue depth","end":1796880900}],"incident_tags":[{"tag_id":"priority","tag_value":"P2"}],"end":1796880900},{"id":"65a1b2c3d4e5f60718293a4b","status":"Critical","severity":"Critical","active":true,"flapping":false,"start":1796880000,"changed_at":1796880600,"updated_at":1796880600,"environments":["63bd568809cb331300ffa555"],"folders":["active"],"alerts":[{"id":"65a1b2c3d4e5f60718291002","status":"Critical","start":1796880000,"changed_at":1796880248,"source_system":"nagios","primary_property":"host","secondary_property":"check","description":"CPU high on app-03","host":"app-03","check":"CPU high"},{"id":"65a1b2c3d4e5f60718291003","status":"Critical","start":1796880600,"changed_at":1796880600,"source_system":"nagios","primary_property":"host","secondary_property":"check","description":"CPU high on app-04","host":"app-04","check":"CPU high"}],"incident_tags":[{"tag_id":"priority","tag_value":"P2"}]},{"id":"65a1b2c3d4e5f60718293a4d","status":"Warning","severity":"Warning","active":true,"flapping":false,"start":1796880500,"changed_at":1796880500,"updated_at":1796880500,"environments":["63bd568809cb331300ffa555"],"folders":["active"],"alerts":[{"id":"65a1b2c3d4e5f60718291004","status":"Warning","start":1796880500,"changed_at":1796880500,"source_system":"nagios","primary_property":"host","secondary_property":"check","description":"latency on web-09","host":"web-09","check":"latency"}],"incident_tags":[{"tag_id":"priority","tag_value":"P2"}]},{"id":"65a1b2c3d4e5f60718293a4e","status":"Critical","severity":"Critical","active":true,"flapping":false,"start":1796870000,"changed_at":1796870100,"updated_at":1796870100,"environments":["63bd568809cb331300ffa555"],"folders":["active"],"alerts":[{"id":"65a1b2c3d4e5f60718291005","status":"Critical","start":1796870000,"changed_at":1796870100,"source_system":"nagios","primary_property":"host","secondary_property":"check","description":"ping on old-01","host":"old-01","check":"ping"}],"incident_tags":[{"tag_id":"priority","tag_value":"P2"}]}]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - subject:
+          type: incident
+          key: 65a1b2c3d4e5f60718293a4d
+          external_id: 65a1b2c3d4e5f60718293a4d
+          title: web-09 - latency
+          state: Warning
+        kind: created
+        self: false
+        version: '2026-12-10T05:28:20Z'
+        match:
+          host:
+          - web-09
+          check:
+          - latency
+          sourceSystem:
+          - nagios
+          incidentTag:
+          - priority:P2
+          severity: Warning
+          status: Warning
+      - subject:
+          type: incident
+          key: 65a1b2c3d4e5f60718293a4b
+        kind: updated
+        self: false
+        version: '2026-12-10T05:30:00Z'
+        match:
+          host:
+          - app-03
+          - app-04
+        payload:
+          alertCount: 2
+          hosts:
+          - app-03
+          - app-04
+      - subject:
+          type: incident
+          key: 65a1b2c3d4e5f60718293a4c
+          state: Ok
+        kind: closed
+        self: false
+        version: '2026-12-10T05:35:00Z'
+        payload:
+          active: false
+          end: '2026-12-10T05:35:00Z'
+          folders:
+          - resolved
+    nextCursor: '{"v":1,"lc":1796880900,"open":["65a1b2c3d4e5f60718293a4d","65a1b2c3d4e5f60718293a4b"],"recent":{"65a1b2c3d4e5f60718293a4c":1796880900}}'

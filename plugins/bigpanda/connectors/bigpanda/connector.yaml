@@ -1,0 +1,52 @@
+apiVersion: runwhen.com/connector/v1
+title: BigPanda
+docs: https://api-docs.bigpanda.io/authentication-and-headers
+
+# --- what tools read (D38, D45) ---------------------------------------------
+#   BIGPANDA_API_URL         the API host, scheme + host (https://api.bigpanda.io); tasks add /resources/v2.0/...
+#   BIGPANDA_ENVIRONMENT_ID  the environment incident tasks read by default (an environment id, not a name)
+#   BIGPANDA_API_KEY         a User API key or Service Account key, sent as `Authorization: Bearer <key>`
+# A task never puts BIGPANDA_API_KEY in argv: curl reads it from the environment (bigpanda_base/client.py).
+credentialTypes:
+  bigpanda/api-key:
+    title: BigPanda API key
+    description: "The API host in BIGPANDA_API_URL, the default environment in BIGPANDA_ENVIRONMENT_ID and a User API key or Service Account key in BIGPANDA_API_KEY."
+    materialize:
+      env: [BIGPANDA_API_URL, BIGPANDA_ENVIRONMENT_ID, BIGPANDA_API_KEY]
+      nonSecret: [BIGPANDA_API_URL, BIGPANDA_ENVIRONMENT_ID]
+
+# --- how a credential reference becomes that type (D67) -----------------------
+# BigPanda's Org Token serves only the inbound Alerts API and a few v1 endpoints, not the v2 reads this
+# plugin makes, so it is not an auth method here.
+authMethods:
+  api-key:
+    title: API key
+    description: "A BigPanda User API key or Service Account key (Settings › API Keys) from a Secret, Vault or a file, plus the API host and the environment to read."
+    produces: bigpanda/api-key
+    accepts: [k8s-secret, vault, file]
+    script: auth/api_key.py
+    inputs:
+      apiUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The BigPanda API host, scheme and host only: https://api.bigpanda.io (US) or your region's API host (EU: https://eu-api.bigpanda.io); http only for a test system. The plugin adds /resources/v2.0" }
+      environmentId: { type: string, required: true, pattern: "^[A-Za-z0-9_.:\\-]{1,128}$", description: "The id of the BigPanda environment incident tasks and the incident.changed event read by default (Settings › Environments, or GET /resources/v2.0/environments); each task can name another" }
+    setup:
+      steps:
+        - { id: instance, type: input, inputs: [apiUrl, environmentId] }
+        - id: create-key
+          type: external-action
+          title: Create an API key in BigPanda
+          actor: BigPanda administrator
+          instructions: >-
+            In BigPanda, give a role the environment permission View incidents on the environments RunWhen
+            should read, and the permission Manage Environments at View (Settings › Roles Management). Assign
+            that role to a service account (Settings › Service Accounts) or the user the key will act as. Then
+            open Settings › API Keys › New key, choose Service Account Key (or User Key), name it
+            `runwhen-{{connection.name}}`, pick an expiration and select Create Key. Copy the key: BigPanda
+            shows it once.
+          confirm: I created the API key
+        - { id: key, type: secret, keys: [{ name: apiKey, title: API key }] }
+        - { id: check, type: verify }
+
+# --- what a task may declare and a connection verifies (CD3) ----------------
+permissions:
+  schema: ./schemas/bigpanda-permission.json   # one permission = a resource and an access level, optionally per environment (D68)
+check: check

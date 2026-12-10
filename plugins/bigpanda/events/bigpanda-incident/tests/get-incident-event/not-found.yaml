@@ -1,0 +1,40 @@
+# Hand-written from BigPanda's documentation (https://api-docs.bigpanda.io/search-incidents-37770096e0,
+# https://docs.bigpanda.io/reference/retrieve-incident-by-id); no live system was used.
+# An incident the connection's environment does not hold (the AutoShare rule is on another environment):
+# BigPanda's documented 404 "Record Not Found".
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: bigpanda/connections/acme-prod
+inputs:
+  ref: 65a1b2c3d4e5f6071829ffff
+now: '2026-12-10T06:00:00Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%BIGPANDA_API_URL'
+  - --variable
+  - '%BIGPANDA_API_KEY'
+  - --variable
+  - '%BIGPANDA_ENVIRONMENT_ID'
+  - --expand-url
+  - '{{BIGPANDA_API_URL:trim}}/resources/v2.0/environments/{{BIGPANDA_ENVIRONMENT_ID:trim:url}}/incidents/65a1b2c3d4e5f6071829ffff?expand=alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{BIGPANDA_API_KEY:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"status":404,"errors":["Record Not Found"]}
+    404
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

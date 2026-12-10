@@ -1,0 +1,42 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system bigpanda, scenario
+# runaway-bpq-worker-cpu: one Critical incident for ukapp01's CPU, from a Zabbix alert Netcool forwarded).
+# name=EMEA matches the id case-insensitively.
+# `rwtask test` replays this file.
+resource: bigpanda/connections/sut-212
+inputs:
+  name: EMEA
+now: '2026-12-10T05:54:43.382Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%BIGPANDA_API_URL'
+  - --variable
+  - '%BIGPANDA_API_KEY'
+  - --expand-url
+  - '{{BIGPANDA_API_URL:trim}}/resources/v2.0/environments'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{BIGPANDA_API_KEY:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    [{"id":"env-lc-emea","name":"env-lc-emea","description":"","type":"custom","condition":"","created_on":1775001600,"updated_on":1775001600}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    environments:
+      total: 1
+      items:
+        $contains:
+        - id: env-lc-emea

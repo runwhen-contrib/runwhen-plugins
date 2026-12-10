@@ -1,0 +1,72 @@
+# Hand-written from BigPanda's documentation (https://api-docs.bigpanda.io/search-incidents-37770096e0,
+# https://docs.bigpanda.io/reference/retrieve-incident-by-id); no live system was used.
+# The SUT does not model `folder` or `from`/`to` (SUT-GAPS.md). The incident uses the OpenAPI schema's
+# changed_at/updated_at and folders, not last_change, to cover both shapes.
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: bigpanda/connections/acme-prod
+inputs:
+  folder: active
+  since: 24h
+now: '2026-12-10T06:00:00Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%BIGPANDA_API_URL'
+  - --variable
+  - '%BIGPANDA_API_KEY'
+  - --variable
+  - '%BIGPANDA_ENVIRONMENT_ID'
+  - --expand-url
+  - '{{BIGPANDA_API_URL:trim}}/resources/v2.0/environments/{{BIGPANDA_ENVIRONMENT_ID:trim:url}}/incidents?folder=active&from=1796796000&expand=alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{BIGPANDA_API_KEY:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"total":1,"items":[{"id":"65a1b2c3d4e5f60718293a4b","status":"Warning","severity":"Warning","active":true,"flapping":false,"start":1796870000,"changed_at":1796871200,"updated_at":1796871200,"environments":["63bd568809cb331300ffa555"],"folders":["active","unhandled"],"alerts":[{"id":"65a1b2c3d4e5f60718290001","status":"Warning","start":1796870000,"changed_at":1796871200,"source_system":"nagios","primary_property":"host","secondary_property":"check","description":"disk usage on db-07","host":"db-07","check":"disk usage"},{"id":"65a1b2c3d4e5f60718290002","status":"Warning","start":1796870300,"changed_at":1796870300,"source_system":"nagios","primary_property":"host","secondary_property":"check","description":"inode usage on db-07","host":"db-07","check":"inode usage"}],"incident_tags":[{"tag_id":"priority","tag_value":"P2"}]}]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    incidents:
+      total: 1
+      omitted: 0
+      items:
+        $contains:
+        - id: 65a1b2c3d4e5f60718293a4b
+          title: db-07 - disk usage (+1 more alerts)
+          status: Warning
+          active: true
+          lastChange: '2026-12-10T02:53:20Z'
+          folders:
+          - active
+          - unhandled
+          incidentTags:
+            priority: P2
+          hosts:
+          - db-07
+          checks:
+          - disk usage
+          - inode usage
+          sourceSystems:
+          - nagios
+          alertCount: 2
+          alertsOmitted: 0
+          end: null
+          aiRootCause: null
+          alerts:
+            $contains:
+            - id: 65a1b2c3d4e5f60718290002
+              description: inode usage on db-07
+              lastChange: '2026-12-10T02:38:20Z'

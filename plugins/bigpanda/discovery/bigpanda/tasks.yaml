@@ -1,0 +1,18 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: bigpanda/api-key, timeout: 60s }
+tasks:
+  - name: discover
+    title: Discover environments
+    description: Lists the organization's environments (GET /resources/v2.0/environments) and syncs each as an environment resource named by its id, with its name, description, type and BPQL filter. A 403 marks the partition forbidden. Read-only.
+    script: scripts/discover.py
+    tags: [discovery, inventory]
+    readOnly: true
+    timeout: 120s
+    credentials: [bigpanda/api-key, runwhen/sync]    # runwhen/sync is platform-minted per run by the lease, not a connection
+    permissions:
+      - { resource: environments, access: view }
+    outputs:
+      summary: { kind: rw.discovery.summary.v1, description: "Counts per type, partitions, and per-type errors" }
+      environments: { schema: ./schemas/environments.v1.json, description: "The discovered environments (id, name), at most 200 listed" }
+      sync: { artifact: { contentType: application/json, maxSize: 20Mi }, description: "The whole rw.discovery.v1 sync (open, item batches, commit)" }
