@@ -10,7 +10,9 @@ independently with its own `<plugin>/vX.Y.Z` tag.
 
 ```
 plugins/
-  <plugin>/                  kubernetes, postgres, azure, aws, gcp, linear, servicenow, misc, plugin-tools
+  <plugin>/                  kubernetes, postgres, azure, aws, gcp, linear, servicenow, github, slack, misc,
+                             plugin-tools; estate APIs: dynatrace, xmatters, harness, jenkins,
+                             carbon-black-app-control, zabbix, bigpanda, netcool
     plugin.yaml              name, version, description, requires
     connectors/<connector>/  connector.yaml (credential types, auth methods, check), auth/, tasks.yaml
     discovery/<connector>/   discovery.yaml, types.yaml (below the connection root, D160), tasks.yaml
