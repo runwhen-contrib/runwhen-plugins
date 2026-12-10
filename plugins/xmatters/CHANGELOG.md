@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- Auth methods `basic` and `oauth-password` read one secret key, `credentials`, holding
+  `<username>:<password>`, in place of `username` and `password`. papi holds one key of a plugin connection's
+  credential (`credentialRef.keys` is for its generic integration only, E_INPUT_KEYS), so 0.1.0's two-key
+  credential could not be connected. The scripts split on the first `:`; a password may contain one.
+  Breaking: rewrite an existing Secret as one key.
+
 ## 0.1.0
 
 - New plugin for xMatters (Everbridge), REST API v1.

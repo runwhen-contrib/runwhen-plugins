@@ -2,8 +2,9 @@
 
 Runs in the executor before the task script. It mints an access token with xMatters' OAuth2
 password grant (`POST <instance>/api/xm/1/oauth2/token`, form fields grant_type=password,
-client_id, username, password) from the credential reference (the keys `username` and `password`
-of $RW_AUTH_REF_DIR) and the connection's inputs `instanceUrl` and `clientId`
+client_id, username, password) from the credential reference (the key `credentials` of
+$RW_AUTH_REF_DIR, `<username>:<password>` split on its first ':'; one key because the platform holds one key
+of a plugin's credential) and the connection's inputs `instanceUrl` and `clientId`
 ($RW_AUTH_INPUT_INSTANCE_URL, $RW_AUTH_INPUT_CLIENT_ID), and writes the `xmatters/api`
 environment to $RW_AUTH_OUT_ENV:
 
@@ -113,17 +114,22 @@ def mint_token(base, form, opener=urllib.request.urlopen):
     return token
 
 
+def read_pair(ref_dir, key, first, second):
+    """`<first>:<second>` from one reference key, split on the first ':'. Basic authentication's own rule: the
+    user part can't hold a ':', the secret part can. The message names the form, never the value."""
+    user, sep, secret = read_key(ref_dir, key).partition(":")
+    if not sep or not user.strip() or not secret:
+        raise AuthError("invalid_input", f"the credential key {key} must be {first}:{second}")
+    return user.strip(), secret
+
+
 def build(env, opener=urllib.request.urlopen):
     """The xmatters/api environment as an ordered list of (NAME, value)."""
     base = read_instance_url(env) + API
     client_id = read_client_id(env)
     ref_dir = env.get("RW_AUTH_REF_DIR")
-    form = {
-        "grant_type": "password",
-        "client_id": client_id,
-        "username": read_key(ref_dir, "username"),
-        "password": read_key(ref_dir, "password"),
-    }
+    username, password = read_pair(ref_dir, "credentials", "<username>", "<password>")
+    form = {"grant_type": "password", "client_id": client_id, "username": username, "password": password}
     token = mint_token(base, form, opener)
     return [
         ("XMATTERS_BASE_URL", base),

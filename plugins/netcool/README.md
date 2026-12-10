@@ -10,7 +10,8 @@ clear or are deleted. Nothing in this plugin writes to the ObjectServer.
    (or `NHttpd.EnableHTTP`/`NHttpd.ListeningPort`) in its properties file, then restart it.
 2. Create a read-only ObjectServer user: a role with SELECT on alerts.status, alerts.journal and alerts.details,
    a group with that role, and the user in that group only.
-3. Store the user under the keys `username` and `password` in a Kubernetes Secret, a Vault path or a file.
+3. Store the user as one key, `credentials`, holding `<username>:<password>`, in a Kubernetes Secret, a Vault
+   path or a file (the platform holds one key of a plugin's credential; the password may contain `:`).
 4. Create a connection with the `basic` method, the interface URL (scheme, host and port only:
    `https://netcool.example.com:8080`; the plugin adds `/objectserver/restapi`) and, optionally, the
    ObjectServer's name (`NCOMS`). The check reports SELECT on each table granted or denied.

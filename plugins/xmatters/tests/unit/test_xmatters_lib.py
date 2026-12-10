@@ -6,6 +6,7 @@ import json
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -357,11 +358,10 @@ def test_discovery_forbidden_partition():
 # --- auth scripts ---------------------------------------------------------------------------
 
 
-def _ref(tmp_path, **keys):
+def _ref(tmp_path, username, password):
     ref = tmp_path / "ref"
     ref.mkdir()
-    for name, value in keys.items():
-        (ref / name).write_text(value + "\n")
+    (ref / "credentials").write_text(f"{username}:{password}\n")
     return str(ref)
 
 
@@ -382,7 +382,7 @@ def test_basic_refuses_bad_url(tmp_path, url):
 
 def test_basic_main_writes_error_without_secret(tmp_path):
     err = tmp_path / "err"
-    env = {"RW_AUTH_REF_DIR": _ref(tmp_path, username="u:x", password="secret-value"), "RW_AUTH_INPUT_INSTANCE_URL": "https://a.xmatters.com", "RW_AUTH_OUT_ERROR": str(err), "RW_AUTH_OUT_ENV": str(tmp_path / "env")}
+    env = {"RW_AUTH_REF_DIR": _ref(tmp_path, username="", password="secret-value"), "RW_AUTH_INPUT_INSTANCE_URL": "https://a.xmatters.com", "RW_AUTH_OUT_ERROR": str(err), "RW_AUTH_OUT_ENV": str(tmp_path / "env")}
     assert basic.main(env) == 1
     assert "secret-value" not in err.read_text() and json.loads(err.read_text())["code"] == "invalid_input"
 
@@ -432,6 +432,22 @@ def test_oauth_needs_client_id(tmp_path):
     env = {"RW_AUTH_REF_DIR": _ref(tmp_path, username="u", password="p"), "RW_AUTH_INPUT_INSTANCE_URL": "https://a.xmatters.com"}
     with pytest.raises(oauth.AuthError):
         oauth.build(env, lambda *a, **k: None)
+
+
+def test_oauth_splits_on_the_first_colon(tmp_path):
+    seen = {}
+
+    def opener(request, timeout):
+        seen["body"] = urllib.parse.parse_qs(request.data.decode())
+        return _Response(json.dumps({"access_token": "eyJabc"}).encode())
+
+    env = {
+        "RW_AUTH_REF_DIR": _ref(tmp_path, username="runwhen", password="p:w"),
+        "RW_AUTH_INPUT_INSTANCE_URL": "https://acme.xmatters.com",
+        "RW_AUTH_INPUT_CLIENT_ID": "7469ebe0-4dff-4a1b-84fe-0d1b3baf9dcf",
+    }
+    oauth.build(env, opener)
+    assert seen["body"]["username"] == ["runwhen"] and seen["body"]["password"] == ["p:w"]
 
 
 def test_every_lib_copy_is_identical():

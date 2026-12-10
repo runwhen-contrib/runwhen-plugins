@@ -9,9 +9,9 @@ call, and react to alerts as they start and end. Nothing in this plugin writes t
 1. In xMatters, add a user with the role **REST Web Service User** (Users › Add User). To read who
    an event notified (user deliveries) and an event's audit trail, ask xMatters Support to add the
    `ability.act.HistoricalDataAccess` permission to one of its roles.
-2. Store its user ID and password under the keys `username` and `password` in a Kubernetes Secret, a
-   Vault path or a file. An API key works too: `x-api-key-<key>` as the username, the key's secret as
-   the password.
+2. Store its user ID and password as one key, `credentials`, holding `<user ID>:<password>`, in a
+   Kubernetes Secret, a Vault path or a file (the platform holds one key of a plugin's credential; the
+   password may contain `:`). An API key works too: `x-api-key-<key>:<the key's secret>`.
 3. Create a connection with the `basic` method and the instance URL, scheme and host only
    (`https://<company>.xmatters.com`; the plugin adds `/api/xm/1`). The `oauth-password` method trades
    the same user for a short-lived bearer token instead; it also takes the instance's OAuth client ID
