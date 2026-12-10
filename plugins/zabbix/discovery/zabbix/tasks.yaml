@@ -1,0 +1,23 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: zabbix/api, timeout: 60s }
+settings:
+  hostGroups: { type: string, default: "", description: "Comma-separated host group names to discover, with their hosts; empty for every host group and host the identity can read" }
+  monitoredOnly: { type: boolean, default: false, description: "Discover only monitored hosts (host.get monitored_hosts); unmonitored hosts are kept by default, with status unmonitored" }
+  maxItems: { type: integer, default: 5000, min: 1, max: 50000, description: "Most host groups, and most hosts, one run reads; a type with more is synced but not marked complete, so nothing of it is swept" }
+tasks:
+  - name: discover
+    title: Discover host groups and hosts
+    description: Lists the host groups (hostgroup.get with a host count) and the hosts (host.get with host groups, interfaces, templates and tags) the identity can read, and syncs them as resources named by groupid and hostid, with a member_of edge from each host to its groups. Read-only.
+    script: scripts/discover.py
+    tags: [discovery, inventory]
+    readOnly: true
+    timeout: 600s
+    credentials: [zabbix/api, runwhen/sync]    # runwhen/sync is platform-minted per run by the lease, not a connection
+    permissions:
+      - { method: hostgroup.get }
+      - { method: host.get }
+    outputs:
+      summary: { kind: rw.discovery.summary.v1, description: "Counts per type, partitions, and per-type errors" }
+      resources: { schema: ./schemas/resources.v1.json, description: "The discovered host groups and hosts (type, id, displayName), at most 200 listed" }
+      sync: { artifact: { contentType: application/json, maxSize: 20Mi }, description: "The whole rw.discovery.v1 sync (open, item batches, commit)" }

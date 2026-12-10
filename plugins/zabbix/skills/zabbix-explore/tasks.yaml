@@ -1,0 +1,26 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: zabbix/api, timeout: 60s }
+settings:
+  maxBytes: { type: integer, default: 200000, min: 1000, max: 2000000, description: "Largest answer api-call returns, in bytes of JSON; a longer list is cut from the end and the cut counted in `omitted`" }
+tasks:
+  - name: api-call
+    title: Call a Zabbix API read method
+    description: Sends one JSON-RPC call of an allow-listed read method (apiinfo.version and the .get methods of hosts, host groups, templates, items, triggers, problems, events, history, trends, alerts, maintenance, services, SLAs, web scenarios, graphs, discovery, proxies, maps, dashboards and the audit log) with any parameters, and returns the result, with secret-bearing fields masked and long lists cut to maxBytes. Never reaches users, tokens, roles, media types, user macros, scripts or authentication settings, and never writes. For exploration, and the fallback when no other Zabbix task fits. Read-only.
+    script: scripts/api_call.py
+    tags: [explore]
+    readOnly: true
+    idempotent: true
+    explore: true
+    permissions:
+      - { method: problem.get }
+      - { method: host.get }
+    inputs:
+      method: { type: string, description: "The API method, e.g. host.get, maintenance.get, alert.get, apiinfo.version" }
+      params:
+        type: object
+        schema: { type: object }
+        default: {}
+        description: "The method's params object as the Zabbix API manual documents it, e.g. {\"output\": [\"hostid\", \"name\"], \"limit\": 20}"
+    outputs:
+      response: { schema: ./schemas/response.v1.json, description: "The method called, whether the answer was cut and how many items it lost, an optional note, and the result" }

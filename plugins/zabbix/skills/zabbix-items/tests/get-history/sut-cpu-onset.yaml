@@ -1,0 +1,85 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system zabbix-emea, Zabbix 6.4.18,
+# scenario runaway-bpq-worker-cpu: hosts ukapp01 and uksql01 in Windows servers; problem 8812001, High,
+# CPU on ukapp01 since 05:23:53).
+# ukapp01's CPU over 45 minutes by key: around 14-46 % until the worker starts spinning at 05:22, then
+# 99.55 %.
+# `rwtask test` replays this file.
+resource: zabbix/connections/sut-212
+inputs:
+  item: system.cpu.util
+  host: ukapp01
+  since: now-45m
+now: '2026-12-10T06:04:38.105Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"item.get","params":{"filter":{"key_":["system.cpu.util"]},"host":"ukapp01","output":["itemid","hostid","name","key_","value_type","units","delay","history","trends","status","state","error","lastclock","lastvalue","prevvalue"],"selectHosts":["hostid","host","name"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc":"2.0","result":[{"itemid":"45001","hostid":"10501","name":"CPU utilization","key_":"system.cpu.util","value_type":"0","units":"%","delay":"1m","history":"7d","trends":"365d","status":"0","state":"0","error":"","lastclock":"1796882640","lastvalue":"99.55","prevvalue":"99.55","hosts":[{"hostid":"10501","host":"ukapp01","name":"ukapp01"}]}],"id":1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"history.get","params":{"history":0,"itemids":["45001"],"limit":500,"output":["clock","value"],"sortfield":"clock","sortorder":"DESC","time_from":1796879978}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc":"2.0","result":[{"clock":"1796882640","value":"99.55"},{"clock":"1796882580","value":"99.55"},{"clock":"1796882520","value":"99.55"},{"clock":"1796882460","value":"99.55"},{"clock":"1796882400","value":"99.55"},{"clock":"1796882340","value":"99.55"},{"clock":"1796882280","value":"99.55"},{"clock":"1796882220","value":"99.55"},{"clock":"1796882160","value":"99.55"},{"clock":"1796882100","value":"99.55"},{"clock":"1796882040","value":"99.55"},{"clock":"1796881980","value":"99.55"},{"clock":"1796881920","value":"99.55"},{"clock":"1796881860","value":"99.55"},{"clock":"1796881800","value":"99.55"},{"clock":"1796881740","value":"99.55"},{"clock":"1796881680","value":"99.55"},{"clock":"1796881620","value":"99.55"},{"clock":"1796881560","value":"99.55"},{"clock":"1796881500","value":"99.55"},{"clock":"1796881440","value":"99.55"},{"clock":"1796881380","value":"99.55"},{"clock":"1796881320","value":"99.55"},{"clock":"1796881260","value":"99.55"},{"clock":"1796881200","value":"99.55"},{"clock":"1796881140","value":"99.55"},{"clock":"1796881080","value":"99.55"},{"clock":"1796881020","value":"99.55"},{"clock":"1796880960","value":"99.55"},{"clock":"1796880900","value":"99.55"},{"clock":"1796880840","value":"99.55"},{"clock":"1796880780","value":"99.55"},{"clock":"1796880720","value":"99.55"},{"clock":"1796880660","value":"99.55"},{"clock":"1796880600","value":"99.55"},{"clock":"1796880540","value":"99.55"},{"clock":"1796880480","value":"99.55"},{"clock":"1796880420","value":"99.55"},{"clock":"1796880360","value":"99.55"},{"clock":"1796880300","value":"99.55"},{"clock":"1796880240","value":"99.55"},{"clock":"1796880180","value":"99.55"},{"clock":"1796880120","value":"99.55"},{"clock":"1796880060","value":"30.2929"},{"clock":"1796880000","value":"31.8999"}],"id":1}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    history:
+      item: { itemid: '45001', key: system.cpu.util }
+      count: 45
+      truncated: false
+      stats: { max: 99.55, last: 99.55 }
+      points:
+        $contains:
+        - { clock: '2026-12-10T05:22:00Z', value: 99.55 }

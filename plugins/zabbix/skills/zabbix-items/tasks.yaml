@@ -1,0 +1,56 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: zabbix/api, timeout: 60s }
+tasks:
+  - name: find-items
+    title: Find items and their last values
+    description: "Finds items (the metrics hosts collect) by host and key or name (substring, * wildcards), with each item's last and previous value, units, update interval, history and trend periods, and whether it is supported. Use it for 'what is ukapp01's CPU now', 'which items does this host have', or to get the itemid for get-history. Returns at most limit items (default 50, max 1000). Read-only."
+    script: scripts/find_items.py
+    tags: [item, metric]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { method: item.get }
+    inputs:
+      host: { type: string, default: "", description: "A technical host name (ukapp01) or hostid" }
+      key: { type: string, default: "", description: "Text the item key contains, e.g. cpu or system.cpu.util; * is a wildcard" }
+      name: { type: string, default: "", description: "Text the item name contains, e.g. CPU utilization" }
+      limit: { type: integer, default: 50, description: "Most items to return; values above 1000 are clamped" }
+    outputs:
+      items: { schema: ./schemas/items.v1.json, description: "count, more and items: itemid, host, name, key, value type, units, last and previous value and time, history and trend periods, supported" }
+  - name: get-history
+    title: Get an item's values over time
+    description: "Reads an item's raw values in a timeframe (default the last hour), oldest first, with min, max, average, first and last for numeric items. Give an itemid, or a key and the host. Use it for 'CPU on ukapp01 over the last hour', or to see a metric before and after a problem was raised. Raw values are kept only for the item's history period (often 7 to 90 days); older data is in get-trends. Read-only."
+    script: scripts/get_history.py
+    tags: [item, metric, history]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { method: item.get }
+      - { method: history.get }
+    inputs:
+      item: { type: string, description: "An itemid, or an item key such as system.cpu.util (then host is required)" }
+      host: { type: string, default: "", description: "The technical host name or hostid, when item is a key" }
+      since: { type: string, default: "now-1h", description: "Start: now-1h, a duration like 6h, an ISO 8601 time or Unix seconds" }
+      until: { type: string, default: "", description: "End, same forms; empty for now" }
+      limit: { type: integer, default: 500, description: "Most values to return (the newest ones when there are more); values above 10000 are clamped" }
+    outputs:
+      history: { schema: ./schemas/history.v1.json, description: "The item, the timeframe, count, truncated, stats and points (clock, value)" }
+  - name: get-trends
+    title: Get an item's hourly trends
+    description: "Reads a numeric item's hourly minimum, average and maximum in a timeframe (default the last 7 days), oldest first, with the overall min, max and weighted average. Give an itemid, or a key and the host. Use it for weeks or months of a metric, or for anything older than the item's raw history. Read-only."
+    script: scripts/get_trends.py
+    tags: [item, metric, trend]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { method: item.get }
+      - { method: trend.get }
+    inputs:
+      item: { type: string, description: "An itemid, or an item key such as system.cpu.util (then host is required)" }
+      host: { type: string, default: "", description: "The technical host name or hostid, when item is a key" }
+      since: { type: string, default: "now-7d", description: "Start: now-7d, a duration like 30d, an ISO 8601 time or Unix seconds" }
+      until: { type: string, default: "", description: "End, same forms; empty for now" }
+      limit: { type: integer, default: 2000, description: "Most hourly points to return; values above 10000 are clamped" }
+    outputs:
+      trends: { schema: ./schemas/trends.v1.json, description: "The item, the timeframe, count, truncated, stats and hourly points (clock, min, avg, max, num)" }

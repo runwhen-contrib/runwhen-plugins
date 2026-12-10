@@ -1,0 +1,77 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system zabbix-emea, Zabbix 6.4.18,
+# scenario runaway-bpq-worker-cpu: hosts ukapp01 and uksql01 in Windows servers; problem 8812001, High,
+# CPU on ukapp01 since 05:23:53).
+# Recovery events in Windows servers over two hours: none, the CPU problem is still open.
+# `rwtask test` replays this file.
+resource: zabbix/connections/sut-212
+inputs:
+  hostGroup: Windows servers
+  value: recovery
+  since: now-2h
+now: '2026-12-10T06:04:25.071Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"hostgroup.get","params":{"filter":{"name":["Windows servers"]},"output":["groupid","name"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc":"2.0","result":[{"groupid":"118","name":"Windows servers"}],"id":1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"event.get","params":{"groupids":["118"],"limit":101,"object":0,"output":["eventid","objectid","clock","value","name","severity","acknowledged","suppressed","r_eventid","opdata"],"selectHosts":["hostid","host","name"],"selectTags":["tag","value"],"sortfield":["clock","eventid"],"sortorder":"DESC","source":0,"time_from":1796875465,"value":0}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc":"2.0","result":[],"id":1}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events: { count: 0, more: false, items: [] }

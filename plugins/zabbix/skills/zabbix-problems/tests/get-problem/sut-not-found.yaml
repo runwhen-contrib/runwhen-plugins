@@ -1,0 +1,43 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system zabbix-emea, Zabbix 6.4.18,
+# scenario runaway-bpq-worker-cpu: hosts ukapp01 and uksql01 in Windows servers; problem 8812001, High,
+# CPU on ukapp01 since 05:23:53).
+# No event 1.
+# `rwtask test` replays this file.
+resource: zabbix/connections/sut-212
+inputs:
+  eventid: '1'
+now: '2026-12-10T06:04:22.392Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"event.get","params":{"eventids":["1"],"output":["eventid","objectid","clock","value","name","severity","acknowledged","suppressed","r_eventid","opdata"],"selectHosts":["hostid","host","name"],"selectTags":["tag","value"],"select_acknowledges":"extend"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc":"2.0","result":[],"id":1}
+    200
+  stderr: ''
+expect:
+  status: failed
+  errorCodes: [not_found]

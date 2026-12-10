@@ -1,0 +1,39 @@
+# Recorded with `rwtask test --record` against a closed port (ZABBIX_URL=http://127.0.0.1:1/api_jsonrpc.php):
+# curl cannot connect (exit 7), so the check fails unreachable before any credential is sent. `rwtask test`
+# replays this file.
+resource: zabbix/connections/sut-212
+inputs:
+  rules:
+  - method: problem.get
+now: '2026-12-10T06:00:10.392Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"apiinfo.version","params":[]}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 7
+  stdout: |2-
+
+    000
+  stderr: |
+    curl: (7) Failed to connect to 127.0.0.1 port 1 after 0 ms: Couldn't connect to server
+expect:
+  status: failed
+  errorCodes: [unreachable]

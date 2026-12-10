@@ -1,0 +1,88 @@
+apiVersion: runwhen.com/connector/v1
+title: Zabbix
+docs: https://www.zabbix.com/documentation/6.4/en/manual/api
+
+# --- what tools read (D38, D45) ---------------------------------------------
+# Both auth methods produce the same type, so every task is method-agnostic:
+#   ZABBIX_URL        the API endpoint, frontend URL + API path (https://zabbix.example.com/api_jsonrpc.php)
+#   ZABBIX_AUTH       an API token or a user.login session id, sent as `Authorization: Bearer <value>` (Zabbix 6.4+)
+#   ZABBIX_AUTH_TYPE  token | sessionid: the user.checkAuthentication parameter that takes ZABBIX_AUTH (the check's lookup)
+# A task never puts ZABBIX_AUTH in argv: curl reads it from the environment (zabbix_base/client.py).
+credentialTypes:
+  zabbix/api:
+    title: Zabbix API access
+    description: "The API endpoint in ZABBIX_URL, an API token or session id in ZABBIX_AUTH, and which of the two it is in ZABBIX_AUTH_TYPE."
+    materialize:
+      env: [ZABBIX_URL, ZABBIX_AUTH, ZABBIX_AUTH_TYPE]
+      nonSecret: [ZABBIX_URL, ZABBIX_AUTH_TYPE]
+
+# --- how a credential reference becomes that type (D67) -----------------------
+# The API path is an input, not part of the URL: /api_jsonrpc.php on installs that serve the
+# frontend at the web root (containers, most source installs), /zabbix/api_jsonrpc.php on the
+# distribution packages' Apache and Nginx configs.
+authMethods:
+  api-token:
+    title: API token
+    description: "An API token of a dedicated Zabbix user (Users › API tokens), from a Secret, Vault or a file, plus the frontend URL. Needs Zabbix 6.4 or later. The default."
+    produces: zabbix/api
+    accepts: [k8s-secret, vault, file]
+    script: auth/api_token.py
+    inputs:
+      frontendUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The Zabbix frontend, scheme and host only: https://zabbix.example.com (http only for a test system)" }
+      apiPath: { type: string, required: false, default: /api_jsonrpc.php, pattern: "^(/[A-Za-z0-9._~-]+)*/api_jsonrpc\\.php$", description: "Path of the API under the frontend: /api_jsonrpc.php, or /zabbix/api_jsonrpc.php on package installs" }
+    setup:
+      steps:
+        - { id: frontend, type: input, inputs: [frontendUrl, apiPath] }
+        - id: create-user
+          type: external-action
+          title: Create a read-only API user in Zabbix
+          actor: Zabbix Super admin
+          instructions: >-
+            In Zabbix, open Users › User roles › Create user role. Name it `runwhen-read`, user type User,
+            API access Enabled, API methods Allow list with `*.get`. Then open Users ›
+            User groups › Create user group `runwhen`, and on Host permissions give it Read on the host groups
+            RunWhen should see. Then Users › Users › Create user `runwhen-{{connection.name}}` in that group,
+            with the role runwhen-read and Frontend access Disabled.
+          confirm: I created the role, group and user
+        - id: create-token
+          type: external-action
+          title: Create an API token for that user
+          actor: Zabbix Super admin
+          instructions: >-
+            Open Users › API tokens › Create API token. Name it `runwhen-{{connection.name}}`, choose the user
+            created above, set an expiry date that fits your rotation policy, and Add. Copy the auth token (64
+            hexadecimal characters; it is shown once).
+          confirm: I copied the token
+        - { id: token, type: secret, keys: [{ name: token, title: API token }] }
+        - { id: check, type: verify }
+  password:
+    title: Username and password (user.login)
+    description: "A dedicated Zabbix user's name and password; each task logs in with user.login and sends the session id. For servers where API tokens are not allowed. Needs Zabbix 6.4 or later."
+    produces: zabbix/api
+    accepts: [k8s-secret, vault, file]
+    script: auth/password.py
+    inputs:
+      frontendUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The Zabbix frontend, scheme and host only: https://zabbix.example.com (http only for a test system)" }
+      apiPath: { type: string, required: false, default: /api_jsonrpc.php, pattern: "^(/[A-Za-z0-9._~-]+)*/api_jsonrpc\\.php$", description: "Path of the API under the frontend: /api_jsonrpc.php, or /zabbix/api_jsonrpc.php on package installs" }
+    setup:
+      steps:
+        - { id: frontend, type: input, inputs: [frontendUrl, apiPath] }
+        - id: create-user
+          type: external-action
+          title: Create a read-only API user in Zabbix
+          actor: Zabbix Super admin
+          instructions: >-
+            In Zabbix, open Users › User roles › Create user role. Name it `runwhen-read`, user type User,
+            API access Enabled, API methods Allow list with `*.get`. Then open Users ›
+            User groups › Create user group `runwhen` with Internal authentication, and on Host permissions give it
+            Read on the host groups RunWhen should see. Then Users › Users › Create user
+            `runwhen-{{connection.name}}` in that group with the role runwhen-read, a strong password, and
+            Auto-logout set to 15m: every task run opens a session with user.login, and Auto-logout expires it.
+          confirm: I created the role, group and user
+        - { id: credentials, type: secret, keys: [{ name: user, title: Username }, { name: password, title: Password }] }
+        - { id: check, type: verify }
+
+# --- what a task may declare and a connection verifies (CD3) ----------------
+permissions:
+  schema: ./schemas/zabbix-permission.json   # one permission = one API method the role must allow (D68)
+check: check

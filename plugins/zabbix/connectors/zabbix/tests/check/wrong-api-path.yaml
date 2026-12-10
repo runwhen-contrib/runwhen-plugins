@@ -1,0 +1,39 @@
+# Hand-written from Zabbix's documentation (https://www.zabbix.com/documentation/6.4/en/manual/api: the API is api_jsonrpc.php in the frontend
+# directory); no live system was used. The connection's apiPath is /api_jsonrpc.php but this frontend is
+# a package install under /zabbix/, so the web server answers 404. `rwtask test` replays this file.
+resource: zabbix/connections/acme-prod
+inputs:
+  rules:
+  - method: problem.get
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"apiinfo.version","params":[]}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    <!DOCTYPE html><html><head><title>404 Not Found</title></head><body><h1>Not Found</h1></body></html>
+    404
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

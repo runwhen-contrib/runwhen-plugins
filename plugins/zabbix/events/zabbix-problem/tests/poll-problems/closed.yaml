@@ -1,0 +1,125 @@
+# Hand-written from Zabbix's documented responses (https://www.zabbix.com/documentation/6.4/en/manual/api/reference/problem/get); no live system was used.
+# The SUT is pinned to a scenario whose CPU problem stays open, so it cannot show a resolution. The
+# cursor knew 8812001 open; problem.get (recent) now returns it resolved by event 8812002, so it is closed
+# with version its recovery time. `rwtask test` replays this file.
+resource: zabbix/connections/acme-prod
+inputs:
+  cursor: '{"v":1,"at":1796883540,"max":8812001,"open":{"8812001":"4|1|0|2"}}'
+now: '2026-12-10T06:20:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"problem.get","params":{"limit":2001,"output":["eventid","objectid","clock","r_eventid","r_clock","name","severity","acknowledged","suppressed","opdata"],"recent":true,"selectAcknowledges":"count","selectTags":["tag","value"],"sortfield":["eventid"],"sortorder":"DESC"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "result": [{"eventid": "8812001", "objectid": "23001", "clock": "1796880233", "r_eventid": "8812002", "r_clock": "1796883420", "name": "Windows OS: The server is utilizing a high amount of CPU (99.55 %).", "severity": "4", "acknowledged": "1", "suppressed": "0", "opdata": "", "tags": [{"tag": "class", "value": "os"}, {"tag": "component", "value": "cpu"}, {"tag": "target", "value": "windows"}], "acknowledges": "2"}], "id": 1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"trigger.get","params":{"output":["triggerid"],"selectHosts":["hostid","host","name"],"triggerids":["23001"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "result": [{"triggerid": "23001", "hosts": [{"hostid": "10501", "host": "ukapp01", "name": "ukapp01"}]}], "id": 1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"host.get","params":{"hostids":["10501"],"output":["hostid"],"selectHostGroups":["groupid","name"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc": "2.0", "result": [{"hostid": "10501", "hostgroups": [{"groupid": "118", "name": "Windows servers"}]}], "id": 1}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - subject:
+          type: problem
+          key: '8812001'
+          state: RESOLVED
+        kind: closed
+        self: false
+        version: '2026-12-10T06:17:00Z'
+        match:
+          host:
+          - ukapp01
+          hostGroup:
+          - Windows servers
+          severity: High
+        payload:
+          status: RESOLVED
+          resolvedAt: '2026-12-10T06:17:00Z'
+          recoveryEventid: '8812002'
+          acknowledged: true
+          durationSeconds: 3187
+    nextCursor: '{"v":1,"at":1796883600,"max":8812001,"open":{}}'

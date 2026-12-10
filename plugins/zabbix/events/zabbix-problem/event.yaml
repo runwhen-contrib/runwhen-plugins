@@ -1,0 +1,18 @@
+apiVersion: runwhen.com/event/v1
+connector: zabbix
+name: problem.changed
+title: Problem raised, updated or resolved
+description: "A Zabbix trigger raised a problem (created), someone acknowledged it, messaged on it, changed its severity or suppressed it (updated), or it resolved (closed; deleted when Zabbix no longer has it). Subscribe by severity, host, host group or tag."
+subject: problem
+payloadSchema: ./schemas/problem-event.v1.json
+matchFields:
+  severity: { path: severityName, type: string }     # Not classified, Information, Warning, Average, High, Disaster
+  host: { path: hostNames, type: string }            # list of technical host names: list membership
+  hostGroup: { path: hostGroups, type: string }      # list of host group names: list membership
+  tag: { path: tagStrings, type: string }            # list of tag:value (or tag) strings: list membership
+sources:
+  poll:
+    task: poll-problems
+    every: 1m
+    filter: [severity]
+followUps: false

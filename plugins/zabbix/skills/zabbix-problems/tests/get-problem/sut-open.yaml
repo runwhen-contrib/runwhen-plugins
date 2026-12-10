@@ -1,0 +1,120 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system zabbix-emea, Zabbix 6.4.18,
+# scenario runaway-bpq-worker-cpu: hosts ukapp01 and uksql01 in Windows servers; problem 8812001, High,
+# CPU on ukapp01 since 05:23:53).
+# The open problem with its trigger (expression expanded) and the CPU item's last value. The SUT
+# returns no acknowledges.
+# `rwtask test` replays this file.
+resource: zabbix/connections/sut-212
+inputs:
+  eventid: '8812001'
+now: '2026-12-10T06:04:20.999Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"event.get","params":{"eventids":["8812001"],"output":["eventid","objectid","clock","value","name","severity","acknowledged","suppressed","r_eventid","opdata"],"selectHosts":["hostid","host","name"],"selectTags":["tag","value"],"select_acknowledges":"extend"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc":"2.0","result":[{"eventid":"8812001","objectid":"23001","clock":"1796880233","value":"1","name":"Windows OS: The server is utilizing a high amount of CPU (99.55 %).","severity":"4","acknowledged":"0","suppressed":"0","r_eventid":"0","opdata":"","hosts":[{"hostid":"10501","host":"ukapp01","name":"ukapp01"}],"tags":[{"tag":"class","value":"os"},{"tag":"component","value":"cpu"},{"tag":"target","value":"windows"}],"acknowledges":[]}],"id":1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"host.get","params":{"hostids":["10501"],"output":["hostid"],"selectHostGroups":["groupid","name"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc":"2.0","result":[{"hostid":"10501","hostgroups":[{"groupid":"118","name":"Windows servers"}]}],"id":1}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%ZABBIX_URL'
+  - --variable
+  - '%ZABBIX_AUTH'
+  - --expand-url
+  - '{{ZABBIX_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json-rpc'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Bearer {{ZABBIX_AUTH:trim}}'
+  - --data-binary
+  - '{"id":1,"jsonrpc":"2.0","method":"trigger.get","params":{"expandExpression":true,"output":["triggerid","description","expression","recovery_expression","priority","value","lastchange","comments","url","status"],"selectItems":["itemid","hostid","name","key_","value_type","units","lastclock","lastvalue"],"triggerids":["23001"]}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"jsonrpc":"2.0","result":[{"triggerid":"23001","description":"Windows OS: The server is utilizing a high amount of CPU ({ITEM.LASTVALUE}).","expression":"min(/ukapp01/system.cpu.util,5m)>95","recovery_expression":"","priority":"4","value":"1","lastchange":"1796880233","comments":"","url":"","status":"0","items":[{"itemid":"45001","hostid":"10501","name":"CPU utilization","key_":"system.cpu.util","value_type":"0","units":"%","lastclock":"1796882640","lastvalue":"99.55"}]}],"id":1}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    problem:
+      eventid: '8812001'
+      status: PROBLEM
+      resolvedAt: null
+      hostNames: [ukapp01]
+      hostGroups: [Windows servers]
+      trigger:
+        triggerid: '23001'
+        expression: min(/ukapp01/system.cpu.util,5m)>95
+        priority: High
+        state: PROBLEM
+      items:
+        $contains:
+        - { itemid: '45001', key: system.cpu.util, valueType: float, units: '%', lastValue: '99.55' }
+      acknowledges: []

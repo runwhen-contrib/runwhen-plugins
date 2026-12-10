@@ -1,0 +1,64 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: zabbix/api, timeout: 60s }
+tasks:
+  - name: list-problems
+    title: List problems
+    description: "Lists the problems open now, newest first, with their hosts, host groups, tags, duration and acknowledgement, optionally by severity, host, host group, tag or acknowledgement, and with recent also the ones resolved within the frontend's OK display period. Use it for 'what is Zabbix alerting on', 'problems on ukapp01', 'unacknowledged High and Disaster problems'. Returns at most limit problems (default 50, max 1000). Read-only."
+    script: scripts/list_problems.py
+    tags: [problem]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { method: problem.get }
+      - { method: trigger.get }
+      - { method: host.get }
+      - { method: hostgroup.get }
+    inputs:
+      severity: { type: string, default: "", description: "Comma-separated severities to keep: Not classified, Information, Warning, Average, High, Disaster (or 0-5)" }
+      minSeverity: { type: string, default: "", description: "One severity: keep it and every higher one, e.g. High keeps High and Disaster" }
+      host: { type: string, default: "", description: "Comma-separated technical host names (or hostids)" }
+      hostGroup: { type: string, default: "", description: "Comma-separated host group names (or groupids)" }
+      tag: { type: string, default: "", description: "Comma-separated problem tags, tag:value (equals) or tag (exists); a problem must match each tag name given" }
+      acknowledged: { type: string, default: "", description: "true for acknowledged only, false for unacknowledged only, empty for both" }
+      recent: { type: boolean, default: false, description: "Also return problems resolved within the OK display period (Administration › General, default 5 minutes)" }
+      since: { type: string, default: "", description: "Only problems raised after this: now-24h, a duration like 6h, an ISO 8601 time or Unix seconds; empty for any" }
+      limit: { type: integer, default: 50, description: "Most problems to return; values above 1000 are clamped" }
+    outputs:
+      problems: { schema: ./schemas/problems.v1.json, description: "count, more and items: eventid, name, severity, status, acknowledged, suppressed, raised and resolved time, duration, triggerid, hosts, host groups, tags, opdata" }
+  - name: get-problem
+    title: Get a problem with its trigger and history
+    description: "Reads one problem by its eventid, open or resolved: its trigger (expression, priority, description, comments, current state), the items the trigger evaluates with their last values, every acknowledge action (who acknowledged, messaged, changed severity or closed it, and when), and its recovery time. Use it once you know which problem, to see what fired and what people did about it. Read-only."
+    script: scripts/get_problem.py
+    tags: [problem]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { method: event.get }
+      - { method: trigger.get }
+      - { method: host.get }
+    inputs:
+      eventid: { type: string, description: "The problem's eventid, from list-problems, list-events or a problem.changed event" }
+    outputs:
+      problem: { schema: ./schemas/problem.v1.json, description: "The problem as in list-problems plus trigger, items and acknowledges" }
+  - name: list-events
+    title: List problem and recovery events
+    description: "Lists the trigger events in a timeframe (default the last 24 hours), newest first: problems raised and recoveries, resolved or not, by host, host group, severity or kind. Use it for 'what fired on this host yesterday', 'did this flap', or anything older than list-problems' OK display period. Returns at most limit events (default 100, max 1000). Read-only."
+    script: scripts/list_events.py
+    tags: [problem, event]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { method: event.get }
+      - { method: host.get }
+      - { method: hostgroup.get }
+    inputs:
+      since: { type: string, default: "now-24h", description: "Start of the timeframe: now-24h, a duration like 6h, an ISO 8601 time or Unix seconds" }
+      until: { type: string, default: "", description: "End of the timeframe, same forms; empty for now" }
+      host: { type: string, default: "", description: "Comma-separated technical host names (or hostids)" }
+      hostGroup: { type: string, default: "", description: "Comma-separated host group names (or groupids)" }
+      severity: { type: string, default: "", description: "Comma-separated severities; recovery events have severity Not classified, so a severity filter keeps only problem events" }
+      value: { type: string, default: "", description: "problem, recovery, or empty for both" }
+      limit: { type: integer, default: 100, description: "Most events to return; values above 1000 are clamped" }
+    outputs:
+      events: { schema: ./schemas/events.v1.json, description: "count, more and items: eventid, kind (problem | recovery), name, severity, time, triggerid, recoveryEventid, acknowledged, hosts, tags" }
