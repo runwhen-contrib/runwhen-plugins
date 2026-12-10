@@ -1,0 +1,37 @@
+# Hand-written: curl cannot connect (exit 7), e.g. the HTTP interface is off (NRestOS.Enable: FALSE) or the port
+# is wrong. No live system was used. `rwtask test` replays this file.
+resource: netcool/connections/acme-agg
+inputs:
+  rules:
+  - table: alerts.status
+    permission: select
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status?collist=Serial&filter=Serial%20%3C%200'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 7
+  stdout: ''
+  stderr: 'curl: (7) Failed to connect to netcool.example.com port 8080 after 3 ms: Couldn''t connect to server
+
+    '
+expect:
+  status: failed
+  errorCodes:
+  - unreachable

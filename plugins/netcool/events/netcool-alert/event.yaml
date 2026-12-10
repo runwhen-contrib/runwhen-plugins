@@ -1,0 +1,20 @@
+apiVersion: runwhen.com/event/v1
+connector: netcool
+name: alert.changed
+title: Alert raised, changed, cleared or deleted
+description: "The life of one alerts.status row: created when a new alert appears, updated when its severity rises or falls or it is acknowledged or unacknowledged, closed when it clears (Severity 0) and deleted when the row is removed while open. Deduplication emits nothing. Subscribe by severity, node, alert group, manager, location or service; it also carries these changes to runs that alert.escalated started."
+subject: alert
+payloadSchema: ./schemas/alert-event.v1.json
+matchFields:
+  severity: { path: severity, type: integer }        # 0 Clear .. 5 Critical: the severity after the change
+  node: { path: node, type: string }                 # Node, the host or device
+  alertGroup: { path: alertGroup, type: string }     # AlertGroup, the kind of problem
+  manager: { path: manager, type: string }           # Manager, the probe or source
+  location: { path: location, type: string }
+  service: { path: service, type: string }
+sources:
+  poll:
+    task: poll-alerts
+    every: 1m
+    filter: [node, alertGroup, manager, location, service]   # never severity: see events.py
+followUps: true

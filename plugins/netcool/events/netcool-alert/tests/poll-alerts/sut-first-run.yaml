@@ -1,0 +1,37 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system netcool, ObjectServer NCOMS, scenario
+# runaway-bpq-worker-cpu: one Critical row, Serial 3917148, ZBX:ukapp01:system.cpu.util, forwarded from Zabbix).
+# No cursor: the poll reads the open alerts (Severity > 0) to seed its state and emits nothing.
+# `rwtask test` replays this file.
+resource: netcool/connections/sut-212
+now: '2026-12-10T06:01:23.968Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status?collist=Serial%2CSeverity%2CAcknowledged%2CStateChange%2CType&filter=Severity%20%3E%200&orderby=Serial%20ASC'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"rowset":{"osname":"NCOMS","dbname":"alerts","tblname":"status","affectedRows":1,"coldesc":[{"name":"Serial","type":"integer","size":4},{"name":"Severity","type":"integer","size":4},{"name":"Acknowledged","type":"integer","size":4},{"name":"StateChange","type":"utc","size":4},{"name":"Type","type":"integer","size":4}],"rows":[{"Serial":3917148,"Severity":5,"Acknowledged":0,"StateChange":1796880238,"Type":1}]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events: []
+    nextCursor: '{"v":1,"at":1796880238,"o":{"3917148":[5,0,1796880238]}}'

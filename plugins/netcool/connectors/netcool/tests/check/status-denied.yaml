@@ -1,0 +1,49 @@
+# Hand-written from IBM's Netcool/OMNIbus 8.1 HTTP interface reference (https://www.ibm.com/docs/en/SSSHTQ_8.1.0/omnibus/wip/api/reference/omn_api_http_responsecodes.html); no live system was used.
+# The SUT's only user may read alerts.status, so it cannot answer 403. A user whose groups grant no
+# SELECT on alerts.status authenticates but is refused: the rule is denied and the check still succeeds.
+# `rwtask test` replays this file.
+resource: netcool/connections/acme-agg
+inputs:
+  rules:
+  - table: alerts.status
+    permission: select
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status?collist=Serial&filter=Serial%20%3C%200'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"statusCode":403,"message":"Forbidden","moreInfo":"permission denied on the table for this user (illustrative
+    text)"}
+
+    403'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    principal:
+      objectserver: ''
+    access:
+      rules:
+        $contains:
+        - rule:
+            table: alerts.status
+            permission: select
+          verdict: denied

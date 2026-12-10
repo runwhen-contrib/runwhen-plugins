@@ -1,0 +1,40 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: netcool/objectserver, timeout: 60s }
+tasks:
+  - name: list-alerts
+    title: List alerts
+    description: Lists alerts.status rows (the event list) at or above a severity (default 1, every open alert), optionally for some nodes, alert groups, managers or locations, a Summary pattern, acknowledged or not, last seen within a duration, or an extra ObjectServer SQL condition. Sorted by Severity then LastOccurrence, newest first. Returns at most limit alerts (default 50, max 1000) with the total and counts by severity. Use it for "what is Netcool alerting on", "alerts on host X", "critical alerts in the last hour". Read-only.
+    script: scripts/list_alerts.py
+    tags: [alert]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { table: alerts.status, permission: select }
+    inputs:
+      node: { type: string, default: "", description: "Comma-separated Node values (exact), e.g. ukapp01" }
+      minSeverity: { type: string, default: "1", description: "Lowest severity: 0-5 or a name (clear, indeterminate, warning, minor, major, critical). 0 includes cleared rows" }
+      alertGroup: { type: string, default: "", description: "Comma-separated AlertGroup values (exact)" }
+      manager: { type: string, default: "", description: "Comma-separated Manager values (the probe or source, exact)" }
+      location: { type: string, default: "", description: "Comma-separated Location values (exact)" }
+      summary: { type: string, default: "", description: "A regular expression the Summary must match (ObjectServer LIKE), e.g. CPU|memory" }
+      acknowledged: { type: string, default: "", description: "yes, no, or empty for both" }
+      since: { type: string, default: "", description: "Only alerts whose LastOccurrence is within this duration, e.g. 30m, 2h, 1d; empty for any" }
+      filter: { type: string, default: "", description: "An extra ObjectServer SQL condition ANDed in, e.g. Service = 'Payments' or Tally > 10" }
+      orderBy: { type: string, default: "Severity DESC, LastOccurrence DESC", description: "ORDER BY: Column [ASC|DESC], ..." }
+      limit: { type: integer, default: 50, description: "Most alerts to return; values above 1000 are clamped" }
+    outputs:
+      alerts: { schema: ./schemas/alerts.v1.json, description: "objectserver, the filter sent, total, omitted, bySeverity and items: serial, identifier, node, manager, alertGroup, alertKey, severity, summary, type, tally, first and last occurrence, state change, acknowledged, owner, location, customer, service, key" }
+  - name: get-alert
+    title: Get one alert with every column
+    description: Reads one alerts.status row by Serial (digits), by its row element key ServerSerial:ServerName (GET .../alerts/status/kf/<key>), or by Identifier, with every column, custom ones included, and the ExtendedAttr name-value pairs. Use it once you know which alert, from list-alerts, an event or a ticket that quotes a Serial. Read-only.
+    script: scripts/get_alert.py
+    tags: [alert]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { table: alerts.status, permission: select }
+    inputs:
+      alert: { type: string, description: "A Serial (3917148), a key ServerSerial:ServerName (3917148:NCOMS), or an Identifier (ZBX:ukapp01:system.cpu.util)" }
+    outputs:
+      alert: { schema: ./schemas/alert.v1.json, description: "The alert as in list-alerts plus extendedAttributes, resolution, how it was looked up and columns (every column by its ObjectServer name)" }

@@ -1,0 +1,65 @@
+apiVersion: runwhen.com/connector/v1
+title: IBM Netcool/OMNIbus
+docs: https://www.ibm.com/docs/en/SSSHTQ_8.1.0/omnibus/wip/api/reference/omn_api_http_uris.html
+
+# --- what tools read (D38, D45) ---------------------------------------------
+#   NETCOOL_OBJECTSERVER_URL  the REST interface root: scheme, host and port plus /objectserver/restapi
+#                             (http://netcool.example.com:8080/objectserver/restapi); tasks add /<database>/<table>
+#   NETCOOL_OBJECTSERVER      the ObjectServer's name (NCOMS), empty when the connection does not name it
+#   NETCOOL_USERNAME          the ObjectServer user: the connection's principal
+#   NETCOOL_AUTH              the Authorization header value, `Basic <base64 of username:password>`
+# A task never puts NETCOOL_AUTH in argv: curl reads it from the environment (netcool_base/client.py).
+credentialTypes:
+  netcool/objectserver:
+    title: Netcool/OMNIbus ObjectServer HTTP interface
+    description: "The ObjectServer REST interface root, the ObjectServer's name, the user's name and the Basic Authorization header value."
+    materialize:
+      env: [NETCOOL_OBJECTSERVER_URL, NETCOOL_OBJECTSERVER, NETCOOL_USERNAME, NETCOOL_AUTH]
+      nonSecret: [NETCOOL_OBJECTSERVER_URL, NETCOOL_OBJECTSERVER, NETCOOL_USERNAME]
+
+# --- how a credential reference becomes that type (D67) -----------------------
+# The ObjectServer HTTP interface supports only HTTP Basic authentication with an ObjectServer user, so there
+# is one method.
+authMethods:
+  basic:
+    title: ObjectServer user and password
+    description: "A dedicated ObjectServer user in a group whose role grants SELECT on alerts.status (and alerts.journal and alerts.details), from a Secret, Vault or a file, plus the HTTP interface URL."
+    produces: netcool/objectserver
+    accepts: [k8s-secret, vault, file]
+    script: auth/basic.py
+    inputs:
+      objectserverUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The ObjectServer HTTP interface, scheme, host and port only: https://<host>:<NHttpd.SSLListeningPort> (http only for a test system). The plugin adds /objectserver/restapi" }
+      objectserver: { type: string, required: false, pattern: "^([A-Za-z_][A-Za-z0-9_]{0,63})?$", description: "The ObjectServer's name, e.g. NCOMS or AGG_P. Optional: when set, the check confirms the interface answers for this ObjectServer" }
+    setup:
+      steps:
+        - { id: objectserver, type: input, inputs: [objectserverUrl, objectserver] }
+        - id: enable-http
+          type: external-action
+          title: Turn on the ObjectServer's HTTP interface
+          actor: Netcool/OMNIbus administrator
+          instructions: >-
+            In the ObjectServer's properties file ($NCHOME/omnibus/etc/<ObjectServer>.props) set NRestOS.Enable: TRUE
+            and either NHttpd.SSLEnable: TRUE with NHttpd.SSLListeningPort and NHttpd.SSLCertificate (preferred) or
+            NHttpd.EnableHTTP: TRUE with NHttpd.ListeningPort, then restart the ObjectServer. The URL above is
+            https://<host>:<that port>. On an aggregation pair, use the primary's interface and name it in the
+            objectserver input (AGG_P).
+          confirm: The HTTP interface answers on that port
+        - id: create-user
+          type: external-action
+          title: Create a read-only ObjectServer user
+          actor: Netcool/OMNIbus administrator
+          instructions: >-
+            In Netcool/OMNIbus Administrator (nco_config) or nco_sql on the ObjectServer: create a role
+            `RunWhenRead` and grant it SELECT on the tables alerts.status, alerts.journal and alerts.details (GRANT
+            SELECT ON TABLE ... TO ROLE); create a group `RunWhenRead` and grant it that role (GRANT ROLE); create
+            a user `runwhen-{{connection.name}}` with a strong password (ObjectServer authentication) and add it to
+            the group only (ALTER GROUP ... ASSIGN MEMBERS). Do not add it to Normal, Administrator or ISQLWrite:
+            the plugin never writes.
+          confirm: I created the user
+        - { id: credentials, type: secret, keys: [{ name: username, title: Username }, { name: password, title: Password }] }
+        - { id: check, type: verify }
+
+# --- what a task may declare and a connection verifies (CD3) ----------------
+permissions:
+  schema: ./schemas/netcool-permission.json   # one permission = one object permission on one table (D68)
+check: check

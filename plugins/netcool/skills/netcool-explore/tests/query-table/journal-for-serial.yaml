@@ -1,0 +1,52 @@
+# Hand-written from IBM's Netcool/OMNIbus 8.1 HTTP interface reference (https://www.ibm.com/docs/en/SSSHTQ_8.1.0/omnibus/wip/api/reference/omn_api_http_tablecollectionservices.html); no live system was used.
+# The SUT serves no alerts.journal (404 + TODO). An alert's operator journal: KeyField Serial:UID:Chrono,
+# Text1..Text16 hold the note. `rwtask test` replays this file.
+resource: netcool/connections/acme-agg
+inputs:
+  table: alerts.journal
+  filter: Serial = 12510
+  collist: KeyField,Serial,UID,Chrono,Text1
+  orderby: Chrono asc
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/journal?collist=KeyField%2CSerial%2CUID%2CChrono%2CText1&filter=Serial%20%3D%2012510&orderby=Chrono%20ASC'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"rowset":{"osname":"NCOMS","dbname":"alerts","tblname":"journal","affectedRows":2,"coldesc":[{"name":"KeyField","type":"string","size":64},{"name":"Serial","type":"integer","size":4},{"name":"UID","type":"integer","size":4},{"name":"Chrono","type":"utc","size":4},{"name":"Text1","type":"string","size":64},{"name":"RowSerial","type":"integer","size":4}],"rows":[{"KeyField":"12510:0:1796883700","Serial":12510,"UID":0,"Chrono":1796883700,"Text1":"Alert
+    acknowledged by root","RowSerial":301},{"KeyField":"12510:1001:1796883900","Serial":12510,"UID":1001,"Chrono":1796883900,"Text1":"Opened
+    INC0012345; carrier ticket raised","RowSerial":302}]}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    response:
+      path: /objectserver/restapi/alerts/journal
+      truncated: false
+      rowset:
+        dbname: alerts
+        tblname: journal
+        rows:
+          $contains:
+          - Serial: 12510
+            UID: 1001
+            Text1: Opened INC0012345; carrier ticket raised

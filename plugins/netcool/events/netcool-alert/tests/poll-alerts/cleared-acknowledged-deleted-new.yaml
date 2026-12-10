@@ -1,0 +1,121 @@
+# Hand-written from IBM's Netcool/OMNIbus 8.1 HTTP interface reference (https://www.ibm.com/docs/en/SSSHTQ_8.1.0/omnibus/wip/common/reference/omn_ref_tab_alertsstatus.html); no live system was used.
+# The SUT's scenario never clears, acknowledges or deletes its alert. Here the cursor tracks four open alerts:
+# 41001 cleared to Severity 0 (closed; its resolution row 41099, Type 2, emits nothing), 41003 was acknowledged
+# (updated), 41004 only deduplicated (Tally 7: nothing), 41002 no longer exists (deleted, checked with
+# Serial IN (41002)) and 41005 is new (created). `rwtask test` replays this file.
+resource: netcool/connections/acme-agg
+inputs:
+  cursor: '{"v":1,"at":1796884000,"o":{"41001":[5,0,1796883000],"41002":[4,0,1796883000],"41003":[3,0,1796883000],"41004":[2,0,1796883000]}}'
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status?collist=Serial%2CIdentifier%2CNode%2CNodeAlias%2CManager%2CAgent%2CAlertGroup%2CAlertKey%2CSeverity%2CSummary%2CType%2CTally%2CFirstOccurrence%2CLastOccurrence%2CStateChange%2CAcknowledged%2COwnerUID%2COwnerGID%2CLocation%2CCustomer%2CService%2CSuppressEscl%2CServerName%2CServerSerial%2CURL%2CExtendedAttr&filter=StateChange%20%3E%3D%201796883700&orderby=StateChange%20ASC%2C%20Serial%20ASC'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"rowset":{"osname":"NCOMS","dbname":"alerts","tblname":"status","affectedRows":5,"coldesc":[{"name":"Serial","type":"integer","size":4},{"name":"Identifier","type":"string","size":64},{"name":"Node","type":"string","size":64},{"name":"NodeAlias","type":"string","size":64},{"name":"Manager","type":"string","size":64},{"name":"Agent","type":"string","size":64},{"name":"AlertGroup","type":"string","size":64},{"name":"AlertKey","type":"string","size":64},{"name":"Severity","type":"integer","size":4},{"name":"Summary","type":"string","size":64},{"name":"Type","type":"integer","size":4},{"name":"Tally","type":"integer","size":4},{"name":"FirstOccurrence","type":"utc","size":4},{"name":"LastOccurrence","type":"utc","size":4},{"name":"StateChange","type":"utc","size":4},{"name":"Acknowledged","type":"integer","size":4},{"name":"OwnerUID","type":"integer","size":4},{"name":"OwnerGID","type":"integer","size":4},{"name":"Location","type":"string","size":64},{"name":"Customer","type":"string","size":64},{"name":"Service","type":"string","size":64},{"name":"SuppressEscl","type":"integer","size":4},{"name":"ServerName","type":"string","size":64},{"name":"ServerSerial","type":"integer","size":4},{"name":"URL","type":"string","size":64},{"name":"ExtendedAttr","type":"string","size":64},{"name":"RowSerial","type":"integer","size":4}],"rows":[{"Serial":41001,"Identifier":"lonrtr01:Link:41001","Node":"lonrtr01","NodeAlias":"192.0.2.10","Manager":"SNMP
+    Trap","Agent":"Cisco","AlertGroup":"Link","AlertKey":"Gi0/1","Severity":0,"Summary":"Link down on Gi0/1","Type":1,"Tally":3,"FirstOccurrence":1796883410,"LastOccurrence":1796884010,"StateChange":1796884010,"Acknowledged":0,"OwnerUID":65534,"OwnerGID":0,"Location":"lon-dc1","Customer":"","Service":"Payments
+    WAN","SuppressEscl":0,"ServerName":"NCOMS","ServerSerial":41001,"URL":"","ExtendedAttr":"ifIndex=\"10101\"","RowSerial":41008},{"Serial":41099,"Identifier":"lonrtr01:Link:41099","Node":"lonrtr01","NodeAlias":"192.0.2.10","Manager":"SNMP
+    Trap","Agent":"Cisco","AlertGroup":"Link","AlertKey":"Gi0/1","Severity":1,"Summary":"Link up on Gi0/1","Type":2,"Tally":1,"FirstOccurrence":1796883410,"LastOccurrence":1796884010,"StateChange":1796884010,"Acknowledged":0,"OwnerUID":65534,"OwnerGID":0,"Location":"lon-dc1","Customer":"","Service":"Payments
+    WAN","SuppressEscl":0,"ServerName":"NCOMS","ServerSerial":41099,"URL":"","ExtendedAttr":"ifIndex=\"10101\"","RowSerial":41106},{"Serial":41003,"Identifier":"lonrtr01:Link:41003","Node":"lonrtr01","NodeAlias":"192.0.2.10","Manager":"SNMP
+    Trap","Agent":"Cisco","AlertGroup":"Link","AlertKey":"Gi0/1","Severity":3,"Summary":"Link down on Gi0/1","Type":1,"Tally":1,"FirstOccurrence":1796883420,"LastOccurrence":1796884020,"StateChange":1796884020,"Acknowledged":1,"OwnerUID":65534,"OwnerGID":0,"Location":"lon-dc1","Customer":"","Service":"Payments
+    WAN","SuppressEscl":0,"ServerName":"NCOMS","ServerSerial":41003,"URL":"","ExtendedAttr":"ifIndex=\"10101\"","RowSerial":41010},{"Serial":41004,"Identifier":"lonrtr01:Link:41004","Node":"lonrtr01","NodeAlias":"192.0.2.10","Manager":"SNMP
+    Trap","Agent":"Cisco","AlertGroup":"Link","AlertKey":"Gi0/1","Severity":2,"Summary":"Link down on Gi0/1","Type":1,"Tally":7,"FirstOccurrence":1796883430,"LastOccurrence":1796884030,"StateChange":1796884030,"Acknowledged":0,"OwnerUID":65534,"OwnerGID":0,"Location":"lon-dc1","Customer":"","Service":"Payments
+    WAN","SuppressEscl":0,"ServerName":"NCOMS","ServerSerial":41004,"URL":"","ExtendedAttr":"ifIndex=\"10101\"","RowSerial":41011},{"Serial":41005,"Identifier":"lonsw09:Link:41005","Node":"lonsw09","NodeAlias":"192.0.2.10","Manager":"SNMP
+    Trap","Agent":"Cisco","AlertGroup":"Link","AlertKey":"Gi0/1","Severity":4,"Summary":"Link down on Gi0/1","Type":1,"Tally":1,"FirstOccurrence":1796883440,"LastOccurrence":1796884040,"StateChange":1796884040,"Acknowledged":0,"OwnerUID":65534,"OwnerGID":0,"Location":"lon-dc1","Customer":"","Service":"Payments
+    WAN","SuppressEscl":0,"ServerName":"NCOMS","ServerSerial":41005,"URL":"","ExtendedAttr":"ifIndex=\"10101\"","RowSerial":41012}]}}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status?collist=Serial&filter=Serial%20IN%20%2841002%29&orderby=Serial%20ASC'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"rowset":{"osname":"NCOMS","dbname":"alerts","tblname":"status","affectedRows":0,"coldesc":[{"name":"Serial","type":"integer","size":4},{"name":"RowSerial","type":"integer","size":4}],"rows":[]}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - subject:
+          type: alert
+          key: '41001'
+          state: Clear
+        kind: closed
+        version: '1796884010.00000003'
+        payload:
+          change:
+            what: cleared
+            previousSeverity: 5
+            previousAcknowledged: false
+      - subject:
+          type: alert
+          key: '41003'
+        kind: updated
+        version: '1796884020.00000001'
+        payload:
+          acknowledged: true
+          change:
+            what: acknowledged
+            previousSeverity: 3
+            previousAcknowledged: false
+      - subject:
+          type: alert
+          key: '41005'
+          state: Major
+        kind: created
+        version: '1796884040.00000001'
+        match:
+          severity: 4
+          node: lonsw09
+          alertGroup: Link
+          manager: SNMP Trap
+          location: lon-dc1
+          service: Payments WAN
+      - subject:
+          type: alert
+          key: '41002'
+          state: Deleted
+        kind: deleted
+        version: '1796884200.99999999'
+        payload:
+          change:
+            what: deleted
+            previousSeverity: 4
+            previousAcknowledged: false
+    nextCursor: '{"v":1,"at":1796884040,"o":{"41003":[3,1,1796884020],"41004":[2,0,1796884030],"41005":[4,0,1796884040]}}'

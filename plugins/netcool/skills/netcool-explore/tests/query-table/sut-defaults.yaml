@@ -1,0 +1,49 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system netcool, ObjectServer NCOMS, scenario
+# runaway-bpq-worker-cpu: one Critical row, Serial 3917148, ZBX:ukapp01:system.cpu.util, forwarded from Zabbix).
+# With no inputs: every column of alerts.status.
+# `rwtask test` replays this file.
+resource: netcool/connections/sut-212
+now: '2026-12-10T06:01:12.223Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"rowset":{"osname":"NCOMS","dbname":"alerts","tblname":"status","affectedRows":1,"coldesc":[{"name":"Identifier","type":"string","size":255},{"name":"Serial","type":"integer","size":4},{"name":"Node","type":"string","size":64},{"name":"NodeAlias","type":"string","size":64},{"name":"Manager","type":"string","size":64},{"name":"Agent","type":"string","size":64},{"name":"AlertGroup","type":"string","size":255},{"name":"AlertKey","type":"string","size":255},{"name":"Severity","type":"integer","size":4},{"name":"Summary","type":"string","size":255},{"name":"StateChange","type":"utc","size":4},{"name":"FirstOccurrence","type":"utc","size":4},{"name":"LastOccurrence","type":"utc","size":4},{"name":"InternalLast","type":"utc","size":4},{"name":"Poll","type":"integer","size":4},{"name":"Type","type":"integer","size":4},{"name":"Tally","type":"integer","size":4},{"name":"Class","type":"integer","size":4},{"name":"Grade","type":"integer","size":4},{"name":"Location","type":"string","size":64},{"name":"OwnerUID","type":"integer","size":4},{"name":"OwnerGID","type":"integer","size":4},{"name":"Acknowledged","type":"integer","size":4},{"name":"Flash","type":"integer","size":4},{"name":"EventId","type":"string","size":255},{"name":"ExpireTime","type":"integer","size":4},{"name":"ProcessReq","type":"integer","size":4},{"name":"SuppressEscl","type":"integer","size":4},{"name":"Customer","type":"string","size":64},{"name":"Service","type":"string","size":64},{"name":"URL","type":"string","size":1024},{"name":"ExtendedAttr","type":"string","size":4096},{"name":"ServerName","type":"string","size":64},{"name":"ServerSerial","type":"integer","size":4},{"name":"BSM_Identity","type":"string","size":1024}],"rows":[{"Identifier":"ZBX:ukapp01:system.cpu.util","Serial":3917148,"Node":"ukapp01","NodeAlias":"198.51.100.21","Manager":"Zabbix","Agent":"ZBX-CM-EMEA","AlertGroup":"Zabbix","AlertKey":"system.cpu.util","Severity":5,"Summary":"ZBX-CM-EMEA:Windows OS: The server is utilizing a high amount of CPU (99.55 %).","StateChange":1796880238,"FirstOccurrence":1796880238,"LastOccurrence":1796880238,"InternalLast":1796880238,"Poll":0,"Type":1,"Tally":1,"Class":0,"Grade":0,"Location":"uk-dc","OwnerUID":65534,"OwnerGID":0,"Acknowledged":0,"Flash":0,"EventId":"8812001","ExpireTime":0,"ProcessReq":0,"SuppressEscl":0,"Customer":"","Service":"App CLI PRD Treasury & Risk Mgr SaaS (LedgerCloud) UK","URL":"http://zabbix-emea-212.localhost:8012/tr_events.php?triggerid=23001&eventid=8812001","ExtendedAttr":"ZabbixEventId=\"8812001\";ZabbixTriggerId=\"23001\";class=\"os\";component=\"cpu\";target=\"windows\"","ServerName":"NCOMS","ServerSerial":3917148,"BSM_Identity":"ukapp01.uk-dc.example.com"}]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    response:
+      path: /objectserver/restapi/alerts/status
+      truncated: false
+      omitted: 0
+      rowset:
+        osname: NCOMS
+        dbname: alerts
+        tblname: status
+        affectedRows: 1
+        rows:
+          $contains:
+          - Serial: 3917148
+            Severity: 5
+            Manager: Zabbix

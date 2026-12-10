@@ -1,0 +1,19 @@
+apiVersion: runwhen.com/event/v1
+connector: netcool
+name: alert.escalated
+title: Alert escalated
+description: "An open alert's Severity rose (Minor to Critical, Warning to Major): created, with the severity after the change and the one before. Subscribe with severity to start a run when an existing alert gets worse; a new alert is alert.changed's created. An alert that already has a run gets it as an update."
+subject: alert
+payloadSchema: ./schemas/alert-event.v1.json
+matchFields:
+  severity: { path: severity, type: integer }        # the severity it rose to
+  node: { path: node, type: string }
+  alertGroup: { path: alertGroup, type: string }
+  manager: { path: manager, type: string }
+  location: { path: location, type: string }
+  service: { path: service, type: string }
+sources:
+  poll:
+    task: poll-escalations
+    every: 1m
+    filter: [node, alertGroup, manager, location, service]   # never severity: the poll needs the severity before

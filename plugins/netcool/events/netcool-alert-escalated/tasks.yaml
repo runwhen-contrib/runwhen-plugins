@@ -1,0 +1,22 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: netcool/objectserver, timeout: 120s }
+settings:
+  overlapSeconds: { type: integer, default: 300, min: 0, max: 3600, description: "Each poll re-reads rows whose StateChange is this many seconds older than the newest one the previous poll read, so a row committed late or a skewed clock cannot hide a change" }
+  maxTracked: { type: integer, default: 1000, min: 10, max: 2000, description: "Most open alerts whose severity the cursor remembers; over it the oldest Serials are forgotten and their next escalation is missed. Narrow subscriptions by node, alert group, manager, location or service to stay under it" }
+tasks:
+  - name: poll-escalations
+    title: Poll alerts.status for escalated alerts
+    description: Reads the alerts.status rows whose StateChange is at or after the previous poll's newest StateChange minus overlapSeconds (GET /objectserver/restapi/alerts/status, oldest change first) and emits created for each open alert whose Severity is higher than the one the cursor remembers for it (version StateChange.Tally, change.previousSeverity the old one). New alerts are remembered without an event; cleared ones are forgotten. With no cursor it reads the open alerts (Severity > 0), emits nothing and remembers their severities. self is always false (the plugin never writes). Read-only.
+    script: scripts/poll_escalations.py
+    tags: [alert]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { table: alerts.status, permission: select }
+    inputs:
+      cursor: { type: string, default: "", description: "The opaque cursor the previous run returned (the newest StateChange read and the open alerts' severities); empty on the first run" }
+      filter: { type: object, schema: { type: object, additionalProperties: { type: array } }, default: {}, description: "Pushdown hint: the union of the values the active subscriptions ask for, per matchField. node, alertGroup, manager, location and service become IN (...) conditions; the platform still matches every event afterwards" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One created envelope per escalation, oldest first" }
+      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor for the next run" }

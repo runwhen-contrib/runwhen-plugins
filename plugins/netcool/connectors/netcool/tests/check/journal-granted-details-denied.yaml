@@ -1,0 +1,116 @@
+# Hand-written from IBM's Netcool/OMNIbus 8.1 HTTP interface reference (https://www.ibm.com/docs/en/SSSHTQ_8.1.0/omnibus/wip/api/reference/omn_api_http_responsecodes.html); no live system was used.
+# The SUT serves no alerts.journal or alerts.details (404 + TODO). Here the user's role has SELECT on
+# alerts.status and alerts.journal but not alerts.details, which answers 403 (the JSON error payload's fields are
+# IBM's, https://www.ibm.com/docs/en/SSSHTQ_8.1.0/omnibus/wip/api/reference/omn_api_http_jsonerrorpayload.html; the message text is illustrative). A real rowset carries RowSerial.
+# `rwtask test` replays this file.
+resource: netcool/connections/acme-agg
+inputs:
+  rules:
+  - table: alerts.status
+    permission: select
+  - table: alerts.journal
+    permission: select
+  - table: alerts.details
+    permission: select
+  - table: alerts.details
+    permission: update
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status?collist=Serial&filter=Serial%20%3C%200'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"rowset":{"osname":"NCOMS","dbname":"alerts","tblname":"status","affectedRows":0,"coldesc":[{"name":"Serial","type":"integer","size":4},{"name":"RowSerial","type":"integer","size":4}],"rows":[]}}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/journal?collist=Serial&filter=Serial%20%3C%200'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"rowset":{"osname":"NCOMS","dbname":"alerts","tblname":"journal","affectedRows":0,"coldesc":[{"name":"Serial","type":"integer","size":4},{"name":"RowSerial","type":"integer","size":4}],"rows":[]}}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/details?collist=Identifier&filter=Identifier%20%3D%20%27%27'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"statusCode":403,"message":"Forbidden","moreInfo":"permission denied on the table for this user (illustrative
+    text)"}
+
+    403'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    principal:
+      objectserver: NCOMS
+    access:
+      rules:
+        $contains:
+        - rule:
+            table: alerts.status
+            permission: select
+          verdict: granted
+        - rule:
+            table: alerts.journal
+            permission: select
+          verdict: granted
+        - rule:
+            table: alerts.details
+            permission: select
+          verdict: denied
+        - rule:
+            table: alerts.details
+            permission: update
+          verdict: unverified

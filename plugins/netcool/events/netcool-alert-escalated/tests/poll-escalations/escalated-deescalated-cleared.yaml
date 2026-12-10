@@ -1,0 +1,61 @@
+# Hand-written from IBM's Netcool/OMNIbus 8.1 HTTP interface reference (https://www.ibm.com/docs/en/SSSHTQ_8.1.0/omnibus/wip/common/reference/omn_ref_tab_alertsstatus.html); no live system was used.
+# The SUT's scenario has one alert that never changes severity. Here 41001 rises Warning to Major (created),
+# 41002 falls Critical to Minor (nothing: not an escalation) and 41003 clears (forgotten). `rwtask test` replays this file.
+resource: netcool/connections/acme-agg
+inputs:
+  cursor: '{"v":1,"at":1796884000,"o":{"41001":[2,0,1796883000],"41002":[5,0,1796883000],"41003":[4,0,1796883000]}}'
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status?collist=Serial%2CIdentifier%2CNode%2CNodeAlias%2CManager%2CAgent%2CAlertGroup%2CAlertKey%2CSeverity%2CSummary%2CType%2CTally%2CFirstOccurrence%2CLastOccurrence%2CStateChange%2CAcknowledged%2COwnerUID%2COwnerGID%2CLocation%2CCustomer%2CService%2CSuppressEscl%2CServerName%2CServerSerial%2CURL%2CExtendedAttr&filter=StateChange%20%3E%3D%201796883700&orderby=StateChange%20ASC%2C%20Serial%20ASC'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"rowset":{"osname":"NCOMS","dbname":"alerts","tblname":"status","affectedRows":3,"coldesc":[{"name":"Serial","type":"integer","size":4},{"name":"Identifier","type":"string","size":64},{"name":"Node","type":"string","size":64},{"name":"NodeAlias","type":"string","size":64},{"name":"Manager","type":"string","size":64},{"name":"Agent","type":"string","size":64},{"name":"AlertGroup","type":"string","size":64},{"name":"AlertKey","type":"string","size":64},{"name":"Severity","type":"integer","size":4},{"name":"Summary","type":"string","size":64},{"name":"Type","type":"integer","size":4},{"name":"Tally","type":"integer","size":4},{"name":"FirstOccurrence","type":"utc","size":4},{"name":"LastOccurrence","type":"utc","size":4},{"name":"StateChange","type":"utc","size":4},{"name":"Acknowledged","type":"integer","size":4},{"name":"OwnerUID","type":"integer","size":4},{"name":"OwnerGID","type":"integer","size":4},{"name":"Location","type":"string","size":64},{"name":"Customer","type":"string","size":64},{"name":"Service","type":"string","size":64},{"name":"SuppressEscl","type":"integer","size":4},{"name":"ServerName","type":"string","size":64},{"name":"ServerSerial","type":"integer","size":4},{"name":"URL","type":"string","size":64},{"name":"ExtendedAttr","type":"string","size":64},{"name":"RowSerial","type":"integer","size":4}],"rows":[{"Serial":41001,"Identifier":"lonrtr01:Link:41001","Node":"lonrtr01","NodeAlias":"192.0.2.10","Manager":"SNMP
+    Trap","Agent":"Cisco","AlertGroup":"Link","AlertKey":"Gi0/1","Severity":4,"Summary":"Link down on Gi0/1","Type":1,"Tally":2,"FirstOccurrence":1796883410,"LastOccurrence":1796884010,"StateChange":1796884010,"Acknowledged":0,"OwnerUID":65534,"OwnerGID":0,"Location":"lon-dc1","Customer":"","Service":"Payments
+    WAN","SuppressEscl":0,"ServerName":"NCOMS","ServerSerial":41001,"URL":"","ExtendedAttr":"ifIndex=\"10101\"","RowSerial":41008},{"Serial":41002,"Identifier":"lonrtr01:Link:41002","Node":"lonrtr01","NodeAlias":"192.0.2.10","Manager":"SNMP
+    Trap","Agent":"Cisco","AlertGroup":"Link","AlertKey":"Gi0/1","Severity":3,"Summary":"Link down on Gi0/1","Type":1,"Tally":1,"FirstOccurrence":1796883420,"LastOccurrence":1796884020,"StateChange":1796884020,"Acknowledged":0,"OwnerUID":65534,"OwnerGID":0,"Location":"lon-dc1","Customer":"","Service":"Payments
+    WAN","SuppressEscl":0,"ServerName":"NCOMS","ServerSerial":41002,"URL":"","ExtendedAttr":"ifIndex=\"10101\"","RowSerial":41009},{"Serial":41003,"Identifier":"lonrtr01:Link:41003","Node":"lonrtr01","NodeAlias":"192.0.2.10","Manager":"SNMP
+    Trap","Agent":"Cisco","AlertGroup":"Link","AlertKey":"Gi0/1","Severity":0,"Summary":"Link down on Gi0/1","Type":1,"Tally":1,"FirstOccurrence":1796883430,"LastOccurrence":1796884030,"StateChange":1796884030,"Acknowledged":0,"OwnerUID":65534,"OwnerGID":0,"Location":"lon-dc1","Customer":"","Service":"Payments
+    WAN","SuppressEscl":0,"ServerName":"NCOMS","ServerSerial":41003,"URL":"","ExtendedAttr":"ifIndex=\"10101\"","RowSerial":41010}]}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - subject:
+          type: alert
+          key: '41001'
+          state: Major
+        kind: created
+        self: false
+        version: '1796884010.00000002'
+        match:
+          severity: 4
+          node: lonrtr01
+        payload:
+          severity: 4
+          change:
+            what: escalated
+            previousSeverity: 2
+            previousAcknowledged: false
+    nextCursor: '{"v":1,"at":1796884030,"o":{"41001":[4,0,1796884010],"41002":[3,0,1796884020]}}'

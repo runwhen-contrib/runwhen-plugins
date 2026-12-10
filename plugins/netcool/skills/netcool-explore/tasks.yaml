@@ -1,0 +1,24 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: netcool/objectserver, timeout: 60s }
+settings:
+  maxRows: { type: integer, default: 200, min: 1, max: 5000, description: "Most rows query-table returns; the rest are counted in `omitted`" }
+  maxBytes: { type: integer, default: 200000, min: 1000, max: 2000000, description: "Largest answer query-table returns, in bytes of JSON; rows are cut from the end to fit" }
+tasks:
+  - name: query-table
+    title: Query an ObjectServer table
+    description: Sends one GET /objectserver/restapi/<database>/<table> to an allow-listed table (alerts.status, alerts.journal, alerts.details, alerts.conversions, alerts.objclass, alerts.resolutions, catalog.databases, catalog.tables, catalog.columns, master.servergroups, service.status) with an ObjectServer SQL filter, a column list and an order, and returns the rowset, cut to maxRows and maxBytes. Never reaches the security tables, users or tools, never sends anything but GET. For exploration, and the fallback when no other Netcool task fits. Read-only.
+    script: scripts/query_table.py
+    tags: [explore]
+    readOnly: true
+    idempotent: true
+    explore: true
+    permissions:
+      - { table: alerts.status, permission: select }
+    inputs:
+      table: { type: string, default: "alerts.status", description: "<database>.<table> from the allow-list, e.g. alerts.journal" }
+      filter: { type: string, default: "", description: "An ObjectServer SQL WHERE clause, e.g. Serial = 3917148 or Severity >= 4 AND Node = 'ukapp01'" }
+      collist: { type: string, default: "", description: "Comma-separated columns; empty for every column" }
+      orderby: { type: string, default: "", description: "Column [ASC|DESC], ..." }
+    outputs:
+      response: { schema: ./schemas/response.v1.json, description: "The path read, whether rows were cut and how many, and the rowset (osname, dbname, tblname, affectedRows, coldesc, rows)" }

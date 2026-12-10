@@ -1,0 +1,63 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system netcool, ObjectServer NCOMS,
+# scenario runaway-bpq-worker-cpu). The zero-row read of alerts.status proves the user and SELECT; UPDATE is never
+# probed, custom.mytable has no probe and a Dynatrace-shaped rule is not evaluated. `rwtask test` replays this file.
+resource: netcool/connections/sut-212
+inputs:
+  rules:
+  - table: alerts.status
+    permission: select
+  - table: alerts.status
+    permission: update
+  - table: custom.mytable
+    permission: select
+  - scope: problems.read
+now: '2026-12-10T06:00:17.928Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%NETCOOL_OBJECTSERVER_URL'
+  - --variable
+  - '%NETCOOL_AUTH'
+  - --expand-url
+  - '{{NETCOOL_OBJECTSERVER_URL:trim}}/alerts/status?collist=Serial&filter=Serial%20%3C%200'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{NETCOOL_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"rowset":{"osname":"NCOMS","dbname":"alerts","tblname":"status","affectedRows":0,"coldesc":[{"name":"Serial","type":"integer","size":4}],"rows":[]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    principal:
+      objectserver: NCOMS
+    access:
+      rules:
+        $contains:
+        - rule:
+            table: alerts.status
+            permission: select
+          verdict: granted
+        - rule:
+            table: alerts.status
+            permission: update
+          verdict: unverified
+        - rule:
+            table: custom.mytable
+            permission: select
+          verdict: unverified
+        - rule:
+            scope: problems.read
+          verdict: unverified
