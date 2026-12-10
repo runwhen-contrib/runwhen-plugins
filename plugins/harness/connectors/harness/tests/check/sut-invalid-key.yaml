@@ -1,0 +1,43 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system harness, scenario
+# release-misconfigures-one-app-node: release 356 to Prod-US ended 30 minutes before onset, and a
+# PreDeployment_Checks run failed earlier in the deploy window). `rwtask test` replays this file.
+# Recorded with a well-formed service account token that Harness does not know: every call answers 401
+# INVALID_TOKEN, and the check fails rather than reporting verdicts.
+resource: harness/connections/sut-212
+inputs:
+  rules:
+  - permission: core_pipeline_view
+now: '2026-12-10T05:57:55.907Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/ng/api/projects?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&pageIndex=0&pageSize=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status": "ERROR", "code": "INVALID_TOKEN", "message": "Token is not valid.", "correlationId": "8f5b38d6-00c3-4356-8fc0-12bf9bd7d670", "detailedMessage": null, "responseMessages": []}
+    401
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - permission_denied

@@ -1,0 +1,58 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system harness, scenario
+# release-misconfigures-one-app-node). The notification body is hand-written in the shape of Harness' pipeline
+# webhook notification (https://developer.harness.io/docs/continuous-delivery/x-platform-cd-features/cd-steps/notify-users-of-pipeline-events);
+# the re-fetch of the execution is recorded. `rwtask test` replays this file.
+# A Pipeline End notification for a successful release reaches the failed stream: nothing is reported.
+resource: harness/connections/sut-212
+inputs:
+  body:
+    eventData:
+      accountIdentifier: acctExample0001
+      orgIdentifier: LedgerCloud
+      projectIdentifier: LCPRODUS
+      pipelineIdentifier: Stage_2_Deployment_on_Live_Color
+      pipelineName: Stage 2 Deployment on Live Color
+      planExecutionId: ExecRelease356PrdUs0001
+      eventType: PipelineEnd
+      nodeStatus: completed
+      triggeredBy:
+        triggerType: MANUAL
+        name: release.manager
+        email: release.manager@example.com
+      startTs: 1796875358
+      endTs: 1796878958
+now: '2026-12-10T05:58:28.738Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/execution/v2/ExecRelease356PrdUs0001?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=LCPRODUS'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"SUCCESS","data":{"pipelineExecutionSummary":{"pipelineIdentifier":"Stage_2_Deployment_on_Live_Color","orgIdentifier":"LedgerCloud","projectIdentifier":"LCPRODUS","planExecutionId":"ExecRelease356PrdUs0001","name":"Stage 2 Deployment on Live Color","yamlVersion":"0","status":"Success","tags":[{"key":"cell","value":"Cloud-LcProd-Prod-US"},{"key":"release","value":"356"}],"labels":[],"executionTriggerInfo":{"triggerType":"MANUAL","triggeredBy":{"uuid":"q4zt6jTMqWoVoDEjeWraYa","identifier":"release.manager","extraInfo":{"email":"release.manager@example.com"},"triggerIdentifier":"","triggerName":""},"isRerun":false,"isAutomatedRerun":false},"moduleInfo":{"cd":{"__recast":"io.harness.cdng.pipeline.executions.beans.CDPipelineModuleInfo","envGroupIdentifiers":[],"envIdentifiers":["Prod"],"environmentTypes":["Production"],"infrastructureIdentifiers":["Cloud_LcProd_Prod_US"],"infrastructureNames":["Cloud-LcProd-Prod-US"],"infrastructureTypes":["CustomDeployment"],"serviceDefinitionTypes":["CustomDeployment"],"serviceIdentifiers":["LedgerCloud"],"freezeIdentifiers":[]}},"layoutNodeMap":{"UrhPig0Uv0RCI4Ypn4DcZo":{"nodeType":"Deployment","nodeGroup":"STAGE","nodeIdentifier":"Deploy_to_Live_Color","name":"Deploy to Live Color","nodeUuid":"UrhPig0Uv0RCI4Ypn4DcZo","status":"Success","module":"cd","moduleInfo":{"cd":{"envGroupIdentifiers":[],"envIdentifiers":["Prod"],"environmentTypes":["Production"],"infrastructureIdentifiers":["Cloud_LcProd_Prod_US"],"infrastructureNames":["Cloud-LcProd-Prod-US"],"infrastructureTypes":["CustomDeployment"],"serviceDefinitionTypes":["CustomDeployment"],"serviceIdentifiers":["LedgerCloud"],"freezeIdentifiers":[]}},"startTs":1796875358000,"endTs":1796878958000,"edgeLayoutList":{"currentNodeChildren":[],"nextIds":[]},"nodeRunInfo":{"whenCondition":"<+OnPipelineSuccess>","evaluatedCondition":true,"expressions":[{"expression":"OnPipelineSuccess","expressionValue":"true","count":1}]},"failureInfo":{"message":""},"failureInfoDTO":{"message":"","failureTypeList":[],"responseMessages":[]},"nodeExecutionId":"I5fYf0H41OPfS1P2eoeX01","executionInputConfigured":false,"isRollbackStageNode":false}},"modules":["cd"],"startingNodeId":"UrhPig0Uv0RCI4Ypn4DcZo","startTs":1796875358000,"endTs":1796878958000,"createdAt":1796875358000,"canRetry":true,"showRetryHistory":false,"runSequence":356,"successfulStagesCount":1,"runningStagesCount":0,"failedStagesCount":0,"totalStagesCount":1,"storeType":"INLINE","executionInputConfigured":false,"allowStageExecutions":false,"stagesExecution":false},"executionGraph":null,"childGraph":null},"metaData":null,"correlationId":"28d5df8d-290f-4f0c-951b-e6038e0dde76"}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events: []

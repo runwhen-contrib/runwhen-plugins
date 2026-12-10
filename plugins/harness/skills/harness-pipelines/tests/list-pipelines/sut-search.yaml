@@ -1,0 +1,56 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system harness, scenario
+# release-misconfigures-one-app-node: release 356 to Prod-US ended 30 minutes before onset, and a
+# PreDeployment_Checks run failed earlier in the deploy window). `rwtask test` replays this file.
+# searchTerm "stage" in LCPRODUS finds the deployment pipeline only.
+resource: harness/connections/sut-212
+inputs:
+  project: LCPRODUS
+  search: stage
+now: '2026-12-10T05:58:53.081Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/list?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=LCPRODUS&page=0&size=100&searchTerm=stage'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data-binary
+  - '{"filterType":"PipelineSetup"}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"SUCCESS","data":{"content":[{"name":"Stage 2 Deployment on Live Color","identifier":"Stage_2_Deployment_on_Live_Color","description":"","tags":{},"version":1,"numOfStages":1,"createdAt":1775001600000,"lastUpdatedAt":1775001600000,"modules":["cd"],"executionSummaryInfo":{"numOfErrors":[0,0,0,0,0,0,0],"deployments":[0,0,0,0,0,0,1],"lastExecutionTs":1796875358000,"lastExecutionStatus":"Success","lastExecutionId":"ExecRelease356PrdUs0001"},"filters":{},"stageNames":["Deploy to Live Color"],"storeType":"INLINE","connectorRef":null,"isDraft":false,"yamlVersion":"0","gitDetails":null,"entityValidityDetails":{"valid":true,"invalidYaml":null}}],"pageable":{"sort":{"sorted":true,"unsorted":false,"empty":false},"pageNumber":0,"pageSize":100,"offset":0,"paged":true,"unpaged":false},"totalElements":1,"totalPages":1,"last":true,"numberOfElements":1,"size":100,"number":0,"sort":{"sorted":true,"unsorted":false,"empty":false},"first":true,"empty":false},"metaData":null,"correlationId":"2d6e6f3b-9f75-4e7d-9308-a8cd8c50d612"}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    pipelines:
+      projects:
+      - LCPRODUS
+      total: 1
+      items:
+        $contains:
+        - identifier: Stage_2_Deployment_on_Live_Color
+          name: Stage 2 Deployment on Live Color

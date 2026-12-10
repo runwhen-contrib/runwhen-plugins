@@ -1,0 +1,32 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: harness/api-key, timeout: 60s }
+settings:
+  maxBytes: { type: integer, default: 200000, min: 1000, max: 2000000, description: "Largest answer api-read returns, in bytes of JSON; longer lists are cut from the end and the cut counted in `omitted`" }
+tasks:
+  - name: api-read
+    title: Read an allow-listed Harness endpoint
+    description: Sends one GET to an allow-listed Harness NextGen read endpoint (projects, organizations, pipelines, executions, input sets, triggers, services, environments, infrastructures, connectors), or one POST to the pipeline or execution list endpoint with a filter body, with the connection's accountIdentifier and orgIdentifier and any other query parameters, and returns Harness' data, cut to maxBytes. Never reaches secrets, API keys, users or anything that writes. For exploration, and the fallback when no other Harness task fits. Read-only.
+    script: scripts/api_read.py
+    tags: [explore]
+    readOnly: true
+    idempotent: true
+    explore: true
+    permissions:
+      - { permission: core_pipeline_view }
+      - { permission: core_project_view }
+    inputs:
+      path: { type: string, description: "The endpoint path, e.g. ng/api/projects, pipeline/api/pipelines/execution/v2/<planExecutionId>, pipeline/api/triggers" }
+      method: { type: string, default: "GET", description: "GET, or POST for pipeline/api/pipelines/list and pipeline/api/pipelines/execution/summary" }
+      params:
+        type: object
+        schema: { type: object, additionalProperties: { type: [string, number, boolean, "null", array] } }
+        default: {}
+        description: "Query parameters other than accountIdentifier and orgIdentifier, e.g. {\"projectIdentifier\": \"payments\", \"size\": 20}; a list repeats the parameter"
+      body:
+        type: object
+        schema: { type: object }
+        default: {}
+        description: "For a POST: the filter body; filterType is filled in (PipelineSetup or PipelineExecution)"
+    outputs:
+      response: { schema: ./schemas/response.v1.json, description: "The method and path sent, whether the answer was cut, how many items each cut list lost, and Harness' data" }

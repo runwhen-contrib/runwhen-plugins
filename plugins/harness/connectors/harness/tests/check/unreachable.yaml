@@ -1,0 +1,41 @@
+# Hand-written from Harness' API reference (https://apidocs.harness.io/access-control-list/getaccesscontrollist); no live system was used.
+# The Harness host cannot be resolved: curl exits 6.
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: harness/connections/acme-prod
+inputs:
+  rules:
+  - permission: core_pipeline_view
+now: '2026-12-10T05:57:32.931Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/ng/api/projects?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&pageIndex=0&pageSize=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 6
+  stdout: ''
+  stderr: 'curl: (6) Could not resolve host: app.harness.io
+
+    '
+expect:
+  status: failed
+  errorCodes:
+  - unreachable

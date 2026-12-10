@@ -1,0 +1,76 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system harness, scenario
+# release-misconfigures-one-app-node). The notification body is hand-written in the shape of Harness' pipeline
+# webhook notification (https://developer.harness.io/docs/continuous-delivery/x-platform-cd-features/cd-steps/notify-users-of-pipeline-events);
+# the re-fetch of the execution is recorded. `rwtask test` replays this file.
+resource: harness/connections/sut-212
+inputs:
+  body:
+    eventData:
+      accountIdentifier: acctExample0001
+      orgIdentifier: LedgerCloud
+      projectIdentifier: LCPRODUS
+      pipelineIdentifier: PreDeployment_Checks
+      pipelineName: PreDeployment Checks
+      planExecutionId: ExecPreDeploy0000000002
+      eventType: PipelineFailed
+      nodeStatus: failed
+      triggeredBy:
+        triggerType: MANUAL
+        name: release.manager
+        email: release.manager@example.com
+      startTs: 1796874758
+      endTs: 1796875058
+now: '2026-12-10T05:58:32.308Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/execution/v2/ExecPreDeploy0000000002?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=LCPRODUS'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"SUCCESS","data":{"pipelineExecutionSummary":{"pipelineIdentifier":"PreDeployment_Checks","orgIdentifier":"LedgerCloud","projectIdentifier":"LCPRODUS","planExecutionId":"ExecPreDeploy0000000002","name":"PreDeployment Checks","yamlVersion":"0","status":"Failed","tags":[{"key":"cell","value":"Cloud-LcProd-Prod-US"},{"key":"release","value":"356"}],"labels":[],"executionTriggerInfo":{"triggerType":"MANUAL","triggeredBy":{"uuid":"q4zt6jTMqWoVoDEjeWraYa","identifier":"release.manager","extraInfo":{"email":"release.manager@example.com"},"triggerIdentifier":"","triggerName":""},"isRerun":false,"isAutomatedRerun":false},"moduleInfo":{},"layoutNodeMap":{"oXQZUtXrHK7BjeBwCw5lfU":{"nodeType":"Custom","nodeGroup":"STAGE","nodeIdentifier":"Run_Checks","name":"Run Checks","nodeUuid":"oXQZUtXrHK7BjeBwCw5lfU","status":"Failed","module":"pms","moduleInfo":{},"startTs":1796874758000,"endTs":1796875058000,"edgeLayoutList":{"currentNodeChildren":[],"nextIds":[]},"nodeRunInfo":{"whenCondition":"<+OnPipelineSuccess>","evaluatedCondition":true,"expressions":[{"expression":"OnPipelineSuccess","expressionValue":"true","count":1}]},"failureInfo":{"message":"Check 'Database' failed: TENANT02_LIVE login timed out"},"failureInfoDTO":{"message":"Check 'Database' failed: TENANT02_LIVE login timed out","failureTypeList":["APPLICATION_ERROR"],"responseMessages":[{"code":"DEFAULT_ERROR_CODE","level":"ERROR","message":"Check 'Database' failed: TENANT02_LIVE login timed out","exception":null,"failureTypes":["APPLICATION_ERROR"]}]},"nodeExecutionId":"kOi3YScuQPO7cmJqL-8LmT","executionInputConfigured":false,"isRollbackStageNode":false}},"modules":["pms"],"startingNodeId":"oXQZUtXrHK7BjeBwCw5lfU","startTs":1796874758000,"endTs":1796875058000,"createdAt":1796874758000,"canRetry":true,"showRetryHistory":false,"runSequence":861,"successfulStagesCount":0,"runningStagesCount":0,"failedStagesCount":1,"totalStagesCount":1,"storeType":"INLINE","executionInputConfigured":false,"allowStageExecutions":false,"stagesExecution":false,"executionErrorInfo":{"message":"Check 'Database' failed: TENANT02_LIVE login timed out"},"failureInfo":{"message":"Check 'Database' failed: TENANT02_LIVE login timed out","failureTypeList":["APPLICATION_ERROR"],"responseMessages":[{"code":"DEFAULT_ERROR_CODE","level":"ERROR","message":"Check 'Database' failed: TENANT02_LIVE login timed out","exception":null,"failureTypes":["APPLICATION_ERROR"]}]}},"executionGraph":null,"childGraph":null},"metaData":null,"correlationId":"fa6cda96-7855-42c9-84d8-526d8166dd4f"}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - subject:
+          type: execution
+          key: ExecPreDeploy0000000002
+          external_id: 'PreDeployment_Checks #861'
+          state: Failed
+        kind: created
+        self: false
+        version: '2026-12-10T03:57:38.000Z'
+        match:
+          project: LCPRODUS
+          pipeline: PreDeployment_Checks
+          status: Failed
+          module:
+          - pms
+          environment: []
+        payload:
+          failureMessage: 'Check ''Database'' failed: TENANT02_LIVE login timed out'
+          triggeredBy: release.manager

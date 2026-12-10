@@ -1,0 +1,49 @@
+# Hand-written from Harness' API reference (https://apidocs.harness.io/pipeline-execution-details/getexecutiondetailv2); no live system was used.
+# A Pipeline End notification that arrives while the summary still says Running: nothing is reported (the
+# poll reports the end when the summary shows it).
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: harness/connections/acme-prod
+inputs:
+  body:
+    eventData:
+      planExecutionId: kq3JtrSDTsuTZK1z2x2Yfw
+      projectIdentifier: payments
+      pipelineIdentifier: deploy_payments
+      eventType: PipelineEnd
+  headers: {}
+now: '2026-12-10T05:57:32.931Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/execution/v2/kq3JtrSDTsuTZK1z2x2Yfw?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=payments'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"status":"SUCCESS","data":{"pipelineExecutionSummary":{"pipelineIdentifier":"deploy_payments","orgIdentifier":"default","projectIdentifier":"payments","planExecutionId":"kq3JtrSDTsuTZK1z2x2Yfw","name":"Deploy
+    payments","status":"Running","tags":[],"executionTriggerInfo":{"triggerType":"WEBHOOK","triggeredBy":{"identifier":"GitHub","extraInfo":{}}},"moduleInfo":{"cd":{"envIdentifiers":["prod"],"serviceIdentifiers":["payments"]}},"layoutNodeMap":{},"modules":["cd"],"startTs":1796880000000,"endTs":null,"runSequence":42},"executionGraph":null},"metaData":null,"correlationId":"6a5c3d0e-1b2f-4c3d-8e9f-0a1b2c3d4e5f"}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events: []

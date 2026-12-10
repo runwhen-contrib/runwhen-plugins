@@ -1,0 +1,39 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: harness/api-key, timeout: 120s }
+settings:
+  projects: { type: string, default: "", description: "Comma-separated project identifiers to poll when no subscription names projects; empty for every project GET /ng/api/projects lists" }
+  overlapMinutes: { type: integer, default: 10, min: 0, max: 120, description: "Each poll reports executions that ended since the previous poll minus this many minutes, so runner clock skew does not hide an end; a repeat has the same version and is dropped" }
+  lookbackHours: { type: integer, default: 24, min: 1, max: 168, description: "Oldest start a poll reads: an execution still running after this long is no longer followed" }
+  maxPages: { type: integer, default: 5, min: 1, max: 20, description: "Pages of 100 executions one poll reads per project; when more started in the window, the next poll reads the same window again" }
+tasks:
+  - name: poll-completed-executions
+    title: Poll executions that ended since the cursor
+    description: Lists each project's executions that started since the previous poll's window, or earlier for those the previous poll saw running (POST /pipeline/api/pipelines/execution/summary with a time range), and emits created for each one that ended (any final status) since the previous poll (version its end time), oldest first. With no cursor it reads the executions running now, emits nothing and remembers them, so a new subscription starts from the present. self is always false (the plugin never runs pipelines). Read-only.
+    script: scripts/poll_executions.py
+    tags: [execution]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: core_pipeline_view }
+      - { permission: core_project_view }
+    inputs:
+      cursor: { type: string, default: "", description: "The opaque cursor the previous run returned; empty on the first run" }
+      filter: { type: object, schema: { type: object, additionalProperties: { type: array } }, default: {}, description: "Pushdown hint: the union of the values the active subscriptions ask for, per matchField. project picks the projects to read and pipeline narrows the query; the platform still matches every event afterwards" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope per execution that ended, oldest first" }
+      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor for the next run" }
+  - name: get-completed-execution-event
+    title: Get an ended execution from a notification
+    description: Reads the execution a Harness Pipeline End webhook notification names (eventData.planExecutionId and projectIdentifier) with GET /pipeline/api/pipelines/execution/v2/{planExecutionId}, and returns one created envelope when it has ended (any final status), else none. Read-only.
+    script: scripts/get_execution_event.py
+    tags: [execution]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: core_pipeline_view }
+    inputs:
+      body: { type: object, schema: { type: object }, description: "The notification body: {\"eventData\": {\"planExecutionId\", \"projectIdentifier\", \"pipelineIdentifier\", \"eventType\", ...}}" }
+      headers: { type: object, schema: { type: object }, default: {}, description: "The notification's HTTP headers (not used: the platform checked the bearer secret)" }
+    outputs:
+      events: { kind: rw.events.v1, description: "Zero or one envelope" }

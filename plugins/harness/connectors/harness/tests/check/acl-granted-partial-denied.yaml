@@ -1,0 +1,108 @@
+# Hand-written from Harness' API reference (https://apidocs.harness.io/access-control-list/getaccesscontrollist); no live system was used.
+# A service account with Pipeline Viewer on the organization and Pipeline Executor only in `payments`, and no
+# project view role: the access check answers per project. The SUT has no POST /authz/api/acl (SUT-GAPS.md 2).
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: harness/connections/acme-prod
+inputs:
+  rules:
+  - permission: core_pipeline_view
+  - permission: core_pipeline_execute
+  - permission: core_project_view
+  - permission: chaos_experiment_view
+  - scope: problems.read
+now: '2026-12-10T05:57:32.931Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/ng/api/projects?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&pageIndex=0&pageSize=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"status":"SUCCESS","data":{"totalPages":1,"totalItems":2,"pageItemCount":2,"pageSize":100,"content":[{"project":{"orgIdentifier":"default","identifier":"payments","name":"Payments","color":"#0063f7","modules":["CD"],"description":"","tags":{}},"createdAt":1775001600000,"lastModifiedAt":1775001600000,"isFavorite":false},{"project":{"orgIdentifier":"default","identifier":"ledger","name":"Ledger","color":"#0063f7","modules":["CD"],"description":"","tags":{}},"createdAt":1775001600000,"lastModifiedAt":1775001600000,"isFavorite":false}],"pageIndex":0,"empty":false},"metaData":null,"correlationId":"6a5c3d0e-1b2f-4c3d-8e9f-0a1b2c3d4e5f"}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/authz/api/acl?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --expand-data
+  - '{"permissions":[{"resourceScope":{"accountIdentifier":"{{HARNESS_ACCOUNT_ID:trim:json}}","orgIdentifier":"{{HARNESS_ORG_ID:trim:json}}","projectIdentifier":"payments"},"resourceType":"PIPELINE","resourceIdentifier":null,"permission":"core_pipeline_view"},{"resourceScope":{"accountIdentifier":"{{HARNESS_ACCOUNT_ID:trim:json}}","orgIdentifier":"{{HARNESS_ORG_ID:trim:json}}","projectIdentifier":"ledger"},"resourceType":"PIPELINE","resourceIdentifier":null,"permission":"core_pipeline_view"},{"resourceScope":{"accountIdentifier":"{{HARNESS_ACCOUNT_ID:trim:json}}","orgIdentifier":"{{HARNESS_ORG_ID:trim:json}}","projectIdentifier":"payments"},"resourceType":"PIPELINE","resourceIdentifier":null,"permission":"core_pipeline_execute"},{"resourceScope":{"accountIdentifier":"{{HARNESS_ACCOUNT_ID:trim:json}}","orgIdentifier":"{{HARNESS_ORG_ID:trim:json}}","projectIdentifier":"ledger"},"resourceType":"PIPELINE","resourceIdentifier":null,"permission":"core_pipeline_execute"},{"resourceScope":{"accountIdentifier":"{{HARNESS_ACCOUNT_ID:trim:json}}","orgIdentifier":"{{HARNESS_ORG_ID:trim:json}}"},"resourceType":"PROJECT","resourceIdentifier":"payments","permission":"core_project_view"},{"resourceScope":{"accountIdentifier":"{{HARNESS_ACCOUNT_ID:trim:json}}","orgIdentifier":"{{HARNESS_ORG_ID:trim:json}}"},"resourceType":"PROJECT","resourceIdentifier":"ledger","permission":"core_project_view"}]}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"status":"SUCCESS","data":{"principal":{"principalIdentifier":"runwhen_readonly","principalType":"SERVICE_ACCOUNT"},"accessControlList":[{"permission":"core_pipeline_view","resourceScope":{"accountIdentifier":"px7xd_BFRCi-pfWPYXVjvw","orgIdentifier":"default","projectIdentifier":"payments"},"resourceType":"PIPELINE","resourceIdentifier":null,"permitted":true},{"permission":"core_pipeline_view","resourceScope":{"accountIdentifier":"px7xd_BFRCi-pfWPYXVjvw","orgIdentifier":"default","projectIdentifier":"ledger"},"resourceType":"PIPELINE","resourceIdentifier":null,"permitted":true},{"permission":"core_pipeline_execute","resourceScope":{"accountIdentifier":"px7xd_BFRCi-pfWPYXVjvw","orgIdentifier":"default","projectIdentifier":"payments"},"resourceType":"PIPELINE","resourceIdentifier":null,"permitted":true},{"permission":"core_pipeline_execute","resourceScope":{"accountIdentifier":"px7xd_BFRCi-pfWPYXVjvw","orgIdentifier":"default","projectIdentifier":"ledger"},"resourceType":"PIPELINE","resourceIdentifier":null,"permitted":false},{"permission":"core_project_view","resourceScope":{"accountIdentifier":"px7xd_BFRCi-pfWPYXVjvw","orgIdentifier":"default"},"resourceType":"PROJECT","resourceIdentifier":"payments","permitted":false},{"permission":"core_project_view","resourceScope":{"accountIdentifier":"px7xd_BFRCi-pfWPYXVjvw","orgIdentifier":"default"},"resourceType":"PROJECT","resourceIdentifier":"ledger","permitted":false}]},"metaData":null,"correlationId":"6a5c3d0e-1b2f-4c3d-8e9f-0a1b2c3d4e5f"}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    identity:
+      source: acl
+      principalIdentifier: runwhen_readonly
+      principalType: SERVICE_ACCOUNT
+      projects:
+      - payments
+      - ledger
+      projectsFrom: listed
+    access:
+      rules:
+        $contains:
+        - rule:
+            permission: core_pipeline_view
+          verdict: granted
+        - rule:
+            permission: core_pipeline_execute
+          verdict: partial
+          scope:
+          - payments
+        - rule:
+            permission: core_project_view
+          verdict: denied
+        - rule:
+            permission: chaos_experiment_view
+          verdict: unverified
+        - rule:
+            scope: problems.read
+          verdict: unverified

@@ -1,0 +1,53 @@
+# Hand-written from Harness' API reference (https://apidocs.harness.io/project/getprojectlist); no live system was used.
+# The key may not list the organization's projects (403) and the projects setting is empty: the project
+# partition is forbidden, nothing is synced or swept, and the error says to name the projects.
+# `calls` holds what curl printed: the body, a newline, then the HTTP status. `rwtask test` replays this file.
+resource: harness/connections/acme-prod
+now: '2026-12-10T05:57:32.931Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/ng/api/projects?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&pageIndex=0&pageSize=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"status":"ERROR","code":"NG_ACCESS_DENIED","message":"Missing permission core_project_view on organization default","correlationId":"6a5c3d0e-1b2f-4c3d-8e9f-0a1b2c3d4e5f","detailedMessage":null,"responseMessages":[{"code":"NG_ACCESS_DENIED","level":"ERROR","message":"Missing
+    permission core_project_view on organization default","exception":null,"failureTypes":[]}],"metadata":null}
+
+    403'
+  stderr: ''
+expect:
+  status: partial
+  errorCodes:
+  - permission_denied
+  outputs:
+    summary:
+      counts:
+        project: 0
+        pipeline: 0
+      partitions:
+        complete: 0
+        failed: 0
+        forbidden: 1
+        excluded: 0
+    resources:
+      projectsFrom: none
+      total: 0

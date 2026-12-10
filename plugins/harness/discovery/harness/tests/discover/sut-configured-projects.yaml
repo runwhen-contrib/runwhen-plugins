@@ -1,0 +1,181 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system harness, scenario
+# release-misconfigures-one-app-node: release 356 to Prod-US ended 30 minutes before onset, and a
+# PreDeployment_Checks run failed earlier in the deploy window). `rwtask test` replays this file.
+# The SUT has no GET /ng/api/projects and no POST /authz/api/acl yet (404, SUT-GAPS.md 1 and 2), so the
+# projects come from the projects setting. 3 projects and 5 pipelines (PreDeployment_Checks in all three, Stage_2_Deployment_on_Live_Color in
+# LCPRODUS and LCPRODEU), what the topology serves.
+resource: harness/connections/sut-212
+settings:
+  projects: LCPRODUS,LCPRODEU,LC_DM
+now: '2026-12-10T05:57:57.486Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/ng/api/projects?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&pageIndex=0&pageSize=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status": "ERROR", "code": "RESOURCE_NOT_FOUND_EXCEPTION", "message": "rw-sut has no mock for GET /ng/api/projects (no route matched; todo #4)", "correlationId": "4a524406-90b4-400f-87cd-dc01ab04e57d", "detailedMessage": null, "responseMessages": []}
+    404
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/list?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=LCPRODUS&page=0&size=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data-binary
+  - '{"filterType":"PipelineSetup"}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"SUCCESS","data":{"content":[{"name":"PreDeployment Checks","identifier":"PreDeployment_Checks","description":"","tags":{},"version":1,"numOfStages":1,"createdAt":1775001600000,"lastUpdatedAt":1775001600000,"modules":["pms"],"executionSummaryInfo":{"numOfErrors":[0,0,0,0,0,0,1],"deployments":[0,0,0,0,0,0,1],"lastExecutionTs":1796874758000,"lastExecutionStatus":"Failed","lastExecutionId":"ExecPreDeploy0000000002"},"filters":{},"stageNames":["Run Checks"],"storeType":"INLINE","connectorRef":null,"isDraft":false,"yamlVersion":"0","gitDetails":null,"entityValidityDetails":{"valid":true,"invalidYaml":null}},{"name":"Stage 2 Deployment on Live Color","identifier":"Stage_2_Deployment_on_Live_Color","description":"","tags":{},"version":1,"numOfStages":1,"createdAt":1775001600000,"lastUpdatedAt":1775001600000,"modules":["cd"],"executionSummaryInfo":{"numOfErrors":[0,0,0,0,0,0,0],"deployments":[0,0,0,0,0,0,1],"lastExecutionTs":1796875358000,"lastExecutionStatus":"Success","lastExecutionId":"ExecRelease356PrdUs0001"},"filters":{},"stageNames":["Deploy to Live Color"],"storeType":"INLINE","connectorRef":null,"isDraft":false,"yamlVersion":"0","gitDetails":null,"entityValidityDetails":{"valid":true,"invalidYaml":null}}],"pageable":{"sort":{"sorted":true,"unsorted":false,"empty":false},"pageNumber":0,"pageSize":100,"offset":0,"paged":true,"unpaged":false},"totalElements":2,"totalPages":1,"last":true,"numberOfElements":2,"size":100,"number":0,"sort":{"sorted":true,"unsorted":false,"empty":false},"first":true,"empty":false},"metaData":null,"correlationId":"fb615b68-842a-4be6-b0cf-7e6c3aea1331"}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/list?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=LCPRODEU&page=0&size=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data-binary
+  - '{"filterType":"PipelineSetup"}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"SUCCESS","data":{"content":[{"name":"PreDeployment Checks","identifier":"PreDeployment_Checks","description":"","tags":{},"version":1,"numOfStages":1,"createdAt":1775001600000,"lastUpdatedAt":1775001600000,"modules":["pms"],"executionSummaryInfo":{"numOfErrors":[0,0,0,0,0,0,0],"deployments":[0,0,0,0,0,0,0],"lastExecutionTs":null,"lastExecutionStatus":null,"lastExecutionId":null},"filters":{},"stageNames":["Run Checks"],"storeType":"INLINE","connectorRef":null,"isDraft":false,"yamlVersion":"0","gitDetails":null,"entityValidityDetails":{"valid":true,"invalidYaml":null}},{"name":"Stage 2 Deployment on Live Color","identifier":"Stage_2_Deployment_on_Live_Color","description":"","tags":{},"version":1,"numOfStages":1,"createdAt":1775001600000,"lastUpdatedAt":1775001600000,"modules":["cd"],"executionSummaryInfo":{"numOfErrors":[0,0,0,0,0,0,0],"deployments":[0,0,0,0,0,0,0],"lastExecutionTs":1795986000000,"lastExecutionStatus":"Success","lastExecutionId":"ExecRelease355PrdEu0001"},"filters":{},"stageNames":["Deploy to Live Color"],"storeType":"INLINE","connectorRef":null,"isDraft":false,"yamlVersion":"0","gitDetails":null,"entityValidityDetails":{"valid":true,"invalidYaml":null}}],"pageable":{"sort":{"sorted":true,"unsorted":false,"empty":false},"pageNumber":0,"pageSize":100,"offset":0,"paged":true,"unpaged":false},"totalElements":2,"totalPages":1,"last":true,"numberOfElements":2,"size":100,"number":0,"sort":{"sorted":true,"unsorted":false,"empty":false},"first":true,"empty":false},"metaData":null,"correlationId":"6fcd32f5-cb42-4a66-a945-853369e25f8d"}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%HARNESS_ENDPOINT'
+  - --variable
+  - '%HARNESS_ACCOUNT_ID'
+  - --variable
+  - '%HARNESS_ORG_ID'
+  - --variable
+  - '%HARNESS_PLATFORM_API_KEY'
+  - --expand-url
+  - '{{HARNESS_ENDPOINT:trim}}/pipeline/api/pipelines/list?accountIdentifier={{HARNESS_ACCOUNT_ID:trim:url}}&orgIdentifier={{HARNESS_ORG_ID:trim:url}}&projectIdentifier=LC_DM&page=0&size=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'x-api-key: {{HARNESS_PLATFORM_API_KEY:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data-binary
+  - '{"filterType":"PipelineSetup"}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"SUCCESS","data":{"content":[{"name":"PreDeployment Checks","identifier":"PreDeployment_Checks","description":"","tags":{},"version":1,"numOfStages":1,"createdAt":1775001600000,"lastUpdatedAt":1775001600000,"modules":["pms"],"executionSummaryInfo":{"numOfErrors":[0,0,0,0,0,0,0],"deployments":[0,0,0,0,0,0,0],"lastExecutionTs":null,"lastExecutionStatus":null,"lastExecutionId":null},"filters":{},"stageNames":["Run Checks"],"storeType":"INLINE","connectorRef":null,"isDraft":false,"yamlVersion":"0","gitDetails":null,"entityValidityDetails":{"valid":true,"invalidYaml":null}}],"pageable":{"sort":{"sorted":true,"unsorted":false,"empty":false},"pageNumber":0,"pageSize":100,"offset":0,"paged":true,"unpaged":false},"totalElements":1,"totalPages":1,"last":true,"numberOfElements":1,"size":100,"number":0,"sort":{"sorted":true,"unsorted":false,"empty":false},"first":true,"empty":false},"metaData":null,"correlationId":"4f3f96e4-7210-4596-91c3-51721a48dae0"}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    summary:
+      counts:
+        project: 3
+        pipeline: 5
+      partitions:
+        complete: 4
+        failed: 0
+        forbidden: 0
+        excluded: 0
+    resources:
+      projectsFrom: configured
+      total: 8
+      omitted: 0
+      items:
+        $contains:
+        - type: project
+          project: LC_DM
+          identifier: LC_DM
+        - type: pipeline
+          project: LCPRODUS
+          identifier: Stage_2_Deployment_on_Live_Color
+          name: Stage 2 Deployment on Live Color
+        - type: pipeline
+          project: LCPRODEU
+          identifier: PreDeployment_Checks
+          name: PreDeployment Checks
+  artifacts:
+    sync:
+      contains:
+      - '"apiVersion": "rw.discovery.v1"'
+      - '"scopePath": "harness/connections/sut-212"'
+      - '"parentPath": "harness/connections/sut-212/projects/LCPRODUS"'
+      - '"name": "Stage_2_Deployment_on_Live_Color"'
+      - '"status": "Failed"'
+      - '"modules": ['
+      - '"status": "complete"'
