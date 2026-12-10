@@ -1,0 +1,47 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system xmatters, scenario
+# core-services-process-crash-loop). `rwtask test` replays this file.
+# Active events whose form property failedServers is usapp02 (exact match): the open watchdog event.
+resource: xmatters/connections/sut-212
+inputs:
+  status: ACTIVE
+  property: failedServers=usapp02
+  limit: 5
+now: '2026-12-10T05:59:00.744Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/events?status=ACTIVE&from=2026-12-09T05%3A59%3A00.744Z&propertyName=failedServers&propertyValue=usapp02&propertyValueOperator=EQUALS&embed=properties,targetedRecipients&sortBy=START_TIME&sortOrder=DESCENDING&offset=0&limit=5'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"count":1,"total":1,"data":[{"id":"02e07ab7-9cd3-403f-a590-be3cf7b26481","name":"[APPLICATION] Cloud-LcProd-Prod-US Frozen application services have been restarted","eventId":"40121562","eventType":"STANDARD","created":"2026-12-10T05:56:23.000Z","terminated":null,"status":"ACTIVE","priority":"MEDIUM","incident":null,"expirationInMinutes":1440,"form":{"id":"dea113f9-56f2-48e5-93f5-240fa1dddc21","name":"LEDGERCLOUD-WATCHDOG"},"plan":{"id":"3626abf7-5dd1-48fc-a60c-27ec5cd33d5c","name":"LedgerCloud SaaS Monitoring"},"submitter":{"id":"c9b3ceb4-0ebc-46d8-abbf-3dbd53dd4a91","targetName":"ledgercloud-watchdog","recipientType":"PERSON","links":{"self":"/api/xm/1/people/c9b3ceb4-0ebc-46d8-abbf-3dbd53dd4a91"}},"requestId":"a10de2c7-bbbf-421c-84af-c9fdc2267153","responseCountsEnabled":false,"bypassPhoneIntro":false,"requirePhonePassword":false,"escalationOverride":false,"overrideDeviceRestrictions":false,"properties":{"title":"[APPLICATION] Cloud-LcProd-Prod-US Frozen application services have been restarted","cell":"Cloud-LcProd-Prod-US","failedServers":"usapp02","message":"Frozen application services have been restarted - Failed Servers:usapp02","source":"LEDGERCLOUD-WATCHDOG"},"links":{"self":"/api/xm/1/events/02e07ab7-9cd3-403f-a590-be3cf7b26481"}}],"links":{"self":"/api/xm/1/events?status=ACTIVE&from=2026-12-09T05%3A59%3A00.744Z&propertyName=failedServers&propertyValue=usapp02&propertyValueOperator=EQUALS&embed=properties%2CtargetedRecipients&sortBy=START_TIME&sortOrder=DESCENDING&offset=0&limit=5"}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      total: 1
+      omitted: 0
+      items:
+        $contains:
+        - eventId: "40121562"
+          status: ACTIVE
+          properties:
+            failedServers: usapp02

@@ -1,0 +1,41 @@
+# Hand-written from the xMatters REST API reference (https://help.xmatters.com/xmapi/); no live system was used.
+# The SUT serves no groups (SUT-GAPS.md). A group named with spaces stays one path segment.
+# `rwtask test` replays this file.
+resource: xmatters/connections/acme-prod
+inputs:
+  path: groups/LedgerCloud SaaS Technical Support/shifts
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/groups/LedgerCloud%20SaaS%20Technical%20Support/shifts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"count":1,"total":1,"data":[{"id":"62bdfe6b-6825-4c53-82e4-d147269666ff","group":{"id":"d7ee44a0-2adf-4df9-b125-63614b405264"},"name":"24x7 Primary","start":"2026-01-01T00:00:00.000Z","end":"2026-01-02T00:00:00.000Z","timezone":"UTC","recurrence":{"frequency":"DAILY","repeatEvery":1}}],"links":{"self":"/api/xm/1/x?offset=0&limit=100"}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    response:
+      path: /api/xm/1/groups/LedgerCloud SaaS Technical Support/shifts
+      truncated: false
+      body:
+        total: 1

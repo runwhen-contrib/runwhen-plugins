@@ -1,0 +1,19 @@
+apiVersion: runwhen.com/event/v1
+connector: xmatters
+name: alert.changed
+title: xMatters alert started or terminated
+description: "An xMatters event (an alert in the web UI) started notifying people (created), was terminated (closed) or is gone (deleted). Subscribe by the group it targeted, its form or workflow, its priority or the integration that submitted it."
+subject: alert
+payloadSchema: ./schemas/alert-event.v1.json
+matchFields:
+  group: { path: targetedGroups, type: string }        # list of the group names the event targeted: list membership
+  form: { path: form.name, type: string }              # the form that created it, e.g. "Dynatrace Problem Notification"
+  plan: { path: plan.name, type: string }              # the workflow (communication plan) the form belongs to
+  priority: { path: priority, type: string }           # HIGH, MEDIUM, LOW
+  submitter: { path: submitter, type: string }         # the user ID of the integration or person that triggered it
+sources:
+  poll:
+    task: poll-alerts
+    every: 1m
+    filter: [group, form, plan, priority]
+followUps: false

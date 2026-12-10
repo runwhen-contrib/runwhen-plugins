@@ -1,0 +1,51 @@
+# Hand-written from the xMatters REST API reference (https://help.xmatters.com/xmapi/); no live system was used.
+# The SUT serves no GET /events/{id}/user-deliveries (SUT-GAPS.md). `rwtask test` replays this file.
+# Mary acknowledged on her phone; the escalation to Benito failed on email.
+resource: xmatters/connections/acme-prod
+inputs:
+  event: 8080f697-b0ee-4590-bab6-6fbe5b3c23ba
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/events/8080f697-b0ee-4590-bab6-6fbe5b3c23ba/user-deliveries?at=2026-12-10T06%3A00%3A00.000Z&sortBy=DELIVERY_DATE&sortOrder=ASCENDING&offset=0&limit=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"count":2,"total":2,"data":[{"event":{"id":"8080f697-b0ee-4590-bab6-6fbe5b3c23ba","eventId":"41526556"},"person":{"id":"ceb08e86-2674-4812-9145-d157b0e24c17","targetName":"mmcbride","recipientType":"PERSON","firstName":"Mary","lastName":"McBride"},"deliveryStatus":"RESPONDED","notifications":{"count":1,"total":1,"data":[{"id":"e6ba5be1-3482-4b61-9d98-eddd049bf1f6","category":"DEVICE","recipient":{"id":"32d54bb4-9b3e-438b-bb9f-ea6060f5092b","targetName":"Mobile Phone","recipientType":"DEVICE","deviceType":"VOICE"},"deliveryStatus":"RESPONDED","deliveryAttempted":"2026-12-10T05:44:30.112Z","delivered":"2026-12-10T05:44:31.004Z","responded":"2026-12-10T05:46:02.517Z"}]},"response":{"text":"Acknowledge","notification":{"id":"e6ba5be1-3482-4b61-9d98-eddd049bf1f6"},"received":"2026-12-10T05:46:02.517+0000"}},{"event":{"id":"8080f697-b0ee-4590-bab6-6fbe5b3c23ba","eventId":"41526556"},"person":{"id":"e87403fb-f8ca-40e7-a105-0330e2d125ba","targetName":"balves","recipientType":"PERSON","firstName":"Benito","lastName":"Alves"},"deliveryStatus":"FAILED","notifications":{"count":1,"total":1,"data":[{"id":"a1b2c3d4-0000-4000-8000-000000000002","category":"DEVICE","recipient":{"id":"b2c3d4e5-0000-4000-8000-000000000003","targetName":"Work Email","recipientType":"DEVICE","deviceType":"EMAIL"},"deliveryStatus":"FAILED","deliveryAttempted":"2026-12-10T05:59:30.410Z"}]}}],"links":{"self":"/api/xm/1/events/8080f697-b0ee-4590-bab6-6fbe5b3c23ba/user-deliveries?limit=100&offset=0"}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    deliveries:
+      total: 2
+      byStatus:
+        RESPONDED: 1
+        FAILED: 1
+      items:
+        $contains:
+        - person: mmcbride
+          name: Mary McBride
+          deliveryStatus: RESPONDED
+          response:
+            text: Acknowledge
+        - person: balves
+          deliveryStatus: FAILED
+          response: null

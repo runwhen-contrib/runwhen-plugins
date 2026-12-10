@@ -1,0 +1,73 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system xmatters, scenario
+# core-services-process-crash-loop: watchdog and Process unavailable events start and terminate every
+# 6 minutes while a Failure rate increase event stays ACTIVE). `rwtask test` replays this file.
+# The cursor knew an event id the instance no longer has: the re-read answers 404 and the poll emits
+# deleted (version: the poll time); the two open events were known, so nothing else is emitted.
+resource: xmatters/connections/sut-212
+inputs:
+  cursor: '{"v":1,"at":"2026-12-10T05:57:00.000Z","open":["02e07ab7-9cd3-403f-a590-be3cf7b26481","41a60ecf-28df-4068-83d2-bc621184e376","0f0e0d0c-0b0a-4909-8807-060504030201"]}'
+now: '2026-12-10T05:58:06.738Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/events?status=ACTIVE,SUSPENDED&embed=properties,targetedRecipients&sortBy=START_TIME&sortOrder=ASCENDING&offset=0&limit=1000'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"count":2,"total":2,"data":[{"id":"41a60ecf-28df-4068-83d2-bc621184e376","name":"Failure rate increase","eventId":"40234333","eventType":"STANDARD","created":"2026-12-10T05:31:31.000Z","terminated":null,"status":"ACTIVE","priority":"MEDIUM","incident":null,"expirationInMinutes":1440,"form":{"id":"56ba4132-b518-4785-bafe-38253a2e18b7","name":"Dynatrace Problem Notification"},"plan":{"id":"3626abf7-5dd1-48fc-a60c-27ec5cd33d5c","name":"LedgerCloud SaaS Monitoring"},"submitter":{"id":"868f6f59-d410-4a3d-bff0-624421c76330","targetName":"dynatrace-integration","recipientType":"PERSON","links":{"self":"/api/xm/1/people/868f6f59-d410-4a3d-bff0-624421c76330"}},"requestId":"d10ee494-c034-4897-beb7-a40f5cbe7932","responseCountsEnabled":false,"bypassPhoneIntro":false,"requirePhonePassword":false,"escalationOverride":false,"overrideDeviceRestrictions":false,"properties":{"source":"Dynatrace","problemDisplayId":"P-90000404","problemId":"-9725625226280983823_1796880651000V2","title":"LedgerCloud: Failure rate increase on Web service SessionManager","problemTitle":"Failure rate increase","state":"OPEN","impact":"SERVICES","severity":"ERROR","rootCause":"LC.Core.Services.Host.exe_US-PROD","problemUrl":"http://dynatrace-212.localhost:8021/#problems/problemdetails;pid=-9725625226280983823_1796880651000V2"},"links":{"self":"/api/xm/1/events/41a60ecf-28df-4068-83d2-bc621184e376"}},{"id":"02e07ab7-9cd3-403f-a590-be3cf7b26481","name":"[APPLICATION] Cloud-LcProd-Prod-US Frozen application services have been restarted","eventId":"40121562","eventType":"STANDARD","created":"2026-12-10T05:56:23.000Z","terminated":null,"status":"ACTIVE","priority":"MEDIUM","incident":null,"expirationInMinutes":1440,"form":{"id":"dea113f9-56f2-48e5-93f5-240fa1dddc21","name":"LEDGERCLOUD-WATCHDOG"},"plan":{"id":"3626abf7-5dd1-48fc-a60c-27ec5cd33d5c","name":"LedgerCloud SaaS Monitoring"},"submitter":{"id":"c9b3ceb4-0ebc-46d8-abbf-3dbd53dd4a91","targetName":"ledgercloud-watchdog","recipientType":"PERSON","links":{"self":"/api/xm/1/people/c9b3ceb4-0ebc-46d8-abbf-3dbd53dd4a91"}},"requestId":"a10de2c7-bbbf-421c-84af-c9fdc2267153","responseCountsEnabled":false,"bypassPhoneIntro":false,"requirePhonePassword":false,"escalationOverride":false,"overrideDeviceRestrictions":false,"properties":{"title":"[APPLICATION] Cloud-LcProd-Prod-US Frozen application services have been restarted","cell":"Cloud-LcProd-Prod-US","failedServers":"usapp02","message":"Frozen application services have been restarted - Failed Servers:usapp02","source":"LEDGERCLOUD-WATCHDOG"},"links":{"self":"/api/xm/1/events/02e07ab7-9cd3-403f-a590-be3cf7b26481"}}],"links":{"self":"/api/xm/1/events?status=ACTIVE%2CSUSPENDED&embed=properties%2CtargetedRecipients&sortBy=START_TIME&sortOrder=ASCENDING&offset=0&limit=1000"}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/events/0f0e0d0c-0b0a-4909-8807-060504030201?embed=properties,recipients&targeted=true'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"code":404,"reason":"Not Found","message":"Could not find an event with id 0f0e0d0c-0b0a-4909-8807-060504030201"}
+    404
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - subject:
+          type: alert
+          key: 0f0e0d0c-0b0a-4909-8807-060504030201
+          state: DELETED
+        kind: deleted
+        self: false
+        payload:
+          id: 0f0e0d0c-0b0a-4909-8807-060504030201
+          status: DELETED

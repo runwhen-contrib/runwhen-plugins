@@ -1,0 +1,58 @@
+# Hand-written from the xMatters REST API reference (https://help.xmatters.com/xmapi/); no live system was used.
+# The SUT serves no groups or on-call schedules (SUT-GAPS.md). `rwtask test` replays this file.
+# Who is on call now: one shift, two of its three members listed (membersPerShift 2).
+resource: xmatters/connections/acme-prod
+inputs:
+  groups: LedgerCloud SaaS Technical Support
+  membersPerShift: 2
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/on-call?groups=LedgerCloud%20SaaS%20Technical%20Support&membersPerShift=2&offset=0&limit=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"count":1,"total":1,"data":[{"group":{"id":"d7ee44a0-2adf-4df9-b125-63614b405264","targetName":"LedgerCloud SaaS Technical Support","recipientType":"GROUP"},"shift":{"id":"62bdfe6b-6825-4c53-82e4-d147269666ff","name":"24x7 Primary","links":{"self":"/api/xm/1/groups/x/shifts/62bdfe6b"}},"start":"2026-12-10T00:00:00Z","end":"2026-12-11T00:00:00Z","members":{"count":2,"total":3,"data":[{"position":1,"delay":0,"escalationType":"None","member":{"id":"ceb08e86-2674-4812-9145-d157b0e24c17","targetName":"mmcbride","firstName":"Mary","lastName":"McBride","recipientType":"PERSON","status":"ACTIVE"}},{"position":2,"delay":15,"escalationType":"Peer","member":{"id":"e87403fb-f8ca-40e7-a105-0330e2d125ba","targetName":"balves","firstName":"Benito","lastName":"Alves","recipientType":"PERSON","status":"ACTIVE"}}]}}],"links":{"self":"/api/xm/1/x?offset=0&limit=100"}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    onCall:
+      total: 1
+      items:
+      - group: LedgerCloud SaaS Technical Support
+        shift: 24x7 Primary
+        start: '2026-12-10T00:00:00Z'
+        end: '2026-12-11T00:00:00Z'
+        members:
+        - targetName: mmcbride
+          recipientType: PERSON
+          name: Mary McBride
+          position: 1
+          delay: 0
+          escalationType: None
+        - targetName: balves
+          recipientType: PERSON
+          name: Benito Alves
+          position: 2
+          delay: 15
+          escalationType: Peer
+        membersOmitted: 1

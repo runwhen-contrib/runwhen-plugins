@@ -1,0 +1,37 @@
+# Hand-written from the xMatters REST API reference (https://help.xmatters.com/xmapi/); no live system was used.
+# The SUT serves no GET /events/{id}/user-deliveries (SUT-GAPS.md). `rwtask test` replays this file.
+# The user lacks ability.act.HistoricalDataAccess: HTTP 403.
+resource: xmatters/connections/acme-prod
+inputs:
+  event: '41526556'
+  deliveryStatus: responded
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/events/41526556/user-deliveries?at=2026-12-10T06%3A00%3A00.000Z&deliveryStatus=RESPONDED&sortBy=DELIVERY_DATE&sortOrder=ASCENDING&offset=0&limit=100'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"code":403,"reason":"Forbidden","message":"User does not have the ability to access historical data"}
+    403
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - permission_denied

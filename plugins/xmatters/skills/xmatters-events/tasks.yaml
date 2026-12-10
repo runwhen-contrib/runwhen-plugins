@@ -1,0 +1,55 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: xmatters/api, timeout: 60s }
+tasks:
+  - name: list-events
+    title: List events
+    description: "Lists xMatters events (alerts) created in a timeframe (default the last 24 hours), newest first, with their properties and targeted recipients, optionally by status, priority, form, workflow (plan), targeted group, submitter, one form property (name=value) or words in the name. Use it for 'what did xMatters page about', 'is there an active alert for X', 'alerts from the Dynatrace integration'. Returns at most limit events (default 50, max 1000). Read-only."
+    script: scripts/list_events.py
+    tags: [alert, event]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { resource: events, access: read }
+    inputs:
+      status: { type: string, default: "", description: "Comma-separated statuses: ACTIVE, SUSPENDED, TERMINATED; empty for all" }
+      priority: { type: string, default: "", description: "Comma-separated priorities: HIGH, MEDIUM, LOW" }
+      form: { type: string, default: "", description: "Comma-separated form names or ids, e.g. Dynatrace Problem Notification" }
+      plan: { type: string, default: "", description: "Comma-separated workflow (communication plan) names or ids" }
+      group: { type: string, default: "", description: "Comma-separated names or ids of groups (or users) the events targeted" }
+      submitter: { type: string, default: "", description: "The user ID or id of the integration or person that triggered the events" }
+      property: { type: string, default: "", description: "One form property as name=value, matched exactly (case-insensitive), e.g. failedServers=usapp02" }
+      search: { type: string, default: "", description: "Words the event name must contain (all of them), at least two characters" }
+      since: { type: string, default: "24h", description: "Created at or after: a duration back from now (30m, 24h, 7d), an ISO timestamp, or empty for all runtime data (30 days)" }
+      until: { type: string, default: "", description: "Created at or before: same forms; empty for now" }
+      limit: { type: integer, default: 50, description: "Most events to return; values above 1000 are clamped" }
+    outputs:
+      events: { schema: ./schemas/events.v1.json, description: "total, omitted and items: id, eventId, name, status, priority, created, terminated, form, plan, submitter, properties, targeted recipients and groups" }
+  - name: get-event
+    title: Get an event
+    description: "Reads one xMatters event by UUID or event number with its properties, resolved recipients, response options and annotations (comments). Use it once you know which event, e.g. the number a ServiceNow incident quotes, to see what it said and whom it was for. Read-only."
+    script: scripts/get_event.py
+    tags: [alert, event]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { resource: events, access: read }
+    inputs:
+      event: { type: string, description: "The event's UUID (id) or its event number (eventId), e.g. 41526556" }
+    outputs:
+      event: { schema: ./schemas/event.v1.json, description: "The event as in list-events plus recipients, responseOptions and annotations" }
+  - name: list-event-deliveries
+    title: List who an event notified
+    description: "Lists the people an xMatters event notified (GET /events/{id}/user-deliveries, historical data), each with their delivery status (RESPONDED, DELIVERED, PENDING, FAILED), the devices tried with attempted, delivered and responded times, and the response they picked, plus counts by status. Use it for 'who was paged', 'did anyone acknowledge', 'why did nobody answer'. Needs the ability.act.HistoricalDataAccess permission. Read-only."
+    script: scripts/list_event_deliveries.py
+    tags: [alert, event, notification]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { resource: user-deliveries, access: read }
+    inputs:
+      event: { type: string, description: "The event's UUID (id) or its event number (eventId)" }
+      deliveryStatus: { type: string, default: "", description: "Comma-separated delivery statuses to keep: RESPONDED, DELIVERED, PENDING, FAILED; empty for all" }
+      limit: { type: integer, default: 100, description: "Most people to return; values above 1000 are clamped" }
+    outputs:
+      deliveries: { schema: ./schemas/deliveries.v1.json, description: "total, omitted, byStatus and items: person, name, deliveryStatus, response and the notifications per device" }

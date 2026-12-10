@@ -1,0 +1,39 @@
+# Hand-written from the xMatters REST API reference (https://help.xmatters.com/xmapi/); no live system was used.
+# curl cannot resolve the instance's host. `rwtask test` replays this file.
+resource: xmatters/connections/acme-prod
+inputs:
+  rules:
+  - resource: events
+    access: read
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_USERNAME'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/people/{{XMATTERS_USERNAME:trim:url}}?embed=roles'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 6
+  stdout: ''
+  stderr: 'curl: (6) Could not resolve host: acme.xmatters.com
+
+    '
+expect:
+  status: failed
+  errorCodes:
+  - unreachable

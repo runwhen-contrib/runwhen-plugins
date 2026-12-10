@@ -1,0 +1,84 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system xmatters, scenario
+# core-services-process-crash-loop). The SUT has no GET /people/{username} (404), so the principal comes
+# from the credential and the check probes GET /events. `rwtask test` replays this file.
+resource: xmatters/connections/sut-212
+inputs:
+  rules:
+  - resource: events
+    access: read
+  - resource: events
+    access: write
+  - table: incident
+now: '2026-12-10T05:55:25.370Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_USERNAME'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/people/{{XMATTERS_USERNAME:trim:url}}?embed=roles'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"code": 404, "reason": "Not Found", "message": "rw-sut has no mock for GET /api/xm/1/people/runwhen-integration (no route matched; todo #8)"}
+    404
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/events?limit=1'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"count":1,"total":10,"data":[{"id":"951458c7-db26-48a2-a3ba-b138bba5813f","name":"Process unavailable","eventId":"41980728","eventType":"STANDARD","created":"2026-12-10T05:54:46.000Z","terminated":null,"status":"ACTIVE","priority":"MEDIUM","incident":null,"expirationInMinutes":1440,"form":{"id":"56ba4132-b518-4785-bafe-38253a2e18b7","name":"Dynatrace Problem Notification"},"plan":{"id":"3626abf7-5dd1-48fc-a60c-27ec5cd33d5c","name":"LedgerCloud SaaS Monitoring"},"submitter":{"id":"868f6f59-d410-4a3d-bff0-624421c76330","targetName":"dynatrace-integration","recipientType":"PERSON","links":{"self":"/api/xm/1/people/868f6f59-d410-4a3d-bff0-624421c76330"}},"requestId":"c43d7671-7ab2-49bb-8e36-a3e83a5a1a89","responseCountsEnabled":false,"bypassPhoneIntro":false,"requirePhonePassword":false,"escalationOverride":false,"overrideDeviceRestrictions":false,"properties":{"source":"Dynatrace","problemDisplayId":"P-90000307","problemId":"-2500606029363334357_1796882046000V2","title":"LedgerCloud: Process unavailable on Process LC.Core.Services.Host.exe_US-PROD","problemTitle":"Process unavailable","state":"OPEN","impact":"INFRASTRUCTURE","severity":"AVAILABILITY","rootCause":"LC.Core.Services.Host.exe_US-PROD","problemUrl":"http://dynatrace-212.localhost:8021/#problems/problemdetails;pid=-2500606029363334357_1796882046000V2"},"links":{"self":"/api/xm/1/events/951458c7-db26-48a2-a3ba-b138bba5813f"}}],"links":{"self":"/api/xm/1/events?offset=0&limit=1","next":"/api/xm/1/events?offset=1&limit=1"}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    principal:
+      source: credential
+      roles: []
+    access:
+      rules:
+        $contains:
+        - rule:
+            resource: events
+            access: read
+          verdict: granted
+        - rule:
+            resource: events
+            access: write
+          verdict: unverified
+        - rule:
+            table: incident
+          verdict: unverified

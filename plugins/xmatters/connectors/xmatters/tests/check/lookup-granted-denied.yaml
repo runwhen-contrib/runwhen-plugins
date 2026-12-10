@@ -1,0 +1,168 @@
+# Hand-written from the xMatters REST API reference (https://help.xmatters.com/xmapi/); no live system was used.
+# The SUT serves no people, groups, on-call or user deliveries and its one user may read all it
+# serves, so it cannot answer the lookup or a 403. The user lacks the historical data permission,
+# so user-deliveries is denied. `rwtask test` replays this file.
+resource: xmatters/connections/acme-prod
+inputs:
+  rules:
+  - &id001
+    resource: events
+    access: read
+  - &id002
+    resource: user-deliveries
+    access: read
+  - &id003
+    resource: groups
+    access: read
+  - &id004
+    resource: on-call
+    access: read
+  - &id005
+    resource: people
+    access: read
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_USERNAME'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/people/{{XMATTERS_USERNAME:trim:url}}?embed=roles'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"id":"5a4b0c2e-2f8e-4a1d-9c6b-6f0e1d2c3b4a","targetName":"runwhen-integration","recipientType":"PERSON","externallyOwned":false,"firstName":"RunWhen","lastName":"Integration","language":"en","timezone":"UTC","webLogin":"runwhen-integration","status":"ACTIVE","licenseType":"FULL_USER","roles":{"count":1,"total":1,"data":[{"id":"47a7345d-28a3-439a-83be-005fee05764b","name":"REST Web Service User"}]},"links":{"self":"/api/xm/1/people/5a4b0c2e-2f8e-4a1d-9c6b-6f0e1d2c3b4a"}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/events?limit=1'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"count":1,"total":12,"data":[{"id":"8080f697-b0ee-4590-bab6-6fbe5b3c23ba","name":"[APPLICATION] Cloud-LcProd-Prod-US Frozen application services have been restarted","eventId":"41526556","eventType":"USER","created":"2026-12-10T05:44:23.000Z","terminated":null,"status":"ACTIVE","priority":"MEDIUM","incident":null,"form":{"id":"dea113f9-56f2-48e5-93f5-240fa1dddc21","name":"LEDGERCLOUD-WATCHDOG"},"plan":{"id":"3626abf7-5dd1-48fc-a60c-27ec5cd33d5c","name":"LedgerCloud SaaS Monitoring"},"submitter":{"id":"c9b3ceb4-0ebc-46d8-abbf-3dbd53dd4a91","targetName":"ledgercloud-watchdog","recipientType":"PERSON"},"requestId":"1bde5a10-590f-4cf7-9f54-79fae3a820c5","links":{"self":"/api/xm/1/events/8080f697-b0ee-4590-bab6-6fbe5b3c23ba"}}],"links":{"self":"/api/xm/1/x?offset=0&limit=100"}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/events/8080f697-b0ee-4590-bab6-6fbe5b3c23ba/user-deliveries?at=2026-12-10T06%3A00%3A00.000Z&limit=1'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"code":403,"reason":"Forbidden","message":"User does not have the ability to access historical data","subcode":"authorization.historical_data"}
+    403
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/groups?limit=1'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"count":1,"total":2,"data":[{"id":"d7ee44a0-2adf-4df9-b125-63614b405264","targetName":"LedgerCloud SaaS Technical Support","recipientType":"GROUP","groupType":"ON_CALL","status":"ACTIVE","externallyOwned":false,"allowDuplicates":false,"useDefaultDevices":true,"observedByAll":true,"description":"Technical support for the LedgerCloud treasury SaaS","site":{"id":"dbf90cbf-a745-a054-abf0-cb3b5b56e6bd","links":{"self":"/api/xm/1/sites/dbf90cbf-a745-a054-abf0-cb3b5b56e6bd"}},"supervisors":{"count":1,"total":1,"data":[{"id":"ceb08e86-2674-4812-9145-d157b0e24c17","targetName":"mmcbride","firstName":"Mary","lastName":"McBride","recipientType":"PERSON"}]},"links":{"self":"/api/xm/1/groups/d7ee44a0-2adf-4df9-b125-63614b405264"}}],"links":{"self":"/api/xm/1/x?offset=0&limit=100"}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%XMATTERS_BASE_URL'
+  - --variable
+  - '%XMATTERS_AUTH'
+  - --expand-url
+  - '{{XMATTERS_BASE_URL:trim}}/on-call?groups=d7ee44a0-2adf-4df9-b125-63614b405264&membersPerShift=1'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{XMATTERS_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"count":1,"total":1,"data":[{"group":{"id":"d7ee44a0-2adf-4df9-b125-63614b405264","targetName":"LedgerCloud SaaS Technical Support","recipientType":"GROUP"},"shift":{"id":"62bdfe6b-6825-4c53-82e4-d147269666ff","name":"24x7 Primary","links":{"self":"/api/xm/1/groups/x/shifts/62bdfe6b"}},"start":"2026-12-10T00:00:00Z","end":"2026-12-11T00:00:00Z","members":{"count":2,"total":3,"data":[{"position":1,"delay":0,"escalationType":"None","member":{"id":"ceb08e86-2674-4812-9145-d157b0e24c17","targetName":"mmcbride","firstName":"Mary","lastName":"McBride","recipientType":"PERSON","status":"ACTIVE"}},{"position":2,"delay":15,"escalationType":"Peer","member":{"id":"e87403fb-f8ca-40e7-a105-0330e2d125ba","targetName":"balves","firstName":"Benito","lastName":"Alves","recipientType":"PERSON","status":"ACTIVE"}}]}}],"links":{"self":"/api/xm/1/x?offset=0&limit=100"}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    principal:
+      source: lookup
+      targetName: runwhen-integration
+      roles:
+      - REST Web Service User
+    access:
+      rules:
+        $contains:
+        - rule: *id001
+          verdict: granted
+        - rule: *id002
+          verdict: denied
+        - rule: *id003
+          verdict: granted
+        - rule: *id004
+          verdict: granted
+        - rule: *id005
+          verdict: granted
