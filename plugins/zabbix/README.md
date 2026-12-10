@@ -39,3 +39,16 @@ rwtask test connector-zabbix --plugin-dir plugins/zabbix     # also discovery-za
 
 Fixtures named `sut-*` were recorded against rw-sut topology 212 (a simulated Zabbix 6.4 server, system
 `zabbix-emea`); the others are hand-written from Zabbix's documentation, which each file's header says.
+
+## Not yet verified against a live Zabbix server
+
+The fixtures cover these from the vendor's documentation; a real system may differ.
+
+- The lookup path (user.checkAuthentication + role.get) and its exact verdicts, on 6.4, 7.0 and 7.2+.
+- `denied` verdicts from a narrower role (allow list without history.get), and a User-type role's view of
+  role.get.
+- A pre-6.4 server's error (fixture is hand-written).
+- `updated` from real acknowledgements; `closed` via problem.get recent and via event.get after the OK
+  display period; `deleted` after housekeeping.
+- trend.get shapes and ordering; host.get `tags` filter.
+- Session growth with the password method on a busy runner.

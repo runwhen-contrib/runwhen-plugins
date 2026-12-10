@@ -37,3 +37,17 @@ rwtask test connector-bigpanda --plugin-dir plugins/bigpanda     # also discover
 Fixtures named `sut-*` were recorded against rw-sut topology 212 (a simulated BigPanda organization fed by
 Netcool-forwarded Zabbix alerts); the others are hand-written from BigPanda's documentation, which each
 file's header says.
+
+## Not yet verified against a live BigPanda organization
+
+The fixtures cover these from the vendor's documentation; a real system may differ.
+
+- The real search answer's wrapper (`{"total", "items"}` in the SUT; not shown in the docs) and whether the
+  incident carries `last_change` or only `changed_at`/`updated_at`. The client accepts a bare list or
+  `items`/`incidents`, and reads all three time fields.
+- What a 403 body and a 401 body look like, and whether an environment the key may not see answers 403 or 404.
+- Whether `sort_by=last_change` is newest first (assumed; the SUT does it, the docs do not say).
+- Whether `last_change` moves on comments, assignments and tag changes or only on alert/status changes (the
+  poll emits `updated` for whatever moves it).
+- The Notifications Webhook v2 body template and header, end to end.
+- `denied` verdicts with a narrower key; a 401 from an expired key.

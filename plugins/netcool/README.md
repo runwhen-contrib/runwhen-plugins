@@ -38,3 +38,18 @@ rwtask test connector-netcool --plugin-dir plugins/netcool     # also event-netc
 
 Fixtures named `sut-*` were recorded against rw-sut topology 212 (a simulated ObjectServer NCOMS relaying Zabbix
 alerts); the others are hand-written from IBM's documentation, which each file's header says.
+
+## Not yet verified against a live ObjectServer
+
+The fixtures cover these from the vendor's documentation; a real system may differ.
+
+- The 403 body and code for a user without SELECT, and the 400 body for a bad filter (fixtures use IBM's payload
+  fields with illustrative text).
+- That `filter=Serial < 0` (and `Identifier = ''` on alerts.details) is accepted as a zero-row probe, and that
+  REST accepts parenthesised filters and `getdate() - N`.
+- The kf form `ServerSerial:ServerName` on alerts.status and RowSerial in rowsets (documented; the SUT differs).
+- URL length: the delete check sends `Serial IN (...)` with up to 200 Serials (~1.8 KB); NHttpd's limit is not
+  documented.
+- The setup instructions' role/group/user steps in nco_config on 8.1, and whether a user needs any system
+  permission to use the HTTP interface at all.
+- HTTPS with an internal CA: curl verifies against the runner's trust store; 0.1.0 has no CA input (open question).

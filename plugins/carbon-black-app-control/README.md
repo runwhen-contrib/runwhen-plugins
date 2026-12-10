@@ -39,3 +39,18 @@ rwtask test connector-carbon-black-app-control --plugin-dir plugins/carbon-black
 
 Fixtures named `sut-*` were recorded against rw-sut topology 212 (a simulated App Control server, system
 `bit9`); the others are hand-written from App Control's REST API documentation, which each file's header says.
+
+## Not yet verified against a live App Control server
+
+The fixtures cover these from the vendor's documentation; a real system may differ.
+
+- That `whoAmI` (list GET) returns the token's own user, and the shape of `grantedUserPolicyPermission`
+  rows (is `permissions` "0x..." hex? which rows exist for a role-only user?). Also whether a read-only API
+  user may read `grantedUserPolicyPermission` at all, or needs View login accounts and user roles.
+- The console label for each flag (assumption 5), and whether "View policies" is what `policy` GET needs.
+- `denied` verdicts with a narrower user, and the 401 bodies (is there `{"message"}`?).
+- The `name:<host>|*\\<host>` lookup on a real server (backslash escaping), and `sort=id ASC` with
+  limit/offset paging stability on a large server.
+- TLS with `verifyTls: false` against a self-signed server.
+- How fast a real agent flips to `connected: false` after it stops polling. This decides whether
+  one-minute polls flap during short network blips.

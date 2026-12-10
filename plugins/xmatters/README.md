@@ -42,3 +42,16 @@ rwtask test connector-xmatters --plugin-dir plugins/xmatters     # also discover
 Fixtures named `sut-*` were recorded against rw-sut topology 212 (a simulated xMatters instance that
 serves events and the OAuth token endpoint); the others are hand-written from the xMatters REST API
 reference, which each file's header says.
+
+## Not yet verified against a live xMatters instance
+
+The fixtures cover these from the vendor's documentation; a real system may differ.
+
+- `denied` verdicts from a narrower user (the SUT's one user can read everything it serves), and the
+  historical-data permission's 403 on user-deliveries and audits.
+- The person lookup with roles, groups, on-call, user deliveries and audits (rw-sut serves groups only).
+- `embed=targetedRecipients` on `GET /events` (recorded before rw-sut served it, so the recorded
+  fixtures carry an empty `targetedGroups`), and the form/plan/targetedRecipients filters.
+- That `GET /people/{username}` resolves for a REST user whose web login differs from its user ID
+  (the check then falls back to the credential's name).
+- OAuth token lifetime against long tasks (discovery has a 600 s timeout; tokens last ~10-15 min).

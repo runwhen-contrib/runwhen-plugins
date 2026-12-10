@@ -37,3 +37,13 @@ rwtask test connector-dynatrace --plugin-dir plugins/dynatrace     # also discov
 
 Fixtures named `sut-*` were recorded against rw-sut topology 212 (a simulated Dynatrace SaaS environment);
 the others are hand-written from Dynatrace's documentation, which each file's header says.
+
+## Not yet verified against a live Dynatrace environment
+
+The fixtures cover these from the vendor's documentation; a real system may differ.
+
+- The token lookup path of the check against a real environment (recorded against rw-sut only).
+- A `denied` verdict from a real 403 (the SUT's only token has every scope the plugin uses).
+- Webhook delivery: the Custom integration payload, the bearer header and the merge notifications.
+- Behaviour against Managed (`/e/<id>` base path, assumption 2) and against rate limiting.
+- The sync push of discovery to a real platform (`RW_SYNC_CREDENTIAL`).

@@ -44,3 +44,19 @@ rwtask test connector-harness --plugin-dir plugins/harness     # also discovery-
 Fixtures named `sut-*` were recorded against rw-sut topology 212 (a simulated Harness account, scenario
 `release-misconfigures-one-app-node`); the others are hand-written from Harness' API reference, which each
 file's header says.
+
+## Not yet verified against a live Harness account
+
+The fixtures cover these from the vendor's documentation; a real system may differ.
+
+- The `POST /authz/api/acl` request and response as the plugin sends them.
+  - Whether a check with `resourceIdentifier: null` at project scope means "all pipelines in the project".
+  - Whether `data.principal` carries `principalIdentifier` and `principalType` for an API key caller.
+  - Whether the extra `accountIdentifier` query parameter is accepted. The plugin sends it for gateway
+    routing.
+- Whether `timeRange.startTime` filters on start time the way the poll assumes it does, and the maximum
+  page `size` for the summary and pipeline lists (the plugin uses 100).
+- Webhook delivery: that the Authorization header set in a notification rule arrives as is, and the
+  exact `eventData` keys. The fixtures' bodies follow the docs' example.
+- `denied` and `partial` verdicts from a narrower service account (hand-written today).
+- A self-managed install's base path (`/gateway`).
