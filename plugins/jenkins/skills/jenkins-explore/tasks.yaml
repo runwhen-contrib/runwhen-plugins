@@ -1,0 +1,26 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable, --expand-url/-user import the credential from the environment)
+defaults: { credentials: jenkins/api-token, timeout: 60s }
+settings:
+  maxBytes: { type: integer, default: 200000, min: 1000, max: 2000000, description: "Largest answer api-get returns, in bytes of JSON; longer lists are cut from the end and the cut counted in `omitted`" }
+tasks:
+  - name: api-get
+    title: GET a Jenkins remote-access API read path
+    description: "Sends one GET to an allow-listed Jenkins JSON read path (api/json of the controller, a folder or job, a build, a view, the queue, agents, me, whoAmI; a build's testReport/api/json; the Pipeline wfapi/describe and wfapi/runs) with an optional tree or depth query, and returns the JSON answer, cut to maxBytes. Never reaches the script console, config.xml, /manage, credentials, users or system information, and never writes. For exploration, and the fallback when no other Jenkins task fits. Read-only."
+    script: scripts/api_get.py
+    tags: [explore]
+    readOnly: true
+    idempotent: true
+    explore: true
+    permissions:
+      - { permission: Overall/Read }
+      - { permission: Job/Read }
+    inputs:
+      path: { type: string, description: "A path under the controller URL, e.g. api/json, job/Deployment/job/My%20job/api/json, job/Deployment/job/My%20job/lastFailedBuild/wfapi/describe, queue/api/json, computer/api/json" }
+      params:
+        type: object
+        schema: { type: object, additionalProperties: { type: [string, integer] } }
+        default: {}
+        description: "Query parameters: tree (e.g. \"jobs[name,color]\" or \"builds[number,result]{0,20}\") and depth (0 to 2)"
+    outputs:
+      response: { schema: ./schemas/response.v1.json, description: "The path sent, the Jenkins version, whether the answer was cut, how many items each cut list lost, and the JSON body" }

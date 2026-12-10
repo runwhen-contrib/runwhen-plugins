@@ -1,0 +1,69 @@
+# Hand-written from Jenkins' documented remote-access API (https://www.jenkins.io/doc/book/using/remote-access-api/)
+# and the JSON its classes export; no live system was used.
+# An organization folder with a multibranch project (branch and PR jobs), a Pipeline job that triggers a
+# freestyle job in a folder. includeBranchJobs is off: discovery keeps the multibranch project, not its branches.
+resource: jenkins/connections/acme-ci
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/api/json?tree=jobs%5Bname%2CfullName%2CdisplayName%2CfullDisplayName%2Cdescription%2Curl%2Cbuildable%2Cdisabled%2Ccolor%2ChealthReport%5Bscore%2Cdescription%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2CupstreamProjects%5BfullName%5D%2CdownstreamProjects%5BfullName%5D%2Cproperty%5BparameterDefinitions%5Bname%2Ctype%5D%5D%2Cjobs%5Bname%2CfullName%2CdisplayName%2CfullDisplayName%2Cdescription%2Curl%2Cbuildable%2Cdisabled%2Ccolor%2ChealthReport%5Bscore%2Cdescription%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2CupstreamProjects%5BfullName%5D%2CdownstreamProjects%5BfullName%5D%2Cproperty%5BparameterDefinitions%5Bname%2Ctype%5D%5D%2Cjobs%5Bname%2CfullName%2CdisplayName%2CfullDisplayName%2Cdescription%2Curl%2Cbuildable%2Cdisabled%2Ccolor%2ChealthReport%5Bscore%2Cdescription%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2CupstreamProjects%5BfullName%5D%2CdownstreamProjects%5BfullName%5D%2Cproperty%5BparameterDefinitions%5Bname%2Ctype%5D%5D%2Cjobs%5Bname%2CfullName%2CdisplayName%2CfullDisplayName%2Cdescription%2Curl%2Cbuildable%2Cdisabled%2Ccolor%2ChealthReport%5Bscore%2Cdescription%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2CupstreamProjects%5BfullName%5D%2CdownstreamProjects%5BfullName%5D%2Cproperty%5BparameterDefinitions%5Bname%2Ctype%5D%5D%2Cjobs%5Bname%2CfullName%2CdisplayName%2CfullDisplayName%2Cdescription%2Curl%2Cbuildable%2Cdisabled%2Ccolor%2ChealthReport%5Bscore%2Cdescription%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2CupstreamProjects%5BfullName%5D%2CdownstreamProjects%5BfullName%5D%2Cproperty%5BparameterDefinitions%5Bname%2Ctype%5D%5D%2Cjobs%5Bname%5D%5D%5D%5D%5D%5D'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.Hudson","jobs":[{"_class":"jenkins.branch.OrganizationFolder","name":"acme","fullName":"acme","displayName":"acme","fullDisplayName":"acme","description":"GitHub organization acme","url":"https://ci.example.com/job/acme/","healthReport":[],"jobs":[{"_class":"org.jenkinsci.plugins.workflow.multibranch.WorkflowMultiBranchProject","name":"payments-api","fullName":"acme/payments-api","displayName":"payments-api","fullDisplayName":"acme \u00bb payments-api","description":"","url":"https://ci.example.com/job/acme/job/payments-api/","healthReport":[{"description":"Worst health: acme \u00bb payments-api \u00bb PR-418: Build stability: 2 out of the last 5 builds failed.","score":60}],"jobs":[{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowJob","name":"main"},{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowJob","name":"PR-418"},{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowJob","name":"feature%2Fretry"}]}]},{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowJob","name":"nightly-release","fullName":"nightly-release","displayName":"nightly-release","fullDisplayName":"nightly-release","description":"","url":"https://ci.example.com/job/nightly-release/","buildable":true,"disabled":false,"color":"red","healthReport":[{"description":"Build stability: No recent builds failed.","score":100}],"lastBuild":{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowRun","building":false,"duration":61000,"number":88,"result":"FAILURE","timestamp":1796880000000},"lastCompletedBuild":{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowRun","duration":61000,"number":88,"result":"FAILURE","timestamp":1796880000000},"upstreamProjects":[],"downstreamProjects":[{"_class":"hudson.model.FreeStyleProject","fullName":"deploy/eu"}],"property":[{"_class":"hudson.model.ParametersDefinitionProperty","parameterDefinitions":[{"name":"CELL","type":"ChoiceParameterDefinition"}]}]},{"_class":"com.cloudbees.hudson.plugins.folder.Folder","name":"deploy","fullName":"deploy","displayName":"deploy","fullDisplayName":"deploy","description":null,"url":"https://ci.example.com/job/deploy/","healthReport":[],"jobs":[{"_class":"hudson.model.FreeStyleProject","name":"eu","fullName":"deploy/eu","displayName":"eu","fullDisplayName":"deploy \u00bb eu","description":"","url":"https://ci.example.com/job/deploy/job/eu/","buildable":true,"disabled":false,"color":"blue","healthReport":[{"description":"Build stability: No recent builds failed.","score":100}],"lastBuild":{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowRun","building":false,"duration":61000,"number":12,"result":"SUCCESS","timestamp":1796880000000},"lastCompletedBuild":{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowRun","duration":61000,"number":12,"result":"SUCCESS","timestamp":1796880000000},"upstreamProjects":[{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowJob","fullName":"nightly-release"}],"downstreamProjects":[],"property":[]}]}]}
+    2.516.3|
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    summary:
+      counts:
+        folder: 3
+        job: 2
+      partitions:
+        complete: 2
+    items:
+      items:
+        $contains:
+        - type: folder
+          fullName: acme
+          kind: organization-folder
+        - type: folder
+          fullName: acme/payments-api
+          kind: multibranch
+        - type: job
+          fullName: nightly-release
+          kind: pipeline
+          status: failing
+        - type: job
+          fullName: deploy/eu
+          kind: freestyle
+          status: passing
+  artifacts:
+    sync:
+      contains:
+      - '"name": "nightly-release"'
+      - '"deploy%2Feu"'
+      - '"name": "CELL"'

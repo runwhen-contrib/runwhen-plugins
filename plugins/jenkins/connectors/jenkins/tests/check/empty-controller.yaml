@@ -1,0 +1,115 @@
+# Hand-written from Jenkins' documented behaviour (https://www.jenkins.io/doc/book/using/remote-access-api/,
+# https://www.jenkins.io/doc/book/security/access-control/); no live system was used.
+# A user that sees no item: Jenkins hides what a user may not read, so Job/Read is unverified, and an
+# item it may discover but not read answers 403 (denied).
+resource: jenkins/connections/acme-ci
+inputs:
+  rules:
+  - permission: Job/Read
+  - permission: Job/Read
+    item: Payments/deploy
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/me/api/json?tree=id%2CfullName%2CabsoluteUrl'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.User","fullName":"RunWhen","id":"svc-runwhen"}
+    2.516.3|
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/api/json?tree=url%2Cjobs%5Bname%5D'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.Hudson","jobs":[],"url":"https://ci.example.com/"}
+    2.516.3|
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/Payments/job/deploy/api/json?tree=fullName'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    <html><body><h1>Access Denied</h1><p>svc-runwhen is missing the Job/Read permission</p></body></html>
+    2.516.3|
+    403
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    controller:
+      topLevelItems: 0
+    access:
+      rules:
+        $contains:
+        - rule:
+            permission: Job/Read
+          verdict: unverified
+        - rule:
+            permission: Job/Read
+            item: Payments/deploy
+          verdict: denied

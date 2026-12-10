@@ -1,0 +1,86 @@
+# Hand-written from Jenkins' documented remote-access API (https://www.jenkins.io/doc/book/using/remote-access-api/)
+# and the JSON its classes export; no live system was used.
+# The SUT's outage never ends while recording, so a recovery is written by hand: deploy/eu has been failing since
+# #41; #42 is aborted by a user (no event) and #43 passes: closed.
+resource: jenkins/connections/acme-ci
+inputs:
+  cursor: '{"failing":{"deploy/eu":41},"mark":1796880000000,"recent":{},"start":1796870000000,"v":1}'
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/api/json?tree=jobs%5Bname%2CfullName%2CfullDisplayName%2Curl%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2Cjobs%5Bname%2CfullName%2CfullDisplayName%2Curl%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2Cjobs%5Bname%2CfullName%2CfullDisplayName%2Curl%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2Cjobs%5Bname%2CfullName%2CfullDisplayName%2Curl%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2Cjobs%5Bname%2CfullName%2CfullDisplayName%2Curl%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2Cjobs%5Bname%5D%5D%5D%5D%5D%5D'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.Hudson","jobs":[{"_class":"com.cloudbees.hudson.plugins.folder.Folder","name":"deploy","fullName":"deploy","jobs":[{"_class":"hudson.model.FreeStyleProject","name":"eu","fullName":"deploy/eu","fullDisplayName":"deploy \u00bb eu","url":"https://ci.example.com/job/deploy/job/eu/","lastCompletedBuild":{"_class":"hudson.model.FreeStyleBuild","duration":60000,"number":43,"result":"SUCCESS","timestamp":1796880600000}}]}]}
+    2.516.3|
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/deploy/job/eu/api/json?tree=builds%5Bnumber%2Curl%2Cresult%2Cbuilding%2Ctimestamp%2Cduration%2Cdescription%2CbuiltOn%2Cactions%5Bcauses%5BshortDescription%2CuserId%2CuserName%2CupstreamProject%2CupstreamBuild%2CupstreamUrl%5D%2Cparameters%5Bname%2Cvalue%5D%5D%5D%7B0%2C10%7D'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.FreeStyleProject","builds":[{"_class":"hudson.model.FreeStyleBuild","actions":[{"_class":"hudson.model.CauseAction","causes":[{"_class":"hudson.triggers.TimerTrigger$TimerTriggerCause","shortDescription":"Started by timer"}]},{}],"building":false,"builtOn":"linux-agent-3","description":null,"duration":60000,"number":43,"result":"SUCCESS","timestamp":1796880600000,"url":"https://ci.example.com/job/deploy/job/eu/43/"},{"_class":"hudson.model.FreeStyleBuild","actions":[{"_class":"hudson.model.CauseAction","causes":[{"_class":"hudson.model.Cause$UserIdCause","shortDescription":"Started by user ana","userId":"ana","userName":"ana"}]},{}],"building":false,"builtOn":"linux-agent-3","description":null,"duration":60000,"number":42,"result":"ABORTED","timestamp":1796880300000,"url":"https://ci.example.com/job/deploy/job/eu/42/"},{"_class":"hudson.model.FreeStyleBuild","actions":[{"_class":"hudson.model.CauseAction","causes":[{"_class":"hudson.triggers.TimerTrigger$TimerTriggerCause","shortDescription":"Started by timer"}]},{}],"building":false,"builtOn":"linux-agent-3","description":null,"duration":60000,"number":41,"result":"FAILURE","timestamp":1796879000000,"url":"https://ci.example.com/job/deploy/job/eu/41/"}]}
+    2.516.3|
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $containsWhere:
+        subject: {type: job, key: deploy/eu, external_id: 'deploy/eu #43', title: 'deploy » eu #43: SUCCESS', state: PASSING}
+        kind: closed
+        self: false
+        version: '0000000043'
+        match:
+          folder: [deploy]
+          job: deploy/eu
+          trigger: [timer]
+          result: SUCCESS
+        payload:
+          state: PASSING
+          failingSince: 41
+          build: {number: 43, result: SUCCESS}

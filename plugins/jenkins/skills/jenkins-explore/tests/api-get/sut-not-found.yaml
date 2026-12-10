@@ -1,0 +1,57 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system jenkins-eu, scenario
+# healthy). `rwtask test` replays this file.
+# No such job: Jenkins' Jetty 404 page becomes not_found.
+resource: jenkins/connections/jenkins-eu
+inputs:
+  path: job/Payments/api/json
+now: '2026-12-10T06:00:33.206Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/Payments/api/json'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    <html>
+    <head>
+    <meta http-equiv="Content-Type" content="text/html;charset=ISO-8859-1"/>
+    <title>Error 404 Not Found</title>
+    </head>
+    <body>
+    <h2>HTTP ERROR 404 Not Found</h2>
+    <table>
+    <tr><th>URI:</th><td>/job/Payments/api/json</td></tr>
+    <tr><th>STATUS:</th><td>404</td></tr>
+    <tr><th>MESSAGE:</th><td>Not Found</td></tr>
+    <tr><th>SERVLET:</th><td>Stapler</td></tr>
+    </table>
+
+    </body>
+    </html>
+
+    2.516.3|
+    404
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

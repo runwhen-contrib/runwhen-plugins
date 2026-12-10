@@ -1,0 +1,18 @@
+apiVersion: runwhen.com/event/v1
+connector: jenkins
+name: job.failing
+title: Job started failing, failed again or recovered
+description: "A job's build failed or turned unstable after the job was passing (created), another build of a failing job failed (updated), a build passed again (closed), or a failing job was deleted (deleted). The subject is the job, so one run follows one red streak. Subscribe by folder, job, result or trigger."
+subject: job
+payloadSchema: ./schemas/job-failing-event.v1.json
+matchFields:
+  folder: { path: job.folders, type: string }        # every folder above the job (full names): list membership, so "Deployment" matches jobs at any depth under it
+  job: { path: job.fullName, type: string }          # the job's full name, e.g. Deployment/Pre-Deployment Checks/00. All Deployemnt Checks
+  result: { path: build.result, type: string }       # FAILURE, UNSTABLE (created, updated) or SUCCESS (closed)
+  trigger: { path: build.triggers, type: string }    # what started the build: timer, user, scm, upstream, remote, replay, branch-indexing, other (list membership)
+sources:
+  poll:
+    task: poll-job-failures
+    every: 1m
+    filter: [folder]
+# No webhook: core Jenkins sends none (the Notification and Generic Webhook plugins can), see DESIGN.md.

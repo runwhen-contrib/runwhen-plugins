@@ -1,0 +1,37 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable, --expand-url/-user import the credential from the environment)
+defaults: { credentials: jenkins/api-token, timeout: 120s }
+settings:
+  maxItems: { type: integer, default: 5000, min: 1, max: 50000, description: "Most folders and jobs list-jobs walks; with more, the answer says it is not complete" }
+tasks:
+  - name: list-jobs
+    title: List jobs and their status
+    description: "Lists every job under a folder (default the whole controller, or the target folder) with its status (passing, failing, unstable, aborted, never-built, disabled), whether it is building, its last build, last completed build, last success and last failure and its health score, sorted by full name. Filter by status (or broken = failing or unstable, building) and by text in the full name. Use it for 'which jobs are red' or 'what is in this folder'. Read-only."
+    script: scripts/list_jobs.py
+    tags: [job]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: Overall/Read }
+      - { permission: Job/Read }
+    inputs:
+      folder: { type: string, default: "", description: "A folder's full name (e.g. Deployment) or URL; empty for the whole controller, or the target folder" }
+      status: { type: string, default: "", description: "passing, failing, unstable, aborted, never-built, disabled, building, broken (failing or unstable), or empty for all" }
+      text: { type: string, default: "", description: "Text the job's full name must contain, case-insensitive" }
+      limit: { type: integer, default: 100, description: "Most jobs to return (1 to 1000)" }
+    outputs:
+      jobs: { schema: ./schemas/jobs.v1.json, description: "The folder, how many jobs were seen, whether the walk was complete, total matches, omitted, and items: full name, kind, status, building, last builds, last success and failure, health score" }
+  - name: get-job
+    title: Get a job or folder
+    description: "Reads one job by full name, URL or the target job: its status, health, description, whether it is buildable, disabled or queued, its label, last build, last completed, successful and failed builds, the last ten builds, its parameters (with defaults and choices), and its upstream and downstream jobs. For a folder it lists the items in it. Read-only."
+    script: scripts/get_job.py
+    tags: [job]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: Overall/Read }
+      - { permission: Job/Read }
+    inputs:
+      job: { type: string, default: "", description: "The job's full name (Folder/My job), a job or build URL, or empty for the target job or folder" }
+    outputs:
+      job: { schema: ./schemas/job.v1.json, description: "The job (or folder) in full" }

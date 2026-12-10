@@ -1,0 +1,41 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system jenkins-eu, scenario
+# predeploy-check-bit9-connection-failure). `rwtask test` replays this file.
+# Deployment is a folder: list-builds refuses it and points at list-jobs.
+resource: jenkins/connections/jenkins-eu
+inputs:
+  job: Deployment
+now: '2026-12-10T06:06:05.229Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/Deployment/api/json?tree=builds%5Bnumber%2Curl%2Cresult%2Cbuilding%2Ctimestamp%2Cduration%2Cdescription%2Cactions%5Bcauses%5BshortDescription%2CuserId%2CuserName%2CupstreamProject%2CupstreamBuild%2CupstreamUrl%5D%2Cparameters%5Bname%2Cvalue%5D%5D%5D%7B0%2C20%7D%2Cjobs%5Bname%5D'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"com.cloudbees.hudson.plugins.folder.Folder","jobs":[{"_class":"com.cloudbees.hudson.plugins.folder.Folder","name":"Pre-Deployment Checks"}]}
+    2.516.3|
+    200
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - invalid_input

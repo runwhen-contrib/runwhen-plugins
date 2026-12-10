@@ -1,0 +1,57 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system jenkins-eu, scenario
+# healthy). `rwtask test` replays this file.
+# No such job: not_found, with a hint to list-jobs.
+resource: jenkins/connections/jenkins-eu
+inputs:
+  job: Deployment/Payments deploy
+now: '2026-12-10T06:00:39.949Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/Deployment/job/Payments%20deploy/api/json?tree=name%2CfullName%2CfullDisplayName%2CdisplayName%2Cdescription%2Curl%2Cbuildable%2Cdisabled%2Ccolor%2CinQueue%2CconcurrentBuild%2ClabelExpression%2CnextBuildNumber%2ChealthReport%5Bscore%2Cdescription%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastSuccessfulBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastFailedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastStableBuild%5Bnumber%5D%2ClastUnsuccessfulBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2CupstreamProjects%5BfullName%5D%2CdownstreamProjects%5BfullName%5D%2Cproperty%5BparameterDefinitions%5Bname%2Ctype%2Cdescription%2Cchoices%2CdefaultParameterValue%5Bvalue%5D%5D%5D%2Cbuilds%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%7B0%2C10%7D%2Cjobs%5Bname%2CfullName%2Ccolor%5D'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    <html>
+    <head>
+    <meta http-equiv="Content-Type" content="text/html;charset=ISO-8859-1"/>
+    <title>Error 404 Not Found</title>
+    </head>
+    <body>
+    <h2>HTTP ERROR 404 Not Found</h2>
+    <table>
+    <tr><th>URI:</th><td>/job/Deployment/job/Payments deploy/api/json</td></tr>
+    <tr><th>STATUS:</th><td>404</td></tr>
+    <tr><th>MESSAGE:</th><td>Not Found</td></tr>
+    <tr><th>SERVLET:</th><td>Stapler</td></tr>
+    </table>
+
+    </body>
+    </html>
+
+    2.516.3|
+    404
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

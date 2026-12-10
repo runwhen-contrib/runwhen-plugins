@@ -1,0 +1,22 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable, --expand-url/-user import the credential from the environment)
+defaults: { credentials: jenkins/api-token, timeout: 60s }
+tasks:
+  - name: check
+    title: Check the Jenkins user's access
+    description: "Reads /me/api/json (who the token belongs to; a refused token fails the check) and /api/json (Overall/Read), then reports each rule: Overall/Read granted on 200 and denied on 403 (and then every rule denied); Job/Read granted when the user sees at least one item, unverified when it sees none; Job/Read on an item granted when /job/<item>/api/json answers and denied on 404 or 403; any other permission unverified, because Jenkins has no API that reports a user's permissions and the check never writes. Returns the user, the Jenkins version and the controller's root URL. Read-only."
+    script: scripts/check.py
+    tags: [permission-check]
+    readOnly: true
+    timeout: 60s
+    inputs:
+      rules:
+        type: "object[]"
+        schema:   # any non-empty object: a rule that is not a Jenkins permission gets its own `unverified` entry
+          type: object
+          minProperties: 1
+        description: "Permissions to test, in the connector's permission shape ({permission: Job/Read, item?: Folder/job}); at most 500. The report has one entry per rule, in this order"
+    outputs:
+      access: { kind: rw.access.v1, description: "One entry per rule, in input order: hash, the rule, granted | denied | unverified, and evidence" }
+      principal: { schema: ./schemas/principal.v1.json, description: "The Jenkins user the token belongs to: id, full name and URL (empty id when /me was refused)" }
+      controller: { schema: ./schemas/controller.v1.json, description: "The Jenkins version (X-Jenkins), the root URL Jenkins reports, and how many top-level items the user sees" }

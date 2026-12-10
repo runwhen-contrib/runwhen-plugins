@@ -1,0 +1,68 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable, --expand-url/-user import the credential from the environment)
+defaults: { credentials: jenkins/api-token, timeout: 60s }
+settings:
+  maxBytes: { type: integer, default: 1000000, min: 10000, max: 20000000, description: "Most bytes of a console log get-build-log downloads, counted from its end" }
+tasks:
+  - name: list-builds
+    title: List a job's recent builds
+    description: "Lists a job's most recent builds, newest first (Jenkins lists at most 100): number, result, whether it is building, start time, duration, description, causes (timer, user, SCM, upstream, ...) and parameters. Optionally only builds with one result. Use it for 'since when is this failing' and 'how often does it fail'. Read-only."
+    script: scripts/list_builds.py
+    tags: [build]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: Overall/Read }
+      - { permission: Job/Read }
+    inputs:
+      job: { type: string, default: "", description: "The job's full name (Folder/My job), a job or build URL, or empty for the target job" }
+      result: { type: string, default: "", description: "SUCCESS, UNSTABLE, FAILURE, ABORTED, NOT_BUILT, BUILDING, or empty for all" }
+      limit: { type: integer, default: 20, description: "Most builds to return (1 to 100)" }
+    outputs:
+      builds: { schema: ./schemas/builds.v1.json, description: "The job, total, omitted and items: number, result, building, startedAt, durationMs, url, description, causes, parameters" }
+  - name: get-build
+    title: Get a build
+    description: "Reads one build by number or permalink (default lastBuild), or from a build URL: result, start, duration and estimate, description, the agent it ran on, causes, parameters (password values hidden), JUnit test counts, artifacts, SCM changes and culprits, progress while it runs, and the previous and next build numbers. Read-only."
+    script: scripts/get_build.py
+    tags: [build]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: Overall/Read }
+      - { permission: Job/Read }
+    inputs:
+      job: { type: string, default: "", description: "The job's full name, a job or build URL (its build number is used when build is empty), or empty for the target job" }
+      build: { type: string, default: "", description: "A build number or a permalink: lastBuild (default), lastCompletedBuild, lastFailedBuild, lastSuccessfulBuild, lastStableBuild, lastUnstableBuild, lastUnsuccessfulBuild" }
+    outputs:
+      build: { schema: ./schemas/build.v1.json, description: "The build in full" }
+  - name: get-build-log
+    title: Get the end of a build's console log
+    description: "Reads a build's console log (default lastBuild) through logText/progressiveText: a HEAD request learns its size, then only the last maxBytes are downloaded. Returns the last tailLines lines, or with match (a case-insensitive regular expression) the matching lines with their line numbers, plus the log's size and whether the build is still writing it. Read-only."
+    script: scripts/get_build_log.py
+    tags: [build, log]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: Overall/Read }
+      - { permission: Job/Read }
+    inputs:
+      job: { type: string, default: "", description: "The job's full name, a job or build URL (its build number is used when build is empty), or empty for the target job" }
+      build: { type: string, default: "", description: "A build number or a permalink (default lastBuild)" }
+      tailLines: { type: integer, default: 200, description: "How many lines from the end to return (1 to 5000)" }
+      match: { type: string, default: "", description: "A case-insensitive regular expression, e.g. FAILED|ERROR|Exception: return the matching lines instead of the tail" }
+    outputs:
+      log: { schema: ./schemas/log.v1.json, description: "The job, build number, result, building, the log's size, the byte the window starts at, and the tail text or the matches" }
+  - name: list-queue
+    title: List builds waiting to start
+    description: "Lists the build queue (GET /queue/api/json): each waiting item's job, how long it has waited, Jenkins' reason (why), whether it is blocked, buildable or stuck, and its causes, oldest first. Optionally only jobs under one folder. Use it when builds do not start. Read-only."
+    script: scripts/list_queue.py
+    tags: [build, queue]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: Overall/Read }
+      - { permission: Job/Read }
+    inputs:
+      folder: { type: string, default: "", description: "Only jobs under this folder (full name); empty for the whole queue" }
+    outputs:
+      queue: { schema: ./schemas/queue.v1.json, description: "total and items: id, job, waitingSince, waitingMs, why, blocked, buildable, stuck, causes" }

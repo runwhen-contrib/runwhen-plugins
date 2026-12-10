@@ -1,0 +1,42 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system jenkins-us, scenario
+# healthy). `rwtask test` replays this file.
+# A leading slash is accepted.
+resource: jenkins/connections/jenkins-us
+inputs:
+  path: /queue/api/json
+now: '2026-12-10T06:00:32.048Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/queue/api/json'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.Queue","discoverableItems":[],"items":[]}
+    2.516.3|
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    response: { path: /queue/api/json, body: { _class: hudson.model.Queue, items: [] } }

@@ -1,0 +1,112 @@
+# Hand-written from Jenkins' documented remote-access API (https://www.jenkins.io/doc/book/using/remote-access-api/)
+# and the JSON its classes export; no live system was used.
+# A proxy in front of Jenkins refuses HEAD (HTTP 405): the task falls back to one GET of the whole log.
+resource: jenkins/connections/acme-ci
+inputs:
+  job: payments/release
+  build: '56'
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/payments/job/release/56/api/json?tree=number%2Cresult%2Cbuilding%2Curl'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"number":56,"result":"SUCCESS","building":false}
+    2.516.3|
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --head
+  - -o
+  - /dev/null
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/payments/job/release/56/logText/progressiveText?start=0'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: text/plain'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%header{x-text-size}|%header{x-more-data}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |2-
+
+    2.516.3|||
+    405
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/payments/job/release/56/logText/progressiveText?start=0'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: text/plain'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%header{x-text-size}|%header{x-more-data}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    Started by user Ana Diaz
+    Finished: SUCCESS
+
+    2.516.3|43||
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    log:
+      number: 56
+      fromByte: 0
+      truncated: false
+      text: 'Started by user Ana Diaz
+
+        Finished: SUCCESS'

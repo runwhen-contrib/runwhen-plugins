@@ -1,0 +1,163 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system jenkins-eu, scenario
+# healthy). `rwtask test` replays this file.
+# Overall/Read and Job/Read are proven by reads; Job/Read on a missing item is denied (404); Job/Build\nis unverified (proving it would take a write); a non-Jenkins rule is unverified.
+resource: jenkins/connections/jenkins-eu
+inputs:
+  rules:
+  - permission: Overall/Read
+  - permission: Job/Read
+  - permission: Job/Read
+    item: Deployment/Pre-Deployment Checks/00. All Deployemnt Checks
+  - permission: Job/Read
+    item: Deployment/Nope
+  - permission: Job/Build
+  - scope: problems.read
+now: '2026-12-10T05:59:13.023Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/me/api/json?tree=id%2CfullName%2CabsoluteUrl'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.User","absoluteUrl":"http://jenkins-eu-212.localhost:8023/user/svc-runwhen","fullName":"svc-runwhen","id":"svc-runwhen"}
+    2.516.3|
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/api/json?tree=url%2Cjobs%5Bname%5D'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.Hudson","jobs":[{"_class":"com.cloudbees.hudson.plugins.folder.Folder","name":"Deployment"}],"url":"http://jenkins-eu-212.localhost:8023/"}
+    2.516.3|
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/api/json?tree=fullName'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.FreeStyleProject","fullName":"Deployment/Pre-Deployment Checks/00. All Deployemnt Checks"}
+    2.516.3|
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/Deployment/job/Nope/api/json?tree=fullName'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    <html>
+    <head>
+    <meta http-equiv="Content-Type" content="text/html;charset=ISO-8859-1"/>
+    <title>Error 404 Not Found</title>
+    </head>
+    <body>
+    <h2>HTTP ERROR 404 Not Found</h2>
+    <table>
+    <tr><th>URI:</th><td>/job/Deployment/job/Nope/api/json</td></tr>
+    <tr><th>STATUS:</th><td>404</td></tr>
+    <tr><th>MESSAGE:</th><td>Not Found</td></tr>
+    <tr><th>SERVLET:</th><td>Stapler</td></tr>
+    </table>
+
+    </body>
+    </html>
+
+    2.516.3|
+    404
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    principal: { id: svc-runwhen }
+    controller: { version: 2.516.3, topLevelItems: 1 }
+    access:
+      rules:
+        $contains:
+        - { rule: { permission: Overall/Read }, verdict: granted }
+        - { rule: { permission: Job/Read }, verdict: granted }
+        - { rule: { permission: Job/Read, item: Deployment/Pre-Deployment Checks/00. All Deployemnt Checks }, verdict: granted }
+        - { rule: { permission: Job/Read, item: Deployment/Nope }, verdict: denied }
+        - { rule: { permission: Job/Build }, verdict: unverified }
+        - { rule: { scope: problems.read }, verdict: unverified }

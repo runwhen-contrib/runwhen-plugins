@@ -1,0 +1,43 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system jenkins-eu, scenario
+# healthy). `rwtask test` replays this file.
+resource: jenkins/connections/jenkins-eu
+inputs:
+  path: job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/lastBuild/api/json
+now: '2026-12-10T06:00:30.956Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/lastBuild/api/json'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.FreeStyleBuild","actions":[{"_class":"hudson.model.CauseAction","causes":[{"_class":"hudson.triggers.TimerTrigger$TimerTriggerCause","shortDescription":"Started by timer"}]},{},{"_class":"org.jenkinsci.plugins.displayurlapi.actions.RunDisplayAction"}],"artifacts":[],"building":false,"description":"Cell:EU Environment:Prod All checks passed","displayName":"#21984","duration":178000,"estimatedDuration":166000,"executor":null,"fullDisplayName":"Deployment » Pre-Deployment Checks » 00. All Deployemnt Checks #21984","id":"21984","inProgress":false,"keepLog":false,"number":21984,"queueId":453890,"result":"SUCCESS","timestamp":1796879220000,"url":"http://jenkins-eu-212.localhost:8023/job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/21984/","builtOn":"WIN-PREDEPLOY-EU01","changeSet":{"_class":"hudson.scm.EmptyChangeLogSet","items":[],"kind":null},"culprits":[]}
+    2.516.3|
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    response:
+      path: /job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/lastBuild/api/json
+      body: { _class: hudson.model.FreeStyleBuild, result: SUCCESS, builtOn: WIN-PREDEPLOY-EU01 }

@@ -1,0 +1,63 @@
+# Hand-written from Jenkins' documented remote-access API (https://www.jenkins.io/doc/book/using/remote-access-api/)
+# and the JSON its classes export; no live system was used.
+# The SUT's job is an unparameterized freestyle job, so a parameterized Pipeline job is written by hand.
+resource: jenkins/connections/acme-ci
+inputs:
+  job: https://ci.example.com/job/payments/job/release/
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/payments/job/release/api/json?tree=name%2CfullName%2CfullDisplayName%2CdisplayName%2Cdescription%2Curl%2Cbuildable%2Cdisabled%2Ccolor%2CinQueue%2CconcurrentBuild%2ClabelExpression%2CnextBuildNumber%2ChealthReport%5Bscore%2Cdescription%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastSuccessfulBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastFailedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastStableBuild%5Bnumber%5D%2ClastUnsuccessfulBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2CupstreamProjects%5BfullName%5D%2CdownstreamProjects%5BfullName%5D%2Cproperty%5BparameterDefinitions%5Bname%2Ctype%2Cdescription%2Cchoices%2CdefaultParameterValue%5Bvalue%5D%5D%5D%2Cbuilds%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%7B0%2C10%7D%2Cjobs%5Bname%2CfullName%2Ccolor%5D'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"org.jenkinsci.plugins.workflow.job.WorkflowJob","name":"release","fullName":"payments/release","displayName":"release","fullDisplayName":"payments \u00bb release","description":"Release the payments service to every cell","url":"https://ci.example.com/job/payments/job/release/","buildable":true,"disabled":false,"color":"yellow","inQueue":false,"concurrentBuild":false,"nextBuildNumber":58,"healthReport":[{"description":"Test Result: 3 tests failing out of a total of 412 tests.","score":99},{"description":"Build stability: 1 out of the last 5 builds failed.","score":80}],"lastBuild":{"number":57,"result":"UNSTABLE","timestamp":1796881000000,"duration":754000,"building":false},"lastCompletedBuild":{"number":57,"result":"UNSTABLE","timestamp":1796881000000,"duration":754000,"building":false},"lastSuccessfulBuild":{"number":57,"result":"UNSTABLE","timestamp":1796881000000,"duration":754000,"building":false},"lastFailedBuild":{"number":55,"result":"FAILURE","timestamp":1796870000000,"duration":30000,"building":false},"lastStableBuild":{"number":56},"lastUnsuccessfulBuild":{"number":57,"result":"UNSTABLE","timestamp":1796881000000,"duration":754000,"building":false},"upstreamProjects":[{"fullName":"payments/build"}],"downstreamProjects":[],"property":[{"_class":"hudson.model.ParametersDefinitionProperty","parameterDefinitions":[{"_class":"hudson.model.StringParameterDefinition","name":"VERSION","type":"StringParameterDefinition","description":"Version to release","defaultParameterValue":{"_class":"hudson.model.StringParameterValue","value":""}},{"_class":"hudson.model.ChoiceParameterDefinition","name":"CELL","type":"ChoiceParameterDefinition","description":"","choices":["ALL","EU","US"],"defaultParameterValue":{"_class":"hudson.model.StringParameterValue","value":"ALL"}},{"_class":"hudson.model.PasswordParameterDefinition","name":"SIGNING_KEY","type":"PasswordParameterDefinition","description":"","defaultParameterValue":{"_class":"hudson.model.PasswordParameterValue"}}]}],"builds":[{"number":57,"result":"UNSTABLE","timestamp":1796881000000,"duration":754000,"building":false},{"number":56,"result":"SUCCESS","timestamp":1796875000000,"duration":700000,"building":false}]}
+    2.516.3|
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    job:
+      kind: pipeline
+      status: unstable
+      lastStableBuildNumber: 56
+      upstream:
+      - payments/build
+      parameters:
+      - name: VERSION
+        type: StringParameterDefinition
+        description: Version to release
+        default: ''
+      - name: CELL
+        type: ChoiceParameterDefinition
+        description: ''
+        default: ALL
+        choices:
+        - ALL
+        - EU
+        - US
+      - name: SIGNING_KEY
+        type: PasswordParameterDefinition
+        description: ''

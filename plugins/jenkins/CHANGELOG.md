@@ -1,0 +1,17 @@
+# Changelog
+
+## 0.1.0
+
+- New plugin for Jenkins (controller remote-access API, JSON).
+- Connector `jenkins`: credential type `jenkins/api-token` (`JENKINS_URL`, `JENKINS_USER_ID`,
+  `JENKINS_API_TOKEN`), auth method `api-token` (a user id and API token from a Secret, Vault or a file, plus
+  the `controllerUrl` and optional `contextPath` inputs). Permissions are Jenkins permissions, optionally on
+  one item (`{permission: Job/Read, item: Folder/job}`); `check` proves Overall/Read and Job/Read with reads
+  and reports any other permission unverified.
+- Discovery: `folder` and `job` under the connection, named by percent-encoded full name, with `owns` and
+  `triggers` edges, every 30 minutes; `rootFolder`, `includeBranchJobs` and `maxItems` settings.
+- Event `job.failing` (subject `job`): a poll every minute emits `created`, `updated`, `closed` and
+  `deleted` for a job's red streak. Match fields: folder, job, result, trigger; `folder` is pushed down.
+- Read-only skills: `jenkins-jobs` (list-jobs, get-job), `jenkins-builds` (list-builds, get-build,
+  get-build-log, list-queue) and the explore task `jenkins-explore/api-get`.
+- Required permissions: Overall/Read, Job/Read.

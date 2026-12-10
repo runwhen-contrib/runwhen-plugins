@@ -1,0 +1,401 @@
+# Hand-written from Jenkins' documented remote-access API (https://www.jenkins.io/doc/book/using/remote-access-api/)
+# and the JSON its classes export; no live system was used.
+# The SUT's logs are under 1 KB, so a 20946-byte log is written by hand: with maxBytes 10000 the HEAD request
+# learns the size and only the last 10000 bytes are downloaded (the first, cut line is dropped).
+resource: jenkins/connections/acme-ci
+inputs:
+  job: payments/release
+  build: lastFailedBuild
+  tailLines: 2
+settings:
+  maxBytes: 10000
+now: '2026-12-10T06:30:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/payments/job/release/lastFailedBuild/api/json?tree=number%2Cresult%2Cbuilding%2Curl'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"org.jenkinsci.plugins.workflow.job.WorkflowRun","building":false,"number":57,"result":"FAILURE","url":"https://ci.example.com/job/payments/job/release/57/"}
+    2.516.3|
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --head
+  - -o
+  - /dev/null
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/payments/job/release/57/logText/progressiveText?start=0'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: text/plain'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%header{x-text-size}|%header{x-more-data}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |2-
+
+    2.516.3|20946||
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/job/payments/job/release/57/logText/progressiveText?start=10946'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: text/plain'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%header{x-text-size}|%header{x-more-data}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    16 ok
+    [2026-12-10T05:05:17Z] step 317 ok
+    [2026-12-10T05:05:18Z] step 318 ok
+    [2026-12-10T05:05:19Z] step 319 ok
+    [2026-12-10T05:05:20Z] step 320 ok
+    [2026-12-10T05:05:21Z] step 321 ok
+    [2026-12-10T05:05:22Z] step 322 ok
+    [2026-12-10T05:05:23Z] step 323 ok
+    [2026-12-10T05:05:24Z] step 324 ok
+    [2026-12-10T05:05:25Z] step 325 ok
+    [2026-12-10T05:05:26Z] step 326 ok
+    [2026-12-10T05:05:27Z] step 327 ok
+    [2026-12-10T05:05:28Z] step 328 ok
+    [2026-12-10T05:05:29Z] step 329 ok
+    [2026-12-10T05:05:30Z] step 330 ok
+    [2026-12-10T05:05:31Z] step 331 ok
+    [2026-12-10T05:05:32Z] step 332 ok
+    [2026-12-10T05:05:33Z] step 333 ok
+    [2026-12-10T05:05:34Z] step 334 ok
+    [2026-12-10T05:05:35Z] step 335 ok
+    [2026-12-10T05:05:36Z] step 336 ok
+    [2026-12-10T05:05:37Z] step 337 ok
+    [2026-12-10T05:05:38Z] step 338 ok
+    [2026-12-10T05:05:39Z] step 339 ok
+    [2026-12-10T05:05:40Z] step 340 ok
+    [2026-12-10T05:05:41Z] step 341 ok
+    [2026-12-10T05:05:42Z] step 342 ok
+    [2026-12-10T05:05:43Z] step 343 ok
+    [2026-12-10T05:05:44Z] step 344 ok
+    [2026-12-10T05:05:45Z] step 345 ok
+    [2026-12-10T05:05:46Z] step 346 ok
+    [2026-12-10T05:05:47Z] step 347 ok
+    [2026-12-10T05:05:48Z] step 348 ok
+    [2026-12-10T05:05:49Z] step 349 ok
+    [2026-12-10T05:05:50Z] step 350 ok
+    [2026-12-10T05:05:51Z] step 351 ok
+    [2026-12-10T05:05:52Z] step 352 ok
+    [2026-12-10T05:05:53Z] step 353 ok
+    [2026-12-10T05:05:54Z] step 354 ok
+    [2026-12-10T05:05:55Z] step 355 ok
+    [2026-12-10T05:05:56Z] step 356 ok
+    [2026-12-10T05:05:57Z] step 357 ok
+    [2026-12-10T05:05:58Z] step 358 ok
+    [2026-12-10T05:05:59Z] step 359 ok
+    [2026-12-10T05:06:00Z] step 360 ok
+    [2026-12-10T05:06:01Z] step 361 ok
+    [2026-12-10T05:06:02Z] step 362 ok
+    [2026-12-10T05:06:03Z] step 363 ok
+    [2026-12-10T05:06:04Z] step 364 ok
+    [2026-12-10T05:06:05Z] step 365 ok
+    [2026-12-10T05:06:06Z] step 366 ok
+    [2026-12-10T05:06:07Z] step 367 ok
+    [2026-12-10T05:06:08Z] step 368 ok
+    [2026-12-10T05:06:09Z] step 369 ok
+    [2026-12-10T05:06:10Z] step 370 ok
+    [2026-12-10T05:06:11Z] step 371 ok
+    [2026-12-10T05:06:12Z] step 372 ok
+    [2026-12-10T05:06:13Z] step 373 ok
+    [2026-12-10T05:06:14Z] step 374 ok
+    [2026-12-10T05:06:15Z] step 375 ok
+    [2026-12-10T05:06:16Z] step 376 ok
+    [2026-12-10T05:06:17Z] step 377 ok
+    [2026-12-10T05:06:18Z] step 378 ok
+    [2026-12-10T05:06:19Z] step 379 ok
+    [2026-12-10T05:06:20Z] step 380 ok
+    [2026-12-10T05:06:21Z] step 381 ok
+    [2026-12-10T05:06:22Z] step 382 ok
+    [2026-12-10T05:06:23Z] step 383 ok
+    [2026-12-10T05:06:24Z] step 384 ok
+    [2026-12-10T05:06:25Z] step 385 ok
+    [2026-12-10T05:06:26Z] step 386 ok
+    [2026-12-10T05:06:27Z] step 387 ok
+    [2026-12-10T05:06:28Z] step 388 ok
+    [2026-12-10T05:06:29Z] step 389 ok
+    [2026-12-10T05:06:30Z] step 390 ok
+    [2026-12-10T05:06:31Z] step 391 ok
+    [2026-12-10T05:06:32Z] step 392 ok
+    [2026-12-10T05:06:33Z] step 393 ok
+    [2026-12-10T05:06:34Z] step 394 ok
+    [2026-12-10T05:06:35Z] step 395 ok
+    [2026-12-10T05:06:36Z] step 396 ok
+    [2026-12-10T05:06:37Z] step 397 ok
+    [2026-12-10T05:06:38Z] step 398 ok
+    [2026-12-10T05:06:39Z] step 399 ok
+    [2026-12-10T05:06:40Z] step 400 ok
+    [2026-12-10T05:06:41Z] step 401 ok
+    [2026-12-10T05:06:42Z] step 402 ok
+    [2026-12-10T05:06:43Z] step 403 ok
+    [2026-12-10T05:06:44Z] step 404 ok
+    [2026-12-10T05:06:45Z] step 405 ok
+    [2026-12-10T05:06:46Z] step 406 ok
+    [2026-12-10T05:06:47Z] step 407 ok
+    [2026-12-10T05:06:48Z] step 408 ok
+    [2026-12-10T05:06:49Z] step 409 ok
+    [2026-12-10T05:06:50Z] step 410 ok
+    [2026-12-10T05:06:51Z] step 411 ok
+    [2026-12-10T05:06:52Z] step 412 ok
+    [2026-12-10T05:06:53Z] step 413 ok
+    [2026-12-10T05:06:54Z] step 414 ok
+    [2026-12-10T05:06:55Z] step 415 ok
+    [2026-12-10T05:06:56Z] step 416 ok
+    [2026-12-10T05:06:57Z] step 417 ok
+    [2026-12-10T05:06:58Z] step 418 ok
+    [2026-12-10T05:06:59Z] step 419 ok
+    [2026-12-10T05:07:00Z] step 420 ok
+    [2026-12-10T05:07:01Z] step 421 ok
+    [2026-12-10T05:07:02Z] step 422 ok
+    [2026-12-10T05:07:03Z] step 423 ok
+    [2026-12-10T05:07:04Z] step 424 ok
+    [2026-12-10T05:07:05Z] step 425 ok
+    [2026-12-10T05:07:06Z] step 426 ok
+    [2026-12-10T05:07:07Z] step 427 ok
+    [2026-12-10T05:07:08Z] step 428 ok
+    [2026-12-10T05:07:09Z] step 429 ok
+    [2026-12-10T05:07:10Z] step 430 ok
+    [2026-12-10T05:07:11Z] step 431 ok
+    [2026-12-10T05:07:12Z] step 432 ok
+    [2026-12-10T05:07:13Z] step 433 ok
+    [2026-12-10T05:07:14Z] step 434 ok
+    [2026-12-10T05:07:15Z] step 435 ok
+    [2026-12-10T05:07:16Z] step 436 ok
+    [2026-12-10T05:07:17Z] step 437 ok
+    [2026-12-10T05:07:18Z] step 438 ok
+    [2026-12-10T05:07:19Z] step 439 ok
+    [2026-12-10T05:07:20Z] step 440 ok
+    [2026-12-10T05:07:21Z] step 441 ok
+    [2026-12-10T05:07:22Z] step 442 ok
+    [2026-12-10T05:07:23Z] step 443 ok
+    [2026-12-10T05:07:24Z] step 444 ok
+    [2026-12-10T05:07:25Z] step 445 ok
+    [2026-12-10T05:07:26Z] step 446 ok
+    [2026-12-10T05:07:27Z] step 447 ok
+    [2026-12-10T05:07:28Z] step 448 ok
+    [2026-12-10T05:07:29Z] step 449 ok
+    [2026-12-10T05:07:30Z] step 450 ok
+    [2026-12-10T05:07:31Z] step 451 ok
+    [2026-12-10T05:07:32Z] step 452 ok
+    [2026-12-10T05:07:33Z] step 453 ok
+    [2026-12-10T05:07:34Z] step 454 ok
+    [2026-12-10T05:07:35Z] step 455 ok
+    [2026-12-10T05:07:36Z] step 456 ok
+    [2026-12-10T05:07:37Z] step 457 ok
+    [2026-12-10T05:07:38Z] step 458 ok
+    [2026-12-10T05:07:39Z] step 459 ok
+    [2026-12-10T05:07:40Z] step 460 ok
+    [2026-12-10T05:07:41Z] step 461 ok
+    [2026-12-10T05:07:42Z] step 462 ok
+    [2026-12-10T05:07:43Z] step 463 ok
+    [2026-12-10T05:07:44Z] step 464 ok
+    [2026-12-10T05:07:45Z] step 465 ok
+    [2026-12-10T05:07:46Z] step 466 ok
+    [2026-12-10T05:07:47Z] step 467 ok
+    [2026-12-10T05:07:48Z] step 468 ok
+    [2026-12-10T05:07:49Z] step 469 ok
+    [2026-12-10T05:07:50Z] step 470 ok
+    [2026-12-10T05:07:51Z] step 471 ok
+    [2026-12-10T05:07:52Z] step 472 ok
+    [2026-12-10T05:07:53Z] step 473 ok
+    [2026-12-10T05:07:54Z] step 474 ok
+    [2026-12-10T05:07:55Z] step 475 ok
+    [2026-12-10T05:07:56Z] step 476 ok
+    [2026-12-10T05:07:57Z] step 477 ok
+    [2026-12-10T05:07:58Z] step 478 ok
+    [2026-12-10T05:07:59Z] step 479 ok
+    [2026-12-10T05:08:00Z] step 480 ok
+    [2026-12-10T05:08:01Z] step 481 ok
+    [2026-12-10T05:08:02Z] step 482 ok
+    [2026-12-10T05:08:03Z] step 483 ok
+    [2026-12-10T05:08:04Z] step 484 ok
+    [2026-12-10T05:08:05Z] step 485 ok
+    [2026-12-10T05:08:06Z] step 486 ok
+    [2026-12-10T05:08:07Z] step 487 ok
+    [2026-12-10T05:08:08Z] step 488 ok
+    [2026-12-10T05:08:09Z] step 489 ok
+    [2026-12-10T05:08:10Z] step 490 ok
+    [2026-12-10T05:08:11Z] step 491 ok
+    [2026-12-10T05:08:12Z] step 492 ok
+    [2026-12-10T05:08:13Z] step 493 ok
+    [2026-12-10T05:08:14Z] step 494 ok
+    [2026-12-10T05:08:15Z] step 495 ok
+    [2026-12-10T05:08:16Z] step 496 ok
+    [2026-12-10T05:08:17Z] step 497 ok
+    [2026-12-10T05:08:18Z] step 498 ok
+    [2026-12-10T05:08:19Z] step 499 ok
+    [2026-12-10T05:08:20Z] step 500 ok
+    [2026-12-10T05:08:21Z] step 501 ok
+    [2026-12-10T05:08:22Z] step 502 ok
+    [2026-12-10T05:08:23Z] step 503 ok
+    [2026-12-10T05:08:24Z] step 504 ok
+    [2026-12-10T05:08:25Z] step 505 ok
+    [2026-12-10T05:08:26Z] step 506 ok
+    [2026-12-10T05:08:27Z] step 507 ok
+    [2026-12-10T05:08:28Z] step 508 ok
+    [2026-12-10T05:08:29Z] step 509 ok
+    [2026-12-10T05:08:30Z] step 510 ok
+    [2026-12-10T05:08:31Z] step 511 ok
+    [2026-12-10T05:08:32Z] step 512 ok
+    [2026-12-10T05:08:33Z] step 513 ok
+    [2026-12-10T05:08:34Z] step 514 ok
+    [2026-12-10T05:08:35Z] step 515 ok
+    [2026-12-10T05:08:36Z] step 516 ok
+    [2026-12-10T05:08:37Z] step 517 ok
+    [2026-12-10T05:08:38Z] step 518 ok
+    [2026-12-10T05:08:39Z] step 519 ok
+    [2026-12-10T05:08:40Z] step 520 ok
+    [2026-12-10T05:08:41Z] step 521 ok
+    [2026-12-10T05:08:42Z] step 522 ok
+    [2026-12-10T05:08:43Z] step 523 ok
+    [2026-12-10T05:08:44Z] step 524 ok
+    [2026-12-10T05:08:45Z] step 525 ok
+    [2026-12-10T05:08:46Z] step 526 ok
+    [2026-12-10T05:08:47Z] step 527 ok
+    [2026-12-10T05:08:48Z] step 528 ok
+    [2026-12-10T05:08:49Z] step 529 ok
+    [2026-12-10T05:08:50Z] step 530 ok
+    [2026-12-10T05:08:51Z] step 531 ok
+    [2026-12-10T05:08:52Z] step 532 ok
+    [2026-12-10T05:08:53Z] step 533 ok
+    [2026-12-10T05:08:54Z] step 534 ok
+    [2026-12-10T05:08:55Z] step 535 ok
+    [2026-12-10T05:08:56Z] step 536 ok
+    [2026-12-10T05:08:57Z] step 537 ok
+    [2026-12-10T05:08:58Z] step 538 ok
+    [2026-12-10T05:08:59Z] step 539 ok
+    [2026-12-10T05:09:00Z] step 540 ok
+    [2026-12-10T05:09:01Z] step 541 ok
+    [2026-12-10T05:09:02Z] step 542 ok
+    [2026-12-10T05:09:03Z] step 543 ok
+    [2026-12-10T05:09:04Z] step 544 ok
+    [2026-12-10T05:09:05Z] step 545 ok
+    [2026-12-10T05:09:06Z] step 546 ok
+    [2026-12-10T05:09:07Z] step 547 ok
+    [2026-12-10T05:09:08Z] step 548 ok
+    [2026-12-10T05:09:09Z] step 549 ok
+    [2026-12-10T05:09:10Z] step 550 ok
+    [2026-12-10T05:09:11Z] step 551 ok
+    [2026-12-10T05:09:12Z] step 552 ok
+    [2026-12-10T05:09:13Z] step 553 ok
+    [2026-12-10T05:09:14Z] step 554 ok
+    [2026-12-10T05:09:15Z] step 555 ok
+    [2026-12-10T05:09:16Z] step 556 ok
+    [2026-12-10T05:09:17Z] step 557 ok
+    [2026-12-10T05:09:18Z] step 558 ok
+    [2026-12-10T05:09:19Z] step 559 ok
+    [2026-12-10T05:09:20Z] step 560 ok
+    [2026-12-10T05:09:21Z] step 561 ok
+    [2026-12-10T05:09:22Z] step 562 ok
+    [2026-12-10T05:09:23Z] step 563 ok
+    [2026-12-10T05:09:24Z] step 564 ok
+    [2026-12-10T05:09:25Z] step 565 ok
+    [2026-12-10T05:09:26Z] step 566 ok
+    [2026-12-10T05:09:27Z] step 567 ok
+    [2026-12-10T05:09:28Z] step 568 ok
+    [2026-12-10T05:09:29Z] step 569 ok
+    [2026-12-10T05:09:30Z] step 570 ok
+    [2026-12-10T05:09:31Z] step 571 ok
+    [2026-12-10T05:09:32Z] step 572 ok
+    [2026-12-10T05:09:33Z] step 573 ok
+    [2026-12-10T05:09:34Z] step 574 ok
+    [2026-12-10T05:09:35Z] step 575 ok
+    [2026-12-10T05:09:36Z] step 576 ok
+    [2026-12-10T05:09:37Z] step 577 ok
+    [2026-12-10T05:09:38Z] step 578 ok
+    [2026-12-10T05:09:39Z] step 579 ok
+    [2026-12-10T05:09:40Z] step 580 ok
+    [2026-12-10T05:09:41Z] step 581 ok
+    [2026-12-10T05:09:42Z] step 582 ok
+    [2026-12-10T05:09:43Z] step 583 ok
+    [2026-12-10T05:09:44Z] step 584 ok
+    [2026-12-10T05:09:45Z] step 585 ok
+    [2026-12-10T05:09:46Z] step 586 ok
+    [2026-12-10T05:09:47Z] step 587 ok
+    [2026-12-10T05:09:48Z] step 588 ok
+    [2026-12-10T05:09:49Z] step 589 ok
+    [2026-12-10T05:09:50Z] step 590 ok
+    [2026-12-10T05:09:51Z] step 591 ok
+    [2026-12-10T05:09:52Z] step 592 ok
+    [2026-12-10T05:09:53Z] step 593 ok
+    [2026-12-10T05:09:54Z] step 594 ok
+    [2026-12-10T05:09:55Z] step 595 ok
+    [2026-12-10T05:09:56Z] step 596 ok
+    [2026-12-10T05:09:57Z] step 597 ok
+    [2026-12-10T05:09:58Z] step 598 ok
+    [2026-12-10T05:09:59Z] step 599 ok
+    ERROR: ledger-migrations failed: relation "payments_v2" already exists
+    Finished: FAILURE
+
+    2.516.3|20946||
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    log:
+      number: 57
+      sizeBytes: 20946
+      fromByte: 10946
+      truncated: true
+      text: 'ERROR: ledger-migrations failed: relation "payments_v2" already exists
+
+        Finished: FAILURE'

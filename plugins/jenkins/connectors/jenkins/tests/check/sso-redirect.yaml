@@ -1,0 +1,42 @@
+# Hand-written from Jenkins' documented behaviour (https://www.jenkins.io/doc/book/using/remote-access-api/,
+# https://www.jenkins.io/doc/book/security/access-control/); no live system was used.
+# A sign-in proxy in front of Jenkins redirects API calls (HTTP 302): the check fails and says where to look.
+resource: jenkins/connections/acme-ci
+inputs:
+  rules:
+  - permission: Overall/Read
+now: '2026-12-10T06:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/me/api/json?tree=id%2CfullName%2CabsoluteUrl'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |2-
+
+    |https://sso.example.com/oauth2/authorize
+    302
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - invalid_input

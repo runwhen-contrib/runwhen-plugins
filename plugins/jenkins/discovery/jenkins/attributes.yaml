@@ -1,0 +1,29 @@
+# Projections over the stored document (jenkins_base/discovery.py `document`).
+facets:
+  - key: jkItem
+    title: Jenkins item
+    description: "The item's full name, kind (folder, multibranch, freestyle, pipeline, ...), Java class, description and the folder it sits in."
+    appliesTo: { types: [folder, job] }
+    schema: ./schemas/jkItem.v1.json
+    populator:
+      kind: projection
+      expression: "{fullName: fullName, kind: kind, class: class, description: description, parent: parent}"
+    volatility: config
+  - key: jkJob
+    title: Job configuration
+    description: "Whether the job can be built or is disabled, the parameters it takes, and the jobs that trigger it (upstream) or that it triggers (downstream)."
+    appliesTo: { types: [job] }
+    schema: ./schemas/jkJob.v1.json
+    populator:
+      kind: projection
+      expression: "{buildable: buildable, disabled: disabled, parameters: parameters[].name, upstream: upstream, downstream: downstream}"
+    volatility: config
+  - key: jkJobStatus
+    title: Job status
+    description: "The job's status at the last discovery (passing, failing, unstable, aborted, never-built, disabled), whether a build was running, its last completed build and its health score."
+    appliesTo: { types: [job] }
+    schema: ./schemas/jkJobStatus.v1.json
+    populator:
+      kind: projection
+      expression: "{status: status, building: building, lastResult: lastCompletedBuild.result, lastBuildNumber: lastCompletedBuild.number, lastBuildStartedAt: lastCompletedBuild.startedAt, healthScore: health.score}"
+    volatility: state

@@ -1,0 +1,49 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system jenkins-eu, scenario
+# predeploy-check-bit9-connection-failure). `rwtask test` replays this file.
+resource: jenkins/connections/jenkins-eu
+inputs:
+  status: broken
+now: '2026-12-10T06:01:59.898Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --globoff
+  - --max-time
+  - '30'
+  - --variable
+  - '%JENKINS_URL'
+  - --variable
+  - '%JENKINS_USER_ID'
+  - --variable
+  - '%JENKINS_API_TOKEN'
+  - --expand-url
+  - '{{JENKINS_URL:trim}}/api/json?tree=jobs%5Bname%2CfullName%2CfullDisplayName%2Curl%2Ccolor%2Cbuildable%2Cdisabled%2ChealthReport%5Bscore%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2ClastSuccessfulBuild%5Bnumber%2Ctimestamp%5D%2ClastFailedBuild%5Bnumber%2Ctimestamp%5D%2Cjobs%5Bname%2CfullName%2CfullDisplayName%2Curl%2Ccolor%2Cbuildable%2Cdisabled%2ChealthReport%5Bscore%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2ClastSuccessfulBuild%5Bnumber%2Ctimestamp%5D%2ClastFailedBuild%5Bnumber%2Ctimestamp%5D%2Cjobs%5Bname%2CfullName%2CfullDisplayName%2Curl%2Ccolor%2Cbuildable%2Cdisabled%2ChealthReport%5Bscore%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2ClastSuccessfulBuild%5Bnumber%2Ctimestamp%5D%2ClastFailedBuild%5Bnumber%2Ctimestamp%5D%2Cjobs%5Bname%2CfullName%2CfullDisplayName%2Curl%2Ccolor%2Cbuildable%2Cdisabled%2ChealthReport%5Bscore%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2ClastSuccessfulBuild%5Bnumber%2Ctimestamp%5D%2ClastFailedBuild%5Bnumber%2Ctimestamp%5D%2Cjobs%5Bname%2CfullName%2CfullDisplayName%2Curl%2Ccolor%2Cbuildable%2Cdisabled%2ChealthReport%5Bscore%5D%2ClastBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%2Cbuilding%5D%2ClastCompletedBuild%5Bnumber%2Cresult%2Ctimestamp%2Cduration%5D%2ClastSuccessfulBuild%5Bnumber%2Ctimestamp%5D%2ClastFailedBuild%5Bnumber%2Ctimestamp%5D%2Cjobs%5Bname%5D%5D%5D%5D%5D%5D'
+  - --expand-user
+  - '{{JENKINS_USER_ID:trim}}:{{JENKINS_API_TOKEN:trim}}'
+  - -H
+  - 'Accept: application/json'
+  - -w
+  - |2-
+
+    %header{x-jenkins}|%{redirect_url}
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"_class":"hudson.model.Hudson","jobs":[{"_class":"com.cloudbees.hudson.plugins.folder.Folder","fullDisplayName":"Deployment","fullName":"Deployment","name":"Deployment","url":"http://jenkins-eu-212.localhost:8023/job/Deployment/","healthReport":[{"score":80}],"jobs":[{"_class":"com.cloudbees.hudson.plugins.folder.Folder","fullDisplayName":"Deployment » Pre-Deployment Checks","fullName":"Deployment/Pre-Deployment Checks","name":"Pre-Deployment Checks","url":"http://jenkins-eu-212.localhost:8023/job/Deployment/job/Pre-Deployment%20Checks/","healthReport":[{"score":80}],"jobs":[{"_class":"hudson.model.FreeStyleProject","fullDisplayName":"Deployment » Pre-Deployment Checks » 00. All Deployemnt Checks","fullName":"Deployment/Pre-Deployment Checks/00. All Deployemnt Checks","name":"00. All Deployemnt Checks","url":"http://jenkins-eu-212.localhost:8023/job/Deployment/job/Pre-Deployment%20Checks/job/00.%20All%20Deployemnt%20Checks/","buildable":true,"color":"red","healthReport":[{"score":80}],"lastBuild":{"_class":"hudson.model.FreeStyleBuild","building":false,"duration":178000,"number":21984,"result":"FAILURE","timestamp":1796882200000},"lastCompletedBuild":{"_class":"hudson.model.FreeStyleBuild","duration":178000,"number":21984,"result":"FAILURE","timestamp":1796882200000},"lastFailedBuild":{"_class":"hudson.model.FreeStyleBuild","number":21984,"timestamp":1796882200000},"lastSuccessfulBuild":{"_class":"hudson.model.FreeStyleBuild","number":21983,"timestamp":1796878600000},"disabled":false}]}]}]}
+    2.516.3|
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    jobs:
+      total: 1
+      items:
+        $containsWhere:
+          fullName: "Deployment/Pre-Deployment Checks/00. All Deployemnt Checks"
+          status: failing
+          lastFailure: { number: 21984 }
+          lastSuccess: { number: 21983 }
+          healthScore: 80

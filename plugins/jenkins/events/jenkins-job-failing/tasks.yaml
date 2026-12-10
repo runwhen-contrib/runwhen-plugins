@@ -1,0 +1,23 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable, --expand-url/-user import the credential from the environment)
+defaults: { credentials: jenkins/api-token, timeout: 120s }
+settings:
+  overlapMinutes: { type: integer, default: 10, min: 0, max: 240, description: "Each poll also looks at builds that completed this many minutes before the latest completion it has seen, so a build that becomes visible late is not missed; builds already handled are remembered and not emitted twice" }
+  maxItems: { type: integer, default: 5000, min: 1, max: 50000, description: "Most folders and jobs one poll walks; with more, the jobs not reached are not looked at until the cap is raised" }
+tasks:
+  - name: poll-job-failures
+    title: Poll jobs for failed and recovered builds
+    description: "Walks the jobs in scope (the subscriptions' folders, or the whole controller) with nested ?tree= reads of each job's last completed build, reads the recent builds of each job that completed a build since the cursor, and emits, oldest first: created when a FAILURE or UNSTABLE build follows a passing or unknown state, updated when another build of a failing job fails, closed when a build passes after failures, deleted when a failing job is gone. version is the build number. With no cursor it emits nothing and remembers the latest completion, so a new subscription starts from the present. self is always false (the plugin never writes). Read-only."
+    script: scripts/poll_job_failures.py
+    tags: [build, job]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { permission: Overall/Read }
+      - { permission: Job/Read }
+    inputs:
+      cursor: { type: string, default: "", description: "The opaque cursor the previous run returned (the latest completion seen, recently handled builds, failing jobs); empty on the first run" }
+      filter: { type: object, schema: { type: object, additionalProperties: { type: array } }, default: {}, description: "Pushdown hint: the union of the values the active subscriptions ask for, per matchField. folder narrows the walk to those folders; the platform still matches every event afterwards" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope per build that opened, continued or closed a red streak, oldest first" }
+      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor for the next run" }
