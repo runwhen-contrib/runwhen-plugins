@@ -1,0 +1,38 @@
+apiVersion: runwhen.com/event/v1
+connector: dynatrace
+name: problem.changed
+title: Problem opened, updated or closed
+description: "A Davis problem opened (created), had events merged into it (updated, webhook only) or closed. Subscribe by management zone, severity, impact, tag or root-cause entity type."
+subject: problem
+payloadSchema: ./schemas/problem-event.v1.json
+matchFields:
+  managementZone: { path: managementZones, type: string }   # list of zone names: list membership
+  severityLevel: { path: severityLevel, type: string }       # AVAILABILITY, ERROR, PERFORMANCE, RESOURCE_CONTENTION, CUSTOM_ALERT, ...
+  impactLevel: { path: impactLevel, type: string }           # APPLICATION, SERVICES, INFRASTRUCTURE, ENVIRONMENT
+  tag: { path: tags, type: string }                          # list of key:value entity tags: list membership
+  rootCauseEntityType: { path: rootCauseEntityType, type: string }   # SERVICE, HOST, PROCESS_GROUP_INSTANCE, ...
+sources:
+  poll:
+    task: poll-problems
+    every: 1m
+    filter: [managementZone, severityLevel, impactLevel]
+  webhook:
+    auth:
+      type: bearer
+      secret: generated
+    ref: problem.problemId
+    task: get-problem-event
+    setup:
+      steps:
+        - id: problem-notification
+          type: external-action
+          title: Add a Custom integration problem notification in Dynatrace
+          actor: Dynatrace environment admin
+          instructions: >-
+            In Dynatrace, open Settings Classic › Integration › Problem notifications › Add notification ›
+            Custom integration. Display name `runwhen-{{connection.name}}`. Webhook URL `{{event.webhook.url}}`.
+            Additional HTTP headers: `Authorization` = `Bearer <the secret shown with this step>`. Custom payload:
+            `{"state": "{State}", "problem": {ProblemDetailsJSONv2}}` (ProblemDetailsJSONv2 is JSON: do not quote it).
+            Turn on "Call webhook if new events merge into existing problems", choose the alerting profile whose
+            problems RunWhen should see, Send test notification, then Save changes.
+          confirm: I added the problem notification

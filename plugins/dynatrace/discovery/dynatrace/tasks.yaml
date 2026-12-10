@@ -1,0 +1,21 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: dynatrace/api-token, timeout: 60s }
+settings:
+  entityFilter: { type: string, default: "", description: "Extra entitySelector criteria for both types, e.g. mzName(\"Prod\") or tag(\"team:payments\"); empty for every service and host seen in the last 72 hours" }
+  maxItems: { type: integer, default: 5000, min: 1, max: 50000, description: "Most entities of one type a run reads; a type with more is synced but not marked complete, so nothing of it is swept" }
+tasks:
+  - name: discover
+    title: Discover services and hosts
+    description: Lists the environment's SERVICE and HOST entities (GET /api/v2/entities with properties, tags, management zones and Smartscape relationships) and syncs them as resources named by entity ID, with hosted_by (service to host) and calls (service to service) edges. Read-only.
+    script: scripts/discover.py
+    tags: [discovery, inventory]
+    readOnly: true
+    timeout: 600s
+    credentials: [dynatrace/api-token, runwhen/sync]    # runwhen/sync is platform-minted per run by the lease, not a connection
+    permissions:
+      - { scope: entities.read }
+    outputs:
+      summary: { kind: rw.discovery.summary.v1, description: "Counts per type, partitions, and per-type errors" }
+      entities: { schema: ./schemas/entities.v1.json, description: "The discovered entities (type, entityId, displayName), at most 200 listed" }
+      sync: { artifact: { contentType: application/json, maxSize: 20Mi }, description: "The whole rw.discovery.v1 sync (open, item batches, commit)" }

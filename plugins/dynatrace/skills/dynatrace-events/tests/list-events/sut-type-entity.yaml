@@ -1,0 +1,49 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system dynatrace, scenario
+# core-services-process-crash-loop). `rwtask test` replays this file.
+# eventType, status, entitySelector, since 1h, limit 2.
+resource: dynatrace/connections/sut-212
+inputs:
+  eventType: PROCESS_UNAVAILABLE
+  status: CLOSED
+  entitySelector: type("PROCESS_GROUP_INSTANCE")
+  since: 1h
+  limit: 2
+now: '2026-12-10T05:14:27.789Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/events?from=now-1h&eventSelector=eventType%28%22PROCESS_UNAVAILABLE%22%29%2Cstatus%28%22CLOSED%22%29&entitySelector=type%28%22PROCESS_GROUP_INSTANCE%22%29&pageSize=2'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"totalCount":5,"pageSize":2,"nextPageKey":"eyJvcCI6ImV2ZW50cyIsInAiOnsiZnJvbSI6Im5vdy0xaCIsImV2ZW50U2VsZWN0b3IiOiJldmVudFR5cGUoXCJQUk9DRVNTX1VOQVZBSUxBQkxFXCIpLHN0YXR1cyhcIkNMT1NFRFwiKSIsImVudGl0eVNlbGVjdG9yIjoidHlwZShcIlBST0NFU1NfR1JPVVBfSU5TVEFOQ0VcIikiLCJwYWdlU2l6ZSI6IjIifSwibyI6Mn0","events":[{"eventId":"5990107576247833592_1796879313000","startTime":1796879313000,"endTime":1796879403000,"eventType":"PROCESS_UNAVAILABLE","title":"Process unavailable","entityId":{"entityId":{"id":"PROCESS_GROUP_INSTANCE-7A1B2C3D4E5F6071","type":"PROCESS_GROUP_INSTANCE"},"name":"LC.Core.Services.Host.exe_US-PROD"},"properties":[{"key":"dt.event.description","value":"Process LC.Core.Services.Host.exe_US-PROD on host usapp02.us-dc.example.com has been shut down"}],"status":"CLOSED","correlationIds":["-2500606029363334357_1796879328000V2"],"entityTags":[{"context":"CONTEXTLESS","key":"HostGroup","value":"US_PROD","stringRepresentation":"HostGroup:US_PROD"},{"context":"CONTEXTLESS","key":"cell","value":"US","stringRepresentation":"cell:US"},{"context":"CONTEXTLESS","key":"role","value":"App","stringRepresentation":"role:App"},{"context":"CONTEXTLESS","key":"color","value":"Green","stringRepresentation":"color:Green"},{"context":"CONTEXTLESS","key":"environment","value":"PROD","stringRepresentation":"environment:PROD"}],"managementZones":[{"id":"2959","name":"LedgerCloud Prod"}],"underMaintenance":false,"suppressAlert":false,"suppressProblem":false,"frequentEvent":false},{"eventId":"-0459553481379709905_1796878953000","startTime":1796878953000,"endTime":1796879043000,"eventType":"PROCESS_UNAVAILABLE","title":"Process unavailable","entityId":{"entityId":{"id":"PROCESS_GROUP_INSTANCE-7A1B2C3D4E5F6071","type":"PROCESS_GROUP_INSTANCE"},"name":"LC.Core.Services.Host.exe_US-PROD"},"properties":[{"key":"dt.event.description","value":"Process LC.Core.Services.Host.exe_US-PROD on host usapp02.us-dc.example.com has been shut down"}],"status":"CLOSED","correlationIds":["-2082062659270880503_1796878968000V2"],"entityTags":[{"context":"CONTEXTLESS","key":"HostGroup","value":"US_PROD","stringRepresentation":"HostGroup:US_PROD"},{"context":"CONTEXTLESS","key":"cell","value":"US","stringRepresentation":"cell:US"},{"context":"CONTEXTLESS","key":"role","value":"App","stringRepresentation":"role:App"},{"context":"CONTEXTLESS","key":"color","value":"Green","stringRepresentation":"color:Green"},{"context":"CONTEXTLESS","key":"environment","value":"PROD","stringRepresentation":"environment:PROD"}],"managementZones":[{"id":"2959","name":"LedgerCloud Prod"}],"underMaintenance":false,"suppressAlert":false,"suppressProblem":false,"frequentEvent":false}],"warnings":[]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      total: 5
+      omitted: 3
+      items:
+        $contains:
+        - eventId: '5990107576247833592_1796879313000'
+          eventType: PROCESS_UNAVAILABLE
+          problemIds:
+          - -2500606029363334357_1796879328000V2

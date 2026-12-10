@@ -1,0 +1,48 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system dynatrace, scenario
+# core-services-process-crash-loop). `rwtask test` replays this file.
+# SessionManager's failure rate while the core-services process crash-loops.
+resource: dynatrace/connections/sut-212
+inputs:
+  metricSelector: builtin:service.errors.total.rate
+  entitySelector: entityId("SERVICE-2B4D6F8091A3C5E7")
+  since: 1h
+  resolution: 10m
+now: '2026-12-10T05:14:35.228Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/metrics/query?metricSelector=builtin%3Aservice.errors.total.rate&entitySelector=entityId%28%22SERVICE-2B4D6F8091A3C5E7%22%29&from=now-1h&resolution=10m'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"totalCount":1,"nextPageKey":null,"resolution":"10m","result":[{"metricId":"builtin:service.errors.total.rate","dataPointCountRatio":7e-06,"dimensionCountRatio":0.0001,"data":[{"dimensions":["SERVICE-2B4D6F8091A3C5E7"],"dimensionMap":{"dt.entity.service":"SERVICE-2B4D6F8091A3C5E7"},"timestamps":[1796876400000,1796877000000,1796877600000,1796878200000,1796878800000,1796879400000,1796880000000],"values":[0.4417,0.4448,0.3869,3.6846,6.7186,7.0471,0.459]}]}]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    data:
+      resolution: 10m
+      results:
+        $contains:
+        - metricId: builtin:service.errors.total.rate
+          series:
+            $contains:
+            - dimensions:
+                dt.entity.service: SERVICE-2B4D6F8091A3C5E7

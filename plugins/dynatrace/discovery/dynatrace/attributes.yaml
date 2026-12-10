@@ -1,0 +1,30 @@
+# Projections over the stored document (dynatrace_base/discovery.py `document`): entityId,
+# entityType, displayName, properties, tags, managementZones, fromRelationships.
+facets:
+  - key: dtService
+    title: Service
+    description: "What Dynatrace knows about the service: its type (WEB_SERVICE, DATABASE_SERVICE, ...), technologies, database vendor and the hosts it runs on."
+    appliesTo: { types: [service] }
+    schema: ./schemas/dtService.v1.json
+    populator:
+      kind: projection
+      expression: "{serviceType: properties.serviceType, technologies: properties.serviceTechnologyTypes, databaseVendor: properties.databaseVendor, hosts: fromRelationships.runsOnHost}"
+    volatility: config
+  - key: dtHost
+    title: Host
+    description: "The host's OS, host group, monitoring mode, state, cores and memory, as the OneAgent reports them."
+    appliesTo: { types: [host] }
+    schema: ./schemas/dtHost.v1.json
+    populator:
+      kind: projection
+      expression: "{osType: properties.osType, osVersion: properties.osVersion, hostGroup: properties.hostGroupName, monitoringMode: properties.monitoringMode, state: properties.state, cpuCores: properties.cpuCores, memoryBytes: properties.physicalMemory}"
+    volatility: config
+  - key: dtOwnership
+    title: Zones and tags
+    description: "The management zones the entity is in and its tags (key:value), the usual way a Dynatrace environment says which team owns what."
+    appliesTo: { types: [service, host] }
+    schema: ./schemas/dtOwnership.v1.json
+    populator:
+      kind: projection
+      expression: "{managementZones: managementZones, tags: tags}"
+    volatility: config

@@ -1,0 +1,35 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: dynatrace/api-token, timeout: 120s }
+settings:
+  overlapMinutes: { type: integer, default: 10, min: 0, max: 120, description: "Each poll reads problems active since the previous poll minus this many minutes, so runner clock skew and late problem detection do not hide a close" }
+  maxPages: { type: integer, default: 4, min: 1, max: 20, description: "Pages of 500 problems one poll reads; when more are active, the problems not read keep their last known state until the next poll" }
+tasks:
+  - name: poll-problems
+    title: Poll problems opened or closed since the cursor
+    description: Lists the problems active since the previous poll (GET /api/v2/problems, minus overlapMinutes) and emits created for a problem open now that the previous poll did not see open (version its start time) and closed for one it saw open that is closed now (version its end time), oldest first. With no cursor it reads the problems open now, emits nothing and remembers them, so a new subscription starts from the present. self is always false (the plugin never writes). Read-only.
+    script: scripts/poll_problems.py
+    tags: [problem]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { scope: problems.read }
+    inputs:
+      cursor: { type: string, default: "", description: "The opaque cursor the previous run returned (the poll time and the problem ids it saw open); empty on the first run" }
+      filter: { type: object, schema: { type: object, additionalProperties: { type: array } }, default: {}, description: "Pushdown hint: the union of the values the active subscriptions ask for, per matchField. managementZone, severityLevel and impactLevel become problemSelector criteria; the platform still matches every event afterwards" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope per problem that opened or closed, oldest first" }
+      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor for the next run" }
+  - name: get-problem-event
+    title: Get a problem as an event
+    description: Re-fetches the problem a Custom integration notification names (GET /api/v2/problems/{problemId} with evidenceDetails) and returns one envelope, closed for a closed problem, else updated with version start time plus evidence count, so each merge is a new version. Read-only.
+    script: scripts/get_problem_event.py
+    tags: [problem]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { scope: problems.read }
+    inputs:
+      ref: { type: string, description: "The problemId from the notification body (problem.problemId)" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope" }

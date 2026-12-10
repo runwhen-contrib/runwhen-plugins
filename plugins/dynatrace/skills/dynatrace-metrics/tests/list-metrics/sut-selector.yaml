@@ -1,0 +1,44 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system dynatrace, scenario
+# core-services-process-crash-loop). `rwtask test` replays this file.
+resource: dynatrace/connections/sut-212
+inputs:
+  metricSelector: builtin:service.*
+now: '2026-12-10T05:14:32.842Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/metrics?metricSelector=builtin%3Aservice.%2A&fields=%2BdisplayName%2C%2Bdescription%2C%2Bunit%2C%2BentityType%2C%2BaggregationTypes%2C%2BdimensionDefinitions&pageSize=50'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"totalCount":5,"nextPageKey":null,"metrics":[{"metricId":"builtin:service.dbconnections.failure","displayName":"Failed connections","description":"","unit":"Count","dduBillable":false,"created":0,"lastWritten":1796879673227,"entityType":["SERVICE"],"aggregationTypes":["auto","value","count","sum"],"transformations":["filter","fold","limit","names","sort","splitBy","default"],"defaultAggregation":{"type":"value"},"dimensionDefinitions":[{"key":"dt.entity.service","name":"dt.entity.service","displayName":"dt.entity.service","index":0,"type":"ENTITY"}],"tags":[],"metricValueType":{"type":"unknown"},"scalar":false,"resolutionInfSupported":true},{"metricId":"builtin:service.dbconnections.total","displayName":"Total number of connections","description":"","unit":"Count","dduBillable":false,"created":0,"lastWritten":1796879673227,"entityType":["SERVICE"],"aggregationTypes":["auto","value","count","sum"],"transformations":["filter","fold","limit","names","sort","splitBy","default"],"defaultAggregation":{"type":"value"},"dimensionDefinitions":[{"key":"dt.entity.service","name":"dt.entity.service","displayName":"dt.entity.service","index":0,"type":"ENTITY"}],"tags":[],"metricValueType":{"type":"unknown"},"scalar":false,"resolutionInfSupported":true},{"metricId":"builtin:service.errors.total.rate","displayName":"Failure rate (any errors)","description":"","unit":"Percent","dduBillable":false,"created":0,"lastWritten":1796879673227,"entityType":["SERVICE"],"aggregationTypes":["auto","avg","max","min"],"transformations":["filter","fold","limit","names","sort","splitBy","default"],"defaultAggregation":{"type":"avg"},"dimensionDefinitions":[{"key":"dt.entity.service","name":"dt.entity.service","displayName":"dt.entity.service","index":0,"type":"ENTITY"}],"tags":[],"metricValueType":{"type":"unknown"},"scalar":false,"resolutionInfSupported":true},{"metricId":"builtin:service.requestCount.total","displayName":"Request count","description":"","unit":"Count","dduBillable":false,"created":0,"lastWritten":1796879673227,"entityType":["SERVICE"],"aggregationTypes":["auto","value","count","sum"],"transformations":["filter","fold","limit","names","sort","splitBy","default"],"defaultAggregation":{"type":"value"},"dimensionDefinitions":[{"key":"dt.entity.service","name":"dt.entity.service","displayName":"dt.entity.service","index":0,"type":"ENTITY"}],"tags":[],"metricValueType":{"type":"unknown"},"scalar":false,"resolutionInfSupported":true},{"metricId":"builtin:service.response.time","displayName":"Response time","description":"","unit":"MicroSecond","dduBillable":false,"created":0,"lastWritten":1796879673227,"entityType":["SERVICE"],"aggregationTypes":["auto","avg","max","min"],"transformations":["filter","fold","limit","names","sort","splitBy","default"],"defaultAggregation":{"type":"avg"},"dimensionDefinitions":[{"key":"dt.entity.service","name":"dt.entity.service","displayName":"dt.entity.service","index":0,"type":"ENTITY"}],"tags":[],"metricValueType":{"type":"unknown"},"scalar":false,"resolutionInfSupported":true}]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    metrics:
+      total: 5
+      omitted: 0
+      items:
+        $contains:
+        - metricId: builtin:service.errors.total.rate
+          unit: Percent
+        - metricId: builtin:service.response.time
+          unit: MicroSecond

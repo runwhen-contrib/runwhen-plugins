@@ -1,0 +1,36 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system dynatrace, scenario
+# core-services-process-crash-loop). `rwtask test` replays this file.
+# A display ID no problem in the last year has.
+resource: dynatrace/connections/sut-212
+inputs:
+  problem: P-99999999
+now: '2026-12-10T05:14:00.416Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/problems?problemSelector=displayId%28%22P-99999999%22%29&from=now-1y&pageSize=1'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"totalCount":0,"pageSize":1,"nextPageKey":null,"problems":[]}
+    200
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

@@ -1,0 +1,36 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: dynatrace/api-token, timeout: 60s }
+tasks:
+  - name: list-metrics
+    title: Find metrics
+    description: Finds metric descriptors by a metricSelector (builtin:host.*) or a text search (cpu, response time), with unit, the entity types they apply to, aggregations and dimensions. Use it to learn the metric key before query-metrics. Returns at most limit metrics (default 50, max 500). Read-only.
+    script: scripts/list_metrics.py
+    tags: [metric]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { scope: metrics.read }
+    inputs:
+      metricSelector: { type: string, default: "", description: "Metric keys or a wildcard, e.g. builtin:service.* or builtin:host.cpu.usage" }
+      text: { type: string, default: "", description: "Words in the metric's key, name or description" }
+      limit: { type: integer, default: 50, description: "Most metrics to return; values above 500 are clamped" }
+    outputs:
+      metrics: { schema: ./schemas/metrics.v1.json, description: "total, omitted and items: metricId, displayName, description, unit, entityType, aggregationTypes, dimensions" }
+  - name: query-metrics
+    title: Query metric data
+    description: Queries data points for a metricSelector (with transformations such as :splitBy() or :avg), optionally only for the entities an entitySelector names, over a timeframe (default the last 2 hours) at a resolution. Each series comes with its dimensions, timestamps, values and min, max, avg and last. Use it to confirm what a problem's evidence says (CPU, failure rate, response time) or compare a host or service before and after. Read-only.
+    script: scripts/query_metrics.py
+    tags: [metric]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { scope: metrics.read }
+    inputs:
+      metricSelector: { type: string, description: "e.g. builtin:host.cpu.usage or builtin:service.errors.total.rate:splitBy(\"dt.entity.service\")" }
+      entitySelector: { type: string, default: "", description: "Only these entities, e.g. type(\"HOST\"),entityName.contains(\"usapp\")" }
+      since: { type: string, default: "now-2h", description: "Start of the timeframe: now-2h, a duration like 6h, an ISO timestamp or UTC milliseconds" }
+      until: { type: string, default: "", description: "End of the timeframe, same forms; empty for now" }
+      resolution: { type: string, default: "", description: "Time per data point, e.g. 1m, 5m, 1h, or Inf for one value; empty lets Dynatrace choose" }
+    outputs:
+      data: { schema: ./schemas/data.v1.json, description: "resolution and results: per metric, series of dimensions, timestamps, values and a summary (at most 100 series of 1440 points)" }

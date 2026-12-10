@@ -1,0 +1,81 @@
+# Hand-written from Dynatrace's documented 403 (a token without entities.read for a type, or an IP
+# allow-list refusal; https://docs.dynatrace.com/docs/dynatrace-api/basics/dynatrace-api-response-codes),
+# with the HOST answer recorded from rw-sut topology 212. The SUT's token has entities.read, so it cannot
+# answer 403. The service partition is forbidden (nothing of it is swept); hosts still sync. `rwtask test` replays this file.
+resource: dynatrace/connections/sut-212
+settings:
+  entityFilter: tag("cell:UK")
+now: '2026-12-10T05:13:16.625Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/entities?entitySelector=type%28%22SERVICE%22%29%2Ctag%28%22cell%3AUK%22%29&fields=%2Bproperties%2C%2Btags%2C%2BmanagementZones%2C%2BfromRelationships&pageSize=500'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |
+    {
+     "error": {
+      "code": 403,
+      "message": "Token is missing required scope. Use one of: entities.read (Read entities)"
+     }
+    }
+    403
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/entities?entitySelector=type%28%22HOST%22%29%2Ctag%28%22cell%3AUK%22%29&fields=%2Bproperties%2C%2Btags%2C%2BmanagementZones%2C%2BfromRelationships&pageSize=500'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |
+    {"totalCount":4,"pageSize":500,"nextPageKey":null,"entities":[{"entityId":"HOST-6E7F8091A2B3C4D5","type":"HOST","displayName":"ukapp01.uk-dc.example.com","properties":{"osType":"WINDOWS","osVersion":"Windows Server 2019","ipAddress":["198.51.100.21"],"monitoringMode":"FULL_STACK","hostGroupName":"UK_PROD","detectedName":"ukapp01","cpuCores":8,"logicalCpuCores":16,"physicalMemory":34359738368,"state":"RUNNING"},"tags":[{"context":"CONTEXTLESS","key":"HostGroup","value":"UK_PROD","stringRepresentation":"HostGroup:UK_PROD"},{"context":"CONTEXTLESS","key":"cell","value":"UK","stringRepresentation":"cell:UK"},{"context":"CONTEXTLESS","key":"role","value":"App","stringRepresentation":"role:App"},{"context":"CONTEXTLESS","key":"environment","value":"PROD","stringRepresentation":"environment:PROD"}],"managementZones":[{"id":"2959","name":"LedgerCloud Prod"}],"fromRelationships":{"isInstanceOf":[{"id":"HOST_GROUP-9A7876538EDC8948","type":"HOST_GROUP"}],"isNetworkClientOfHost":[{"id":"HOST-8091A2B3C4D5E6F7","type":"HOST"}]}},{"entityId":"HOST-91A2B3C4D5E6F708","type":"HOST","displayName":"uksftp01.uk-dc.example.com","properties":{"osType":"WINDOWS","osVersion":"Windows Server 2019","ipAddress":["198.51.100.61"],"monitoringMode":"FULL_STACK","hostGroupName":"UK_PROD","detectedName":"uksftp01","cpuCores":8,"logicalCpuCores":16,"physicalMemory":34359738368,"state":"RUNNING"},"tags":[{"context":"CONTEXTLESS","key":"HostGroup","value":"UK_PROD","stringRepresentation":"HostGroup:UK_PROD"},{"context":"CONTEXTLESS","key":"cell","value":"UK","stringRepresentation":"cell:UK"},{"context":"CONTEXTLESS","key":"role","value":"SFTP","stringRepresentation":"role:SFTP"},{"context":"CONTEXTLESS","key":"environment","value":"PROD","stringRepresentation":"environment:PROD"}],"managementZones":[{"id":"2959","name":"LedgerCloud Prod"}],"fromRelationships":{"isInstanceOf":[{"id":"HOST_GROUP-9A7876538EDC8948","type":"HOST_GROUP"}]}},{"entityId":"HOST-8091A2B3C4D5E6F7","type":"HOST","displayName":"uksql01.uk-dc.example.com","properties":{"osType":"WINDOWS","osVersion":"Windows Server 2019","ipAddress":["198.51.100.51"],"monitoringMode":"FULL_STACK","hostGroupName":"UK_PROD","detectedName":"uksql01","cpuCores":8,"logicalCpuCores":16,"physicalMemory":34359738368,"state":"RUNNING"},"tags":[{"context":"CONTEXTLESS","key":"HostGroup","value":"UK_PROD","stringRepresentation":"HostGroup:UK_PROD"},{"context":"CONTEXTLESS","key":"cell","value":"UK","stringRepresentation":"cell:UK"},{"context":"CONTEXTLESS","key":"role","value":"SQL","stringRepresentation":"role:SQL"},{"context":"CONTEXTLESS","key":"environment","value":"PROD","stringRepresentation":"environment:PROD"}],"managementZones":[{"id":"2959","name":"LedgerCloud Prod"}],"fromRelationships":{"isInstanceOf":[{"id":"HOST_GROUP-9A7876538EDC8948","type":"HOST_GROUP"}]}},{"entityId":"HOST-7F8091A2B3C4D5E6","type":"HOST","displayName":"ukweb01.uk-dc.example.com","properties":{"osType":"WINDOWS","osVersion":"Windows Server 2019","ipAddress":["198.51.100.10"],"monitoringMode":"FULL_STACK","hostGroupName":"UK_PROD","detectedName":"ukweb01","cpuCores":8,"logicalCpuCores":16,"physicalMemory":34359738368,"state":"RUNNING"},"tags":[{"context":"CONTEXTLESS","key":"HostGroup","value":"UK_PROD","stringRepresentation":"HostGroup:UK_PROD"},{"context":"CONTEXTLESS","key":"cell","value":"UK","stringRepresentation":"cell:UK"},{"context":"CONTEXTLESS","key":"role","value":"Web","stringRepresentation":"role:Web"},{"context":"CONTEXTLESS","key":"environment","value":"PROD","stringRepresentation":"environment:PROD"}],"managementZones":[{"id":"2959","name":"LedgerCloud Prod"}],"fromRelationships":{"isInstanceOf":[{"id":"HOST_GROUP-9A7876538EDC8948","type":"HOST_GROUP"}],"isNetworkClientOfHost":[{"id":"HOST-6E7F8091A2B3C4D5","type":"HOST"}]}}]}
+    200
+  stderr: ''
+expect:
+  status: partial
+  errorCodes:
+  - permission_denied
+  outputs:
+    summary:
+      counts:
+        service: 0
+        host: 4
+      partitions:
+        complete: 1
+        failed: 0
+        forbidden: 1
+        excluded: 0
+  artifacts:
+    sync:
+      contains:
+      - '"status": "forbidden"'
+      - '"name": "HOST-6E7F8091A2B3C4D5"'

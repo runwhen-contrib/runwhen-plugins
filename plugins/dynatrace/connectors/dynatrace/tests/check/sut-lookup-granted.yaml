@@ -1,0 +1,58 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: dynatrace/connections/sut-212
+inputs:
+  rules:
+  - scope: problems.read
+  - scope: entities.read
+  - scope: events.read
+  - scope: metrics.read
+  - scope: settings.write
+now: '2026-12-10T06:16:07.979Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/apiTokens/lookup'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --expand-data
+  - '{"token":"{{DT_API_TOKEN:trim:json}}"}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"id":"dt0c01.3QSPFWEJ8FY5KBFTIANXHOWA","name":"RunWhen read-only","enabled":true,"personalAccessToken":false,"owner":"runwhen-integration@example.com","creationDate":"2026-04-01T00:00:00.000Z","modifiedDate":"2026-04-01T00:00:00.000Z","lastUsedDate":"2026-12-10T06:16:08.773Z","scopes":["problems.read","entities.read","metrics.read","events.read"],"additionalMetadata":{}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    access:
+      rules:
+        $contains:
+        - {rule: {scope: problems.read}, verdict: granted}
+        - {rule: {scope: entities.read}, verdict: granted}
+        - {rule: {scope: events.read}, verdict: granted}
+        - {rule: {scope: metrics.read}, verdict: granted}
+        - {rule: {scope: settings.write}, verdict: denied}
+    token: {source: lookup, name: RunWhen read-only}

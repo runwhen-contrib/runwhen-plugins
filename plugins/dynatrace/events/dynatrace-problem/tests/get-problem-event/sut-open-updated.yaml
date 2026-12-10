@@ -1,0 +1,48 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system dynatrace, scenario
+# core-services-process-crash-loop: Process unavailable problems open and close every 6 minutes while a
+# Failure rate increase problem stays open). `rwtask test` replays this file.
+# An open problem re-fetched for a notification: updated, version start time plus evidence count.
+resource: dynatrace/connections/sut-212
+inputs:
+  ref: -9725625226280983823_1796877933000V2
+now: '2026-12-10T05:11:56.986Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/problems/-9725625226280983823_1796877933000V2?fields=evidenceDetails'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"problemId":"-9725625226280983823_1796877933000V2","displayId":"P-90000404","title":"Failure rate increase","impactLevel":"SERVICES","severityLevel":"ERROR","status":"OPEN","affectedEntities":[{"entityId":{"id":"SERVICE-2B4D6F8091A3C5E7","type":"SERVICE"},"name":"SessionManager"}],"impactedEntities":[{"entityId":{"id":"SERVICE-2B4D6F8091A3C5E7","type":"SERVICE"},"name":"SessionManager"}],"rootCauseEntity":{"entityId":{"id":"PROCESS_GROUP_INSTANCE-7A1B2C3D4E5F6071","type":"PROCESS_GROUP_INSTANCE"},"name":"LC.Core.Services.Host.exe_US-PROD"},"managementZones":[{"id":"2959","name":"LedgerCloud Prod"}],"entityTags":[{"context":"CONTEXTLESS","key":"HostGroup","value":"US_PROD","stringRepresentation":"HostGroup:US_PROD"},{"context":"CONTEXTLESS","key":"cell","value":"US","stringRepresentation":"cell:US"},{"context":"CONTEXTLESS","key":"role","value":"App","stringRepresentation":"role:App"},{"context":"CONTEXTLESS","key":"color","value":"Green","stringRepresentation":"color:Green"},{"context":"CONTEXTLESS","key":"environment","value":"PROD","stringRepresentation":"environment:PROD"}],"problemFilters":[{"id":"45320b06-0000-4000-8000-21c7b3416abd","name":"LedgerCloud SaaS Technical Support"}],"startTime":1796877933000,"endTime":-1,"evidenceDetails":{"totalCount":1,"details":[{"evidenceType":"METRIC","displayName":"Failure rate increase","entity":{"entityId":{"id":"SERVICE-2B4D6F8091A3C5E7","type":"SERVICE"},"name":"SessionManager"},"groupingEntity":{"entityId":{"id":"HOST-4C5D6E7F8091A2B3","type":"HOST"},"name":"usapp01.us-dc.example.com"},"rootCauseRelevant":false,"startTime":1796877933000,"unit":"Percent","valueAfterChangePoint":33.2309,"valueBeforeChangePoint":0.4,"data":{"properties":[{"key":"dt.event.description","value":"16.8 requests/min impacted by a failure rate increase to 33 %. Service method: RetrieveSession"}]}}]},"impactAnalysis":{"impacts":[{"impactType":"SERVICE","impactedEntity":{"entityId":{"id":"SERVICE-2B4D6F8091A3C5E7","type":"SERVICE"},"name":"SessionManager"},"estimatedAffectedUsers":0}]},"recentComments":{"totalCount":0,"pageSize":5,"comments":[]},"linkedProblemInfo":null}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - subject:
+          type: problem
+          key: -9725625226280983823_1796877933000V2
+          external_id: P-90000404
+          title: Failure rate increase
+          state: OPEN
+        kind: updated
+        self: false
+        version: 2026-12-10T04:45:33.000Z#0001

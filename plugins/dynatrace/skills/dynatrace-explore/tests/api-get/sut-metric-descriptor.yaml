@@ -1,0 +1,40 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system dynatrace, scenario
+# core-services-process-crash-loop). `rwtask test` replays this file.
+resource: dynatrace/connections/sut-212
+inputs:
+  path: metrics/builtin:host.cpu.usage
+now: '2026-12-10T05:14:38.941Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/metrics/builtin:host.cpu.usage'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"metricId":"builtin:host.cpu.usage","displayName":"CPU usage %","description":"","unit":"Percent","dduBillable":false,"created":0,"lastWritten":1796879679361,"entityType":["HOST"],"aggregationTypes":["auto","avg","max","min"],"transformations":["filter","fold","limit","names","sort","splitBy","default"],"defaultAggregation":{"type":"avg"},"dimensionDefinitions":[{"key":"dt.entity.host","name":"dt.entity.host","displayName":"dt.entity.host","index":0,"type":"ENTITY"}],"tags":[],"metricValueType":{"type":"unknown"},"scalar":false,"resolutionInfSupported":true}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    response:
+      path: /api/v2/metrics/builtin:host.cpu.usage
+      body:
+        metricId: builtin:host.cpu.usage
+        unit: Percent

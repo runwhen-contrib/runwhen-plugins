@@ -1,0 +1,147 @@
+# Hand-written from Dynatrace's documented problems list (https://docs.dynatrace.com/docs/dynatrace-api/environment-api/problems-v2/problems/get-problems-list); the SUT has too few problems to page.
+# maxPages 1 and a nextPageKey: the run is cut, so the problems the last poll knew open and that were not
+# read stay in the cursor instead of being forgotten. `rwtask test` replays this file.
+resource: dynatrace/connections/acme-prod
+inputs:
+  cursor: '{"v":1,"at":1796879000000,"open":["111_1796878900000V2","333_1796878000000V2"]}'
+settings:
+  maxPages: 1
+now: '2026-12-10T05:11:51.948Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/problems?from=1796878400000&pageSize=500&sort=%2BstartTime'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |
+    {
+     "totalCount": 600,
+     "pageSize": 500,
+     "nextPageKey": "AQAAABQBAAAABQ==",
+     "problems": [
+      {
+       "problemId": "111_1796878900000V2",
+       "displayId": "P-1",
+       "title": "Process unavailable",
+       "impactLevel": "INFRASTRUCTURE",
+       "severityLevel": "AVAILABILITY",
+       "status": "CLOSED",
+       "affectedEntities": [
+        {
+         "entityId": {
+          "id": "HOST-1111111111111111",
+          "type": "HOST"
+         },
+         "name": "web-01"
+        }
+       ],
+       "impactedEntities": [
+        {
+         "entityId": {
+          "id": "HOST-1111111111111111",
+          "type": "HOST"
+         },
+         "name": "web-01"
+        }
+       ],
+       "rootCauseEntity": null,
+       "managementZones": [
+        {
+         "id": "1",
+         "name": "Web"
+        }
+       ],
+       "entityTags": [],
+       "problemFilters": [
+        {
+         "id": "a",
+         "name": "Default"
+        }
+       ],
+       "startTime": 1796878900000,
+       "endTime": 1796879100000
+      },
+      {
+       "problemId": "222_1796879200000V2",
+       "displayId": "P-2",
+       "title": "Process unavailable",
+       "impactLevel": "INFRASTRUCTURE",
+       "severityLevel": "AVAILABILITY",
+       "status": "OPEN",
+       "affectedEntities": [
+        {
+         "entityId": {
+          "id": "HOST-1111111111111111",
+          "type": "HOST"
+         },
+         "name": "web-01"
+        }
+       ],
+       "impactedEntities": [
+        {
+         "entityId": {
+          "id": "HOST-1111111111111111",
+          "type": "HOST"
+         },
+         "name": "web-01"
+        }
+       ],
+       "rootCauseEntity": null,
+       "managementZones": [
+        {
+         "id": "1",
+         "name": "Web"
+        }
+       ],
+       "entityTags": [],
+       "problemFilters": [
+        {
+         "id": "a",
+         "name": "Default"
+        }
+       ],
+       "startTime": 1796879200000,
+       "endTime": -1
+      }
+     ]
+    }
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - kind: closed
+        subject:
+          type: problem
+          key: 111_1796878900000V2
+          external_id: P-1
+          title: Process unavailable
+          state: CLOSED
+        version: '2026-12-10T05:05:00.000Z'
+      - kind: created
+        subject:
+          type: problem
+          key: 222_1796879200000V2
+          external_id: P-2
+          title: Process unavailable
+          state: OPEN
+        version: '2026-12-10T05:06:40.000Z'
+    nextCursor: '{"v":1,"at":1796879511948,"open":["222_1796879200000V2","333_1796878000000V2"]}'

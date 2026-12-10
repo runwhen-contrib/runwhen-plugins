@@ -1,0 +1,38 @@
+# Recorded with `rwtask test --record` against rw-sut topology 212 (system dynatrace, scenario
+# core-services-process-crash-loop). `rwtask test` replays this file.
+# Dynatrace's 400 constraint violation becomes invalid_input with its message.
+resource: dynatrace/connections/sut-212
+inputs:
+  path: entities
+  params:
+    entitySelector: type("HOST"
+now: '2026-12-10T05:14:40.186Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%DT_ENVIRONMENT_URL'
+  - --variable
+  - '%DT_API_TOKEN'
+  - --expand-url
+  - '{{DT_ENVIRONMENT_URL:trim}}/api/v2/entities?entitySelector=type%28%22HOST%22'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: Api-Token {{DT_API_TOKEN:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"error":{"code":400,"message":"Constraints violated.","constraintViolations":[{"path":"entitySelector","message":"Invalid entitySelector: cannot parse 'type(\"HOST\"'","parameterLocation":"QUERY","location":null}]}}
+    400
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - invalid_input
