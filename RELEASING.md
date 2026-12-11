@@ -5,6 +5,8 @@ Each plugin is released on its own. A release is a git tag
 equals the `version` in `plugins/<plugin>/plugin.yaml` (CAP-13). A plugin has
 one semver and its skills inherit it; skills carry no version of their own.
 
+For release snapshots, see [Release plugin snapshots](RELEASE-SNAPSHOTS.md).
+
 ## Bump rules (D22)
 
 | Change | Bump |
@@ -38,6 +40,41 @@ preview before it applies (D23).
 
 A tag whose plugin directory is missing, or whose version differs from
 `plugin.yaml`, fails the workflow before anything is published.
+
+## First snapshot release set
+
+Merging a version bump does not create a tag. After this release PR merges, a
+maintainer tags its merge commit on `main` (the existing release workflow runs
+only when tags are pushed):
+
+```sh
+git fetch origin main
+release_commit=$(git rev-parse origin/main)
+git tag -a core/v0.1.0 "$release_commit" -m "core v0.1.0: first release"
+git tag -a github/v0.1.1 "$release_commit" -m "github v0.1.1: current agent schema"
+git tag -a linear/v0.4.1 "$release_commit" -m "linear v0.4.1: current agent schema"
+git tag -a servicenow/v0.3.1 "$release_commit" -m "servicenow v0.3.1: current agent schema"
+git tag -a slack/v0.1.1 "$release_commit" -m "slack v0.1.1: current agent schema"
+git tag -a kubernetes/v0.7.3 "$release_commit" -m "kubernetes v0.7.3: release existing in-cluster credential fix"
+git push origin core/v0.1.0
+git push origin github/v0.1.1
+git push origin linear/v0.4.1
+git push origin servicenow/v0.3.1
+git push origin slack/v0.1.1
+git push origin kubernetes/v0.7.3
+```
+
+First confirm that `origin/main` contains the reviewed release PR, that the six
+manifest versions still match, and that none of these tags already exists. Never
+move an existing release tag. Wait for all six `release` workflow runs to succeed
+before building the snapshot. Push each tag separately: GitHub suppresses push
+events when more than three tags are pushed together. Core 0.1.0 and Kubernetes 0.7.3 are already authored
+on `main`; this release PR preserves their content exactly.
+
+The first snapshot release jobs pinned these six plugins to SDK
+`44a10af4b601fb782190831b1844886c9a160e1c`, matching the snapshot consumer's
+schema. Those release tags and their existing assets are immutable. Current PR
+validation uses the connector-aware SDK pin described below.
 
 The SDK the plugins are validated, replayed and compiled with is pinned in
 `.github/workflows/plugins.yml` (`SDK_REF`, an immutable commit shared by every plugin). Every skill

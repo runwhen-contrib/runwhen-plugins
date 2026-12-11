@@ -2,15 +2,15 @@ name: release
 
 on:
   push:
-    tags: ['*/v*']
+    tags: ['*/v*', '!snapshot/v*']
 
 permissions:
   contents: write
 
 env:
-  # GitHub requires reviewed SDK #59; its release must not inherit an older repository override.
-  # Other plugin releases retain their configured SDK_REF behavior.
-  SDK_REF: ${{ startsWith(github.ref_name, 'github/v') && '628031035407c047c116b54c697263adc685feff' || vars.SDK_REF }}
+  # Match the snapshot consumer's reviewed schema for this release set. Other plugins
+  # retain the repository override; these six pins cannot be changed by that variable.
+  SDK_REF: ${{ (startsWith(github.ref_name, 'core/v') || startsWith(github.ref_name, 'github/v') || startsWith(github.ref_name, 'linear/v') || startsWith(github.ref_name, 'servicenow/v') || startsWith(github.ref_name, 'slack/v') || startsWith(github.ref_name, 'kubernetes/v')) && '44a10af4b601fb782190831b1844886c9a160e1c' || vars.SDK_REF }}
 
 jobs:
   release:

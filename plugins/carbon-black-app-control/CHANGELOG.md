@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Use connector/connection terminology in plugin content. No permission changes.
+
 ## 0.1.0
 
 - New plugin for Carbon Black App Control (formerly Bit9), REST API v1.

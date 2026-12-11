@@ -1,0 +1,221 @@
+name: snapshot
+
+on:
+  pull_request:
+    paths:
+      - "snapshot.yaml"
+      - "ci/build_snapshot.py"
+      - "ci/snapshot-runtimes.yaml"
+      - "ci/snapshot.Dockerfile"
+      - "ci/tests/test_build_snapshot.py"
+      - "plugins/plugin-tools/**"
+      - ".github/workflows/snapshot.yml"
+  push:
+    tags: ["snapshot/v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "New snapshot version (v1, v2, ...); dispatch from main only"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snapshot-${{ github.event_name == 'workflow_dispatch' && format('snapshot/{0}', inputs.version) || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  # SDK determines compiled snapshot metadata; match the consumer's schema,
+  # including connectionless core agent templates.
+  # Do not inherit the mutable SDK_REF variable: this pin is reviewed with the snapshot.
+  SDK_REF: "44a10af4b601fb782190831b1844886c9a160e1c"
+  PAPI_REF: "7355c6a1734be169ddfd1adba29ac8093d24f833"
+  IMAGE: us-docker.pkg.dev/runwhen-nonprod-shared/private-platform-images/plugin-snapshot
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned producer SDK
+        run: pip install pytest pyyaml "runwhen-capability @ git+https://github.com/runwhen-contrib/runwhen-capability@${SDK_REF}"
+      - name: Builder and shared exporter tests
+        run: python -m pytest ci/tests/test_build_snapshot.py plugins/plugin-tools/tests/unit/test_snapshot.py -q
+      - name: Build the exact reviewed allowlist
+        run: python ci/build_snapshot.py --config snapshot.yaml --output-dir dist --release ci
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snapshot-check
+          path: |
+            dist/snapshot.tar
+            dist/snapshot-manifest.json
+          if-no-files-found: error
+
+  publish:
+    needs: check
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      REQUESTED_VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      PAPI_READ_TOKEN: ${{ secrets.PLUGIN_SNAPSHOT_PAPI_READ_TOKEN }}
+      WI_PROVIDER: ${{ secrets.RUNWHEN_NONPROD_SHARED_WI_PROVIDER }}
+      WI_SA: ${{ secrets.RUNWHEN_NONPROD_SHARED_WI_SA }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate release version and source
+        id: release
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = workflow_dispatch ]; then
+            [ "$GITHUB_REF" = refs/heads/main ] || { echo 'Dispatch releases from main only' >&2; exit 1; }
+            version="$REQUESTED_VERSION"
+          else
+            version="${GITHUB_REF_NAME#snapshot/}"
+          fi
+          [[ "$version" =~ ^v[1-9][0-9]*$ ]] || { echo 'Version must be v1, v2, ...' >&2; exit 1; }
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo 'Snapshot releases must be on main' >&2; exit 1; }
+          tag="snapshot/$version"
+          if [ "$EVENT_NAME" = workflow_dispatch ] && git show-ref --verify --quiet "refs/tags/$tag"; then
+            echo 'Snapshot tag already exists; versions are immutable' >&2
+            exit 1
+          fi
+          printf 'version=%s\ntag=%s\n' "$version" "$tag" >> "$GITHUB_OUTPUT"
+          printf 'RELEASE_VERSION=%s\nRELEASE_TAG=%s\n' "$version" "$tag" >> "$GITHUB_ENV"
+      - name: Require publication credentials
+        run: |
+          set -euo pipefail
+          [ -n "$PAPI_READ_TOKEN" ] || { echo 'Set PLUGIN_SNAPSHOT_PAPI_READ_TOKEN for the pinned private consumer checkout' >&2; exit 1; }
+          [ -n "$WI_PROVIDER" ] && [ -n "$WI_SA" ] || { echo 'Set RUNWHEN_NONPROD_SHARED_WI_PROVIDER and RUNWHEN_NONPROD_SHARED_WI_SA' >&2; exit 1; }
+      - name: Refuse an existing release
+        run: |
+          python - <<'PY'
+          import os
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          tag = urllib.parse.quote(os.environ["RELEASE_TAG"], safe="")
+          url = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/releases/tags/{tag}"
+          request = urllib.request.Request(url, headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json"})
+          try:
+              with urllib.request.urlopen(request) as response:
+                  response.read()
+          except urllib.error.HTTPError as exc:
+              if exc.code != 404:
+                  raise SystemExit(f"Cannot check release availability: HTTP {exc.code}") from None
+          else:
+              raise SystemExit("Release already exists; versions and assets are immutable")
+          PY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned producer SDK
+        run: pip install pyyaml "runwhen-capability @ git+https://github.com/runwhen-contrib/runwhen-capability@${SDK_REF}"
+      - name: Build release tar
+        run: python ci/build_snapshot.py --config snapshot.yaml --output-dir dist --release "$RELEASE_VERSION"
+      - name: Checkout the real pinned papi consumer
+        uses: actions/checkout@v4
+        with:
+          repository: project-468/468-platform
+          ref: ${{ env.PAPI_REF }}
+          token: ${{ secrets.PLUGIN_SNAPSHOT_PAPI_READ_TOKEN }}
+          path: .snapshot-consumer
+          persist-credentials: false
+      - name: Install the consumer's locked dependencies separately
+        run: |
+          set -euo pipefail
+          python -m venv .consumer-venv
+          .consumer-venv/bin/pip install poetry==2.2.1
+          cd .snapshot-consumer/backend-services-v2
+          VIRTUAL_ENV="$GITHUB_WORKSPACE/.consumer-venv" PATH="$GITHUB_WORKSPACE/.consumer-venv/bin:$PATH" poetry install --only main --no-root --no-interaction
+      - name: Run the real consumer's database-free import checks
+        env:
+          PYTHONPATH: .snapshot-consumer/backend-services-v2
+          # Settings require a logical Redis DB even though load_snapshot does no I/O.
+          REDIS_DB: "0"
+        run: |
+          .consumer-venv/bin/python - <<'PY'
+          import json
+          from pathlib import Path
+          from papi.plugins.snapshot_import import load_snapshot
+
+          manifest = json.loads(Path("dist/snapshot-manifest.json").read_text())
+          checked = load_snapshot(Path("dist/snapshot.tar"), manifest["sha256"])
+          assert len(checked.entries) == len(manifest["plugins"])
+          print(f"papi load_snapshot accepted {len(checked.entries)} versions and {len(checked.runtimes)} runtimes: {checked.sha256}")
+          Path(".snapshot-verified-sha256").write_text(checked.sha256)
+          PY
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.RUNWHEN_NONPROD_SHARED_WI_PROVIDER }}
+          service_account: ${{ secrets.RUNWHEN_NONPROD_SHARED_WI_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Refuse an existing image tag
+        run: |
+          set -euo pipefail
+          gcloud artifacts repositories describe private-platform-images --project runwhen-nonprod-shared --location us --format='value(name)'
+          if gcloud artifacts docker images describe "$IMAGE:$RELEASE_VERSION" > existing-image.txt 2> image-error.txt; then
+            echo 'Image tag already exists; snapshot versions are immutable' >&2
+            exit 1
+          elif ! grep -q 'NOT_FOUND' image-error.txt; then
+            cat image-error.txt >&2
+            exit 1
+          fi
+          gcloud --quiet auth configure-docker us-docker.pkg.dev
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Publish snapshot image
+        id: image
+        uses: docker/build-push-action@v6
+        with:
+          context: dist
+          file: ci/snapshot.Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ steps.release.outputs.version }}
+      - name: Record the published digest
+        env:
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          python ci/build_snapshot.py --config snapshot.yaml --output-dir dist --release "$RELEASE_VERSION" --image "$IMAGE@$IMAGE_DIGEST"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path("dist/snapshot-manifest.json").read_text())
+          assert manifest["sha256"] == Path(".snapshot-verified-sha256").read_text(), "Tar changed after consumer verification"
+          PY
+      - name: Tag a manual release
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git tag -a "$RELEASE_TAG" "$GITHUB_SHA" -m "Plugin snapshot $RELEASE_VERSION"
+          git push origin "refs/tags/$RELEASE_TAG"
+      - name: Publish the release manifest
+        run: gh release create "$RELEASE_TAG" dist/snapshot-manifest.json --verify-tag --title "Plugin snapshot $RELEASE_VERSION" --notes "Reviewed plugin allowlist from snapshot.yaml. Mirror the manifest's image by digest and pass its tar sha256 to platform.plugins.snapshot."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-snapshot-${{ steps.release.outputs.version }}
+          path: |
+            dist/snapshot.tar
+            dist/snapshot-manifest.json
+          if-no-files-found: error
