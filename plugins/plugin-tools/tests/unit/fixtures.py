@@ -42,8 +42,8 @@ def make_plugin_tree(
         "README.md": FileEntry(f"# {name}\n".encode()),
     }
     if integration:
-        tree["integration/integration.yaml"] = FileEntry(
-            f"apiVersion: runwhen.com/integration/v1\nplatform: {name}\ntitle: {name}\n".encode()
+        tree[f"connectors/{name}/connector.yaml"] = FileEntry(
+            f"apiVersion: runwhen.com/connector/v1\ntitle: {name}\n".encode()
         )
     for skill in skills:
         base = f"skills/{skill}"

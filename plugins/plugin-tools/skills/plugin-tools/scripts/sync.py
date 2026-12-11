@@ -9,9 +9,9 @@ from plugin_tools.sync import InputInvalid, SyncRequest, run_sync
 from runwhen_capability.rwerrors import RwError
 
 
-def main(ctx, source, known=None, max_versions=None, limits=None):
+def main(ctx, source, known=None, max_versions=None, limits=None, dependencies=None):
     try:
-        request = SyncRequest.parse(source, known, max_versions, limits)
+        request = SyncRequest.parse(source, known, max_versions, limits, dependencies=dependencies)
         credential = credential_from_env(os.environ)
     except (InputInvalid, CredentialError) as exc:
         raise RwError("invalid_input", str(exc)) from None

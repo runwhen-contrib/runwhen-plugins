@@ -13,6 +13,7 @@ from typing import Any
 
 import runwhen_capability
 from runwhen_capability.contracts import TreeEntry
+from runwhen_capability.plugin.deps import CompiledDependency
 
 from plugin_tools.archive import FileEntry
 from plugin_tools.manifest import Detail, InvalidPlugin, summarize
@@ -27,17 +28,22 @@ class SdkCompiler:
     def __init__(self) -> None:
         self.version = getattr(runwhen_capability, "__version__", "unknown")
 
-    def compile(self, files: Mapping[str, FileEntry]) -> dict:
+    def compile(
+        self,
+        files: Mapping[str, FileEntry],
+        *,
+        dependencies: Mapping[str, CompiledDependency] | None = None,
+    ) -> dict:
         sdk = importlib.import_module("runwhen_capability.plugin")
         entries = [TreeEntry(p, f.data, f.executable) for p, f in files.items()]
         try:
-            diagnostics = sdk.validate_entries(entries)
+            diagnostics = sdk.validate_entries(entries, dependencies=dependencies)
             errors = [d for d in diagnostics if d.severity == "error"]
             if errors:
                 raise sdk.PluginInvalid(errors)
             for d in diagnostics:
                 log.warning("plugin diagnostic %s", _diagnostic_detail(d))
-            return sdk.compile_entries(entries, sdk_version=self.version)
+            return sdk.compile_entries(entries, sdk_version=self.version, dependencies=dependencies)
         except sdk.PluginInvalid as exc:
             details = [_diagnostic_detail(d) for d in exc.diagnostics]
             if not details:

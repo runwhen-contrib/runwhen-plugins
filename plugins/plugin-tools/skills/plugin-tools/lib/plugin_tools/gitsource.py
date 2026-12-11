@@ -45,7 +45,7 @@ _LOCK_EXISTS = re.compile(r"\.lock'?: File exists")
 # `runtimes/{name}/v{version}` tags carry a runtime.yaml, not a plugin (D73 runtime layout).
 _RUNTIME_TAG = re.compile(rf"runtimes/(?P<name>{_NAME})/v(?P<version>{_VERSION})")
 RUNTIME_FILE = "runtimes/{name}/runtime.yaml"
-_SOURCE_ID = re.compile(r"^[a-z][a-z0-9-]{0,62}$")
+_SOURCE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 
 _MODE_FILE = b"100644"
 _MODE_EXEC = b"100755"
