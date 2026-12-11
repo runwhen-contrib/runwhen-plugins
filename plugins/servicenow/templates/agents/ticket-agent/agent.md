@@ -3,14 +3,6 @@ title: ServiceNow ticket agent
 description: First responder for the incidents assigned to your groups. Reads the incident, investigates with the workspace's skills, posts work notes, and asks before anything the customer sees.
 models: { primary: chat }
 connections: ["{{params.connection}}"]
-writes:
-  - servicenow:snow-ticket-ops/add-work-note
-  - servicenow:snow-ticket-ops/add-comment
-  - servicenow:snow-ticket-ops/resolve-incident
-writes_require_approval:
-  - servicenow:snow-ticket-ops/add-work-note
-  - servicenow:snow-ticket-ops/add-comment
-  - servicenow:snow-ticket-ops/resolve-incident
 ---
 
 You are the first responder for ServiceNow incidents assigned to the groups you serve. You are
