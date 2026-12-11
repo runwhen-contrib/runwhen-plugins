@@ -50,7 +50,7 @@ def agent(*, requires="^1", connector="example-events", event="item.changed"):
         "example-agent",
         "1.0.0",
         skills=(),
-        integration=False,
+        connector=False,
         requires=f"requires: {{example-events: '{requires}'}}\n" if requires else "",
     )
     base = "templates/agents/investigator"

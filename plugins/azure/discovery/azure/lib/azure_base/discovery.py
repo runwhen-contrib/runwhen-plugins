@@ -25,7 +25,7 @@ PLATFORM = "azure"
 SOURCE = "azure-base/discover"
 BATCH = 500  # items per batch (rw.discovery.v1 itemsBatch)
 GROUP_PLURAL = (
-    "resourcegroups"  # the plural of the type in integration/types.yaml (a test keeps it)
+    "resourcegroups"  # the plural of the type in discovery/azure/types.yaml (a test keeps it)
 )
 LABEL_LIMIT = 50  # Azure allows 50 tags per resource
 LABEL_TEXT = 255

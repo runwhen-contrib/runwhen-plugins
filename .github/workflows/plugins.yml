@@ -9,11 +9,9 @@ permissions:
   contents: read
 
 env:
-  # The runwhen-capability SDK (rwtask) the plugins are validated and replayed with. The
-  # repo variable overrides the pin; bump the pin with the SDK the plugins target.
-  # SDK PR #59: optional coalesceUpdates for reviewed GitHub PR subscription templates.
-  # Immutable public commit; Samir owns SDK merge/release.
-  SDK_REF: ${{ vars.SDK_REF || '628031035407c047c116b54c697263adc685feff' }}
+  # The merged SDK includes connector metadata/maps and dependency-aware templates.
+  # Keep PR validation on this immutable commit across every plugin and CI helper.
+  SDK_REF: 0b730e03688fa6cf1c4f7520382ec9ba3b0664f1
 
 jobs:
   changed:
@@ -37,10 +35,6 @@ jobs:
     needs: changed
     if: needs.changed.outputs.plugins != '[]'
     runs-on: ubuntu-latest
-    env:
-      # Plugin-tools requires cross-plugin templates from SDK #63. Snapshot plugins retain
-      # their reviewed schema; a mutable repository variable must not override either pin.
-      SDK_REF: ${{ matrix.plugin == 'plugin-tools' && 'ca4b7bf91d4b5497640efca50076fc2923afed54' || contains(fromJSON('["core","github","linear","servicenow","slack","kubernetes"]'), matrix.plugin) && '44a10af4b601fb782190831b1844886c9a160e1c' || vars.SDK_REF || '628031035407c047c116b54c697263adc685feff' }}
     strategy:
       fail-fast: false
       matrix:
@@ -70,7 +64,7 @@ jobs:
       - name: Validate
         if: env.SDK_REF != ''
         run: rwtask validate "plugins/${{ matrix.plugin }}"
-      - name: Integration registers through papi's pack validator
+      - name: Connector registers through papi's pack validator
         if: env.SDK_REF != ''
         run: |
           set -euo pipefail
@@ -113,5 +107,5 @@ jobs:
           python-version: "3.12"
       - run: >-
           pip install pytest pyyaml
-          "runwhen-capability @ git+https://github.com/runwhen-contrib/runwhen-capability@44a10af4b601fb782190831b1844886c9a160e1c"
+          "runwhen-capability @ git+https://github.com/runwhen-contrib/runwhen-capability@${SDK_REF}"
       - run: python -m pytest ci/tests porting/tools/tests -q

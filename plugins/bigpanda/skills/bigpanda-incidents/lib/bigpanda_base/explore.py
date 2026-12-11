@@ -1,7 +1,7 @@
 """api-get: one GET of an allow-listed BigPanda v2.0 read path, bounded. The explore task.
 
 The allow-list is here in code, not in an input: environments, incidents (with alerts), incident tags,
-incident tag definitions and incident activities. API keys, users, roles, integrations (which hold
+incident tag definitions and incident activities. API keys, users, roles, connectors (which hold
 webhook credentials) and every other path are never reachable, and nothing but GET is sent.
 `{environmentId}` in a path stands for the connection's own environment.
 """

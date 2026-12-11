@@ -4,7 +4,7 @@ description: >-
   GET any allow-listed BigPanda REST v2.0 read path (environments, an environment's incidents and one
   incident, incident tags, incident tag definitions, incident activities) with any query parameters, and
   read the raw JSON. Use when no other BigPanda skill fits the question, or to explore what the API holds
-  before a specific skill exists. Read-only; never reaches API keys, users, roles or integrations.
+  before a specific skill exists. Read-only; never reaches API keys, users, roles or connectors.
 runwhen:
   appliesTo:
     types: [bigpanda]

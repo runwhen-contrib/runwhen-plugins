@@ -1,6 +1,6 @@
 """What a role may do, as PostgreSQL permissions: the pure half of check-permissions.
 
-A rule is one of (see integration/schemas/pg-permission.json):
+A rule is one of (see connectors/postgres/schemas/pg-permission.json):
 
     {role: pg_monitor}                                  membership, with the role's privileges
     {database: orders | "*", privilege: CONNECT|CREATE|TEMPORARY}

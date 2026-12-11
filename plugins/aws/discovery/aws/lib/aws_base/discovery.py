@@ -4,7 +4,7 @@ rw.discovery.v1 sync.
 The aws calls return plain facts; `build_sync` turns them into the recorded sync (open, item
 batches, commit) that papi's resource-sync API takes (CONTRACTS.md, "Discovery sync").
 
-Region is a type (integrations/aws types.yaml). Every region that was tried is a region
+Region is a type (connectors/aws types.yaml). Every region that was tried is a region
 item with its own function partition: `complete` (also with count 0, so functions an earlier run
 found there are swept when they are gone), or `forbidden` / `failed` when it could not be read, in
 which case nothing under it is swept."""

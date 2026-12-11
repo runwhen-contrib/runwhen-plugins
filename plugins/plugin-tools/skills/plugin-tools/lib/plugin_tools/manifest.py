@@ -16,6 +16,7 @@ from runwhen_capability.contracts import (
     split_frontmatter,
     validate,
 )
+from runwhen_capability.plugin.tree import layout_allows
 
 from plugin_tools.archive import E_INVALID_PLUGIN, FileEntry
 
@@ -24,16 +25,6 @@ MAX_RULES = 10
 MAX_RULE_WORDS = 80
 
 PLUGIN_YAML = "plugin.yaml"
-INTEGRATION_FILES = (
-    "integration/integration.yaml",
-    "integration/types.yaml",
-    "integration/facets.yaml",
-    "integration/dependencies.yaml",
-)
-
-_ROOT_FILES = frozenset({PLUGIN_YAML, "README.md", "LICENSE", "CHANGELOG.md", "connections.yaml"})
-_INTEGRATION_TREES = ("integration/schemas/", "integration/auth/")
-_SKILL_SUBTREES = ("scripts/", "lib/", "schemas/", "references/", "assets/", "tests" + "/")
 _SKILL_PATH = re.compile(r"^skills/([^/]+)/(.+)$")
 _RULE_PATH = re.compile(r"^rules/([^/]+)\.md$")
 _KNOWLEDGE_PATH = re.compile(r"^knowledge/([^/]+)\.md$")
@@ -134,17 +125,7 @@ def _check_markdown(
 
 def _layout_problem(path: str) -> bool:
     """True when `path` is outside the archive.md section 3a allowlist."""
-    if path in _ROOT_FILES or path in INTEGRATION_FILES:
-        return False
-    if path.startswith(_INTEGRATION_TREES):
-        return False
-    if _RULE_PATH.match(path) or _KNOWLEDGE_PATH.match(path):
-        return False
-    m = _SKILL_PATH.match(path)
-    if m:
-        rest = m[2]
-        return not (rest in ("SKILL.md", "tasks.yaml") or rest.startswith(_SKILL_SUBTREES))
-    return True
+    return not layout_allows(path)
 
 
 def check_layout_paths(files: Mapping[str, FileEntry]) -> None:

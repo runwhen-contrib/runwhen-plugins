@@ -637,7 +637,7 @@ def test_a_compiled_auth_plan_for_each_method_fits_the_auth_plan_schema(method):
     }[method]
     plan = {
         "connection": "prod-account",
-        "integration": "aws@0.1.0",
+        "connector": "aws@0.1.0",
         "authMethod": method,
         "credentialType": spec["produces"],
         "reference": (

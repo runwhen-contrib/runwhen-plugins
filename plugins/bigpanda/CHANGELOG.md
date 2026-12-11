@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Use connector/connection terminology in plugin content. No permission changes.
+
 ## 0.1.1
 
 - The webhook's setup step writes its body example with a space before the closing brace, so papi's template

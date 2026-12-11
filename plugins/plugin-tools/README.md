@@ -27,7 +27,7 @@ The source `id` accepts lower-case letters, digits and hyphens, beginning with a
 
 - `sync` (runnable): lists a git source's tags, validates and compiles each new plugin version
   with the SDK, builds its deterministic archive and returns a manifest.
-  - Credential: `git/https-token` only. `git/github-app` is defined in the integration but unused
+  - Credential: `git/https-token` only. `git/github-app` is defined in the connector but unused
     (a task cannot accept either of two credential types).
   - `maxVersions` is at most 20 (a larger value is clamped): there are 20 archive slots.
 - `validate-upload` (**NOT RUNNABLE YET**): the upload's bytes are only reachable through the

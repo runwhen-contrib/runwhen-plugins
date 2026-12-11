@@ -1,4 +1,4 @@
-"""Auth script for the `token` method of the git integration (D67, CONTRACTS F7).
+"""Auth script for the `token` method of the git connector (D67, CONTRACTS F7).
 
 Runs in the executor before the task script. It turns the credential reference (a Secret, Vault
 path or file holding the token) and the connection's input into the `git/https-token` environment,

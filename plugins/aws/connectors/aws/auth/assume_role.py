@@ -1,4 +1,4 @@
-"""Auth script for the `assume-role` method of the aws integration (D67, CONTRACTS F7).
+"""Auth script for the `assume-role` method of the aws connector (D67, CONTRACTS F7).
 
 Turns base credentials into the temporary credentials of an IAM role, by running
 `aws sts assume-role` in the executor and writing the result to $RW_AUTH_OUT_ENV:

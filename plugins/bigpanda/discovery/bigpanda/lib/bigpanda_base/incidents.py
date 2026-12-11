@@ -81,7 +81,7 @@ def _tag_values(value):
 
 
 def incident_tags(incident):
-    """{tag_id: value or [values]} from incident_tags (Incidents v2) or tags (the integration reference)."""
+    """{tag_id: value or [values]} from incident_tags (Incidents v2) or tags (the connector reference)."""
     out = {}
     raw = incident.get("incident_tags")
     if not isinstance(raw, list):

@@ -27,10 +27,10 @@ def make_plugin_tree(
     name: str,
     version: str,
     skills: tuple[str, ...] = ("a",),
-    integration: bool = True,
+    connector: bool = True,
     requires: str = "",
 ) -> dict[str, FileEntry]:
-    """A minimal valid plugin: plugin.yaml, one task per skill, optionally an integration.
+    """A minimal valid plugin: plugin.yaml, one task per skill, optionally a connector.
 
     `requires` is raw plugin.yaml text (e.g. "requires: {kubernetes: ^0.2}\n") appended as is.
     """
@@ -41,7 +41,7 @@ def make_plugin_tree(
         ),
         "README.md": FileEntry(f"# {name}\n".encode()),
     }
-    if integration:
+    if connector:
         tree[f"connectors/{name}/connector.yaml"] = FileEntry(
             f"apiVersion: runwhen.com/connector/v1\ntitle: {name}\n".encode()
         )

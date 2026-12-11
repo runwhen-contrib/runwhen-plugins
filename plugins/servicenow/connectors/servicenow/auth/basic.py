@@ -1,7 +1,7 @@
-"""Auth script for the `basic` method of the servicenow integration (D67, CONTRACTS F7).
+"""Auth script for the `basic` method of the servicenow connector (D67, CONTRACTS F7).
 
 Runs in the executor before the task script. It turns the credential reference (a Secret, Vault
-path or file holding the integration user's `username` and `password`) and the connection's
+path or file holding the connection user's `username` and `password`) and the connection's
 `instanceUrl` input into the `servicenow/api` environment, by writing `NAME=value` lines to
 $RW_AUTH_OUT_ENV:
 

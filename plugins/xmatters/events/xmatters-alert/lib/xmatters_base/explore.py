@@ -3,7 +3,7 @@
 The allow-list is here in code, not in an input: events and what they notified, groups and
 on-call schedules, people, roles, workflows (plans, forms), sites, services and incidents. Never
 reachable: the OAuth token endpoint, devices (phone numbers and addresses), workflow endpoints
-and constants (they hold integration credentials), imports, uploads and security audits. Nothing
+and constants (they hold connector credentials), imports, uploads and security audits. Nothing
 but GET is sent.
 """
 

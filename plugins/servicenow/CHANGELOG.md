@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- Use connector/connection terminology in plugin content. No permission changes.
+
 ## 0.3.1
 
 - Remove retired agent-template write declarations so the plugin validates with the current SDK.
