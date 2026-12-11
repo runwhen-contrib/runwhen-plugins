@@ -5,6 +5,8 @@ Each plugin is released on its own. A release is a git tag
 equals the `version` in `plugins/<plugin>/plugin.yaml` (CAP-13). A plugin has
 one semver and its skills inherit it; skills carry no version of their own.
 
+For release snapshots, see [Release plugin snapshots](RELEASE-SNAPSHOTS.md).
+
 ## Bump rules (D22)
 
 | Change | Bump |
