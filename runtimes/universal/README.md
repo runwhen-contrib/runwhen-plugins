@@ -30,8 +30,23 @@ and az telemetry are off.
 `requirements.in` repeats the versions the base already ships for what the SDK depends on, so the
 lock never moves them. One exception: `python-dateutil` is `2.9.0.post0` (the base has 4.0.0)
 because `botocore` requires `< 3`; `pip check` passes for the whole venv. `SDK_VERSION` in the
-Dockerfile is a check, not an install: the build fails if the base ships another SDK version. To
-move the SDK, move `BASE_IMAGE`, `SDK_VERSION` and `runtime.yaml` `tools.runwhen-capability` together.
+Dockerfile checks the package version in `runtime.yaml` `tools.runwhen-capability`. `SDK_REF`
+pins the installed SDK to `ca4b7bf91d4b5497640efca50076fc2923afed54`, replacing the base's SDK
+without resolving its dependencies. Build and smoke checks verify pip's recorded git commit;
+smoke also verifies the dependency-aware validate/compile APIs. A package version of `0.7.0`
+alone cannot distinguish these unreleased SDK changes.
+
+## Plugin source-sync pairing
+
+`plugin-tools` is delivered as a plugin task archive, not installed in this image. Cross-plugin
+agent templates require **plugin-tools 2.1.0** together with this **universal 1.1.1** image and the
+SDK commit above. Updating papi's SDK or only the runtime image does not update that task archive.
+
+After the SDK/compiler PRs merge, release plugin-tools 2.1.0. Merge this runtime change so CI
+builds, smoke-tests and publishes both architectures. Pin CI's real pushed digests in a follow-up
+PR, then tag `runtimes/universal/v1.1.1`. Sync the public source to register the new plugin-tools
+archive and universal runtime before syncing LedgerCloud 0.1.1. Runtime digests remain placeholders
+until the publish/pin steps; no release or runtime registration is performed by this PR.
 
 ## Size budget
 

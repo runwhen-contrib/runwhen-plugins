@@ -12,10 +12,11 @@
 ARG BASE_IMAGE=ghcr.io/runwhen-contrib/rw-tasks-codecollection@sha256:3e757f95b195595b4a6770ed6d37b934c55522c8ca2a28c86f205878faba67ed
 FROM ${BASE_IMAGE}
 
-# The SDK comes with the base, so this ARG is a check, not an install: the build fails if the base
-# ships another runwhen-capability version than the one this runtime says it carries (runtime.yaml
-# tools.runwhen-capability). Moving the SDK means moving BASE_IMAGE and this value together.
+# Install the immutable SDK commit required by plugin-tools 2.1.0. Several unreleased SDK
+# commits report 0.7.0, so the package version alone cannot identify the compiler contract.
+# Keep the inherited toolbox base pinned and replace only its SDK without resolving dependencies.
 ARG SDK_VERSION=0.7.0
+ARG SDK_REF=ca4b7bf91d4b5497640efca50076fc2923afed54
 ARG TARGETARCH
 
 # The base is Debian (trixie) with apt, so git and tzdata come from the distribution. They are not
@@ -24,11 +25,13 @@ ARG TARGETARCH
 # on a non-root user, so every install below switches to root and the last one switches back.
 USER root
 RUN set -eu; \
-    installed="$(python3 -c 'import importlib.metadata as m; print(m.version("runwhen-capability"))')"; \
-    [ "${installed}" = "${SDK_VERSION}" ] || { echo "base ships runwhen-capability ${installed}, SDK_VERSION is ${SDK_VERSION}" >&2; exit 1; }; \
     apt-get update; \
     apt-get install -y --no-install-recommends git tzdata; \
     rm -rf /var/lib/apt/lists/*
+RUN /opt/venv/bin/pip install --no-cache-dir --force-reinstall --no-deps \
+      "runwhen-capability @ git+https://github.com/runwhen-contrib/runwhen-capability@${SDK_REF}" \
+    && /opt/venv/bin/python -c 'import importlib.metadata as m, json, sys; d=m.distribution("runwhen-capability"); assert d.version == sys.argv[1]; assert json.loads(d.read_text("direct_url.json"))["vcs_info"]["commit_id"] == sys.argv[2]' "${SDK_VERSION}" "${SDK_REF}" \
+    && /opt/venv/bin/pip check
 
 # gke-gcloud-auth-plugin (the kubernetes plugin's `gke` auth method writes a kubeconfig that runs
 # it): Google's release tarball of the Cloud SDK component, pinned by revision and checked against
@@ -212,7 +215,7 @@ ENV CLOUDSDK_PYTHON=python3 \
 # so blank the ones that would make this image look like rw-task (a label cannot be removed in a
 # child image, only emptied) and say what it is. RUNTIME_VERSION equals runtime.yaml's version
 # (ci/tests/test_universal_runtime.py checks it).
-ARG RUNTIME_VERSION=1.1.0
+ARG RUNTIME_VERSION=1.1.1
 LABEL io.runwhen.capability="" \
       io.runwhen.sbom="" \
       com.runwhen.capability.manifest.v1="" \

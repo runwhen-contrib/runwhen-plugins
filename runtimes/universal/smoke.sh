@@ -84,9 +84,22 @@ python3 -c "import zoneinfo; zoneinfo.ZoneInfo('America/New_York')"
 # The SDK, its RE2 dependency and the libraries skills import, at the pinned versions.
 python3 - <<'PY'
 import importlib.metadata as md
+import inspect
+import json
 
 import boto3, dateutil, jmespath, kubernetes, re2, requests, runwhen_capability, yaml  # noqa: F401,E401
+from runwhen_capability.plugin import compile_entries, validate_entries
 from runwhen_capability.serve import resolve_concurrency  # noqa: F401  (0.6.0: parallel runs per pod)
+
+# A version-string check also passed with the older 0.7.0 compiler inherited from the base.
+sdk_ref = "ca4b7bf91d4b5497640efca50076fc2923afed54"
+provenance = json.loads(md.distribution("runwhen-capability").read_text("direct_url.json"))
+if provenance.get("vcs_info", {}).get("commit_id") != sdk_ref:
+    raise SystemExit(f"runwhen-capability: expected SDK commit {sdk_ref}")
+for api in (validate_entries, compile_entries):
+    if "dependencies" not in inspect.signature(api).parameters:
+        raise SystemExit(f"{api.__name__} lacks dependency-aware compilation")
+print("runwhen-capability commit", sdk_ref)
 
 want = {
     "runwhen-capability": "0.7.0",
