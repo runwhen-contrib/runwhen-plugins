@@ -54,13 +54,19 @@ git tag -a linear/v0.4.1 "$release_commit" -m "linear v0.4.1: current agent sche
 git tag -a servicenow/v0.3.1 "$release_commit" -m "servicenow v0.3.1: current agent schema"
 git tag -a slack/v0.1.1 "$release_commit" -m "slack v0.1.1: current agent schema"
 git tag -a kubernetes/v0.7.3 "$release_commit" -m "kubernetes v0.7.3: release existing in-cluster credential fix"
-git push origin core/v0.1.0 github/v0.1.1 linear/v0.4.1 servicenow/v0.3.1 slack/v0.1.1 kubernetes/v0.7.3
+git push origin core/v0.1.0
+git push origin github/v0.1.1
+git push origin linear/v0.4.1
+git push origin servicenow/v0.3.1
+git push origin slack/v0.1.1
+git push origin kubernetes/v0.7.3
 ```
 
 First confirm that `origin/main` contains the reviewed release PR, that the six
 manifest versions still match, and that none of these tags already exists. Never
 move an existing release tag. Wait for all six `release` workflow runs to succeed
-before building the snapshot. Core 0.1.0 and Kubernetes 0.7.3 are already authored
+before building the snapshot. Push each tag separately: GitHub suppresses push
+events when more than three tags are pushed together. Core 0.1.0 and Kubernetes 0.7.3 are already authored
 on `main`; this release PR preserves their content exactly.
 
 The CI and release jobs pin these six plugins to SDK
@@ -71,6 +77,6 @@ consistently. Other plugins retain their existing SDK selection.
 
 The SDK the plugins are validated, replayed and compiled with is pinned in
 `.github/workflows/plugins.yml` (`SDK_REF`; the repo variable overrides it except for the six pinned snapshot-release
-plugins listed below). Every skill
+plugins listed above). Every skill
 must have recorded fixtures (`skills/<skill>/tests/<task>/*.yaml`): `rwtask test` fails a skill
 without them.
