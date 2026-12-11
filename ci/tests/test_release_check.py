@@ -5,7 +5,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from release_check import check_tag, parse_tag  # noqa: E402
+from release_check import check_tag, parse_tag
 
 
 @pytest.fixture
@@ -47,3 +47,54 @@ def test_check_tag_unknown_plugin_dir(repo):
 def test_check_tag_version_mismatch(repo):
     with pytest.raises(ValueError, match="0.2.0"):
         check_tag("kubernetes/v0.2.0", repo)
+
+
+def test_plugin_tools_release_pins_the_same_sdk_as_its_pr_checks():
+    import re
+
+    import yaml
+
+    workflows = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+    release = yaml.safe_load((workflows / "release.yml").read_text())
+    checks = yaml.safe_load((workflows / "plugins.yml").read_text())
+    release_pin = re.match(
+        r"\$\{\{\s*startsWith\(github.ref_name, 'plugin-tools/v'\) && '([0-9a-f]{40})' \|\| ",
+        release["env"]["SDK_REF"],
+    )
+    assert release_pin, "plugin-tools releases must select their SDK before any repository override"
+    sdk_commit = release_pin.group(1)
+    assert sdk_commit == "ca4b7bf91d4b5497640efca50076fc2923afed54"
+    assert (
+        f"matrix.plugin == 'plugin-tools' && '{sdk_commit}'"
+        in checks["jobs"]["plugin"]["env"]["SDK_REF"]
+    )
+    # The remaining expression preserves GitHub's reviewed pin and every other plugin's override.
+    assert release["env"]["SDK_REF"][release_pin.end() :] == (
+        "startsWith(github.ref_name, 'github/v') && "
+        "'628031035407c047c116b54c697263adc685feff' || vars.SDK_REF }}"
+    )
+
+
+def test_plugin_tools_release_cannot_skip_sdk_gates_with_an_empty_repository_override():
+    import yaml
+
+    workflow = Path(__file__).resolve().parents[2] / ".github/workflows/release.yml"
+    release = yaml.safe_load(workflow.read_text())
+    # A nonempty immutable first branch makes SDK_REF nonempty for plugin-tools/v* even when
+    # vars.SDK_REF is empty. None of the release gates may replace that environment or use vars.
+    assert release["env"]["SDK_REF"].startswith(
+        "${{ startsWith(github.ref_name, 'plugin-tools/v') && 'ca4b7bf91d4b5497640efca50076fc2923afed54' || "
+    )
+    job = release["jobs"]["release"]
+    assert "SDK_REF" not in job.get("env", {})
+    by_name = {step.get("name"): step for step in job["steps"]}
+    for name in (
+        "Install rwtask",
+        "Validate",
+        "Test (replay recorded fixtures)",
+        "Compile",
+        "Create release",
+    ):
+        step = by_name[name]
+        assert step["if"] == "env.SDK_REF != ''"
+        assert "SDK_REF" not in step.get("env", {})
