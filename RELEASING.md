@@ -94,11 +94,13 @@ Repository setup required for the trusted publish job:
 - `RUNWHEN_NONPROD_SHARED_WI_PROVIDER` and `RUNWHEN_NONPROD_SHARED_WI_SA`: the
   platform's Google workload identity federation settings, authorized to push to
   the nonprod `private-platform-images` registry.
-- Every allowlisted plugin tag, including `core/v0.1.0`, must exist upstream, and
-  every runtime definition must pin a real published image digest. At initial
-  implementation, `core/v0.1.0` had not been published; the configured build fails
-  closed until the maintainer releases it. Do not substitute a branch or omit
-  `core` silently.
+- Every allowlisted plugin tag must exist upstream, and every runtime definition
+  must pin a real published image digest. The first snapshot requires the
+  maintainer to merge the release fixes and manually tag `core/v0.1.0`,
+  `github/v0.1.1`, `linear/v0.4.1`, `servicenow/v0.3.1`, `slack/v0.1.1` and
+  `kubernetes/v0.7.3` from that merge on `main`. Merging alone does not create
+  plugin tags. The configured build fails closed until all listed tags exist;
+  never substitute a branch or silently omit a plugin.
 
 Before the first official release, the lane may build the same tar from its branch
 with `--release v0-<shortsha>` and publish an sdlc-only image with that tag using an
