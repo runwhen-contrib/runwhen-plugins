@@ -22,6 +22,9 @@ producer of the optional `dependencies` input, because org-run inputs use the re
 
 ## Tasks
 
+The source `id` accepts lower-case letters, digits and hyphens, beginning with a letter or digit
+(up to 63 characters), including the platform's UUID source IDs. Plugin names still begin with a letter.
+
 - `sync` (runnable): lists a git source's tags, validates and compiles each new plugin version
   with the SDK, builds its deterministic archive and returns a manifest.
   - Credential: `git/https-token` only. `git/github-app` is defined in the integration but unused

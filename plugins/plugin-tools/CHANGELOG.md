@@ -2,6 +2,9 @@
 
 ## 2.1.0
 
+- Accept platform source UUIDs that begin with a digit in both the sync task schema and git-source
+  parser; plugin-name rules stay unchanged.
+
 - Sync accepts real registered dependency definitions and resolves direct `requires` ranges before
   SDK validation/compilation. Agent templates can subscribe to genuine events from required plugins.
 - Dependency inputs are bounded to 256 documents / 16 MiB; missing compatible versions reject the

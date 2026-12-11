@@ -183,3 +183,46 @@ def test_explicit_empty_registry_catalog_requires_registered_definitions():
     result = prepare(tree, dependencies=DependencyCatalog())
     assert isinstance(result, Rejected)
     assert "example-events" in result.detail and "sync its source first" in result.detail
+
+
+@pytest.mark.parametrize("boundary", ["schema", "parser"])
+def test_registry_uuid_source_id_passes_real_task_schema_and_parser(boundary):
+    import jsonschema
+    from conftest import PLUGIN
+    from runwhen_capability.plugin import compile_tree, load_dir
+
+    source = {
+        "id": "11234567-1234-1234-1234-123456789abc",
+        "url": "https://example.com/plugins",
+        "path": "plugins/{name}",
+        "plugin": None,
+    }
+    documents = [dependency()]
+    if boundary == "schema":
+        compiled = compile_tree(load_dir(PLUGIN))
+        schema = next(task["inputSchema"] for task in compiled["tasks"] if task["name"] == "sync")
+        jsonschema.validate({"source": source, "dependencies": documents}, schema)
+    else:
+        request = SyncRequest.parse(source, dependencies=documents)
+        assert request.source.id == source["id"]
+        assert request.source.path == "plugins/{name}" and request.source.plugin is None
+
+
+@pytest.mark.parametrize("bad_id", ["", "-bad", "UPPER", "has/slash", "a" * 64])
+def test_malformed_source_id_still_fails_schema_and_parser(bad_id):
+    import jsonschema
+    from conftest import PLUGIN
+    from runwhen_capability.plugin import compile_tree, load_dir
+
+    source = {**SOURCE, "id": bad_id}
+    compiled = compile_tree(load_dir(PLUGIN))
+    schema = next(task["inputSchema"] for task in compiled["tasks"] if task["name"] == "sync")
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate({"source": source}, schema)
+    with pytest.raises(InputInvalid, match="source.id"):
+        SyncRequest.parse(source)
+
+
+def test_numeric_source_id_does_not_broaden_plugin_names():
+    with pytest.raises(InputInvalid, match="source.plugin"):
+        SyncRequest.parse({**SOURCE, "id": "1234", "plugin": "1invalid"})
