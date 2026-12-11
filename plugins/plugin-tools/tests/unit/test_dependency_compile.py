@@ -169,3 +169,17 @@ def test_selected_definition_must_pass_the_current_sdk_schema():
     prepared = prepare(agent(), dependencies=catalog)
     assert isinstance(prepared, Rejected)
     assert "example-events@1.0.0" in prepared.detail and "compiled plugin" in prepared.detail
+
+
+def test_prepare_without_a_registry_catalog_preserves_standalone_compilation():
+    tree = make_plugin_tree("standalone", "1.0.0", requires="requires: {example-events: '^1'}\n")
+    assert isinstance(prepare(tree), Prepared)
+
+
+def test_explicit_empty_registry_catalog_requires_registered_definitions():
+    from plugin_tools.dependencies import DependencyCatalog
+
+    tree = make_plugin_tree("standalone", "1.0.0", requires="requires: {example-events: '^1'}\n")
+    result = prepare(tree, dependencies=DependencyCatalog())
+    assert isinstance(result, Rejected)
+    assert "example-events" in result.detail and "sync its source first" in result.detail

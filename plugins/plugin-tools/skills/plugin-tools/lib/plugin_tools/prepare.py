@@ -148,7 +148,7 @@ def prepare(
         manifest = parse_plugin_yaml(tree[PLUGIN_YAML].data)
         _check_identity(manifest, expected_name, expected_version)
         try:
-            selected = (dependencies or DependencyCatalog()).resolve(manifest.requires)
+            selected = dependencies.resolve(manifest.requires) if dependencies is not None else None
             doc = compiler.compile(tree, dependencies=selected)
         except InvalidPlugin:
             raise
