@@ -4,4 +4,4 @@
 (the unit test test_layout checks it).
 """
 
-TOOLS_VERSION = "plugin-tools@2.0.0"
+TOOLS_VERSION = "plugin-tools@2.1.0"

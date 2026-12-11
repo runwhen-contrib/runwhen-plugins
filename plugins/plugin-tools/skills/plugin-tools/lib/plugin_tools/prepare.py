@@ -26,6 +26,7 @@ from plugin_tools.archive import (
     sha256_hex,
 )
 from plugin_tools.compiler import SdkCompiler
+from plugin_tools.dependencies import DependencyCatalog
 from plugin_tools.manifest import (
     PLUGIN_YAML,
     Detail,
@@ -131,6 +132,7 @@ def prepare(
     expected_name: str | None = None,
     expected_version: str | None = None,
     compiler: SdkCompiler | None = None,
+    dependencies: DependencyCatalog | None = None,
     limits: Limits = DEFAULT_LIMITS,
 ) -> Prepared | Rejected:
     """Normalise, validate, compile and archive one plugin tree.
@@ -146,7 +148,8 @@ def prepare(
         manifest = parse_plugin_yaml(tree[PLUGIN_YAML].data)
         _check_identity(manifest, expected_name, expected_version)
         try:
-            doc = compiler.compile(tree)
+            selected = (dependencies or DependencyCatalog()).resolve(manifest.requires)
+            doc = compiler.compile(tree, dependencies=selected)
         except InvalidPlugin:
             raise
         except Exception as exc:

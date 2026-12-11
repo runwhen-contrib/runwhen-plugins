@@ -24,6 +24,7 @@ from runwhen_capability.rwerrors import RwError
 
 from plugin_tools import TOOLS_VERSION
 from plugin_tools.archive import ArchiveError, Limits
+from plugin_tools.dependencies import DependencyCatalog
 from plugin_tools.gitrun import GitError, GitTimeout
 from plugin_tools.gitsource import (
     E_UNAVAILABLE,
@@ -166,6 +167,7 @@ class SyncRequest:
     known: set[tuple[str, str]]
     max_versions: int
     limits: Limits
+    dependencies: DependencyCatalog
 
     @classmethod
     def parse(
@@ -175,13 +177,24 @@ class SyncRequest:
         max_versions: Any = None,
         limits: Any = None,
         *,
+        dependencies: Any = None,
         allow_any_scheme: bool = False,
     ) -> "SyncRequest":
         try:
             spec = SourceSpec.parse(source, allow_any_scheme=allow_any_scheme)
         except SourceInvalid as exc:
             raise InputInvalid(str(exc)) from None
-        return cls(spec, parse_known(known), parse_max_versions(max_versions), parse_limits(limits))
+        try:
+            catalog = DependencyCatalog.parse(dependencies)
+        except (ValueError, TypeError) as exc:
+            raise InputInvalid(str(exc)) from None
+        return cls(
+            spec,
+            parse_known(known),
+            parse_max_versions(max_versions),
+            parse_limits(limits),
+            catalog,
+        )
 
 
 def run_sync(
@@ -272,7 +285,13 @@ def _sync_tag(git, spool, manifest: Manifest, request: SyncRequest, tag: TagRef)
     except GitError as exc:
         return "rejected" if _reject(manifest, tag, E_UNAVAILABLE, str(exc)) else "stop"
 
-    result = prepare(files, expected_name=tag.name, expected_version=tag.version, limits=limits)
+    result = prepare(
+        files,
+        expected_name=tag.name,
+        expected_version=tag.version,
+        limits=limits,
+        dependencies=request.dependencies,
+    )
     if isinstance(result, Rejected):
         return "rejected" if _reject(manifest, tag, result.code, result.detail) else "stop"
 

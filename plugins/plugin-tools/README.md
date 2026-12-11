@@ -2,6 +2,24 @@
 
 Registry tooling run by the platform on the platform runner (org-scope runs, `universal@1`).
 
+## Dependency compilation
+
+The platform supplies `dependencies` to `sync`: genuine compiled documents from available registry
+versions visible to the source. The compiler indexes each document by its checked identity, selects
+the highest version satisfying each direct plugin `requires` range (excluding `platform`), checks
+each selected document with the SDK and passes its connector/event definitions through SDK
+validation and compilation. An undeclared event owner,
+unknown event or wrong connection-slot connector still fails SDK validation.
+
+Sync dependency sources before the dependent source. Missing compatible definitions reject that tag;
+there is no fallback event definition or validation bypass. The input accepts at most 256 documents
+and 16 MiB of compact UTF-8 JSON, rejects conflicting definitions for one identity, and fails oversized
+inputs without truncating. No additional credentials or external fetches are introduced.
+
+Deploy with the cross-plugin-template SDK commit `ca4b7bf91d4b5497640efca50076fc2923afed54` (or
+its merged equivalent) in `universal@1`. Register `plugin-tools@2.1.0` before deploying the papi
+producer of the optional `dependencies` input, because org-run inputs use the registered task schema.
+
 ## Tasks
 
 - `sync` (runnable): lists a git source's tags, validates and compiles each new plugin version

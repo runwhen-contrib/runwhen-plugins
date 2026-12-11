@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.0
+
+- Sync accepts real registered dependency definitions and resolves direct `requires` ranges before
+  SDK validation/compilation. Agent templates can subscribe to genuine events from required plugins.
+- Dependency inputs are bounded to 256 documents / 16 MiB; missing compatible versions reject the
+  source tag with an actionable error. Sync dependency sources before their consumers.
+- Requires the cross-plugin template SDK commit `ca4b7bf91d4b5497640efca50076fc2923afed54` (or its
+  merged equivalent) in `universal@1`; a package version string alone does not establish compatibility.
+
 ## 2.0.0
 
 - Plugin format v2 (D158 D159 D160): `integration/` becomes `connectors/git/`. **Breaking:** the root type

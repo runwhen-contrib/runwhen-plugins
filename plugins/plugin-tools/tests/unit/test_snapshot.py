@@ -13,7 +13,7 @@ import pytest
 from conftest import LIB, PLUGIN
 from fixtures import make_plugin_tree
 from gitrepo import GitRepo
-from plugin_tools import cli
+from plugin_tools import TOOLS_VERSION, cli
 from plugin_tools.bundle import prescan, read_bundle
 from plugin_tools.prepare import prepare
 from plugin_tools.runtimes import RuntimeSpec
@@ -386,6 +386,7 @@ def test_cli_runs_as_a_module_without_the_network(plugins_repo, tmp_path):
             str(out),
         ],
         env=env,
+        check=False,
         capture_output=True,
         text=True,
         cwd=tmp_path,
@@ -395,6 +396,7 @@ def test_cli_runs_as_a_module_without_the_network(plugins_repo, tmp_path):
     help_ = subprocess.run(
         [sys.executable, "-m", "plugin_tools.cli", "snapshot", "export", "--help"],
         env=env,
+        check=False,
         capture_output=True,
         text=True,
     )
@@ -412,7 +414,8 @@ def test_the_plugin_itself_exports(tmp_path):
     for rel, data in tree.items():
         repo.write(f"plugins/plugin-tools/{rel}", data)
     repo.commit()
-    repo.tag("plugin-tools/v2.0.0")
+    version = TOOLS_VERSION.split("@")[1]
+    repo.tag(f"plugin-tools/v{version}")
     out = tmp_path / "self.tar"
     assert _run(repo, out, "--tags", "all") == 0
-    assert "index/plugin-tools/2.0.0.json" in _names(out)
+    assert f"index/plugin-tools/{version}.json" in _names(out)
