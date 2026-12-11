@@ -30,11 +30,30 @@ tasks:
           additionalProperties: false
           required: [id, url]
           properties:
-            id: { type: string, pattern: "^[a-z][a-z0-9-]{0,62}$" }
+            id: { type: string, pattern: "^[a-z0-9][a-z0-9-]{0,62}$" }
             url: { type: string, minLength: 1, maxLength: 2048 }
             tagPattern: { type: string, minLength: 1, maxLength: 256 }
             path: { type: string, maxLength: 512 }
             plugin: { type: [string, "null"], pattern: "^[a-z][a-z0-9-]{0,62}$" }
+      dependencies:
+        type: object[]
+        required: false
+        description: >-
+          Real compiled plugin documents supplied by the registry, from available versions visible
+          to this source. At most 256 documents and 16 MiB of compact UTF-8 JSON; invalid or oversized
+          inputs fail rather than truncate. Sync required public/private dependency sources first.
+          For each direct requires entry the compiler selects the highest compatible version.
+        schema:
+          type: object
+          required: [apiVersion, plugin]
+          properties:
+            apiVersion: {const: runwhen.com/compiled-plugin/v1}
+            plugin:
+              type: object
+              required: [name, version]
+              properties:
+                name: {type: string}
+                version: {type: string}
       known:
         type: object[]
         required: false

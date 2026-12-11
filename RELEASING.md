@@ -77,6 +77,8 @@ schema. Those release tags and their existing assets are immutable. Current PR
 validation uses the connector-aware SDK pin described below.
 
 The SDK the plugins are validated, replayed and compiled with is pinned in
-`.github/workflows/plugins.yml` (`SDK_REF`, an immutable commit shared by every plugin). Every skill
+`.github/workflows/plugins.yml` (`SDK_REF`, one immutable merged SDK commit for all PR jobs).
+That SDK includes connector contracts and dependency-aware templates. Release jobs retain their
+original immutable pins, including plugin-tools' dependency-aware SDK. Every skill
 must have recorded fixtures (`skills/<skill>/tests/<task>/*.yaml`): `rwtask test` fails a skill
 without them.

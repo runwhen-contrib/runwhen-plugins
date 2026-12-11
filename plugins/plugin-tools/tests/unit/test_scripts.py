@@ -94,3 +94,15 @@ def test_validate_upload_is_not_runnable_yet(validate_main):
         env = run_main(validate_main, tc, upload_id="up_1")
     assert env["status"] == "failed" and _codes(env) == ["dependency"]
     assert "not runnable yet" in env["errors"][0]["message"]
+
+
+def test_sync_rejects_invalid_dependency_documents_before_git(sync_main):
+    with make_context() as tc:
+        env = run_main(
+            sync_main,
+            tc,
+            source={"id": "a", "url": "https://example.com/plugins"},
+            dependencies=[{"apiVersion": "wrong"}],
+        )
+    assert env["status"] == "failed" and _codes(env) == ["invalid_input"]
+    assert "dependencies" in env["errors"][0]["message"]

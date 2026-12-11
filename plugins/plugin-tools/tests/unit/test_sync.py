@@ -10,6 +10,7 @@ from conftest import PLUGIN, make_source
 from fixtures import make_plugin_tree
 from plugin_tools import TOOLS_VERSION, result
 from plugin_tools.archive import FileEntry, build_archive
+from plugin_tools.compiler import SdkCompiler
 from plugin_tools.gitrun import GitError, GitTimeout
 from plugin_tools.gitsource import TagRef
 from plugin_tools.sync import (
@@ -35,10 +36,17 @@ tools:
 """.format(a="a" * 64, b="b" * 64)
 
 
-def _sync(repo, run_dir, spool, *, known=None, max_versions=None, limits=None, **spec):
+def _sync(
+    repo, run_dir, spool, *, known=None, max_versions=None, limits=None, dependencies=None, **spec
+):
     source = make_source(repo.url, run_dir, **spec)
     request = SyncRequest.parse(
-        {"id": "t", "url": repo.url, **spec}, known, max_versions, limits, allow_any_scheme=True
+        {"id": "t", "url": repo.url, **spec},
+        known,
+        max_versions,
+        limits,
+        dependencies=dependencies,
+        allow_any_scheme=True,
     )
     manifest = run_sync(request, source, spool, listed_at=LISTED_AT)
     jsonschema.validate(manifest, SCHEMA)
@@ -58,7 +66,13 @@ def _tags(manifest):
 def test_sync_builds_uploads_and_returns_the_manifest(repo, run_dir, spool):
     kube = _publish(repo, "kube", "0.1.0")
     pg = _publish(repo, "pg", "1.2.0", requires="requires: {kube: ^0.1}\n")
-    manifest = _sync(repo, run_dir, spool, max_versions=None)
+    manifest = _sync(
+        repo,
+        run_dir,
+        spool,
+        max_versions=None,
+        dependencies=[SdkCompiler().compile(make_plugin_tree("kube", "0.1.0"))],
+    )
 
     assert manifest["apiVersion"] == "plugins.runwhen.com/sync-result/v1"
     assert manifest["sourceId"] == "t" and "uploadId" not in manifest
