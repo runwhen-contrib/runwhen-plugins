@@ -68,10 +68,12 @@ def test_plugin_tools_release_pins_the_same_sdk_as_its_pr_checks():
         f"matrix.plugin == 'plugin-tools' && '{sdk_commit}'"
         in checks["jobs"]["plugin"]["env"]["SDK_REF"]
     )
-    # The remaining expression preserves GitHub's reviewed pin and every other plugin's override.
+    # The remaining expression preserves the snapshot plugins' reviewed pin and other overrides.
     assert release["env"]["SDK_REF"][release_pin.end() :] == (
-        "startsWith(github.ref_name, 'github/v') && "
-        "'628031035407c047c116b54c697263adc685feff' || vars.SDK_REF }}"
+        "(startsWith(github.ref_name, 'core/v') || startsWith(github.ref_name, 'github/v') || "
+        "startsWith(github.ref_name, 'linear/v') || startsWith(github.ref_name, 'servicenow/v') || "
+        "startsWith(github.ref_name, 'slack/v') || startsWith(github.ref_name, 'kubernetes/v')) && "
+        "'44a10af4b601fb782190831b1844886c9a160e1c' || vars.SDK_REF }}"
     )
 
 

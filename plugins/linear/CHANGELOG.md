@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Remove retired agent-template write declarations so the plugin validates with the current SDK.
+- Task permissions and approval-policy behavior are unchanged.
+
 ## 0.4.0
 
 - Adds optional connector `eventIdentity` input with the Linear organization UUID as `authority`; `check` returns `viewer.organizationId` for setup. Read-only task connections may omit it. **Upgrade prerequisite:** before enabling event subscriptions, configure the authority and admin-confirmed actor links. Existing event connections without this identity configuration fail closed for human actors after upgrade. No automatic user linking or email matching.

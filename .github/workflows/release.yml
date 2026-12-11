@@ -2,15 +2,15 @@ name: release
 
 on:
   push:
-    tags: ['*/v*']
+    tags: ['*/v*', '!snapshot/v*']
 
 permissions:
   contents: write
 
 env:
-  # GitHub requires reviewed SDK #59; plugin-tools requires cross-plugin templates from SDK #63.
-  # Those releases must not inherit an older or empty override; other plugins retain SDK_REF behavior.
-  SDK_REF: ${{ startsWith(github.ref_name, 'plugin-tools/v') && 'ca4b7bf91d4b5497640efca50076fc2923afed54' || startsWith(github.ref_name, 'github/v') && '628031035407c047c116b54c697263adc685feff' || vars.SDK_REF }}
+  # Plugin-tools requires cross-plugin templates from SDK #63; snapshot plugins retain
+  # their reviewed schema. These pins precede every repository override, including an empty one.
+  SDK_REF: ${{ startsWith(github.ref_name, 'plugin-tools/v') && 'ca4b7bf91d4b5497640efca50076fc2923afed54' || (startsWith(github.ref_name, 'core/v') || startsWith(github.ref_name, 'github/v') || startsWith(github.ref_name, 'linear/v') || startsWith(github.ref_name, 'servicenow/v') || startsWith(github.ref_name, 'slack/v') || startsWith(github.ref_name, 'kubernetes/v')) && '44a10af4b601fb782190831b1844886c9a160e1c' || vars.SDK_REF }}
 
 jobs:
   release:

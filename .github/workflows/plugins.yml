@@ -38,9 +38,9 @@ jobs:
     if: needs.changed.outputs.plugins != '[]'
     runs-on: ubuntu-latest
     env:
-      # GitHub requires SDK #59 and plugin-tools requires cross-plugin templates from SDK #63;
-      # an older repo variable must not override those pins. Other plugins retain the override.
-      SDK_REF: ${{ matrix.plugin == 'plugin-tools' && 'ca4b7bf91d4b5497640efca50076fc2923afed54' || matrix.plugin == 'github' && '628031035407c047c116b54c697263adc685feff' || vars.SDK_REF || '628031035407c047c116b54c697263adc685feff' }}
+      # Plugin-tools requires cross-plugin templates from SDK #63. Snapshot plugins retain
+      # their reviewed schema; a mutable repository variable must not override either pin.
+      SDK_REF: ${{ matrix.plugin == 'plugin-tools' && 'ca4b7bf91d4b5497640efca50076fc2923afed54' || contains(fromJSON('["core","github","linear","servicenow","slack","kubernetes"]'), matrix.plugin) && '44a10af4b601fb782190831b1844886c9a160e1c' || vars.SDK_REF || '628031035407c047c116b54c697263adc685feff' }}
     strategy:
       fail-fast: false
       matrix:
@@ -111,5 +111,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pytest pyyaml
+      - run: >-
+          pip install pytest pyyaml
+          "runwhen-capability @ git+https://github.com/runwhen-contrib/runwhen-capability@44a10af4b601fb782190831b1844886c9a160e1c"
       - run: python -m pytest ci/tests porting/tools/tests -q

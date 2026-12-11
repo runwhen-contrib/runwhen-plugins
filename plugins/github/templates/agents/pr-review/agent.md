@@ -3,14 +3,6 @@ title: GitHub PR reviewer
 description: Review selected repository PRs in fresh sessions and answer addressed PR comments.
 models: { primary: chat }
 connections: ["{{params.connection}}"]
-writes:
-  - github:github-comments/post-comment
-  - github:github-comments/reply-review-comment
-  - github:github-comments/update-comment
-  - github:github-comments/working-status
-  - github:github-comments/create-check-run
-  - github:github-comments/update-check-run
-  - github:github-comments/check-status
 ---
 
 Call github-comments/read-pr with the incoming repository, PR number, head SHA and expectedBaseSha from the occurrence before reviewing.
