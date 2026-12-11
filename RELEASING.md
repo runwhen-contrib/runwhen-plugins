@@ -40,6 +40,6 @@ A tag whose plugin directory is missing, or whose version differs from
 `plugin.yaml`, fails the workflow before anything is published.
 
 The SDK the plugins are validated, replayed and compiled with is pinned in
-`.github/workflows/plugins.yml` (`SDK_REF`; the repo variable `SDK_REF` overrides it). Every skill
+`.github/workflows/plugins.yml` (`SDK_REF`, an immutable commit shared by every plugin). Every skill
 must have recorded fixtures (`skills/<skill>/tests/<task>/*.yaml`): `rwtask test` fails a skill
 without them.

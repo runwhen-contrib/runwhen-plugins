@@ -30,7 +30,7 @@ runwhen:
   recovered (then `active` is false and `end` is set). `flapping` means it keeps changing state.
 - `hosts`, `checks` and `sourceSystems` collect the alerts' tags; `title` is the first alert's primary and
   secondary values (usually host and check), as BigPanda's console shows it.
-- Each alert has its `sourceSystem` (the integration that sent it, e.g. a Netcool or Zabbix integration),
+- Each alert has its `sourceSystem` (the connector that sent it, e.g. a Netcool or Zabbix connector),
   `primaryValue` and `secondaryValue`, `description`, `start`/`lastChange`/`end`, and every tag in `tags`
   (cmdb_ci, business_app, ... as the organization enriches them).
 - `aiRootCause` is BigPanda's generated suggestion when the organization has it on. It is often generic;

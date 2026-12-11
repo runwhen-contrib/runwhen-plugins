@@ -659,7 +659,7 @@ def test_a_compiled_auth_plan_for_the_method_fits_the_auth_plan_schema():
     method = doc["authMethods"]["gke"]
     plan = {
         "connection": "prod-gke",
-        "integration": "kubernetes@0.1.0",
+        "connector": "kubernetes@0.1.0",
         "authMethod": "gke",
         "credentialType": method["produces"],
         "reference": {"kind": "vault", "ref": "secret/data/gke/prod-sa"},

@@ -8,7 +8,7 @@ description: >-
   covers it, or to double-check a skill's finding with the raw kubectl output.
   Also the permission check: tests RBAC rules against the connection's identity
   (granted, partial with namespaces, denied, unverified). And discovery: lists the
-  cluster's resources for the platform's inventory (the integration's discovery entry
+  cluster's resources for the platform's inventory (the connector's discovery entry
   point; the platform runs it, an agent rarely needs to).
 runwhen:
   appliesTo:
@@ -103,7 +103,7 @@ What is allowed is decided by settings the agent cannot change:
 
 ## check-permissions
 
-The platform runs this task (the integration's `permissionCheck` entry point) to find out which
+The platform runs this task (the connector's `permissionCheck` entry point) to find out which
 of the permissions installed skills declare this connection's identity really has. You rarely
 call it yourself; call it to answer "can this connection do X, and where?".
 
@@ -142,14 +142,14 @@ call it yourself; call it to answer "can this connection do X, and where?".
 
 ## discover
 
-The platform runs this task every 15 minutes (the integration's `discovery` entry point) with a
+The platform runs this task every 15 minutes (the connector's `discovery` entry point) with a
 per-run `runwhen/sync` credential and pushes what it finds to the inventory. Run it yourself only
 to see what discovery would report; without the credential nothing is pushed and the whole sync
 is the `sync` artifact. There is no classic bundle behind it (no parity row).
 
-- It lists every non-ephemeral type in `integration/types.yaml` that the cluster serves
+- It lists every non-ephemeral type in `discovery/kubernetes/types.yaml` that the cluster serves
   (`kubectl api-resources`): namespaces, workloads, services, config, RBAC, storage, nodes and the
-  CRD types the integration names. Never listed, because they are ephemeral in `types.yaml`:
+  CRD types the connector names. Never listed, because they are ephemeral in `types.yaml`:
   `pod`, `endpoints`, `event`, `componentstatus`, `replicaset`, `controllerrevision`,
   `endpointslice`, `lease` and `certificaterequest`. Secrets are never listed or synced
   (partition `excluded`). Jobs that a CronJob spawned are skipped: they are recreated every run

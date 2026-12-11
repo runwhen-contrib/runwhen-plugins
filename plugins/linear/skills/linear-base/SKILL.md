@@ -1,7 +1,7 @@
 ---
 name: linear-base
 description: >-
-  The Linear integration's own skill. get-issue reads one issue by id or identifier;
+  The Linear connector's own skill. get-issue reads one issue by id or identifier;
   list-teams lists team keys; add-comment, update-comment and set-issue-state write. Use to
   read or work an issue, or to keep a status comment current. (The permission check lives in
   connectors/linear, the issue.changed event tasks in events/linear-issue-changed.)

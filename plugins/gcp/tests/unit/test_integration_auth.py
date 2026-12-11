@@ -364,7 +364,7 @@ def test_cloud_identity_is_a_script_method_matched_by_kind():
 
 PLAN = {
     "connection": "shop-prod",
-    "integration": "gcp@0.1.0",
+    "connector": "gcp@0.1.0",
     "credentialType": "gcp/adc",
     "inputs": {"project": "shop-prod-1234"},
 }
@@ -443,7 +443,7 @@ def test_the_script_runs_under_the_executors_auth_script_runner(tmp_path, metada
     assert auth.input_env_var("serviceAccount") == "RW_AUTH_INPUT_SERVICE_ACCOUNT"
     doc = integration()
     plan = {
-        "connection": "shop-prod", "integration": "gcp@0.1.0", "credentialType": "gcp/adc",
+        "connection": "shop-prod", "connector": "gcp@0.1.0", "credentialType": "gcp/adc",
         "authMethod": "cloud-identity", "reference": {"kind": "cloud-identity"},
         "inputs": {"project": "shop-prod-1234", "serviceAccount": EMAIL},
         "method": {"script": {"path": "connectors/gcp/auth/cloud-identity.py"}},

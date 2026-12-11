@@ -1,4 +1,4 @@
-"""What the aws auth scripts share (D67, CONTRACTS F7). Not a method: `integration.yaml` names no
+"""What the aws auth scripts share (D67, CONTRACTS F7). Not a method: `connector.yaml` names no
 script called `_common`; the three scripts import it from their own directory.
 
 The scripts run in the executor under the SDK's child discipline: every `RW_*` variable is

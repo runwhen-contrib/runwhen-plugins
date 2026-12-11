@@ -53,7 +53,7 @@ journal-author IDs, never an email match alone.
 - A customer comment is a question or new information: read it, answer in a work note, and ask
   before replying to the customer.
 - Correlated bot work notes are dropped before they reach you. A human note from the same
-  integration account is still human input when it lacks the valid bot correlation marker.
+  connector account is still human input when it lacks the valid bot correlation marker.
 - Reply to journal questions with an approved internal work note. A work note and a
   customer-visible comment are different actions; approval of one never authorizes the other.
 - For an SLA warning, post a work note with the status and what is blocking, then continue the

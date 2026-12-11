@@ -28,7 +28,7 @@ def _text(text):
 
 def add_journal_entry(ctx, id, text, element, kind, label):
     """PATCH the incident's `work_notes` or `comments`, then read back the entry it created: the
-    newest journal row of that element by this integration user. The object's id is that row's
+    newest journal row of that element by this connection user. The object's id is that row's
     sys_id. When the row cannot be read back (an ACL on sys_journal_field) the write stands, the
     run is partial and no object is reported."""
     text = _text(text)

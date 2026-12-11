@@ -1,4 +1,4 @@
-"""Auth script for the `access-key` method of the aws integration (D67, CONTRACTS F7).
+"""Auth script for the `access-key` method of the aws connector (D67, CONTRACTS F7).
 
 Runs in the executor, in the aws runtime, before the task script. It turns the credential
 reference (a Secret, Vault path or file holding an IAM access key) into the environment of the

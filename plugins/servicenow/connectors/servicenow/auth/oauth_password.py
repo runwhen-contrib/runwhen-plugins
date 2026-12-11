@@ -1,4 +1,4 @@
-"""Auth script for the `oauth-password` method of the servicenow integration (D67, CONTRACTS F7).
+"""Auth script for the `oauth-password` method of the servicenow connector (D67, CONTRACTS F7).
 
 Runs in the executor before the task script. It mints an access token with the OAuth password
 grant (`POST <instance>/oauth_token.do`, grant_type=password) from the credential reference (the

@@ -5,7 +5,7 @@ description: >-
   deliveries, audits, groups with members, supervisors and shifts, on-call, people, roles, workflows
   and forms, sites, services, incidents) with any query parameters, and read the raw JSON. Use when no
   other xMatters skill fits the question, or to explore what the instance holds before a specific skill
-  exists. Read-only; never reaches tokens, devices or integration credentials.
+  exists. Read-only; never reaches tokens, devices or connector credentials.
 runwhen:
   appliesTo:
     types: [xmatters]

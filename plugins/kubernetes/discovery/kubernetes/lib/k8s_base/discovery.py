@@ -1,5 +1,5 @@
 """k8s-base/discover: enumerate the cluster's resources with kubectl and build the rw.discovery.v1
-sync. Types come from integration/types.yaml (discovery_types.TYPES, non-ephemeral only); a type
+sync. Types come from discovery/kubernetes/types.yaml (discovery_types.TYPES, non-ephemeral only); a type
 whose API the cluster does not serve is recorded `excluded`, not an error; a list that is
 forbidden or fails is a scoped error (`ctx.error(code, scope=<type>)`) and a non-complete
 partition, and the run goes on. `kubectl api-resources` that exits non-zero but still prints its
