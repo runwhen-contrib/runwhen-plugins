@@ -1,4 +1,4 @@
-"""Auth script for the `gke` method of the kubernetes integration (D67, CONTRACTS F7, V4-1).
+"""Auth script for the `gke` method of the kubernetes connector (D67, CONTRACTS F7, V4-1).
 
 Runs in the executor, in the kubernetes runtime image, before the task script. It turns a GCP
 credential and the connection's inputs into a kubeconfig for one GKE cluster, written to

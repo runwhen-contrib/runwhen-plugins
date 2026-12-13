@@ -7,7 +7,7 @@ list's error); otherwise the failed type is an error scoped to it, a partition t
 
 The gcloud calls return plain facts; `build_sync` turns them into the recorded sync (open, item
 batches, commit) that papi's resource-sync API takes (CONTRACTS.md, "Discovery sync"). A function is
-project -> region -> cloud-function (integration/types.yaml): the sync has an item for each region
+project -> region -> cloud-function (discovery/gcp/types.yaml): the sync has an item for each region
 that holds a function or was unreachable, and one cloud-function partition per region."""
 
 import time

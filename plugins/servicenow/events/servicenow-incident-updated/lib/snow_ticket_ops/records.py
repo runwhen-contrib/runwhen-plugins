@@ -76,7 +76,7 @@ def display(row, name):
 
 
 def principal(override=""):
-    """The integration user's name: the connection's SNOW_USERNAME, else the optional input a
+    """The connection user's name: the connection's SNOW_USERNAME, else the optional input a
     recorded run passes."""
     return os.environ.get(PRINCIPAL_ENV) or (override or "")
 
@@ -160,7 +160,7 @@ def version(updated_on, mod_count):
 
 
 def incident_event(doc, kind, who, ver=None, extra=None):
-    """A D144 envelope for an incident payload. `self` is true when the integration user made
+    """A D144 envelope for an incident payload. `self` is true when the connection user made
     the last change."""
     body = dict(doc)
     if extra:

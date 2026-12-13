@@ -1,8 +1,8 @@
 # runwhen-plugins
 
-The V13 content repo. Each plugin bundles one integration (its resource types,
-facets and credential shapes, data only) with the skills that target it, and
-each skill holds the tasks that do the work: plugin -> integration -> skills ->
+The V13 content repo. Each plugin bundles one or more connectors (their resource types,
+facets and credential shapes, data only) with the skills that target them, and
+each skill holds the tasks that do the work: plugin -> connector -> skills ->
 tasks. All plugins live in this one repo; each is versioned and released
 independently with its own `<plugin>/vX.Y.Z` tag.
 
@@ -31,3 +31,5 @@ porting/                     classic-bundle inventory and parity tracking
 - [CONTRIBUTING.md](CONTRIBUTING.md): the porting checklist every ported skill follows.
 - [RELEASING.md](RELEASING.md): version bump rules and per-plugin tags.
 - [runtimes/README.md](runtimes/README.md): the runtime images, their `runtime.yaml` and release flow.
+
+The **generic connector** supplies `generic/env`, `generic/bearer` and `generic/basic` credential types for tasks that use an existing connection without a vendor-specific connector.

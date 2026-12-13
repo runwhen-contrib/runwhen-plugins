@@ -41,7 +41,7 @@ FILES = {
 def plan(method, inputs=None):
     return {
         "connection": "prod-account",
-        "integration": "aws@0.1.0",
+        "connector": "aws@0.1.0",
         "authMethod": method,
         "credentialType": "aws/sdk",
         "reference": {"kind": "k8s-secret", "ref": "rw/aws-prod", "content": "aws-access-key"},

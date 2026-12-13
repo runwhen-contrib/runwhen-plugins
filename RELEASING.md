@@ -71,14 +71,14 @@ before building the snapshot. Push each tag separately: GitHub suppresses push
 events when more than three tags are pushed together. Core 0.1.0 and Kubernetes 0.7.3 are already authored
 on `main`; this release PR preserves their content exactly.
 
-The CI and release jobs pin these six plugins to SDK
+The first snapshot release jobs pinned these six plugins to SDK
 `44a10af4b601fb782190831b1844886c9a160e1c`, matching the snapshot consumer's
-schema. This overrides the mutable `SDK_REF` repository variable for these six
-plugins so core's connectionless template and the current agent schema validate
-consistently. Other plugins retain their existing SDK selection.
+schema. Those release tags and their existing assets are immutable. Current PR
+validation uses the connector-aware SDK pin described below.
 
 The SDK the plugins are validated, replayed and compiled with is pinned in
-`.github/workflows/plugins.yml` (`SDK_REF`; the repo variable overrides it except for the six pinned snapshot-release
-plugins listed above). Every skill
+`.github/workflows/plugins.yml` (`SDK_REF`, one immutable merged SDK commit for all PR jobs).
+That SDK includes connector contracts and dependency-aware templates. Release jobs retain their
+original immutable pins, including plugin-tools' dependency-aware SDK. Every skill
 must have recorded fixtures (`skills/<skill>/tests/<task>/*.yaml`): `rwtask test` fails a skill
 without them.

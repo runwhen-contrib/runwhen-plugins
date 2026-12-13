@@ -1,4 +1,4 @@
-"""The non-ephemeral types of integration/types.yaml that discovery lists, as a table:
+"""The non-ephemeral types of discovery/kubernetes/types.yaml that discovery lists, as a table:
 (type, parent, plural, API group, kind). Generated from types.yaml; a unit test keeps
 the two equal, so change types.yaml first and regenerate (see the test for the recipe)."""
 

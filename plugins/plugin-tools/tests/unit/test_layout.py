@@ -2,9 +2,12 @@
 
 import re
 
+import pytest
 import yaml
 from conftest import PLUGIN
 from plugin_tools import TOOLS_VERSION
+from plugin_tools.archive import FileEntry
+from plugin_tools.manifest import InvalidPlugin, check_layout_paths
 
 SKILL = PLUGIN / "skills" / "plugin-tools"
 
@@ -67,3 +70,33 @@ def test_artifact_slots_are_declared_for_both_tasks():
     sync = doc["tasks"][0]
     assert sync["credentials"] == "git/https-token"
     assert "NOT RUNNABLE YET" in doc["tasks"][1]["description"]
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "connectors/demo/connector.yaml",
+        "connectors/demo/auth/token.py",
+        "discovery/demo/discovery.yaml",
+        "discovery/demo/types.yaml",
+        "events/demo/event.yaml",
+        "events/demo/scripts/refetch.py",
+        "templates/agents/demo/agent.md",
+    ],
+)
+def test_draft_layout_accepts_current_flat_plugin_kinds(path):
+    check_layout_paths({path: FileEntry(b"fixture")})
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        ".github/workflows/unsafe.yml",
+        "connectors/demo/.github/unsafe.yml",
+        "events/demo/arbitrary.py",
+        "discovery/demo/private-credentials.json",
+    ],
+)
+def test_draft_layout_still_rejects_undeclared_and_ci_files(path):
+    with pytest.raises(InvalidPlugin, match="E_PATH_NOT_ALLOWED"):
+        check_layout_paths({path: FileEntry(b"fixture")})

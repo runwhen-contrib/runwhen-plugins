@@ -1,4 +1,4 @@
-"""Auth script for the `cloud-identity` method of the aws integration (D67, CONTRACTS F7).
+"""Auth script for the `cloud-identity` method of the aws connector (D67, CONTRACTS F7).
 
 The identity is ambient: IRSA (AWS_ROLE_ARN and AWS_WEB_IDENTITY_TOKEN_FILE), EKS Pod Identity
 (AWS_CONTAINER_CREDENTIALS_FULL_URI) or an instance profile is already in the executor's

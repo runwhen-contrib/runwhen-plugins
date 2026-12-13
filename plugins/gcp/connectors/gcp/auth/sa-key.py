@@ -1,4 +1,4 @@
-"""Auth script for the `sa-key` method of the gcp integration (D67, CONTRACTS F7, D160).
+"""Auth script for the `sa-key` method of the gcp connector (D67, CONTRACTS F7, D160).
 
 Runs in the executor, in the gcp runtime image, before the task script. The reference holds one
 service-account JSON key (a Secret key, the `value` of a Vault secret, or a file). gcloud reads

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.4
+
+- Use connector/connection terminology in plugin content. No permission changes.
+
 ## 0.7.3
 
 - Give the in-cluster auth method an explicit credential placement step before verification,

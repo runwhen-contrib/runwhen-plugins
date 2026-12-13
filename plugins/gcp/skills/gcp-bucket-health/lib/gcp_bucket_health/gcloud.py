@@ -17,7 +17,7 @@ replay by exact argv).
 
 The credential is the `gcp/adc` file named by CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE, which
 gcloud reads itself; this module reads only its `type`, to tell a service-account key from the
-cloud-identity marker (integration/auth/cloud-identity.py), and never prints or returns it. A
+cloud-identity marker (connectors/gcp/auth/cloud-identity.py), and never prints or returns it. A
 failure raises RwError with the D64 code classified from gcloud's stderr (see `classify_error`); a
 secret that slipped into stderr (a key, a bearer token) is scrubbed first.
 
@@ -64,7 +64,7 @@ ACCESS_TOKEN_FILE_ENV = "CLOUDSDK_AUTH_ACCESS_TOKEN_FILE"
 ACCOUNT_ENV = "CLOUDSDK_CORE_ACCOUNT"
 CONFIG_ENV = "CLOUDSDK_CONFIG"
 CHECK_METADATA_ENV = "CLOUDSDK_CORE_CHECK_GCE_METADATA"
-MARKER_TYPE = "runwhen_cloud_identity"  # integration/auth/cloud-identity.py writes it
+MARKER_TYPE = "runwhen_cloud_identity"  # connectors/gcp/auth/cloud-identity.py writes it
 DEFAULT_COMMAND_TIMEOUT = "60s"
 MESSAGE_LIMIT = 1024
 MAX_CREDENTIAL_BYTES = 64 * 1024

@@ -30,7 +30,7 @@ Journal `sys_created_by` is resolved by exact `sys_user.user_name` lookup to a
 unique immutable sys_id. Missing or ambiguous results fail closed. Bot echoes
 require both the configured immutable `botUserId` and a valid reserved
 `add-work-note` correlation suffix whose text digest matches. An unmarked human
-note remains human even when a shared integration account authored it. The suffix
+note remains human even when a shared connector account authored it. The suffix
 is a correlation convention, not an authentication mechanism. Source credentials
 and ACLs establish the actor; platform account links and admission establish their
 RunWhen authority.

@@ -212,7 +212,7 @@ def test_a_compiled_auth_plan_for_the_method_fits_the_auth_plan_schema(tmp_path)
     method = doc["authMethods"]["password"]
     plan = {
         "connection": "orders-db",
-        "integration": "postgres@0.1.0",
+        "connector": "postgres@0.1.0",
         "authMethod": "password",
         "credentialType": method["produces"],
         "reference": {"kind": "k8s-secret", "ref": "shop/orders-db-credentials"},

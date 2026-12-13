@@ -6,14 +6,14 @@ docs: https://help.xmatters.com/xmapi/
 # Both auth methods produce the same type, so every task is method-agnostic:
 #   XMATTERS_BASE_URL  the REST API base URL, https://<company>.xmatters.com/api/xm/1 (the auth
 #                      script adds /api/xm/1 to the instanceUrl input); tasks add /events, /groups, ...
-#   XMATTERS_USERNAME  the integration user (or `x-api-key-<key>`): the connection's principal; the
+#   XMATTERS_USERNAME  the connection user (or `x-api-key-<key>`): the connection's principal; the
 #                      check looks it up with GET /people/{username}?embed=roles
 #   XMATTERS_AUTH      the whole Authorization header value, `Basic <base64>` or `Bearer <token>`
 # A task never puts XMATTERS_AUTH in argv: curl reads it from the environment (xmatters_base/client.py).
 credentialTypes:
   xmatters/api:
     title: xMatters REST API access
-    description: "The REST API base URL, the integration user's name and the Authorization header value the xMatters REST API v1 takes."
+    description: "The REST API base URL, the connection user's name and the Authorization header value the xMatters REST API v1 takes."
     materialize:
       env: [XMATTERS_BASE_URL, XMATTERS_USERNAME, XMATTERS_AUTH]
       nonSecret: [XMATTERS_BASE_URL, XMATTERS_USERNAME]
@@ -33,7 +33,7 @@ authMethods:
         - { id: instance, type: input, title: xMatters instance, inputs: [instanceUrl] }
         - id: create-user
           type: external-action
-          title: Create the integration user in xMatters
+          title: Create the connection user in xMatters
           actor: xMatters company supervisor
           instructions: >-
             In xMatters, open Users › Add User. Give it the User ID `runwhen-{{connection.name}}`, the role
@@ -49,7 +49,7 @@ authMethods:
         - { id: check, type: verify }
   oauth-password:
     title: OAuth (password grant)
-    description: "The integration user's user ID and password traded for a short-lived bearer token with xMatters' OAuth2 password grant (POST /api/xm/1/oauth2/token with the instance's client ID) each time a task runs."
+    description: "The connection user's user ID and password traded for a short-lived bearer token with xMatters' OAuth2 password grant (POST /api/xm/1/oauth2/token with the instance's client ID) each time a task runs."
     produces: xmatters/api
     accepts: [k8s-secret, vault, file]
     script: auth/oauth_password.py
@@ -61,7 +61,7 @@ authMethods:
         - { id: instance, type: input, title: xMatters instance, inputs: [instanceUrl] }
         - id: create-user
           type: external-action
-          title: Create the integration user in xMatters
+          title: Create the connection user in xMatters
           actor: xMatters company supervisor
           instructions: >-
             In xMatters, open Users › Add User. Give it the User ID `runwhen-{{connection.name}}`, the role

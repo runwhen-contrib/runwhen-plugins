@@ -49,7 +49,7 @@ def test_check_tag_version_mismatch(repo):
         check_tag("kubernetes/v0.2.0", repo)
 
 
-def test_plugin_tools_release_pins_the_same_sdk_as_its_pr_checks():
+def test_plugin_tools_release_and_pr_checks_use_approved_immutable_sdks():
     import re
 
     import yaml
@@ -64,10 +64,13 @@ def test_plugin_tools_release_pins_the_same_sdk_as_its_pr_checks():
     assert release_pin, "plugin-tools releases must select their SDK before any repository override"
     sdk_commit = release_pin.group(1)
     assert sdk_commit == "ca4b7bf91d4b5497640efca50076fc2923afed54"
-    assert (
-        f"matrix.plugin == 'plugin-tools' && '{sdk_commit}'"
-        in checks["jobs"]["plugin"]["env"]["SDK_REF"]
-    )
+    # PR checks use the merged SDK containing the release pin's dependency support
+    # together with connector contracts. Release tags retain their original SDK.
+    assert checks["env"]["SDK_REF"] == "0b730e03688fa6cf1c4f7520382ec9ba3b0664f1"
+    assert "SDK_REF" not in checks["jobs"]["plugin"].get("env", {})
+    assert "SDK_REF" not in checks["jobs"]["ci"].get("env", {})
+    install = checks["jobs"]["ci"]["steps"][2]["run"]
+    assert "runwhen-capability@${SDK_REF}" in install
     # The remaining expression preserves the snapshot plugins' reviewed pin and other overrides.
     assert release["env"]["SDK_REF"][release_pin.end() :] == (
         "(startsWith(github.ref_name, 'core/v') || startsWith(github.ref_name, 'github/v') || "

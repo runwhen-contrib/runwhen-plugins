@@ -1,11 +1,11 @@
 apiVersion: runwhen.com/connector/v1
 title: ServiceNow
-docs: https://docs.runwhen.com/integrations/servicenow
+docs: https://docs.runwhen.com/connectors/servicenow
 
 # --- what tools read (D38, D45) ---------------------------------------------
 # Both auth methods produce the same type, so every task is method-agnostic:
 #   SNOW_INSTANCE_URL  the instance (https://<name>.service-now.com)
-#   SNOW_USERNAME      the integration user: the connection's principal. A task compares it with
+#   SNOW_USERNAME      the connection user: the connection's principal. A task compares it with
 #                      a record's sys_updated_by to set an event's `self` (the way Linear's poll
 #                      compares the viewer id)
 #   SNOW_AUTH          the whole Authorization header value, `Basic <base64>` or `Bearer <token>`
@@ -13,7 +13,7 @@ docs: https://docs.runwhen.com/integrations/servicenow
 credentialTypes:
   servicenow/api:
     title: ServiceNow Table API access
-    description: "The instance URL, the integration user's name and the Authorization header value the Table API takes."
+    description: "The instance URL, the connection user's name and the Authorization header value the Table API takes."
     materialize:
       env: [SNOW_INSTANCE_URL, SNOW_USERNAME, SNOW_AUTH]
       nonSecret: [SNOW_INSTANCE_URL, SNOW_USERNAME]
@@ -22,7 +22,7 @@ credentialTypes:
 authMethods:
   basic:
     title: Username and password
-    description: "A dedicated integration user with the itil and rest_api_explorer roles; the reference holds its username and password. The default."
+    description: "A dedicated connection user with the itil and rest_api_explorer roles; the reference holds its username and password. The default."
     produces: servicenow/api
     accepts: [k8s-secret, vault, file]
     script: auth/basic.py
@@ -33,7 +33,7 @@ authMethods:
         - { id: instance, type: input, inputs: [instanceUrl] }
         - id: create-user
           type: external-action
-          title: Create the integration user in ServiceNow
+          title: Create the connection user in ServiceNow
           actor: ServiceNow admin
           instructions: >-
             In ServiceNow, open User Administration › Users › New. Create a user named
@@ -46,7 +46,7 @@ authMethods:
         - { id: check, type: verify }
   oauth-password:
     title: OAuth (password grant)
-    description: "An OAuth client from the instance's Application Registry plus the integration user; the token is minted from /oauth_token.do with grant_type=password each time a task runs."
+    description: "An OAuth client from the instance's Application Registry plus the connection user; the token is minted from /oauth_token.do with grant_type=password each time a task runs."
     produces: servicenow/api
     accepts: [k8s-secret, vault, file]
     script: auth/oauth_password.py
@@ -57,7 +57,7 @@ authMethods:
         - { id: instance, type: input, inputs: [instanceUrl] }
         - id: create-user
           type: external-action
-          title: Create the integration user in ServiceNow
+          title: Create the connection user in ServiceNow
           actor: ServiceNow admin
           instructions: >-
             In ServiceNow, open User Administration › Users › New. Create a user named

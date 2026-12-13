@@ -1,14 +1,14 @@
-"""Check that a compiled plugin's integration registers through papi's pack validator.
+"""Check that a compiled plugin's connector registers through papi's pack validator.
 
-papi (V13 lane B) registers a plugin's integration at install time: `pack_from_integration(compiled)` turns
+papi (V13 lane B) registers a plugin's connector at install time: `pack_from_connector(compiled, name)` turns
 it into a resource pack and `validate_pack` checks it. CI cannot reach papi, so this re-implements the rules
 that registration enforces, without importing it:
 
 1. A dependency rule's `strategy` is one papi knows, and its `params` hold every required name and no
    unknown one (`reference` requires `values` and `scope`; `scope` is sameParent, sameRoot or any).
-2. A rule's `edgeType` is a core edge type or is declared in the integration's `edgeTypes` (each with a title).
-3. A facet's `appliesTo` types belong to the integration's own platform (unqualified, or `<platform>/<type>`).
-4. The document shape papi reads: `integration.definition.platform`, with `types` and `rules` where papi finds
+2. A rule's `edgeType` is a core edge type or is declared in the connector's `edgeTypes` (each with a title).
+3. A facet's `appliesTo` types belong to the connector's own platform (unqualified, or `<platform>/<type>`).
+4. The document shape papi reads: `connectors.<name>.definition.platform`, with `types` and `rules` where papi finds
    them (`rootKey` is read from the compiled doc, never from the pack).
 
 Also the cheap structural checks the same validator makes: type and plural names match papi's grammar and are
@@ -76,11 +76,23 @@ def _split(ref: str) -> tuple[str | None, str]:
 
 
 def check_compiled(compiled: dict[str, Any]) -> list[str]:
-    """Violations of papi's integration registration; empty when the integration registers (or has none)."""
-    integration = compiled.get("integration")
-    if not integration:
-        return []
-    definition = integration.get("definition") or {}
+    """Check every connector in a compiled plugin against papi's resource-pack rules."""
+    if "integration" in compiled:
+        return ["compiled document uses a retired field; recompile with the pinned SDK"]
+    connectors = compiled.get("connectors", {})
+    if not isinstance(connectors, dict):
+        return ["connectors: must be a mapping"]
+    errors = []
+    for name, connector in connectors.items():
+        if not isinstance(connector, dict) or not isinstance(connector.get("definition"), dict):
+            errors.append(f"connectors.{name}.definition: missing or not a mapping")
+            continue
+        errors.extend(f"connectors.{name}: {error}" for error in _check_connector(connector))
+    return errors
+
+
+def _check_connector(connector: dict[str, Any]) -> list[str]:
+    definition = connector["definition"]
     platform = definition.get("platform")
     types = definition.get("types") or {}
     facets = definition.get("facets") or []
@@ -89,7 +101,7 @@ def check_compiled(compiled: dict[str, Any]) -> list[str]:
         return []
     errors: list[str] = []
     if not platform:
-        return ["integration.definition.platform: missing (papi registers nothing without it)"]
+        return ["definition.platform: missing (papi registers nothing without it)"]
     if not _NAME_RE.match(platform):
         errors.append(f"platform: {platform!r} must match {_NAME_RE.pattern}")
 
@@ -165,7 +177,7 @@ def main(argv: list[str]) -> int:
         if errors:
             failed = True
         else:
-            print(f"{path}: integration registers through papi's pack validator")
+            print(f"{path}: connector registers through papi's pack validator")
     return 1 if failed else 0
 
 

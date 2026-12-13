@@ -606,7 +606,7 @@ def test_a_compiled_auth_plan_for_each_method_fits_the_auth_plan_schema(method):
     )
     plan = {
         "connection": "prod-sub",
-        "integration": "azure@0.1.0",
+        "connector": "azure@0.1.0",
         "authMethod": method,
         "credentialType": m["produces"],
         "reference": reference,
@@ -684,7 +684,7 @@ def plan_for(method):
         inputs.update(tenantId=TENANT, clientId=CLIENT)
     return {
         "connection": "prod-sub",
-        "integration": "azure@0.1.0",
+        "connector": "azure@0.1.0",
         "authMethod": method,
         "credentialType": m["produces"],
         "reference": {"kind": "k8s-secret", "ref": "runwhen/azure-sp"},

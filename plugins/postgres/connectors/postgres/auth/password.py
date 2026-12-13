@@ -1,4 +1,4 @@
-"""Auth script for the `password` method of the postgres integration (D67, CONTRACTS F7).
+"""Auth script for the `password` method of the postgres connector (D67, CONTRACTS F7).
 
 Runs in the executor before the task script. It turns the credential reference (a Secret, Vault
 path or file holding the role's password) and the connection's inputs into the libpq environment
@@ -11,7 +11,7 @@ exactly one of them must exist. Inputs: $RW_AUTH_INPUT_<NAME>, the upper-cased i
 On a bad reference or input it writes one `{code, message}` JSON line to $RW_AUTH_OUT_ERROR and
 exits 1. It never prints the password, and no message it writes contains it.
 
-A custom CA bundle (PGSSLROOTCERT, a file target) comes with a later version of the integration.
+A custom CA bundle (PGSSLROOTCERT, a file target) comes with a later version of the connector.
 """
 
 import json

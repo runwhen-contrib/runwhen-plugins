@@ -1,4 +1,4 @@
-"""Auth script for the `cloud-identity` method of the gcp integration (D67, CONTRACTS F7).
+"""Auth script for the `cloud-identity` method of the gcp connector (D67, CONTRACTS F7).
 
 Runs in the executor, in the gcp runtime image, before the task script. The credential is the
 identity the runner pod runs as (GKE Workload Identity, or a GCE service account) and lives in the

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Use connector/connection terminology in plugin content. No permission changes.
+
 ## 0.2.0
 
 - Auth methods `basic` and `oauth-password` read one secret key, `credentials`, holding

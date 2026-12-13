@@ -2,7 +2,7 @@
 
 The allow-list is here in code, not in an input: objects that hold inventory, policy, rule and
 event data. Objects that expose credentials or account secrets (user, whoAmI: password hashes,
-MFA seeds; serverConfig, connector, notifier, identityProvider, clientRegistrationCode: integration
+MFA seeds; serverConfig, connector, notifier, identityProvider, clientRegistrationCode: connector
 keys and settings) and binary downloads (fileUpload, certificateBinary) are never reachable, and
 nothing but GET is sent.
 """

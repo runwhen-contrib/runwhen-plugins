@@ -20,7 +20,7 @@ Managed and ActiveGate URLs (`https://<host>/e/<environment-id>`) are not suppor
 |---|---|---|
 | connector | `dynatrace` | Access-token connection; `check` reads the token's scopes (`apiTokens/lookup`) |
 | discovery | `dynatrace` | `service` and `host` resources named by entity ID, `hosted_by` and `calls` edges |
-| event | `problem.changed` | `created` and `closed` by polling every minute; `updated` on merges through an optional Custom integration problem notification |
+| event | `problem.changed` | `created` and `closed` by polling every minute; `updated` on merges through an optional Custom connector problem notification |
 | skill | `dynatrace-problems` | `list-problems`, `get-problem` (evidence, impact, comments) |
 | skill | `dynatrace-entities` | `find-entities`, `get-entity` (properties, Smartscape relationships) |
 | skill | `dynatrace-events` | `list-events`, `get-event` (deployments, config changes, restarts, availability) |
@@ -44,6 +44,6 @@ The fixtures cover these from the vendor's documentation; a real system may diff
 
 - The token lookup path of the check against a real environment (recorded against rw-sut only).
 - A `denied` verdict from a real 403 (the SUT's only token has every scope the plugin uses).
-- Webhook delivery: the Custom integration payload, the bearer header and the merge notifications.
+- Webhook delivery: the Custom connector payload, the bearer header and the merge notifications.
 - Behaviour against Managed (`/e/<id>` base path, assumption 2) and against rate limiting.
 - The sync push of discovery to a real platform (`RW_SYNC_CREDENTIAL`).

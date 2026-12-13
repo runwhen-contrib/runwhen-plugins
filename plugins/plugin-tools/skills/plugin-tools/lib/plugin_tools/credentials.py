@@ -1,7 +1,7 @@
 """The git credential of a sync run, and how it reaches git.
 
 The connection's credential type (`git/https-token` or `git/github-app`, see
-integration/integration.yaml) materializes two environment variables for the task:
+connectors/git/connector.yaml) materializes two environment variables for the task:
 
     GIT_TOKEN      the token (a personal or deploy token, or a GitHub App installation token)
     GIT_USERNAME   optional; `x-access-token` when absent, the form GitHub-style hosts accept

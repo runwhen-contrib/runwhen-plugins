@@ -301,7 +301,7 @@ def poll(ctx, cursor, filter_, overlap_minutes, max_pages):
 
 
 def get_problem_event(ctx, ref):
-    """The webhook's re-fetch: one problem as one envelope. A Custom integration notification is
+    """The webhook's re-fetch: one problem as one envelope. A Custom connector notification is
     sent when a problem opens, when events merge into it and when it closes, and the payload does
     not say which, so the re-fetch emits `closed` for a closed problem and `updated` otherwise; the
     poll stays the source of `created`. `version` is the end time when closed, else
