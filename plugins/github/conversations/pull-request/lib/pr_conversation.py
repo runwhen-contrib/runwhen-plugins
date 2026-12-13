@@ -30,6 +30,8 @@ def open_conversation(ctx, target, message, operation_id):
     _message(message, operation_id)
     installation = github.identifier(os.environ.get("GITHUB_INSTALLATION_ID"))
     current = github.call(ctx, f"/repos/{owner}/{repo}/pulls/{number}")
+    canonical = github.repository(((current.get("base") or {}).get("repo") or {}).get("full_name"))
+    owner, repo = canonical.split("/")
     head = github._sha((current.get("head") or {}).get("sha"))
     state = dict(installation=installation, owner=owner, repo=repo, number=number, headSha=head)
     result = publish(
@@ -90,6 +92,7 @@ def publish(ctx, subject, state, message, operation_id):
             if current
             else f"/repos/{repo}/issues/{number}/comments"
         )
+        github._current_pr_head(ctx, repo, number, head)
         comment = github.call(
             ctx, path, method="PATCH" if current else "POST", body={"body": body}, write=True
         )
@@ -104,7 +107,12 @@ def publish(ctx, subject, state, message, operation_id):
         text,
     )
     check_body["output"]["text"] = operation
-    if check is None or any(check.get(k) != v for k, v in check_body.items()):
+    matches = (
+        check is not None
+        and all(check.get(k) == v for k, v in check_body.items() if k != "output")
+        and all((check.get("output") or {}).get(k) == v for k, v in check_body["output"].items())
+    )
+    if not matches:
         path = (
             f"/repos/{repo}/check-runs/{github.identifier(check['id'])}"
             if check
@@ -112,6 +120,7 @@ def publish(ctx, subject, state, message, operation_id):
         )
         if check is None:
             check_body.update(name=github.CHECK_NAME, head_sha=head, external_id=external_id)
+        github._current_pr_head(ctx, repo, number, head)
         check = github.call(
             ctx, path, method="PATCH" if check else "POST", body=check_body, write=True
         )

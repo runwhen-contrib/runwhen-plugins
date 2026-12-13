@@ -66,3 +66,62 @@ def test_mismatched_reply_is_rejected_by_real_sdk(tmp_path):
     assert any(
         d.code == "E_CONVERSATION_ROUNDTRIP" for d in validate_conversations(load_dir(clone))
     )
+
+
+def test_runtime_mixed_case_open_and_refetched_reply_share_key(monkeypatch, tmp_path):
+    from runwhen_capability.plugin.fixtures import load_scenario
+    from runwhen_capability.plugin.run import RunSpec, execute, resolve_target
+    from runwhen_capability.plugin.shims import ShimSession
+
+    for name, value in {
+        "GITHUB_APP_ID": "3",
+        "GITHUB_INSTALLATION_ID": "5",
+        "GITHUB_BOT_USER_ID": "8",
+        "GITHUB_BOT_LOGIN": "review-bot[bot]",
+        "GITHUB_INSTALLATION_STATUS": "active",
+    }.items():
+        monkeypatch.setenv(name, value)
+    tree = load_dir(ROOT)
+    compiled = compile_tree(tree)
+
+    def replay(ref, path, scope):
+        scenario = load_scenario(ROOT / path)
+        task = next(t for t in compiled["tasks"] if t["ref"] == ref)
+        target = resolve_target(scenario.resource, tree, identity_overrides=scenario.identity)
+        with ShimSession.replay(scenario.calls, ["curl"]) as session:
+            outcome = execute(
+                RunSpec(
+                    task=task,
+                    files=tree.files,
+                    executable=tree.executable,
+                    target=target,
+                    inputs=scenario.inputs,
+                    settings=scenario.settings,
+                    now=scenario.now,
+                ),
+                scope_dir=tmp_path / scope,
+                path_prepend=session.path_prepend,
+                shim_env=session.env,
+            )
+            assert not session.mismatches()
+            assert not session.unconsumed()
+        assert outcome.envelope["status"] == "ok", outcome.log_tail
+        return outcome.envelope["outputs"]
+
+    opened = replay(
+        "github:conversation-pull-request/open",
+        "conversations/pull-request/tests/open/mixed-case.yaml",
+        "open",
+    )
+    replied = replay(
+        "github:event-github-activity/refetch",
+        "events/github-activity/tests/refetch/mixed-case.yaml",
+        "reply",
+    )["events"][0]
+    template = compiled["conversations"]["pull-request"]["conversation"]["key"]
+    assert (
+        opened["subject"]
+        == replied["subject"]
+        == {"type": "pull-request", "key": "Example/Demo#12"}
+    )
+    assert render_key(template, opened) == render_key(template, replied["payload"])

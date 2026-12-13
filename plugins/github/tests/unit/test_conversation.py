@@ -28,7 +28,12 @@ def vendor(monkeypatch, api):
 
     def call(ctx, path, **kw):
         if path.endswith("/pulls/12"):
-            return {"number": 12, "state": "open", "head": {"sha": HEAD}}
+            return {
+                "number": 12,
+                "state": "open",
+                "head": {"sha": HEAD},
+                "base": {"repo": {"full_name": "example/demo"}},
+            }
         if "comments?" in path:
             return comments, {}
         if "/commits/" in path:
@@ -130,7 +135,12 @@ def test_closed_or_stale_pr_never_writes(monkeypatch):
 
     def closed(ctx, path, **kw):
         if path.endswith("/pulls/12"):
-            return {"number": 12, "state": "closed", "head": {"sha": HEAD}}
+            return {
+                "number": 12,
+                "state": "closed",
+                "head": {"sha": HEAD},
+                "base": {"repo": {"full_name": "example/demo"}},
+            }
         return original(ctx, path, **kw)
 
     monkeypatch.setattr(api.github, "call", closed)
@@ -163,3 +173,90 @@ def test_subject_key_refuses_mismatched_pr(monkeypatch):
             {"text": "x", "kind": "final"},
             "op",
         )
+
+
+def test_open_uses_vendor_canonical_repository_casing(monkeypatch):
+    api = load(monkeypatch)
+    comments, checks, writes = vendor(monkeypatch, api)
+    original = api.github.call
+
+    def canonical(ctx, path, **kw):
+        if path.endswith("/pulls/12"):
+            return {
+                "number": 12,
+                "state": "open",
+                "head": {"sha": HEAD},
+                "base": {"repo": {"full_name": "Example/Demo"}},
+            }
+        return original(ctx, path, **kw)
+
+    monkeypatch.setattr(api.github, "call", canonical)
+    ctx = SimpleNamespace(settings=SimpleNamespace(max_status_pages=2, max_check_pages=2))
+    opened = api.open_conversation(
+        ctx,
+        {"owner": "example", "repo": "demo", "number": "12"},
+        {"text": "Reviewing", "kind": "progress"},
+        "open-1",
+    )
+    assert (opened["owner"], opened["repo"]) == ("Example", "Demo")
+    assert opened["subject"]["key"] == "Example/Demo#12"
+    assert opened["state"]["owner"] == "Example"
+    assert all(path.startswith("/repos/Example/Demo/") for path, _, _ in writes)
+
+
+def test_check_retry_ignores_vendor_owned_output_metadata(monkeypatch):
+    api = load(monkeypatch)
+    comments, checks, writes = vendor(monkeypatch, api)
+    ctx = SimpleNamespace(settings=SimpleNamespace(max_status_pages=2, max_check_pages=2))
+    opened = api.open_conversation(
+        ctx,
+        {"owner": "example", "repo": "demo", "number": "12"},
+        {"text": "Reviewing", "kind": "progress"},
+        "open-1",
+    )
+    checks[0]["output"].update(
+        annotations_count=0,
+        annotations_url="https://api.github.com/repos/example/demo/check-runs/200/annotations",
+    )
+    before = len(writes)
+    api.publish(
+        ctx, opened["subject"], opened["state"], {"text": "Reviewing", "kind": "progress"}, "open-1"
+    )
+    assert len(writes) == before
+
+
+@pytest.mark.parametrize("inventory", ["comments", "checks"])
+@pytest.mark.parametrize("change", ["closed", "new-head"])
+def test_refetch_before_each_write_fences_changes_during_inventory(monkeypatch, inventory, change):
+    api = load(monkeypatch)
+    comments, checks, writes = vendor(monkeypatch, api)
+    original = api.github.call
+    changed = False
+
+    def changing(ctx, path, **kw):
+        nonlocal changed
+        if path.endswith("/pulls/12") and changed:
+            return {
+                "number": 12,
+                "state": "closed" if change == "closed" else "open",
+                "head": {"sha": "c" * 40 if change == "new-head" else HEAD},
+                "base": {"repo": {"full_name": "example/demo"}},
+            }
+        result = original(ctx, path, **kw)
+        if (inventory == "comments" and "comments?" in path) or (
+            inventory == "checks" and "/commits/" in path
+        ):
+            changed = True
+        return result
+
+    monkeypatch.setattr(api.github, "call", changing)
+    ctx = SimpleNamespace(settings=SimpleNamespace(max_status_pages=2, max_check_pages=2))
+    with pytest.raises(RwError):
+        api.open_conversation(
+            ctx,
+            {"owner": "example", "repo": "demo", "number": "12"},
+            {"text": "Reviewing", "kind": "progress"},
+            "open-1",
+        )
+    assert len(writes) == (1 if inventory == "checks" else 0)
+    assert not checks
