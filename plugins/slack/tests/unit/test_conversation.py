@@ -25,6 +25,7 @@ class Vendor:
         self.calls = []
         self.fail_at = None
         self.writes = 0
+        self.normalize = False
 
     def __call__(self, ctx, method, body=None, reader=False, write=False):
         body = body or {}
@@ -32,16 +33,42 @@ class Vendor:
         if method == "auth.test":
             return {"ok": True, "team_id": "T1", "user_id": "UBOT"}
         if method.startswith("conversations."):
+            from decimal import Decimal
+
             messages = [
                 m
                 for m in self.history
-                if m.get("thread_ts", m["ts"]) == body.get("ts", m.get("thread_ts", m["ts"]))
+                if (
+                    m.get("thread_ts", m["ts"]) == body["ts"]
+                    if "ts" in body
+                    else m.get("thread_ts", m["ts"]) == m["ts"]
+                )
             ]
-            return {"ok": True, "messages": messages}
+            if "oldest" in body:
+                messages = [m for m in messages if Decimal(m["ts"]) >= Decimal(body["oldest"])]
+            if "latest" in body:
+                messages = [m for m in messages if Decimal(m["ts"]) <= Decimal(body["latest"])]
+            messages.sort(key=lambda m: Decimal(m["ts"]), reverse="ts" not in body)
+            offset = int(body.get("cursor", "0"))
+            limit = body["limit"]
+            page = messages[offset : offset + limit]
+            cursor = str(offset + limit) if offset + limit < len(messages) else ""
+            return {
+                "ok": True,
+                "messages": page,
+                "has_more": bool(cursor),
+                "response_metadata": {"next_cursor": cursor},
+            }
         if method == "chat.postMessage":
             self.writes += 1
             ts = f"100.{self.writes:06d}"
             message = {**body, "ts": ts, "user": "UBOT"}
+            if self.normalize:
+                message["text"] = (
+                    message["text"]
+                    .replace("https://example.com", "<https://example.com/>")
+                    .replace("🎉", ":tada:")
+                )
             self.history.append(message)
             if self.fail_at == self.writes:
                 raise RwError("internal", "Slack write outcome ambiguous; reconcile before retry")
@@ -50,6 +77,8 @@ class Vendor:
             for message in self.history:
                 if message["ts"] == body["ts"]:
                     message["text"] = body["text"]
+                    if "metadata" in body:
+                        message["metadata"] = body["metadata"]
             return {"ok": True, **body}
         if method == "reactions.add":
             return {"ok": True}
@@ -69,7 +98,9 @@ def test_summary_root_full_report_and_stable_retry(vendor):
     assert result["root_ts"] == "100.000001"
     assert result["state"] == STATE
     assert vendor.history[0]["text"] == "Provided summary"
-    assert "".join(m["text"] for m in vendor.history[1:]) == message["text"]
+    assert (
+        "".join(m["text"] for m in vendor.history[1:] if m.get("user") == "UBOT") == message["text"]
+    )
     assert all(m["thread_ts"] == result["root_ts"] for m in vendor.history[1:])
     assert max(len(m["text"]) for m in vendor.history) <= 3500
     assert api.open_thread(None, {"channel": "C1"}, message, "run/1") == result
@@ -350,3 +381,103 @@ def test_event_only_working_status_replay_uses_stable_identity(vendor):
     result = api.working(None, admitted_event())
     assert api.working(None, admitted_event()) == result
     assert vendor.writes == 1
+
+
+def test_normalized_url_emoji_partial_delivery_resumes(vendor):
+    vendor.normalize = True
+    vendor.fail_at = 2
+    message = {
+        "text": "Report https://example.com 🎉",
+        "summary": "Summary https://example.com 🎉",
+        "kind": "final",
+    }
+    with pytest.raises(RwError):
+        api.open_thread(None, {"channel": "C1"}, message, "run/normalized")
+    result = api.open_thread(None, {"channel": "C1"}, message, "run/normalized")
+    assert len(result["objects"]) == 2
+    assert vendor.writes == 2
+    assert ":tada:" in vendor.history[0]["text"]
+
+
+def test_changed_full_payload_same_summary_is_rejected(vendor):
+    message = {"text": "Original report", "summary": "Same summary", "kind": "final"}
+    vendor.fail_at = 1
+    with pytest.raises(RwError):
+        api.open_thread(None, {"channel": "C1"}, message, "run/changed-full")
+    with pytest.raises(RwError):
+        api.open_thread(
+            None, {"channel": "C1"}, {**message, "text": "Changed report"}, "run/changed-full"
+        )
+    assert vendor.writes == 1
+
+
+def test_maximum_chunk_count_finishes_and_resumes_after_partial_write(vendor):
+    vendor.fail_at = 50
+    message = {"text": "x" * (64 * 3500), "summary": "Summary", "kind": "final"}
+    with pytest.raises(RwError):
+        api.open_thread(None, {"channel": "C1"}, message, "run/max-chunks")
+    vendor.history.extend(
+        {
+            "ts": f"100.{500000 + i:06d}",
+            "thread_ts": "100.000001",
+            "user": "U1",
+            "text": "Unrelated human reply",
+        }
+        for i in range(100)
+    )
+    result = api.open_thread(None, {"channel": "C1"}, message, "run/max-chunks")
+    assert len(result["objects"]) == 65
+    assert vendor.writes == 65
+    assert (
+        "".join(m["text"] for m in vendor.history[1:] if m.get("user") == "UBOT") == message["text"]
+    )
+
+
+def test_populated_channel_above_old_45_message_bound_can_send(vendor):
+    vendor.history = [
+        {"ts": f"99.{i:06d}", "user": "U1", "text": "Older channel message"} for i in range(46)
+    ]
+    result = api.open_thread(None, {"channel": "C1"}, {"text": "Fresh report"}, "run/populated")
+    assert result["objects"]
+    assert vendor.writes == 1
+    assert sum(method == "conversations.history" for method, _ in vendor.calls) == 4
+
+
+def test_root_history_above_bounded_capacity_refuses_before_writing(vendor):
+    vendor.history = [
+        {"ts": f"99.{i:06d}", "user": "U1", "text": "Older channel message"}
+        for i in range(api.MAX_PAGES * 15 + 1)
+    ]
+    with pytest.raises(RwError, match="bound"):
+        api.open_thread(None, {"channel": "C1"}, {"text": "Fresh report"}, "run/too-populated")
+    assert vendor.writes == 0
+
+
+def test_normalized_update_retry_uses_intended_payload_metadata(vendor):
+    vendor.history = [
+        ROOT_MESSAGE,
+        {"ts": "100.000002", "thread_ts": "100.000001", "user": "UBOT", "text": "Working…"},
+    ]
+    message = {"text": "Final https://example.com 🎉", "kind": "final", "messageId": "100.000002"}
+    api.update_thread(None, SUBJECT, STATE, message, "run/normalized-update")
+    vendor.history[1]["text"] = "Final <https://example.com/> :tada:"
+    count = len(vendor.calls)
+    api.update_thread(None, SUBJECT, STATE, message, "run/normalized-update")
+    assert not any(method == "chat.update" for method, _ in vendor.calls[count:])
+    with pytest.raises(RwError):
+        api.update_thread(
+            None,
+            SUBJECT,
+            STATE,
+            {**message, "text": "Different intended payload"},
+            "run/normalized-update",
+        )
+
+
+def test_history_requests_full_metadata_and_clients_stay_identical(vendor):
+    api.open_thread(None, {"channel": "C1"}, {"text": "Report"}, "run/metadata")
+    history_calls = [body for method, body in vendor.calls if method.startswith("conversations.")]
+    assert all(body["include_all_metadata"] is True for body in history_calls)
+    assert (ROOT / "conversations/thread/lib/slack_api.py").read_text() == (
+        ROOT / "skills/notify-channel/lib/slack_api.py"
+    ).read_text()

@@ -160,7 +160,7 @@ def parse_object(id):
 
 # Keep every vendor read bounded. If the bound hides a possible earlier write,
 # refuse to create another message rather than treating an incomplete scan as absence.
-MAX_PAGES = 3
+MAX_PAGES = 20
 MAX_CHUNKS = 64
 CHUNK = 3500
 
@@ -181,7 +181,7 @@ def chunks(value):
 
 def messages(ctx, channel, root=""):
     method = "conversations.replies" if root else "conversations.history"
-    body = {"channel": channel, "limit": 15}
+    body = {"channel": channel, "limit": 15, "include_all_metadata": True}
     if root:
         body["ts"] = root
     result = []
@@ -214,14 +214,32 @@ def ledger(channel, timestamps, action="created"):
     }
 
 
-def send(ctx, team, bot, channel, text, root, operation_id, part):
+def payload_identity(message, destination):
+    import hashlib
+
+    raw = json.dumps(
+        {"message": message, "destination": destination}, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def delivery_metadata(client_id, payload_digest):
+    # Only digests and the derived UUID are exposed to workspace metadata readers.
+    return {
+        "event_type": "runwhen_delivery",
+        "event_payload": {"operation_id": client_id, "payload_digest": payload_digest},
+    }
+
+
+def send(ctx, team, bot, channel, text, root, operation_id, part, payload_digest):
     client_id = operation(operation_id, part)
+    metadata = delivery_metadata(client_id, payload_digest)
     found = [m for m in messages(ctx, channel, root) if m.get("client_msg_id") == client_id]
     if found:
         if (
             len(found) != 1
             or found[0].get("user") != bot
-            or found[0].get("text") != text
+            or found[0].get("metadata") != metadata
             or (root and found[0].get("thread_ts") != root)
         ):
             raise RwError(
@@ -234,6 +252,7 @@ def send(ctx, team, bot, channel, text, root, operation_id, part):
         "unfurl_links": False,
         "unfurl_media": False,
         "client_msg_id": client_id,
+        "metadata": metadata,
     }
     if root:
         body["thread_ts"] = root
@@ -295,10 +314,13 @@ def open_thread(ctx, target, message, operation_id):
         parts = [summary] + parts
     operation(operation_id, "root")
     team, bot = authenticated(ctx)
-    root = send(ctx, team, bot, channel, parts[0], "", operation_id, "root")
+    digest = payload_identity(message, target)
+    root = send(ctx, team, bot, channel, parts[0], "", operation_id, "root", digest)
     timestamps = [root]
     for i, text in enumerate(parts[1:]):
-        timestamps.append(send(ctx, team, bot, channel, text, root, operation_id, f"body/{i}"))
+        timestamps.append(
+            send(ctx, team, bot, channel, text, root, operation_id, f"body/{i}", digest)
+        )
     return {
         "team": team,
         "channel": channel,
@@ -312,8 +334,9 @@ def post_thread(ctx, subject, state, message, operation_id):
     parts = chunks(message.get("text"))
     operation(operation_id, "post/0")
     team, bot, channel, root, _ = source(ctx, subject, state)
+    digest = payload_identity(message, subject)
     timestamps = [
-        send(ctx, team, bot, channel, text, root, operation_id, f"post/{i}")
+        send(ctx, team, bot, channel, text, root, operation_id, f"post/{i}", digest)
         for i, text in enumerate(parts)
     ]
     return ledger(channel, timestamps)
@@ -333,13 +356,32 @@ def update_thread(ctx, subject, state, message, operation_id):
         raise RwError(
             "permission_denied", "Only a verified bot message in the source thread may be updated"
         )
-    if existing[0].get("text") != parts[0]:
-        doc = call(ctx, "chat.update", {"channel": channel, "ts": ts, "text": parts[0]}, write=True)
+    digest = payload_identity(message, subject)
+    metadata = delivery_metadata(operation(operation_id, "update"), digest)
+    prior_metadata = existing[0].get("metadata") or {}
+    if not isinstance(prior_metadata, dict) or not isinstance(
+        prior_metadata.get("event_payload", {}), dict
+    ):
+        raise RwError("internal", "Slack returned invalid delivery metadata")
+    prior_operation = (prior_metadata.get("event_payload") or {}).get("operation_id")
+    if prior_operation == metadata["event_payload"]["operation_id"] and prior_metadata != metadata:
+        raise RwError(
+            "permission_denied", "Slack operation identity conflicts with the requested update"
+        )
+    if prior_metadata != metadata:
+        doc = call(
+            ctx,
+            "chat.update",
+            {"channel": channel, "ts": ts, "text": parts[0], "metadata": metadata},
+            write=True,
+        )
         if doc.get("channel") != channel or doc.get("ts") != ts:
             raise RwError("internal", "Slack update identity differs; inspect before retry")
     timestamps = [ts]
     for i, text in enumerate(parts[1:]):
-        timestamps.append(send(ctx, team, bot, channel, text, root, operation_id, f"update/{i}"))
+        timestamps.append(
+            send(ctx, team, bot, channel, text, root, operation_id, f"update/{i}", digest)
+        )
     return ledger(channel, timestamps, "updated")
 
 

@@ -47,9 +47,19 @@ An unlinked actor receives the unchanged deterministic `slack-messages/send-acco
 DM before a model turn; the account-link task is absent from the template's agent write allowlist.
 
 API writes derive a stable UUID from operationId and the message part. Before writing they scan
-at most three pages of fifteen messages, refusing to write when a complete reconciliation cannot
+at most twenty pages of fifteen messages, refusing to write when a complete reconciliation cannot
 be made. A partial delivery can be retried with the same operationId to recover existing parts;
-never change the payload for an existing operation. Slack rate limits fail without immediate retry.
+never change the payload for an existing operation. Intended-payload digests in bot-owned message
+metadata handle Slack URL/emoji normalization without accepting changed payloads under the same
+operation identity. Slack rate limits fail without immediate retry.
+
+**Draft blocker:** root reconciliation must exhaust channel history, bounded at 300 messages.
+Channels above that bound are refused before a root write. The current ABI has no immutable
+operation timestamp or durable attempt anchor, so a rolling lookback could miss an earlier
+ambiguous write. An operation-window contract or documented provider deduplication guarantee
+is needed before this can support arbitrary populated channels. Thread scans also allow up to
+300 messages, enough for the accepted 64-chunk report plus summary and 235 other replies;
+threads beyond that bound are refused.
 
 For post-only delivery choose `incoming-webhook` and store `webhookUrl` in the runner credential
 reference. It produces `slack/webhook`, restricted to `conversations/thread:post`. The selected
