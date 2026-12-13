@@ -627,3 +627,32 @@ def test_notify_ambiguous_outcome_needs_new_approval(stdout, rc):
     with pytest.raises(RwError, match="may have been posted; check the channel"):
         notify_api().notify(ctx, "C1", "Notice")
     assert len(ctx.calls) == 1
+
+
+@pytest.mark.parametrize(
+    "receipt",
+    [
+        {"ok": True, "channel": "C1"},
+        {"ok": True, "channel": "C1", "ts": "bad"},
+        {"ok": True, "ts": "100.000001"},
+        {"ok": True, "channel": "C2", "ts": "100.000001"},
+    ],
+)
+def test_notify_accepted_write_invalid_receipt_needs_new_approval(receipt):
+    ctx = WebhookContext(json.dumps(receipt) + "\n200")
+    with pytest.raises(RwError, match="may have been posted; check the channel") as caught:
+        notify_api().notify(ctx, "C1", "Notice")
+    assert caught.value.code == "internal"
+    assert len(ctx.calls) == 1
+
+
+@pytest.mark.parametrize(
+    "error,code", [("invalid_arguments", "invalid_input"), ("missing_scope", "permission_denied")]
+)
+def test_notify_definite_refusal_preserves_error(error, code):
+    ctx = WebhookContext(json.dumps({"ok": False, "error": error}) + "\n200")
+    with pytest.raises(RwError) as caught:
+        notify_api().notify(ctx, "C1", "Notice")
+    assert caught.value.code == code
+    assert "may have been posted" not in str(caught.value)
+    assert len(ctx.calls) == 1

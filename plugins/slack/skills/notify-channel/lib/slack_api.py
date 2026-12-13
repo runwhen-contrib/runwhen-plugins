@@ -138,7 +138,10 @@ def notify(ctx, channel, text):
         )
         if doc.get("channel") != channel or doc.get("warning") == "message_truncated":
             raise RwError("internal", "Slack write identity differs")
-        ts = timestamp(doc.get("ts"))
+        try:
+            ts = timestamp(doc.get("ts"))
+        except RwError:
+            raise RwError("internal", "Slack accepted the write without a valid receipt") from None
     except RwError as error:
         if error.code in ("internal", "rate_limited", "unreachable"):
             raise RwError(

@@ -1,0 +1,38 @@
+# Synthetic accepted write without a usable receipt.
+resource: slack/connections/test
+now: '2026-12-05T12:00:00.000Z'
+inputs:
+  channel: C1
+  text: Another channel notice
+calls:
+- argv:
+  - curl
+  - -s
+  - --max-time
+  - '20'
+  - -X
+  - POST
+  - https://slack.com/api/chat.postMessage
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%SLACK_REQUEST'
+  - --expand-data
+  - '{{SLACK_REQUEST}}'
+  - --variable
+  - '%SLACK_BOT_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{SLACK_BOT_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"ok":true,"channel":"C1"}
+
+    200'
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - internal
