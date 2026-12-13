@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import threading
+from types import SimpleNamespace
 from datetime import UTC, datetime, timedelta
 from urllib.parse import unquote
 
@@ -33,6 +34,7 @@ class Ctx:
     """What a task's ctx offers these functions, with ctx.run running the real curl."""
 
     def __init__(self, base, now=None):
+        self.settings = SimpleNamespace(instance=base)
         self.env = {
             "SNOW_INSTANCE_URL": base,
             "SNOW_AUTH": "Basic " + base64.b64encode(f"{USER}:{PASSWORD}".encode()).decode(),

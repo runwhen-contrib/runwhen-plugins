@@ -28,7 +28,7 @@ def get_incident_event(ctx, id, who=""):
     sys_id = value(row, "sys_id")
     doc = payload(row, fetch_journal(ctx, [sys_id], EVENT_JOURNAL)[sys_id])
     kind = "closed" if is_terminal(doc["state"]) else "updated"
-    return [incident_event(doc, kind, principal(who))]
+    return [incident_event(doc, kind, principal(who), instance=getattr(getattr(ctx, "settings", None), "instance", ""))]
 
 
 def list_assignment_groups(ctx, max_pages):

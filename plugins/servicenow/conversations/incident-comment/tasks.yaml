@@ -1,0 +1,63 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: servicenow/api
+  timeout: 60s
+settings:
+  principal:
+    type: string
+    default: ''
+    description: Exact connection user name when not materialized
+  instance:
+    type: string
+    default: ''
+    description: Canonical HTTPS instance URL for recorded tests; credential environment
+      wins
+tasks:
+- name: open
+  title: Open incident journal conversation
+  description: Append to an existing incident journal; an ambiguous append requires
+    inspection before retry.
+  script: scripts/open.py
+  readOnly: false
+  idempotent: false
+  destructive: false
+  effects: &id001
+  - Appends customer-visible incident comments and notifies the caller
+  actsOn:
+  - servicenow/incident
+  creates:
+  - servicenow/comment
+  outputs:
+    keyFields:
+      schema: ./schemas/key-fields.v1.json
+      description: Opaque subject key fields
+    state:
+      schema: ./schemas/state.v1.json
+      description: Opaque incident binding
+    objects:
+      kind: rw.objects.v1
+      description: Journal entries created or reconciled
+- name: post
+  title: Post to incident journal conversation
+  description: Append to an existing incident journal; an ambiguous append requires
+    inspection before retry.
+  script: scripts/post.py
+  readOnly: false
+  idempotent: false
+  destructive: false
+  effects: *id001
+  actsOn:
+  - servicenow/incident
+  creates:
+  - servicenow/comment
+  outputs:
+    keyFields:
+      schema: ./schemas/key-fields.v1.json
+      description: Opaque subject key fields
+    state:
+      schema: ./schemas/state.v1.json
+      description: Opaque incident binding
+    objects:
+      kind: rw.objects.v1
+      description: Journal entries created or reconciled

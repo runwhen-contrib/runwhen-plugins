@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.0
+
+- BREAKING: move `snow-ticket-ops/add-work-note` to the `incident` conversation and
+  `snow-ticket-ops/add-comment` to the separate, customer-visible `incident-comment` conversation.
+  Existing agents must republish their conversation configuration; the template now speaks with `say`.
+- BREAKING: incident conversation keys include the canonical instance hostname (`instance/sys_id`).
+- Internal work notes retain stable operation correlation; customer comments remain append-only and
+  ambiguous outcomes must be inspected before retry. Customer comments have no inbound reply event.
+- Resolve and other incident field changes remain approval-controlled skills.
+
+
 ## 0.3.2
 
 - Use connector/connection terminology in plugin content. No permission changes.

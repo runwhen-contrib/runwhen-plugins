@@ -1,0 +1,128 @@
+"""Incident conversation boundaries use the real SDK and synthetic vendor responses."""
+
+import importlib.util
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+import yaml
+from runwhen_capability import RwError
+from runwhen_capability.plugin.conversations import render_key
+
+ROOT = Path(__file__).resolve().parents[2]
+ID = "a" * 32
+
+
+def load(kind):
+    lib = ROOT / "conversations" / kind / "lib" / "snow_conversation"
+    name = "conversation_" + kind.replace("-", "_")
+    spec = importlib.util.spec_from_file_location(
+        name, lib / "__init__.py", submodule_search_locations=[str(lib)]
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize(
+    "kind,subject", [("incident", "incident"), ("incident-comment", "incident-comment")]
+)
+def test_open_and_post_share_authority_and_key(kind, subject, monkeypatch):
+    api = load(kind)
+    monkeypatch.setenv("SNOW_INSTANCE_URL", "https://demo.service-now.com")
+    notes = []
+    monkeypatch.setattr(
+        api,
+        "append",
+        lambda ctx, id, text, operation: (
+            notes.append((id, text, operation))
+            or [
+                {
+                    "kind": "servicenow/work_note",
+                    "id": "b" * 32,
+                    "title": "Synthetic note",
+                    "action": "created",
+                }
+            ]
+        ),
+    )
+    ctx = SimpleNamespace(settings=SimpleNamespace(instance=""))
+    result = api.open_conversation(
+        ctx, {"sys_id": ID}, {"text": "Investigating", "kind": "progress"}, "episode/one"
+    )
+    assert result["keyFields"]["instance"] == "demo.service-now.com"
+    assert result["keyFields"]["sys_id"] == ID
+    doc = yaml.safe_load((ROOT / "conversations" / kind / "conversation.yaml").read_text())
+    key = render_key(doc["key"], result)
+    assert key == "demo.service-now.com/" + ID
+    posted = api.post_conversation(
+        ctx,
+        {"type": subject, "key": key},
+        result["state"],
+        {"text": "Done", "kind": "final"},
+        "episode/two",
+    )
+    assert posted["state"]["sys_id"] == ID
+    assert notes == [(ID, "Investigating", "episode/one"), (ID, "Done", "episode/two")]
+
+
+@pytest.mark.parametrize("kind", ["incident", "incident-comment"])
+@pytest.mark.parametrize("bad", ["authority", "state", "type"])
+def test_post_cannot_redirect_an_existing_conversation(kind, bad, monkeypatch):
+    api = load(kind)
+    monkeypatch.setenv("SNOW_INSTANCE_URL", "https://demo.service-now.com")
+    monkeypatch.setattr(api, "append", lambda *args: pytest.fail("must refuse before vendor write"))
+    ctx = SimpleNamespace(settings=SimpleNamespace(instance=""))
+    subject = {"type": kind, "key": "demo.service-now.com/" + ID}
+    state = {"sys_id": ID}
+    if bad == "authority":
+        subject["key"] = "other.service-now.com/" + ID
+    if bad == "state":
+        state["sys_id"] = "b" * 32
+    if bad == "type":
+        subject["type"] = "unrelated"
+    with pytest.raises(RwError):
+        api.post_conversation(ctx, subject, state, {"text": "Done", "kind": "final"}, "episode/two")
+
+
+def test_customer_comment_does_not_bind_internal_work_note_replies():
+    api = load("incident-comment")
+    doc = yaml.safe_load((ROOT / "conversations/incident-comment/conversation.yaml").read_text())
+    assert "replies" not in doc
+    assert api.SUBJECT == "incident-comment"
+
+
+def test_removed_agent_writes_are_not_available():
+    tasks = yaml.safe_load((ROOT / "skills/snow-ticket-ops/tasks.yaml").read_text())
+    names = {task["name"] for task in tasks["tasks"]}
+    assert "add-work-note" not in names
+    assert "add-comment" not in names
+    assert "resolve-incident" in names
+
+
+def test_customer_comment_never_claims_a_concurrent_note(monkeypatch):
+    api = load("incident-comment")
+    writes = api.writes
+    errors = []
+    ctx = SimpleNamespace(
+        settings=SimpleNamespace(principal="automation"), error=lambda *args: errors.append(args)
+    )
+    monkeypatch.setattr(writes, "sys_id_of", lambda ctx, id: ID)
+    monkeypatch.setattr(writes.client, "patch", lambda *args: {"number": "INC1001"})
+    monkeypatch.setattr(
+        writes.client,
+        "rows",
+        lambda *args, **kwargs: [
+            {
+                "sys_id": "b" * 32,
+                "element_id": ID,
+                "element": "comments",
+                "value": "A concurrent different comment",
+                "sys_created_by": "automation",
+            }
+        ],
+    )
+    assert writes.add_comment(ctx, ID, "Our intended reply") == []
+    assert errors

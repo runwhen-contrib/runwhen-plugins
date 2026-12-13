@@ -1,0 +1,109 @@
+# Synthetic ServiceNow Table API responses; no live data.
+resource: servicenow/connections/synthetic
+now: '2026-12-13T12:00:00.000Z'
+settings:
+  instance: https://demo.service-now.com
+  principal: automation
+inputs:
+  target:
+    sys_id: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  message:
+    text: Synthetic investigation update
+    kind: final
+  operationId: synthetic/episode/open
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/sys_journal_field?sysparm_display_value=false&sysparm_limit=2&sysparm_offset=0&sysparm_query=element_id%3Daaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa%5Eelement%3Dwork_notes%5Esys_created_by%3Dautomation%5EvalueLIKE%5Brunwhen-work-note%3A34046f50790df059302fa27e1d10b8b531615aa86e760f183d28703701311a56%3A&sysparm_fields=sys_id%2Cvalue%2Csys_created_by%2Celement_id%2Celement'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"result": []}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - PATCH
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/incident/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?sysparm_display_value=all'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --data
+  - '{"work_notes":"Synthetic investigation update\n\n[runwhen-work-note:34046f50790df059302fa27e1d10b8b531615aa86e760f183d28703701311a56:e2db3f003fc4c34d7e3b3b54a3b61b983be6bf5c074458a16394c35fcfe4bab6]"}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"result": {"sys_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "number": "INC1001"}}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/sys_journal_field?sysparm_display_value=false&sysparm_limit=2&sysparm_offset=0&sysparm_query=element_id%3Daaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa%5Eelement%3Dwork_notes%5Esys_created_by%3Dautomation%5EvalueLIKE%5Brunwhen-work-note%3A34046f50790df059302fa27e1d10b8b531615aa86e760f183d28703701311a56%3A&sysparm_fields=sys_id%2Cvalue%2Csys_created_by%2Celement_id%2Celement'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"result": [{"sys_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "value": "Synthetic
+    investigation update\n\n[runwhen-work-note:34046f50790df059302fa27e1d10b8b531615aa86e760f183d28703701311a56:e2db3f003fc4c34d7e3b3b54a3b61b983be6bf5c074458a16394c35fcfe4bab6]",
+    "sys_created_by": "automation", "element_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "element": "work_notes"}]}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    keyFields:
+      instance: demo.service-now.com
+      sys_id: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    state:
+      sys_id: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    objects:
+    - kind: servicenow/work_note
+      id: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      title: Work note added to aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      action: created
