@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0
+
+- Add a pull-request conversation with reconciled sticky review comments and revision-fenced Check Runs.
+- Agent templates use `say`; conversation write tasks are hidden from agent tools.
+- Breaking: move github-comments post-comment, reply-review-comment, update-comment, working-status, create-check-run, update-check-run and check-status under conversations/pull-request. Existing task references must be replaced; the source PR conversation is handled by the harness.
+- Breaking: PR event subject keys are now `owner/repo#number`, shared by conversation opens and replies. Event payloads also provide owner and repo.
+- Permission increase: conversations require pull_requests:write and checks:write; review before enabling.
+
 ## 0.1.1
 
 - Remove retired agent-template write declarations so the plugin validates with the current SDK.

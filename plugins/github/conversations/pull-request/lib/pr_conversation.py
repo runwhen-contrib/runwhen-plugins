@@ -1,0 +1,126 @@
+"""One PR conversation: reconcile the App's sticky comment and head-fenced Check Run."""
+
+import hashlib
+import os
+
+import github_conversation_api as github
+from runwhen_capability.rwerrors import RwError
+
+
+def _target(target):
+    repo = github.repository(str(target.get("owner", "")) + "/" + str(target.get("repo", "")))
+    owner, name = repo.split("/")
+    number = github.identifier(target.get("number"))
+    return owner, name, number
+
+
+def _message(message, operation_id):
+    if not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 255:
+        raise RwError("invalid_input", "A bounded stable operation ID is required")
+    if not isinstance(message, dict) or message.get("kind") not in ("progress", "final"):
+        raise RwError("invalid_input", "Conversation message kind must be progress or final")
+    text = message.get("text")
+    if not isinstance(text, str) or not text.strip() or len(text) > 64000:
+        raise RwError("invalid_input", "PR conversation text must contain 1-64000 characters")
+    return text
+
+
+def open_conversation(ctx, target, message, operation_id):
+    owner, repo, number = _target(target)
+    _message(message, operation_id)
+    installation = github.identifier(os.environ.get("GITHUB_INSTALLATION_ID"))
+    current = github.call(ctx, f"/repos/{owner}/{repo}/pulls/{number}")
+    head = github._sha((current.get("head") or {}).get("sha"))
+    state = dict(installation=installation, owner=owner, repo=repo, number=number, headSha=head)
+    result = publish(
+        ctx,
+        {"type": "pull-request", "key": f"{owner}/{repo}#{number}"},
+        state,
+        message,
+        operation_id,
+    )
+    return {**result, "owner": owner, "repo": repo, "number": number}
+
+
+def publish(ctx, subject, state, message, operation_id):
+    text = _message(message, operation_id)
+    if not isinstance(state, dict):
+        raise RwError("invalid_input", "Conversation state is required")
+    owner, name, number = _target(state)
+    repo = owner + "/" + name
+    key = repo + "#" + number
+    if subject != {"type": "pull-request", "key": key}:
+        raise RwError("permission_denied", "Conversation state belongs to another PR")
+    if state.get("installation") != os.environ.get("GITHUB_INSTALLATION_ID"):
+        raise RwError("permission_denied", "Conversation belongs to another installation")
+    head = github._sha(state.get("headSha"))
+    github._current_pr_head(ctx, repo, number, head)
+    marker = "<!-- runwhen-pr-conversation:" + hashlib.sha256(key.encode()).hexdigest() + " -->"
+    operation = (
+        "<!-- runwhen-operation:" + hashlib.sha256(operation_id.encode()).hexdigest() + " -->"
+    )
+    body = text + "\n\n" + marker + "\n" + operation
+    comments = []
+    bot = github.identifier(os.environ.get("GITHUB_BOT_USER_ID"))
+    for page in range(1, ctx.settings.max_status_pages + 1):
+        values, headers = github.call(
+            ctx, f"/repos/{repo}/issues/{number}/comments?per_page=100&page={page}", paginate=True
+        )
+        if not isinstance(values, list):
+            raise RwError("internal", "GitHub comment inventory invalid")
+        comments.extend(
+            v
+            for v in values
+            if str((v.get("user") or {}).get("id")) == bot and marker in v.get("body", "")
+        )
+        if len(comments) > 1:
+            raise RwError("invalid_input", "Duplicate conversation comments require reconciliation")
+        if 'rel="next"' not in headers.get("link", ""):
+            break
+    else:
+        raise RwError(
+            "invalid_input", "Comment inventory exceeds bounded scan; reconcile before retry"
+        )
+    current = comments[0] if comments else None
+    if current is not None and current.get("body") == body:
+        comment = current
+    else:
+        path = (
+            f"/repos/{repo}/issues/comments/{github.identifier(current['id'])}"
+            if current
+            else f"/repos/{repo}/issues/{number}/comments"
+        )
+        comment = github.call(
+            ctx, path, method="PATCH" if current else "POST", body={"body": body}, write=True
+        )
+    if str((comment.get("user") or {}).get("id")) != bot:
+        raise RwError("permission_denied", "Conversation comment belongs to another bot")
+    external_id = "runwhen-conversation:" + hashlib.sha256((key + ":" + head).encode()).hexdigest()
+    check = github._episode_check(ctx, repo, head, external_id)
+    # A conversation reports delivery, not a code-quality verdict; a final report is neutral.
+    check_body = github.check_body(
+        "completed" if message["kind"] == "final" else "in_progress",
+        "neutral" if message["kind"] == "final" else "",
+        text,
+    )
+    check_body["output"]["text"] = operation
+    if check is None or any(check.get(k) != v for k, v in check_body.items()):
+        path = (
+            f"/repos/{repo}/check-runs/{github.identifier(check['id'])}"
+            if check
+            else f"/repos/{repo}/check-runs"
+        )
+        if check is None:
+            check_body.update(name=github.CHECK_NAME, head_sha=head, external_id=external_id)
+        check = github.call(
+            ctx, path, method="PATCH" if check else "POST", body=check_body, write=True
+        )
+    github._check_owned(check, head)
+    return {
+        "subject": {"type": "pull-request", "key": key},
+        "state": dict(state),
+        "objects": [
+            github._object(comment, repo, number, "issue", "updated" if current else "created"),
+            github._check_object(check, repo),
+        ],
+    }

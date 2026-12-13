@@ -1,0 +1,126 @@
+# Synthetic public GitHub responses; no credentials.
+resource: github/connections/fixture
+now: '2026-12-07T12:00:00.000Z'
+settings: {}
+inputs:
+  subject:
+    type: pull-request
+    key: example/demo#12
+  state:
+    installation: '5'
+    owner: example
+    repo: demo
+    number: '12'
+    headSha: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  message:
+    text: One finding
+    kind: final
+  operationId: final-1
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/repos/example/demo/pulls/12
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_INSTALLATION_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_INSTALLATION_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"number":12,"state":"open","head":{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/repos/example/demo/issues/12/comments?per_page=100&page=1
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_INSTALLATION_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_INSTALLATION_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '[{"id":100,"user":{"id":8},"body":"One finding\n\n<!-- runwhen-pr-conversation:0b38d7464ecf3609517fbe2bdb9e79ad42cc8efdc4d5258d938e66f9e7447175
+    -->\n<!-- runwhen-operation:c86a25e4ea5f5dee29de8f05aa3b9d76281eedc9e8bb62af1f2cd9ace4e372c8
+    -->"}]
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/repos/example/demo/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/check-runs?check_name=RunWhen%20PR%20Review&filter=all&per_page=100&page=1
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_INSTALLATION_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_INSTALLATION_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"check_runs":[{"id":200,"app":{"id":3},"head_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","external_id":"runwhen-conversation:8c8137f01422ba3cac7633c39bdca7f603105d8b63a12a7e53de5da7f06db67b","name":"RunWhen
+    PR Review","output":{"summary":"One finding","text":"<!-- runwhen-operation:c86a25e4ea5f5dee29de8f05aa3b9d76281eedc9e8bb62af1f2cd9ace4e372c8
+    -->","title":"RunWhen PR Review"},"status":"completed","conclusion":"neutral"}],"total_count":1}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    subject:
+      type: pull-request
+      key: example/demo#12
+    state:
+      installation: '5'
+      owner: example
+      repo: demo
+      number: '12'
+      headSha: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    objects:
+    - kind: github/comment
+      action: updated
+      id: 5:issue:example/demo:12:100
+      title: GitHub issue comment 100
+      url: https://github.com/example/demo/pull/12#issuecomment-100
+    - kind: github/check-run
+      id: 5:200
+      url: https://github.com/example/demo/runs/200
+      title: RunWhen PR Review
+      action: updated
+      state: completed

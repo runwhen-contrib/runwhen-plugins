@@ -1,4 +1,4 @@
-from github_api import post
+from github_conversation_api import post
 
 
 def main(ctx, repository, number, text):
