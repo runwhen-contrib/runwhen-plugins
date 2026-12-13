@@ -2,6 +2,8 @@
 
 ## 1.0.0
 
+- BREAKING: conversation open and post require the harness operationStartedAt timestamp. Journal reconciliation continues to use provider correlation markers.
+
 - BREAKING: move `snow-ticket-ops/add-work-note` to the `incident` conversation and
   `snow-ticket-ops/add-comment` to the separate, customer-visible `incident-comment` conversation.
   Existing agents must republish their conversation configuration; the template now speaks with `say`.

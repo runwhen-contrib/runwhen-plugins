@@ -176,3 +176,23 @@ def test_customer_comment_refuses_incomplete_preflight_inventory(monkeypatch):
     )
     with pytest.raises(RwError):
         writes.add_comment(ctx, ID, "Our intended reply")
+
+
+@pytest.mark.parametrize("kind", ["incident", "incident-comment"])
+@pytest.mark.parametrize("operation", ["open", "post"])
+def test_recorded_conversation_accepts_required_operation_start(kind, operation):
+    import subprocess
+
+    result = subprocess.run(
+        [
+            str(Path(sys.executable).with_name("rwtask")),
+            "test",
+            f"conversation-{kind}/{operation}",
+            "--plugin-dir",
+            str(ROOT),
+        ],
+        text=True,
+        capture_output=True,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
