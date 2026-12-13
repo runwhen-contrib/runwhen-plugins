@@ -193,6 +193,7 @@ def test_recorded_conversation_accepts_required_operation_start(kind, operation)
         ],
         text=True,
         capture_output=True,
+        check=False,
         timeout=120,
     )
     assert result.returncode == 0, result.stdout + result.stderr
