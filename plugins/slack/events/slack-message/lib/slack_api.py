@@ -169,6 +169,7 @@ def envelope(message, team, channel, bot, actor=None, version=None):
         "channel": channel,
         "ts": ts,
         "thread_ts": root,
+        "root_ts": root,
         "text": "" if is_self else text,
         "author": message.get("user", ""),
         "conversation_type": "im" if direct else "channel",
@@ -177,7 +178,7 @@ def envelope(message, team, channel, bot, actor=None, version=None):
     return {
         "version": version + ":" + ts,
         "kind": kind,
-        "subject": {"type": "thread", "key": team + ":" + channel + ":" + root},
+        "subject": {"type": "thread", "key": team + "/" + channel + "/" + root},
         "actor": {"authority": team, "id": actor},
         "self": is_self,
         "payload": payload,

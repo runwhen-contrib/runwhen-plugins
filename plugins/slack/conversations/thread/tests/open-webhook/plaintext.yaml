@@ -1,0 +1,41 @@
+# Synthetic Slack responses; no live requests or credentials.
+resource: slack/connections/test
+now: '2026-12-05T12:00:00.000Z'
+inputs:
+  target: {}
+  message:
+    text: Full report
+    kind: final
+  operationId: run/webhook/plaintext
+calls:
+- argv:
+  - curl
+  - -s
+  - --max-time
+  - '20'
+  - -X
+  - POST
+  - --variable
+  - '%SLACK_WEBHOOK_URL'
+  - --expand-url
+  - '{{SLACK_WEBHOOK_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%SLACK_REQUEST'
+  - --expand-data
+  - '{{SLACK_REQUEST}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: 'ok
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    objects: []

@@ -1,0 +1,473 @@
+"""Bounded Slack Web API calls; credentials expand only inside curl, never in argv."""
+
+import json
+import os
+import re
+import subprocess
+from urllib.parse import urlencode, urlsplit
+
+from runwhen_capability.rwerrors import RwError
+
+ID = re.compile(r"^[A-Z][A-Z0-9]+$")
+TS = re.compile(r"^[0-9]+\.[0-9]{6}$")
+
+
+def identifier(value):
+    if not isinstance(value, str) or not ID.fullmatch(value):
+        raise RwError("invalid_input", "Invalid Slack identifier")
+    return value
+
+
+def timestamp(value):
+    if not isinstance(value, str) or not TS.fullmatch(value):
+        raise RwError("invalid_input", "Invalid Slack timestamp")
+    return value
+
+
+def argv(method, body, reader=False):
+    token = "SLACK_READ_TOKEN" if reader else "SLACK_BOT_TOKEN"
+    args = ["curl", "-s", "--max-time", "20"]
+    url = "https://slack.com/api/" + method
+    if method in ("auth.test", "conversations.history", "conversations.replies"):
+        # Read methods accept form/query parameters, including lowercase booleans.
+        query = urlencode(
+            {k: str(v).lower() if isinstance(v, bool) else v for k, v in body.items()}
+        )
+        args += [url + ("?" + query if query else "")]
+    else:
+        args += [
+            "-X",
+            "POST",
+            url,
+            "-H",
+            "Content-Type: application/json",
+            "--variable",
+            "%SLACK_REQUEST",
+            "--expand-data",
+            "{{SLACK_REQUEST}}",
+        ]
+    return args + [
+        "--variable",
+        "%" + token,
+        "--expand-header",
+        "Authorization: Bearer {{" + token + ":trim}}",
+        "-w",
+        "\n%{http_code}",
+    ]
+
+
+def call(ctx, method, body=None, reader=False, write=False):
+    try:
+        result = ctx.run(
+            argv(method, body or {}, reader),
+            timeout=25,
+            check=False,
+            env={"SLACK_REQUEST": json.dumps(body or {}, separators=(",", ":"), sort_keys=True)},
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        raise RwError(
+            "internal" if write else "unreachable",
+            "Slack write outcome ambiguous; reconcile before retry"
+            if write
+            else "Slack API unavailable",
+        ) from None
+    if result.returncode:
+        if result.returncode == 2:
+            raise RwError("permission_denied", "Slack credential is missing")
+        raise RwError(
+            "internal" if write else "unreachable",
+            "Slack write outcome ambiguous; reconcile before retry"
+            if write
+            else "Slack API unavailable",
+        )
+    raw, _, status = result.stdout.rstrip().rpartition("\n")
+    if status == "429":
+        raise RwError(
+            "rate_limited", "Slack rate limited; defer to a later run without advancing the cursor"
+        )
+    if status in ("401", "403"):
+        raise RwError("permission_denied", "Slack API denied access")
+    if not status.startswith("2"):
+        raise RwError(
+            "internal" if write else "unreachable",
+            "Slack write outcome ambiguous; reconcile before retry"
+            if write
+            else "Slack API request failed",
+        )
+    try:
+        doc = json.loads(raw)
+    except ValueError:
+        raise RwError("internal", "Slack response invalid; reconcile writes before retry") from None
+    if not isinstance(doc, dict) or not doc.get("ok"):
+        error = (
+            doc.get("error", "invalid_response") if isinstance(doc, dict) else "invalid_response"
+        )
+        if error == "already_reacted" and method == "reactions.add":
+            return {"ok": True}
+        code = (
+            "permission_denied"
+            if error
+            in ("missing_scope", "not_authed", "invalid_auth", "token_revoked", "not_in_channel")
+            else "not_found"
+            if error in ("message_not_found", "channel_not_found", "thread_not_found")
+            else "rate_limited"
+            if error == "ratelimited"
+            else "internal"
+            if error in ("internal_error", "fatal_error", "request_timeout", "service_unavailable")
+            else "invalid_input"
+        )
+        # Never copy vendor bodies or arbitrary error strings into diagnostics.
+        raise RwError(code, "Slack rejected the API request")
+    return doc
+
+
+def principal(ctx, reader=False):
+    doc = call(ctx, "auth.test", reader=reader)
+    team, user = identifier(doc.get("team_id")), identifier(doc.get("user_id"))
+    expected_team, expected_bot = (
+        os.environ.get("SLACK_TEAM_ID"),
+        os.environ.get("SLACK_BOT_USER_ID"),
+    )
+    if (expected_team and team != expected_team) or (
+        expected_bot and not reader and user != expected_bot
+    ):
+        raise RwError(
+            "permission_denied",
+            "Slack authenticated identity differs from eventIdentity configuration",
+        )
+    return team, user
+
+
+def text_value(text):
+    if not isinstance(text, str) or not text.strip() or len(text) > 40000:
+        raise RwError("invalid_input", "Text must contain 1–40000 characters")
+    return text
+
+
+def object_id(channel, ts):
+    return identifier(channel) + ":" + timestamp(ts)
+
+
+def parse_object(id):
+    try:
+        channel, ts = id.split(":")
+    except (AttributeError, ValueError):
+        raise RwError(
+            "invalid_input", "Use the Slack message object ID from the run ledger"
+        ) from None
+    return identifier(channel), timestamp(ts)
+
+
+# Keep every vendor read bounded. If the bound hides a possible earlier write,
+# refuse to create another message rather than treating an incomplete scan as absence.
+MAX_PAGES = 3
+MAX_CHUNKS = 64
+CHUNK = 3500
+
+
+def operation(value, part):
+    import uuid
+
+    if not isinstance(value, str) or not value.strip() or len(value) > 1024:
+        raise RwError("invalid_input", "A stable operationId is required")
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, "slack/thread/" + value + "/" + part))
+
+
+def chunks(value):
+    if not isinstance(value, str) or not value.strip() or len(value) > CHUNK * MAX_CHUNKS:
+        raise RwError("invalid_input", "Slack report must contain 1–224000 characters")
+    return [value[i : i + CHUNK] for i in range(0, len(value), CHUNK)]
+
+
+def messages(ctx, channel, root=""):
+    method = "conversations.replies" if root else "conversations.history"
+    body = {"channel": channel, "limit": 15}
+    if root:
+        body["ts"] = root
+    result = []
+    for _ in range(MAX_PAGES):
+        doc = call(ctx, method, body, reader=True)
+        page = doc.get("messages")
+        if not isinstance(page, list) or any(not isinstance(m, dict) for m in page):
+            raise RwError("internal", "Slack returned invalid message history")
+        result.extend(page)
+        cursor = (doc.get("response_metadata") or {}).get("next_cursor", "")
+        if not doc.get("has_more") and not cursor:
+            return result
+        if not isinstance(cursor, str) or not cursor:
+            break
+        body["cursor"] = cursor
+    raise RwError("internal", "Slack reconciliation bound reached; inspect before retry")
+
+
+def ledger(channel, timestamps, action="created"):
+    return {
+        "objects": [
+            {
+                "kind": "slack/message",
+                "id": object_id(channel, ts),
+                "title": "Slack reply",
+                "action": action,
+            }
+            for ts in timestamps
+        ]
+    }
+
+
+def send(ctx, team, bot, channel, text, root, operation_id, part):
+    client_id = operation(operation_id, part)
+    found = [m for m in messages(ctx, channel, root) if m.get("client_msg_id") == client_id]
+    if found:
+        if (
+            len(found) != 1
+            or found[0].get("user") != bot
+            or found[0].get("text") != text
+            or (root and found[0].get("thread_ts") != root)
+        ):
+            raise RwError(
+                "permission_denied", "Slack operation identity conflicts with the requested write"
+            )
+        return timestamp(found[0].get("ts"))
+    body = {
+        "channel": channel,
+        "text": text,
+        "unfurl_links": False,
+        "unfurl_media": False,
+        "client_msg_id": client_id,
+    }
+    if root:
+        body["thread_ts"] = root
+    doc = call(ctx, "chat.postMessage", body, write=True)
+    if doc.get("channel") != channel:
+        raise RwError("internal", "Slack write returned a different channel; inspect before retry")
+    if doc.get("warning") == "message_truncated":
+        raise RwError("internal", "Slack truncated a write; inspect before retry")
+    return timestamp(doc.get("ts"))
+
+
+def authenticated(ctx):
+    team, bot = principal(ctx)
+    reader_team, _ = principal(ctx, reader=True)
+    if reader_team != team:
+        raise RwError("permission_denied", "Slack reader belongs to another workspace")
+    return team, bot
+
+
+def source(ctx, subject, state):
+    if (
+        not isinstance(subject, dict)
+        or subject.get("type") != "thread"
+        or not isinstance(state, dict)
+    ):
+        raise RwError("invalid_input", "An authoritative thread subject and state are required")
+    try:
+        team, channel, root = subject["key"].split("/")
+    except (KeyError, AttributeError, ValueError):
+        raise RwError("invalid_input", "Invalid Slack thread key") from None
+    identifier(team)
+    identifier(channel)
+    timestamp(root)
+    actual_team, bot = authenticated(ctx)
+    if team != actual_team or any(
+        k in state and state[k] != v
+        for k, v in {"team": team, "channel": channel, "root_ts": root}.items()
+    ):
+        raise RwError(
+            "permission_denied", "Slack thread state differs from the authoritative subject"
+        )
+    history = messages(ctx, channel, root)
+    if not any(m.get("ts") == root and m.get("thread_ts", root) == root for m in history):
+        raise RwError("permission_denied", "Slack source thread could not be verified")
+    if any(m.get("thread_ts", root) != root for m in history):
+        raise RwError("permission_denied", "Slack history crossed the source thread")
+    return team, bot, channel, root, history
+
+
+def open_thread(ctx, target, message, operation_id):
+    if not isinstance(target, dict) or set(target) != {"channel"}:
+        raise RwError("invalid_input", "Slack API delivery requires a channel target")
+    channel = identifier(target["channel"])
+    parts = chunks(message.get("text"))
+    summary = message.get("summary")
+    if summary:
+        # The supplied summary stays intact; no text is extracted to invent one.
+        chunks(summary)
+        parts = [summary] + parts
+    operation(operation_id, "root")
+    team, bot = authenticated(ctx)
+    root = send(ctx, team, bot, channel, parts[0], "", operation_id, "root")
+    timestamps = [root]
+    for i, text in enumerate(parts[1:]):
+        timestamps.append(send(ctx, team, bot, channel, text, root, operation_id, f"body/{i}"))
+    return {
+        "team": team,
+        "channel": channel,
+        "root_ts": root,
+        "state": {"team": team, "channel": channel, "root_ts": root},
+        **ledger(channel, timestamps),
+    }
+
+
+def post_thread(ctx, subject, state, message, operation_id):
+    parts = chunks(message.get("text"))
+    operation(operation_id, "post/0")
+    team, bot, channel, root, _ = source(ctx, subject, state)
+    timestamps = [
+        send(ctx, team, bot, channel, text, root, operation_id, f"post/{i}")
+        for i, text in enumerate(parts)
+    ]
+    return ledger(channel, timestamps)
+
+
+def update_thread(ctx, subject, state, message, operation_id):
+    parts = chunks(message.get("text"))
+    operation(operation_id, "update")
+    team, bot, channel, root, history = source(ctx, subject, state)
+    ts = timestamp(message.get("messageId"))
+    existing = [m for m in history if m.get("ts") == ts]
+    if (
+        len(existing) != 1
+        or existing[0].get("user") != bot
+        or existing[0].get("thread_ts", root) != root
+    ):
+        raise RwError(
+            "permission_denied", "Only a verified bot message in the source thread may be updated"
+        )
+    if existing[0].get("text") != parts[0]:
+        doc = call(ctx, "chat.update", {"channel": channel, "ts": ts, "text": parts[0]}, write=True)
+        if doc.get("channel") != channel or doc.get("ts") != ts:
+            raise RwError("internal", "Slack update identity differs; inspect before retry")
+    timestamps = [ts]
+    for i, text in enumerate(parts[1:]):
+        timestamps.append(send(ctx, team, bot, channel, text, root, operation_id, f"update/{i}"))
+    return ledger(channel, timestamps, "updated")
+
+
+def ack(ctx, subject, state, operation_id, message_id, name="eyes"):
+    operation(operation_id, "ack")
+    _, _, channel, _, history = source(ctx, subject, state)
+    ts = timestamp(message_id)
+    if not any(m.get("ts") == ts for m in history):
+        raise RwError("permission_denied", "Reaction target is outside the source thread")
+    if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9_+-]{1,100}", name):
+        raise RwError("invalid_input", "Invalid Slack emoji name")
+    call(ctx, "reactions.add", {"channel": channel, "timestamp": ts, "name": name}, write=True)
+    return ledger(channel, [ts], "updated")
+
+
+def working(ctx, event):
+    import uuid
+
+    if (
+        not isinstance(event, dict)
+        or not isinstance(event.get("payload"), dict)
+        or not isinstance(event.get("actor"), dict)
+    ):
+        raise RwError("invalid_input", "Working status requires the admitted source event")
+    try:
+        event_id = str(uuid.UUID(event["id"]))
+    except (KeyError, ValueError, TypeError, AttributeError):
+        raise RwError(
+            "invalid_input", "Working status requires a durable admitted event ID"
+        ) from None
+    payload, actor = event["payload"], event["actor"]
+    team = identifier(payload.get("team"))
+    channel = identifier(payload.get("channel"))
+    root = timestamp(payload.get("root_ts"))
+    timestamp(payload.get("ts"))
+    actor_id = identifier(actor.get("id"))
+    subject = {"type": "thread", "key": team + "/" + channel + "/" + root}
+    actual_team, bot = authenticated(ctx)
+    if (
+        event.get("self") is not False
+        or actor.get("authority") != team
+        or team != actual_team
+        or actor_id == bot
+        or payload.get("thread_ts") != root
+        or event.get("subject") != subject
+    ):
+        raise RwError(
+            "permission_denied", "Working status event does not authorize this source thread"
+        )
+    state = {"team": team, "channel": channel, "root_ts": root}
+    operation_id = str(
+        uuid.uuid5(uuid.NAMESPACE_URL, "slack/working-status/" + event_id + "/" + subject["key"])
+    )
+    return post_thread(ctx, subject, state, {"text": "Working…", "kind": "progress"}, operation_id)
+
+
+def webhook_argv():
+    return [
+        "curl",
+        "-s",
+        "--max-time",
+        "20",
+        "-X",
+        "POST",
+        "--variable",
+        "%SLACK_WEBHOOK_URL",
+        "--expand-url",
+        "{{SLACK_WEBHOOK_URL:trim}}",
+        "-H",
+        "Content-Type: application/json",
+        "--variable",
+        "%SLACK_REQUEST",
+        "--expand-data",
+        "{{SLACK_REQUEST}}",
+        "-w",
+        "\n%{http_code}",
+    ]
+
+
+def open_webhook(ctx, target, message, operation_id):
+    if target != {}:
+        raise RwError("invalid_input", "Webhook delivery has no channel target")
+    operation(operation_id, "webhook")
+    text = message.get("summary") or message.get("text")
+    link = (message.get("links") or {}).get("continue")
+    if link:
+        url = urlsplit(link)
+        if (
+            url.scheme != "https"
+            or not url.hostname
+            or url.username
+            or len(link) > 2048
+            or any(c in link for c in "<>\r\n")
+        ):
+            raise RwError("invalid_input", "Continue link must be an HTTPS URL")
+        text += "\nContinue in RunWhen: " + link
+    # A webhook has no key, message identifier or read credential. Keep one write:
+    # partial multi-message writes could not be safely reconciled on a later run.
+    if not isinstance(text, str) or not text.strip() or len(text) > 40000:
+        raise RwError("invalid_input", "Webhook text exceeds Slack's limit; supply a summary")
+    try:
+        result = ctx.run(
+            webhook_argv(),
+            timeout=25,
+            check=False,
+            env={
+                "SLACK_REQUEST": json.dumps(
+                    {"text": text, "unfurl_links": False, "unfurl_media": False},
+                    separators=(",", ":"),
+                    sort_keys=True,
+                )
+            },
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        raise RwError(
+            "internal", "Webhook delivery outcome ambiguous; inspect before manual retry"
+        ) from None
+    raw, _, status = result.stdout.rstrip().rpartition("\n")
+    if result.returncode or status.startswith("5") or not status.isdigit():
+        raise RwError("internal", "Webhook delivery outcome ambiguous; inspect before manual retry")
+    if status == "429":
+        raise RwError("rate_limited", "Slack webhook rate limited")
+    if status in ("401", "403"):
+        raise RwError("permission_denied", "Slack webhook denied access")
+    if status in ("404", "410"):
+        raise RwError("not_found", "Slack webhook is unavailable")
+    if not status.startswith("2"):
+        raise RwError("invalid_input", "Slack rejected webhook delivery")
+    if raw.strip() != "ok":
+        raise RwError("internal", "Webhook delivery outcome ambiguous; inspect before manual retry")
+    return {"objects": []}

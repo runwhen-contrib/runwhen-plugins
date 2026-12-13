@@ -178,28 +178,6 @@ def post(ctx, channel, text, thread_ts="", operation_id=""):
     }
 
 
-def update(ctx, id, text):
-    channel, ts = parse_object(id)
-    call(ctx, "chat.update", {"channel": channel, "ts": ts, "text": text_value(text)}, write=True)
-    return {
-        "objects": [
-            {"kind": "slack/message", "id": id, "title": "Slack reply", "action": "updated"}
-        ]
-    }
-
-
-def react(ctx, id, name):
-    channel, ts = parse_object(id)
-    if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9_+-]{1,100}", name):
-        raise RwError("invalid_input", "Invalid Slack emoji name")
-    call(ctx, "reactions.add", {"channel": channel, "timestamp": ts, "name": name}, write=True)
-    return {
-        "objects": [
-            {"kind": "slack/message", "id": id, "title": "Slack reaction", "action": "updated"}
-        ]
-    }
-
-
 def account_link(ctx, actor_id, sign_in_url):
     actor_id = identifier(actor_id)
     url = urlsplit(sign_in_url)
@@ -216,26 +194,3 @@ def account_link(ctx, actor_id, sign_in_url):
         .get("id")
     )
     return post(ctx, channel, "Link your RunWhen account to continue: " + sign_in_url)
-
-
-def working_status(ctx, event):
-    if not isinstance(event, dict) or not isinstance(event.get("payload"), dict):
-        raise RwError("invalid_input", "Working status requires the admitted source event")
-    payload = event["payload"]
-    actor = event.get("actor") or {}
-    team, _ = principal(ctx)
-    if (
-        payload.get("team") != team
-        or actor.get("authority") != team
-        or not actor.get("id")
-        or event.get("self")
-    ):
-        raise RwError(
-            "permission_denied", "Working status requires an admitted human in this Slack workspace"
-        )
-    return post(
-        ctx,
-        identifier(payload.get("channel")),
-        "Working…",
-        timestamp(payload.get("thread_ts") or payload.get("ts")),
-    )

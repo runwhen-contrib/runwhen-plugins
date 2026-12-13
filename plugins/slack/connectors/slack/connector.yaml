@@ -4,8 +4,8 @@ docs: https://docs.slack.dev/apis/events-api/
 credentialTypes:
   slack/api:
     title: Slack Web API tokens
-    description: Runner-held bot token and optional same-workspace reader token. Signing material belongs
-      only to event edge verification.
+    description: Runner-held bot token and optional same-workspace reader token. Signing
+      material belongs only to event edge verification.
     materialize:
       env:
       - SLACK_BOT_TOKEN
@@ -15,11 +15,18 @@ credentialTypes:
       nonSecret:
       - SLACK_TEAM_ID
       - SLACK_BOT_USER_ID
+  slack/webhook:
+    title: Slack incoming webhook
+    description: A runner-held URL fixes the destination channel; delivery cannot
+      receive replies.
+    materialize:
+      env:
+      - SLACK_WEBHOOK_URL
 authMethods:
   token:
     title: Slack app bot token
-    description: Bot token for replies; optional user reader token for channel/private-channel thread
-      history.
+    description: Bot token for replies; optional user reader token for channel/private-channel
+      thread history.
     produces: slack/api
     accepts:
     - k8s-secret
@@ -45,7 +52,8 @@ authMethods:
           - botUserId
           additionalProperties: false
         required: true
-        description: Admin-controlled team ID, bot user ID, and deterministic account-link task config
+        description: Admin-controlled team ID, bot user ID, and deterministic account-link
+          task config
     setup:
       steps:
       - id: identity
@@ -61,6 +69,24 @@ authMethods:
           title: Optional same-workspace user reader token
       - id: check
         type: verify
+  incoming-webhook:
+    title: Incoming webhook
+    description: Post-only delivery to the channel configured by Slack.
+    produces: slack/webhook
+    accepts:
+    - k8s-secret
+    - vault
+    - file
+    script: auth/webhook.py
+    supports:
+    - conversations/thread:post
+    setup:
+      steps:
+      - id: webhook
+        type: secret
+        keys:
+        - name: webhookUrl
+          title: Slack incoming webhook URL
 permissions:
   schema: ./schemas/permission.v1.json
 check: check

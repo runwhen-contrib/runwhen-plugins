@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.0
+
+- Breaking: remove `slack-messages/post-message`, `slack-messages/update-message`,
+  `slack-messages/react`, and `slack-messages/working-status`. Their replacements are
+  `conversation-thread/post`, `conversation-thread/update`, `conversation-thread/ack`, and
+  `conversation-thread/working-status`; source replies use `say`.
+- Breaking: thread subjects now use `team/channel/root_ts`; normalized events add `root_ts`.
+- Add API thread open with supplied summary root and full report replies, bounded reconciliation,
+  and source-authority checks for replies, updates and acknowledgments.
+- Add post-only `incoming-webhook` credentials and `open-webhook`; webhook delivery returns no
+  thread key and shows a supplied Continue link. Ambiguous writes require manual inspection.
+- Add approval-required `notify-channel/notify` for judgment-based posting elsewhere.
+- Permission increase: conversation and notify tasks require bounded channel/thread history reads.
+
+
 ## 0.1.1
 
 - Remove retired agent-template write declarations so the plugin validates with the current SDK.
