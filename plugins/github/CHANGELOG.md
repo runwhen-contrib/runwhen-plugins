@@ -2,6 +2,8 @@
 
 ## 1.0.0
 
+- Breaking: conversation open, post and update require the harness operationStartedAt timestamp. GitHub reconciliation continues to use its provider markers.
+
 - Add a pull-request conversation with reconciled sticky review comments and revision-fenced Check Runs.
 - Agent templates use `say`; conversation write tasks are hidden from agent tools.
 - Breaking: move github-comments post-comment, reply-review-comment, update-comment, working-status, create-check-run, update-check-run and check-status under conversations/pull-request. Existing task references must be replaced; the source PR conversation is handled by the harness.
