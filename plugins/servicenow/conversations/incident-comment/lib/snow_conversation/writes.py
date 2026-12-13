@@ -164,24 +164,41 @@ def add_comment(ctx, id, text):
     who = principal(getattr(getattr(ctx, "settings", None), "principal", ""))
     if not isinstance(who, str) or not re.fullmatch(r"[A-Za-z0-9_.@+-]+", who):
         raise RwError("invalid_input", "Customer comments need the connection's exact user name")
-    client.patch(ctx, "incident", sys_id, {"comments": text})
-    try:
-        found = client.rows(
+
+    def inventory():
+        return client.rows(
             ctx,
             "sys_journal_field",
             f"element_id={sys_id}^element=comments^sys_created_by={who}"
             "^ORDERBYDESCsys_created_on^ORDERBYDESCsys_id",
             ["sys_id", "element_id", "element", "value", "sys_created_by"],
-            2,
+            101,
             display="false",
         )
+
+    before = inventory()
+    if len(before) > 100 or any(
+        not re.fullmatch(r"[0-9a-f]{32}", value(row, "sys_id")) for row in before
+    ):
+        raise RwError(
+            "permission_denied",
+            "Complete bounded comment inventory unavailable; inspect before appending",
+        )
+    previous_ids = {value(row, "sys_id") for row in before}
+    client.patch(ctx, "incident", sys_id, {"comments": text})
+    try:
+        found = inventory()
     except RwError as exc:
         ctx.error(exc.code, "Comment append could not be reconciled; inspect before retrying")
+        return []
+    if len(found) > 100:
+        ctx.error("internal", "Comment inventory exceeded its bound; inspect before retrying")
         return []
     matches = [
         row
         for row in found
-        if value(row, "element_id") == sys_id
+        if value(row, "sys_id") not in previous_ids
+        and value(row, "element_id") == sys_id
         and value(row, "element") == "comments"
         and value(row, "value") == text
         and value(row, "sys_created_by") == who

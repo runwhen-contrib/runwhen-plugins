@@ -126,3 +126,53 @@ def test_customer_comment_never_claims_a_concurrent_note(monkeypatch):
     )
     assert writes.add_comment(ctx, ID, "Our intended reply") == []
     assert errors
+
+
+@pytest.mark.parametrize("visible_new", [False, True])
+def test_customer_comment_excludes_identical_preexisting_rows(monkeypatch, visible_new):
+    api = load("incident-comment")
+    writes = api.writes
+    errors, patches = [], []
+    ctx = SimpleNamespace(
+        settings=SimpleNamespace(principal="automation"), error=lambda *args: errors.append(args)
+    )
+    old = {
+        "sys_id": "b" * 32,
+        "element_id": ID,
+        "element": "comments",
+        "value": "Our intended reply",
+        "sys_created_by": "automation",
+    }
+    new = {**old, "sys_id": "c" * 32}
+    batches = iter([[old], [new, old] if visible_new else [old]])
+    monkeypatch.setattr(writes, "sys_id_of", lambda ctx, id: ID)
+    monkeypatch.setattr(
+        writes.client, "patch", lambda *args: patches.append(args) or {"number": "INC1001"}
+    )
+    monkeypatch.setattr(writes.client, "rows", lambda *args, **kwargs: next(batches))
+    result = writes.add_comment(ctx, ID, "Our intended reply")
+    assert len(patches) == 1
+    if visible_new:
+        assert len(result) == 1
+        assert result[0]["id"] == new["sys_id"]
+        assert not errors
+    else:
+        assert result == []
+        assert errors
+
+
+def test_customer_comment_refuses_incomplete_preflight_inventory(monkeypatch):
+    api = load("incident-comment")
+    writes = api.writes
+    ctx = SimpleNamespace(settings=SimpleNamespace(principal="automation"))
+    monkeypatch.setattr(writes, "sys_id_of", lambda ctx, id: ID)
+    monkeypatch.setattr(
+        writes.client,
+        "patch",
+        lambda *args: pytest.fail("incomplete preflight must refuse before append"),
+    )
+    monkeypatch.setattr(
+        writes.client, "rows", lambda *args, **kwargs: [{"sys_id": f"{i:032x}"} for i in range(101)]
+    )
+    with pytest.raises(RwError):
+        writes.add_comment(ctx, ID, "Our intended reply")

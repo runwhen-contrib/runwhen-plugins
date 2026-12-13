@@ -18,9 +18,13 @@ synthetic `instance` setting. No plugin code parses a key from a different vendo
 
 Journal appends are non-idempotent. Work notes retain the existing reserved
 operation correlation marker and reconcile a visible identical operation.
-Customer comments contain no internal marker; readback must match the intended
-text, incident and connection user. On an ambiguous append or delayed readback,
+Customer comments contain no internal marker; a bounded preflight inventories up to 100
+existing comment IDs before appending. Readback must match the intended text, incident
+and connection user, and must have an ID absent from that inventory. An incomplete
+inventory refuses before writing; ambiguous or delayed readback reports no created object. On an ambiguous append or delayed readback,
 inspect the journal before retrying. There is no exactly-once guarantee.
+The snapshot excludes known old entries; source visibility delays and simultaneous
+identical posts by the same account can still prevent proving which append owns a new row.
 Neither conversation edits an earlier journal entry; progress is another append.
 
 ## Upgrading to 1.0.0
