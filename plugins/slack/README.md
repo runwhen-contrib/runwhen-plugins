@@ -46,20 +46,21 @@ identity from its durable event ID and canonical source thread.
 An unlinked actor receives the unchanged deterministic `slack-messages/send-account-link` private
 DM before a model turn; the account-link task is absent from the template's agent write allowlist.
 
-API writes derive a stable UUID from operationId and the message part. Before writing they scan
-at most twenty pages of fifteen messages, refusing to write when a complete reconciliation cannot
-be made. A partial delivery can be retried with the same operationId to recover existing parts;
-never change the payload for an existing operation. Intended-payload digests in bot-owned message
+API conversation operations require a stable `operationId` and UTC `operationStartedAt` ending in
+`Z`. Retries retain both. Each write searches from five minutes before that operation start,
+bounded to twenty pages of fifteen messages. A bot-owned metadata match on any page recovers the
+earlier part, even if more history remains. Only a complete search establishes absence; an
+incomplete search without a match refuses to write because the message may already be there.
+Existing thread roots are checked separately, so older replies do not consume the retry window.
+Never change the payload for an existing operation. Intended-payload digests in bot-owned message
 metadata handle Slack URL/emoji normalization without accepting changed payloads under the same
-operation identity. Slack rate limits fail without immediate retry.
+operation identity. The timestamp is a search bound and is excluded from the payload digest.
+Working status derives its stable start from the admitted source message timestamp.
 
-**Draft blocker:** root reconciliation must exhaust channel history, bounded at 300 messages.
-Channels above that bound are refused before a root write. The current ABI has no immutable
-operation timestamp or durable attempt anchor, so a rolling lookback could miss an earlier
-ambiguous write. An operation-window contract or documented provider deduplication guarantee
-is needed before this can support arbitrary populated channels. Thread scans also allow up to
-300 messages, enough for the accepted 64-chunk report plus summary and 235 other replies;
-threads beyond that bound are refused.
+`notify-channel/notify` sends one message with one `chat.postMessage` call, without history reads,
+threads, chunks or an operation ID. It refuses text over 40000 characters before writing and is
+not idempotent. An unclear outcome fails with “may have been posted; check the channel”; another
+post needs a new approval. Slack rate limits fail without immediate retry.
 
 For post-only delivery choose `incoming-webhook` and store `webhookUrl` in the runner credential
 reference. It produces `slack/webhook`, restricted to `conversations/thread:post`. The selected

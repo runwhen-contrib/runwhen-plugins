@@ -4,6 +4,8 @@ import json
 import os
 import re
 import subprocess
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from urllib.parse import urlencode, urlsplit
 
 from runwhen_capability.rwerrors import RwError
@@ -179,25 +181,63 @@ def chunks(value):
     return [value[i : i + CHUNK] for i in range(0, len(value), CHUNK)]
 
 
-def messages(ctx, channel, root=""):
+def search_start(value):
+    if not isinstance(value, str) or not re.fullmatch(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?Z", value
+    ):
+        raise RwError("invalid_input", "A UTC operationStartedAt ending in Z is required")
+    try:
+        started = datetime.fromisoformat(value) - timedelta(minutes=5)
+        delta = started - datetime(1970, 1, 1, tzinfo=UTC)
+    except (ValueError, OverflowError):
+        raise RwError("invalid_input", "Invalid operationStartedAt") from None
+    return format(
+        Decimal(delta.days * 86400 + delta.seconds) + Decimal(delta.microseconds) / 1000000, ".6f"
+    )
+
+
+def message_page(ctx, method, body):
+    doc = call(ctx, method, body, reader=True)
+    page = doc.get("messages")
+    if not isinstance(page, list) or any(not isinstance(m, dict) for m in page):
+        raise RwError("internal", "Slack returned invalid message history")
+    root = body.get("ts")
+    if root and any(m.get("thread_ts", m.get("ts")) != root for m in page):
+        raise RwError("permission_denied", "Slack history crossed the source thread")
+    return doc, page
+
+
+def messages(ctx, channel, root="", oldest=None):
     method = "conversations.replies" if root else "conversations.history"
     body = {"channel": channel, "limit": 15, "include_all_metadata": True}
     if root:
         body["ts"] = root
-    result = []
+    if oldest is not None:
+        body["oldest"] = oldest
     for _ in range(MAX_PAGES):
-        doc = call(ctx, method, body, reader=True)
-        page = doc.get("messages")
-        if not isinstance(page, list) or any(not isinstance(m, dict) for m in page):
-            raise RwError("internal", "Slack returned invalid message history")
-        result.extend(page)
+        doc, page = message_page(ctx, method, body)
+        yield from page
         cursor = (doc.get("response_metadata") or {}).get("next_cursor", "")
         if not doc.get("has_more") and not cursor:
-            return result
+            return
         if not isinstance(cursor, str) or not cursor:
             break
         body["cursor"] = cursor
-    raise RwError("internal", "Slack reconciliation bound reached; inspect before retry")
+    raise RwError(
+        "internal",
+        "Slack reconciliation bound reached; message may already be there; inspect before retry",
+    )
+
+
+def thread_message(ctx, channel, root, ts):
+    body = {"channel": channel, "limit": 1, "include_all_metadata": True, "ts": root}
+    if ts != root:
+        body.update(oldest=ts, latest=ts, inclusive=True)
+    _, page = message_page(ctx, "conversations.replies", body)
+    found = [m for m in page if m.get("ts") == ts]
+    if len(found) != 1:
+        raise RwError("permission_denied", "Slack source message could not be verified")
+    return found[0]
 
 
 def ledger(channel, timestamps, action="created"):
@@ -231,21 +271,23 @@ def delivery_metadata(client_id, payload_digest):
     }
 
 
-def send(ctx, team, bot, channel, text, root, operation_id, part, payload_digest):
+def send(ctx, team, bot, channel, text, root, operation_id, part, payload_digest, oldest):
     client_id = operation(operation_id, part)
     metadata = delivery_metadata(client_id, payload_digest)
-    found = [m for m in messages(ctx, channel, root) if m.get("client_msg_id") == client_id]
-    if found:
+    for prior in messages(ctx, channel, root, oldest):
+        prior_metadata = prior.get("metadata") or {}
+        payload = prior_metadata.get("event_payload") if isinstance(prior_metadata, dict) else None
         if (
-            len(found) != 1
-            or found[0].get("user") != bot
-            or found[0].get("metadata") != metadata
-            or (root and found[0].get("thread_ts") != root)
+            prior.get("user") != bot
+            or not isinstance(payload, dict)
+            or payload.get("operation_id") != client_id
         ):
+            continue
+        if prior_metadata != metadata or (root and prior.get("thread_ts") != root):
             raise RwError(
                 "permission_denied", "Slack operation identity conflicts with the requested write"
             )
-        return timestamp(found[0].get("ts"))
+        return timestamp(prior.get("ts"))
     body = {
         "channel": channel,
         "text": text,
@@ -294,15 +336,12 @@ def source(ctx, subject, state):
         raise RwError(
             "permission_denied", "Slack thread state differs from the authoritative subject"
         )
-    history = messages(ctx, channel, root)
-    if not any(m.get("ts") == root and m.get("thread_ts", root) == root for m in history):
-        raise RwError("permission_denied", "Slack source thread could not be verified")
-    if any(m.get("thread_ts", root) != root for m in history):
-        raise RwError("permission_denied", "Slack history crossed the source thread")
-    return team, bot, channel, root, history
+    root_message = thread_message(ctx, channel, root, root)
+    return team, bot, channel, root, [root_message]
 
 
-def open_thread(ctx, target, message, operation_id):
+def open_thread(ctx, target, message, operation_id, operation_started_at):
+    oldest = search_start(operation_started_at)
     if not isinstance(target, dict) or set(target) != {"channel"}:
         raise RwError("invalid_input", "Slack API delivery requires a channel target")
     channel = identifier(target["channel"])
@@ -315,11 +354,11 @@ def open_thread(ctx, target, message, operation_id):
     operation(operation_id, "root")
     team, bot = authenticated(ctx)
     digest = payload_identity(message, target)
-    root = send(ctx, team, bot, channel, parts[0], "", operation_id, "root", digest)
+    root = send(ctx, team, bot, channel, parts[0], "", operation_id, "root", digest, oldest)
     timestamps = [root]
     for i, text in enumerate(parts[1:]):
         timestamps.append(
-            send(ctx, team, bot, channel, text, root, operation_id, f"body/{i}", digest)
+            send(ctx, team, bot, channel, text, root, operation_id, f"body/{i}", digest, oldest)
         )
     return {
         "team": team,
@@ -330,24 +369,26 @@ def open_thread(ctx, target, message, operation_id):
     }
 
 
-def post_thread(ctx, subject, state, message, operation_id):
+def post_thread(ctx, subject, state, message, operation_id, operation_started_at):
+    oldest = search_start(operation_started_at)
     parts = chunks(message.get("text"))
     operation(operation_id, "post/0")
     team, bot, channel, root, _ = source(ctx, subject, state)
     digest = payload_identity(message, subject)
     timestamps = [
-        send(ctx, team, bot, channel, text, root, operation_id, f"post/{i}", digest)
+        send(ctx, team, bot, channel, text, root, operation_id, f"post/{i}", digest, oldest)
         for i, text in enumerate(parts)
     ]
     return ledger(channel, timestamps)
 
 
-def update_thread(ctx, subject, state, message, operation_id):
+def update_thread(ctx, subject, state, message, operation_id, operation_started_at):
+    oldest = search_start(operation_started_at)
     parts = chunks(message.get("text"))
     operation(operation_id, "update")
-    team, bot, channel, root, history = source(ctx, subject, state)
+    team, bot, channel, root, _ = source(ctx, subject, state)
     ts = timestamp(message.get("messageId"))
-    existing = [m for m in history if m.get("ts") == ts]
+    existing = [thread_message(ctx, channel, root, ts)]
     if (
         len(existing) != 1
         or existing[0].get("user") != bot
@@ -380,17 +421,16 @@ def update_thread(ctx, subject, state, message, operation_id):
     timestamps = [ts]
     for i, text in enumerate(parts[1:]):
         timestamps.append(
-            send(ctx, team, bot, channel, text, root, operation_id, f"update/{i}", digest)
+            send(ctx, team, bot, channel, text, root, operation_id, f"update/{i}", digest, oldest)
         )
     return ledger(channel, timestamps, "updated")
 
 
 def ack(ctx, subject, state, operation_id, message_id, name="eyes"):
     operation(operation_id, "ack")
-    _, _, channel, _, history = source(ctx, subject, state)
+    _, _, channel, root, _ = source(ctx, subject, state)
     ts = timestamp(message_id)
-    if not any(m.get("ts") == ts for m in history):
-        raise RwError("permission_denied", "Reaction target is outside the source thread")
+    thread_message(ctx, channel, root, ts)
     if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9_+-]{1,100}", name):
         raise RwError("invalid_input", "Invalid Slack emoji name")
     call(ctx, "reactions.add", {"channel": channel, "timestamp": ts, "name": name}, write=True)
@@ -435,7 +475,16 @@ def working(ctx, event):
     operation_id = str(
         uuid.uuid5(uuid.NAMESPACE_URL, "slack/working-status/" + event_id + "/" + subject["key"])
     )
-    return post_thread(ctx, subject, state, {"text": "Working…", "kind": "progress"}, operation_id)
+    seconds, micros = payload["ts"].split(".")
+    started = datetime.fromtimestamp(int(seconds), UTC).replace(microsecond=int(micros))
+    return post_thread(
+        ctx,
+        subject,
+        state,
+        {"text": "Working…", "kind": "progress"},
+        operation_id,
+        started.isoformat().replace("+00:00", "Z"),
+    )
 
 
 def webhook_argv():
@@ -461,7 +510,8 @@ def webhook_argv():
     ]
 
 
-def open_webhook(ctx, target, message, operation_id):
+def open_webhook(ctx, target, message, operation_id, operation_started_at):
+    search_start(operation_started_at)
     if target != {}:
         raise RwError("invalid_input", "Webhook delivery has no channel target")
     operation(operation_id, "webhook")

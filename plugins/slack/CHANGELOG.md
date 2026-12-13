@@ -12,10 +12,14 @@
 - Add post-only `incoming-webhook` credentials and `open-webhook`; webhook delivery returns no
   thread key and shows a supplied Continue link. Ambiguous writes require manual inspection.
 - Add approval-required `notify-channel/notify` for judgment-based posting elsewhere.
-- Record intended-payload digests in bot-owned Slack metadata for normalization-safe retry;
-  reconcile up to 300 messages per history scan. Draft blocker: larger root histories need an
-  immutable operation anchor contract to permit duplicate-safe scoped reconciliation.
-- Permission increase: conversation and notify tasks require bounded channel/thread history reads.
+- Require stable `operationStartedAt` on open, post and update. Reconcile bot-owned operation
+  metadata from five minutes before that start, accepting an early match and failing closed on
+  incomplete searches. Verify existing roots separately from bounded reply searches.
+- Record intended-payload digests in bot-owned Slack metadata for normalization-safe retry.
+- Breaking: notify has no operationId; it sends one approved message, refuses oversize text and
+  never reads history or automatically retries an ambiguous result.
+- Permission increase: conversation tasks require bounded channel/thread history reads; notify
+  requires only chat:write.
 
 
 ## 0.1.1
