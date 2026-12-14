@@ -1,0 +1,131 @@
+# Synthetic consecutive polls: first -> second -> empty.
+resource: linear/connections/acme
+inputs:
+  cursor: '2026-11-30T11:00:00.000Z'
+now: '2026-11-30T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - https://api.linear.app/graphql
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%LINEAR_API_KEY'
+  - --expand-header
+  - 'Authorization: {{LINEAR_API_KEY:trim}}'
+  - --data
+  - '{"query":"query($cursor: DateTimeOrDuration!, $before: String) { viewer { id organization { id }
+    } issues(filter: {updatedAt: {gt: $cursor}}, orderBy: updatedAt, last: 100, before: $before) { nodes
+    {\n  id identifier title url priority createdAt updatedAt\n  state { name type }\n  team { key name
+    }\n  assignee { id name email }\n  labels { nodes { name } }\n creator { id } history(first: 1) {
+    nodes { createdAt actor { id } } } comments(first: 1, orderBy: updatedAt) { nodes { id createdAt updatedAt
+    editedAt user { id } } } } pageInfo { hasPreviousPage startCursor } } }","variables":{"before":null,"cursor":"2026-11-30T11:00:00.000Z"}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: "{\n \"data\": {\n  \"viewer\": {\n   \"id\": \"u-me\",\n   \"organization\": {\n    \"id\"\
+    : \"org-1\"\n   }\n  },\n  \"issues\": {\n   \"nodes\": [],\n   \"pageInfo\": {}\n  }\n }\n}\n200"
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - https://api.linear.app/graphql
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%LINEAR_API_KEY'
+  - --expand-header
+  - 'Authorization: {{LINEAR_API_KEY:trim}}'
+  - --data
+  - '{"query":"query($cursor: DateTimeOrDuration!, $before: String) { viewer { id organization { id }
+    } comments(filter: {createdAt: {gt: $cursor}, issue: {null: false}}, orderBy: createdAt, last: 100,
+    before: $before) { nodes {id body createdAt updatedAt editedAt user { id name email } issue {\n  id
+    identifier title url priority createdAt updatedAt\n  state { name type }\n  team { key name }\n  assignee
+    { id name email }\n  labels { nodes { name } }\n} } pageInfo { hasPreviousPage startCursor } } }","variables":{"before":null,"cursor":"2026-11-30T11:00:00.000Z"}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: "{\n \"data\": {\n  \"viewer\": {\n   \"id\": \"u-me\",\n   \"organization\": {\n    \"id\"\
+    : \"org-1\"\n   }\n  },\n  \"comments\": {\n   \"nodes\": [\n    {\n     \"id\": \"comment-older\"\
+    ,\n     \"updatedAt\": \"2026-11-30T11:56:00.754Z\",\n     \"user\": {\n      \"id\": \"u-ada\"\n\
+    \     },\n     \"issue\": {\n      \"id\": \"i-100\",\n      \"identifier\": \"ENG-100\",\n      \"\
+    title\": \"Checkout 500s\",\n      \"url\": \"https://linear.app/acme/issue/ENG-100\",\n      \"priority\"\
+    : 2,\n      \"createdAt\": \"2026-11-01T09:00:00.000Z\",\n      \"updatedAt\": \"2026-11-30T11:50:00.000Z\"\
+    ,\n      \"state\": {\n       \"name\": \"In Progress\",\n       \"type\": \"started\"\n      },\n\
+    \      \"team\": {\n       \"key\": \"ENG\",\n       \"name\": \"Engineering\"\n      },\n      \"\
+    assignee\": {\n       \"id\": \"u-a\",\n       \"name\": \"Ada\",\n       \"email\": \"ada@acme.test\"\
+    \n      },\n      \"labels\": {\n       \"nodes\": [\n        {\n         \"name\": \"bug\"\n    \
+    \    },\n        {\n         \"name\": \"prod\"\n        }\n       ]\n      },\n      \"creator\"\
+    : {\n       \"id\": \"u-me\"\n      },\n      \"history\": {\n       \"nodes\": [\n        {\n   \
+    \      \"actor\": {\n          \"id\": \"u-ada\"\n         },\n         \"createdAt\": \"2026-11-30T11:50:00.000Z\"\
+    \n        }\n       ]\n      },\n      \"comments\": {\n       \"nodes\": [\n        {\n         \"\
+    id\": \"comment-1\",\n         \"updatedAt\": \"2026-11-30T11:58:00.754Z\",\n         \"user\": {\n\
+    \          \"id\": \"u-me\"\n         },\n         \"createdAt\": \"2026-11-30T11:58:00.798Z\",\n\
+    \         \"editedAt\": null\n        }\n       ]\n      }\n     },\n     \"createdAt\": \"2026-11-30T11:56:00.798Z\"\
+    ,\n     \"body\": \"Please check the earlier error\",\n     \"editedAt\": null\n    }\n   ],\n   \"\
+    pageInfo\": {}\n  }\n }\n}\n200"
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+    - subject:
+        type: issue
+        key: i-100
+        external_id: ENG-100
+        title: Checkout 500s
+        state: In Progress
+      kind: updated
+      self: false
+      version: '2026-11-30T11:56:00.754Z'
+      match:
+        labels: &id001
+        - bug
+        - prod
+        teamKey: ENG
+        assigneeEmail: ada@acme.test
+        priority: 2
+      payload:
+        id: i-100
+        keyFields:
+          id: i-100
+        identifier: ENG-100
+        title: Checkout 500s
+        url: https://linear.app/acme/issue/ENG-100
+        priority: 2
+        createdAt: '2026-11-01T09:00:00.000Z'
+        updatedAt: '2026-11-30T11:50:00.000Z'
+        state:
+          name: In Progress
+          type: started
+        team:
+          key: ENG
+          name: Engineering
+        assignee:
+          id: u-a
+          name: Ada
+          email: ada@acme.test
+        labels: *id001
+        message_id: comment-older
+        text: Please check the earlier error
+        author:
+          id: u-ada
+        edited: false
+      actor:
+        authority: org-1
+        id: u-ada
+    nextCursor: '2026-11-30T11:56:00.798Z'

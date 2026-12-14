@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+- Adds an issue conversation: agents reply on the issue that started the run, and outputs can open a conversation on an existing issue with a summary and Continue link.
+- Uses the existing `issue.changed` event for new comment replies, carrying each comment's text and id. Own comments are marked as self changes; edited comments do not start another turn. One Issues and Comments webhook registration serves both issue changes and replies.
+- The API key needs **Write access to reply**. Read access still supports observation. Existing comment and state skills remain available.
+- The issue-agent template reports through `say`; the platform posts its conversation replies. **Upgrade caution:** existing 0.4.2 agents retain their saved instructions to call `add-comment` or `update-comment`. After installing 0.5.0, the platform can also post their final answer automatically, producing a second comment. Republish those agents with the new `say` template before using conversation replies.
+- Unedited comments are recognized through Linear's `editedAt`, even when their creation and update times differ. Poll cursors follow the timestamps each stream reads, remain unchanged on empty polls, and advance over suppressed items without using the runner clock.
+- Retry checks tolerate Linear's Markdown formatting while still checking comment identity and ownership. Long replies are shortened to fit, preserving the Continue link.
+
 ## 0.4.2
 
 - Use connector/connection terminology in plugin content. No permission changes.

@@ -24,6 +24,7 @@ def issue_from_node(node):
     labels = ((node.get("labels") or {}).get("nodes")) or []
     return {
         "id": node["id"],
+        "keyFields": {"id": node["id"]},
         "identifier": node.get("identifier") or "",
         "title": node.get("title") or "",
         "url": node.get("url"),

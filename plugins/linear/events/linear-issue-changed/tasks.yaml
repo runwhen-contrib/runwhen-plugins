@@ -2,7 +2,7 @@ apiVersion: runwhen.com/tasks/v1
 runtime: universal@1          # universal@1 ships curl 8.3+ (--variable imports the key from the environment)
 defaults: { credentials: linear/api-key, timeout: 60s }
 settings:
-  maxPages: { type: integer, default: 5, min: 1, max: 5, description: "Pages of 100 issues poll-issues reads in one run (so at most 500 events, the rw.events.v1 limit), oldest change first; when more changed than that, the next run continues from the newest change emitted. list-teams reads at most this many pages of 100 teams" }
+  maxPages: { type: integer, default: 5, min: 1, max: 5, description: "Pages of 100 issues and 100 comments poll-issues reads per stream in one run (at most 500 emitted events), oldest change first; when more changed than that, the next run continues from the newest change emitted. list-teams reads at most this many pages of 100 teams" }
 tasks:
   - name: poll-issues
     title: Poll issues changed since a cursor
@@ -16,11 +16,11 @@ tasks:
       cursor: { type: string, default: "", description: "updatedAt of the newest issue the previous run returned (RFC 3339); empty on the first run" }
       filter: { type: object, schema: { type: object, additionalProperties: { type: array } }, default: {}, description: "Pushdown hint: the union of the values the active subscriptions ask for, per matchField. This task reads every change and ignores it; the platform matches each event afterwards" }
     outputs:
-      events: { kind: rw.events.v1, description: "One envelope per changed issue, oldest first" }
+      events: { kind: rw.events.v1, description: "Issue changes and new comments, oldest first" }
       nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor to pass to the next run: the newest updatedAt emitted (when maxPages cut the run, the issues sharing the newest updatedAt read are held back to the next run)" }
   - name: get-issue-event
     title: Get an issue as an event
-    description: Re-fetches the issue named by an authenticated linear.issue occurrence reference, verifies its organization and source revision, and returns one event. Issue removal emits deleted without fetching the removed issue. Comment events use the signed actor and comment revision. Polling cannot discover hard deletes or comments that leave the issue updatedAt unchanged; configure Issues and Comments webhooks for those. Read-only.
+    description: Re-fetches the issue named by an authenticated linear.issue occurrence reference, verifies its organization and source revision, and returns zero or one event. Issue removal emits deleted without fetching the removed issue. Comment events use the signed actor and comment revision. Comment creation carries its text and author; edits return no event. Polling also reads comments independently of issue updatedAt. Configure Issues and Comments webhooks for hard deletes. Read-only.
     script: scripts/get_issue_event.py
     tags: [issue]
     readOnly: true
@@ -28,4 +28,4 @@ tasks:
     inputs:
       ref: { type: string, description: "The compact JSON occurrence reference emitted by the linear.issue edge profile" }
     outputs:
-      events: { kind: rw.events.v1, description: "One envelope" }
+      events: { kind: rw.events.v1, description: "Zero or one envelope; comment edits and redundant issue callbacks are suppressed" }
