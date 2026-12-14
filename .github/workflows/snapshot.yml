@@ -51,6 +51,15 @@ jobs:
         run: python -m pytest ci/tests/test_build_snapshot.py plugins/plugin-tools/tests/unit/test_snapshot.py -q
       - name: Build the exact reviewed allowlist
         run: python ci/build_snapshot.py --config snapshot.yaml --output-dir dist --release ci
+      - name: The import Job can copy the tar out of the image
+        run: |
+          set -euo pipefail
+          docker build -f ci/snapshot.Dockerfile -t snapshot-check dist
+          mkdir out && chmod 777 out
+          # Same restrictions as the chart's copy-snapshot container.
+          docker run --rm --user 1000:1000 --read-only --cap-drop ALL --security-opt no-new-privileges \
+            -v "$PWD/out:/out" snapshot-check cp /snapshot/snapshot.tar /out/
+          cmp dist/snapshot.tar out/snapshot.tar
       - uses: actions/upload-artifact@v4
         with:
           name: snapshot-check
