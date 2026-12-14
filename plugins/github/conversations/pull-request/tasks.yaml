@@ -400,3 +400,125 @@ tasks:
   timeout: 180s
   creates:
   - github/check-run
+- name: publish-review
+  title: Publish Review
+  description: Harness-only PR review delivery with bounded reconciliation before
+    retry.
+  script: scripts/publish_review.py
+  readOnly: false
+  idempotent: true
+  destructive: false
+  permissions: &id007
+  - permission: pull_requests
+    access: write
+  effects: &id008
+  - Publishes repository-visible review text using a stable reconciliation marker
+  inputs:
+    subject: &id009
+      type: object
+      schema:
+        type: object
+        properties:
+          type:
+            const: pull-request
+          key:
+            type: string
+        required:
+        - type
+        - key
+        additionalProperties: false
+      description: Verified pull-request conversation subject
+    revision:
+      type: string
+      description: Reviewed immutable commit SHA
+    body:
+      type: string
+      description: One short completion line, including on clean passes
+    findings:
+      type: object[]
+      schema:
+        type: object
+        properties:
+          id:
+            type: string
+          path:
+            type: string
+          line:
+            type: integer
+          side:
+            type: string
+            enum:
+            - LEFT
+            - RIGHT
+          body:
+            type: string
+        required:
+        - id
+        - path
+        - line
+        - body
+        additionalProperties: false
+      description: Inline findings keyed by ledger finding ID
+    author:
+      type: object
+      schema:
+        type: object
+        properties:
+          id:
+            type: string
+          name:
+            type: string
+        required:
+        - id
+        additionalProperties: false
+      description: Harness agent identity
+      default:
+        id: default
+    operationId: &id010
+      type: string
+      description: Stable receipt operation ID
+    operationStartedAt: &id011
+      type: datetime
+      description: Receipt start time, unchanged across retries
+  outputs:
+    reviewId:
+      description: GitHub review database ID
+      schema: ./schemas/reviewId.v1.json
+    findings:
+      description: Finding IDs mapped to comment IDs for the ledger
+      schema: ./schemas/findings.v1.json
+    objects:
+      kind: rw.objects.v1
+      description: Inline comment ledger objects
+- name: reply-threads
+  title: Reply Threads
+  description: Harness-only PR review delivery with bounded reconciliation before
+    retry.
+  script: scripts/reply_threads.py
+  readOnly: false
+  idempotent: true
+  destructive: false
+  permissions: *id007
+  effects: *id008
+  inputs:
+    subject: *id009
+    replies:
+      type: object[]
+      schema:
+        type: object
+        properties:
+          commentId:
+            type: string
+          text:
+            type: string
+        required:
+        - commentId
+        - text
+        additionalProperties: false
+      description: Replies to RunWhen-owned top-level finding comments
+    operationId: *id010
+    operationStartedAt: *id011
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: Reply ledger objects

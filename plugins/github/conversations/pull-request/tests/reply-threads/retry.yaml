@@ -1,0 +1,80 @@
+# Synthetic public GitHub responses; no credentials.
+resource: github/connections/fixture
+now: '2026-12-07T12:00:00.000Z'
+settings: {}
+inputs:
+  subject:
+    type: pull-request
+    key: example/demo#12
+  replies:
+  - commentId: '400'
+    text: Resolved in the new commit.
+  operationId: reply
+  operationStartedAt: '2026-12-13T14:15:00.123456Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/repos/example/demo/pulls/12/comments?per_page=100&page=1
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_INSTALLATION_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_INSTALLATION_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '[{"body":"Handle the missing value\n\n<!-- runwhen-finding:4d9bb01986bf4b267653b12bbeb9ddad9601288f31c55320c6e4f8457a89ffed
+    -->","line":4,"path":"app.py","side":"RIGHT","id":400,"user":{"id":8},"pull_request_review_id":300,"pull_request_url":"https://api.github.com/repos/example/demo/pulls/12"},{"id":401,"user":{"id":8},"in_reply_to_id":400,"body":"Resolved
+    in the new commit.\n\n<!-- runwhen-reply:07706f9cecce6090ddab05c6e61fd5021a88d2b289ce1d4a776f4dce20e819a4
+    -->","pull_request_url":"https://api.github.com/repos/example/demo/pulls/12"}]
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '20'
+  - -i
+  - -X
+  - GET
+  - https://api.github.com/repos/example/demo/pulls/comments/400
+  - -H
+  - 'Accept: application/vnd.github+json'
+  - -H
+  - 'X-GitHub-Api-Version: 2026-03-10'
+  - --variable
+  - '%GITHUB_INSTALLATION_TOKEN'
+  - --expand-header
+  - 'Authorization: Bearer {{GITHUB_INSTALLATION_TOKEN:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"body":"Handle the missing value\n\n<!-- runwhen-finding:4d9bb01986bf4b267653b12bbeb9ddad9601288f31c55320c6e4f8457a89ffed
+    -->","line":4,"path":"app.py","side":"RIGHT","id":400,"user":{"id":8},"pull_request_review_id":300,"pull_request_url":"https://api.github.com/repos/example/demo/pulls/12"}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    objects:
+    - kind: github/comment
+      action: created
+      id: 5:review:example/demo:12:401
+      title: GitHub review comment 401
+      url: https://github.com/example/demo/pull/12#discussion_r401
