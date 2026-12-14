@@ -12,11 +12,11 @@
 ARG BASE_IMAGE=ghcr.io/runwhen-contrib/rw-tasks-codecollection@sha256:3e757f95b195595b4a6770ed6d37b934c55522c8ca2a28c86f205878faba67ed
 FROM ${BASE_IMAGE}
 
-# Install the immutable SDK commit required by credential-free auth plans and conversation leases. Several unreleased SDK
+# Install the immutable SDK commit required by credential-free auth plans and conversation review messages. Several unreleased SDK
 # commits report 0.7.0, so the package version alone cannot identify the compiler contract.
 # Keep the inherited toolbox base pinned and replace only its SDK without resolving dependencies.
 ARG SDK_VERSION=0.7.0
-ARG SDK_REF=9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674
+ARG SDK_REF=04b4c9a65bb863af9ca0509af7d63f0f98232f9b
 ARG TARGETARCH
 
 # The base is Debian (trixie) with apt, so git and tzdata come from the distribution. They are not
@@ -215,7 +215,7 @@ ENV CLOUDSDK_PYTHON=python3 \
 # so blank the ones that would make this image look like rw-task (a label cannot be removed in a
 # child image, only emptied) and say what it is. RUNTIME_VERSION equals runtime.yaml's version
 # (ci/tests/test_universal_runtime.py checks it).
-ARG RUNTIME_VERSION=1.1.3
+ARG RUNTIME_VERSION=1.1.4
 LABEL io.runwhen.capability="" \
       io.runwhen.sbom="" \
       com.runwhen.capability.manifest.v1="" \

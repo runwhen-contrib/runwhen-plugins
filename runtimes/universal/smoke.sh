@@ -93,7 +93,7 @@ from runwhen_capability.plugin import compile_entries, validate_entries
 from runwhen_capability.serve import resolve_concurrency  # noqa: F401  (0.6.0: parallel runs per pod)
 
 # A version-string check also passed with the older 0.7.0 compiler inherited from the base.
-sdk_ref = "9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674"
+sdk_ref = "04b4c9a65bb863af9ca0509af7d63f0f98232f9b"
 provenance = json.loads(md.distribution("runwhen-capability").read_text("direct_url.json"))
 if provenance.get("vcs_info", {}).get("commit_id") != sdk_ref:
     raise SystemExit(f"runwhen-capability: expected SDK commit {sdk_ref}")
@@ -141,6 +141,9 @@ from pathlib import Path
 
 from runwhen_capability.contracts import TreeEntry, archive, archive_sha256, validate
 from runwhen_capability.plugin.lease import run_lease
+from runwhen_capability.plugin.conversations import conversation_task_inputs
+from runwhen_capability.plugin.tree import SkillTree
+from runwhen_capability.contracts import validator_for_plugin_schema
 
 # No provider calls: exercise the same conversation directory, scalar output and inputs
 # that the runner receives for a compiled conversation open task.
@@ -157,7 +160,17 @@ message = {
     "text": "Synthetic report",
     "summary": "Synthetic summary",
     "links": {"continue": "https://example.com/conversation"},
+    "outcome": "success",
+    "revision": "a" * 40,
+    "author": {"id": "synthetic-agent", "name": "Synthetic agent"},
 }
+# Use the installed compiler's ABI, rather than a hand-written schema that an old SDK could accept.
+unit = SkillTree("conversation-thread", {}, "", {"tasks": [{"name": "open"}]})
+abi = conversation_task_inputs(unit, {"name": "open"}, {"open": [{"task": "open"}]})
+message_validator = validator_for_plugin_schema(abi["message"]["schema"])
+message_validator.validate(message)
+assert list(message_validator.iter_errors({**message, "kind": "progress"})), "progress outcome accepted"
+message_validator.validate({key: value for key, value in {**message, "kind": "progress"}.items() if key != "outcome"})
 lease = {
     "apiVersion": "runwhen.com/lease/v1",
     "leaseId": "synthetic-lease",
@@ -187,7 +200,7 @@ with tempfile.TemporaryDirectory() as scratch:
     result = run_lease(lease, scope_dir=Path(scratch) / "run")
 assert result["status"] == "ok", result
 assert result["outputs"] == {"root_ts": started_at, "state": message}, result
-print("conversation lease ok: directory, root_ts, datetime, summary and links")
+print("conversation lease ok: directory, root_ts, datetime, summary, links and review metadata")
 PY
 
 # The task host the runner starts must still be on PATH.
