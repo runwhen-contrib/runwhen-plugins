@@ -2,6 +2,8 @@
 
 ## 1.0.0
 
+- Conversation operations list their tasks explicitly; credential types come from each task, with no default or fallback binding.
+
 - BREAKING: conversation open and post require the harness operationStartedAt timestamp. Journal reconciliation continues to use provider correlation markers.
 
 - BREAKING: move `snow-ticket-ops/add-work-note` to the `incident` conversation and

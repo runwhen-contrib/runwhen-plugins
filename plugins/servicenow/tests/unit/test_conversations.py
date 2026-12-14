@@ -197,3 +197,16 @@ def test_recorded_conversation_accepts_required_operation_start(kind, operation)
         timeout=120,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("kind", ["incident", "incident-comment"])
+def test_real_sdk_compiles_operation_lists_from_task_credentials(kind):
+    from runwhen_capability.plugin import compile_tree, load_dir
+
+    conversation = compile_tree(load_dir(ROOT))["conversations"][kind]
+    for operation in ("open", "post"):
+        binding = conversation["operations"][operation]
+        assert len(binding) == 1
+        assert binding[0]["taskRef"] == "servicenow:conversation-" + kind + "/" + operation
+        assert binding[0]["credentialType"] == "servicenow/api"
+    assert conversation["operations"]["open"][0]["inputs"] == {"sys_id": "string"}
