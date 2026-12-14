@@ -668,3 +668,26 @@ def test_notify_definite_refusal_preserves_error(error, code):
     assert caught.value.code == code
     assert "may have been posted" not in str(caught.value)
     assert len(ctx.calls) == 1
+
+
+@pytest.mark.parametrize("operation", ["post", "update"])
+def test_empty_state_reply_tolerates_optional_review_metadata(vendor, operation):
+    vendor.history = [
+        ROOT_MESSAGE,
+        {"ts": "100.000002", "thread_ts": "100.000001", "user": "UBOT", "text": "Working"},
+    ]
+    message = {
+        "text": "Final report",
+        "kind": "final",
+        "outcome": "success",
+        "revision": "a" * 40,
+        "author": {"id": "agent-1", "name": "Agent"},
+    }
+    if operation == "update":
+        message["messageId"] = "100.000002"
+    result = getattr(api, operation + "_thread")(None, SUBJECT, {}, message, "run/metadata", START)
+    assert len(result["objects"]) == 1
+    method = "chat.postMessage" if operation == "post" else "chat.update"
+    calls = [body for name, body in vendor.calls if name == method]
+    assert len(calls) == 1
+    assert calls[0]["text"] == "Final report"

@@ -69,7 +69,14 @@ def test_open_and_post_share_authority_and_key(kind, subject, monkeypatch):
 
 
 @pytest.mark.parametrize("kind", ["incident", "incident-comment"])
-def test_post_from_event_subject_with_empty_state(kind, monkeypatch):
+@pytest.mark.parametrize(
+    "metadata",
+    [
+        {},
+        {"outcome": "success", "revision": "a" * 40, "author": {"id": "agent-1", "name": "Agent"}},
+    ],
+)
+def test_post_from_event_subject_with_empty_state(kind, monkeypatch, metadata):
     api = load(kind)
     monkeypatch.setenv("SNOW_INSTANCE_URL", "https://demo.service-now.com")
     notes = []
@@ -78,7 +85,7 @@ def test_post_from_event_subject_with_empty_state(kind, monkeypatch):
         SimpleNamespace(settings=SimpleNamespace(instance="")),
         {"type": kind, "key": "demo.service-now.com/" + ID},
         {},
-        {"text": "First reply", "kind": "final"},
+        {"text": "First reply", "kind": "final", **metadata},
         "episode/first-reply",
     )
     assert result["state"] == {"sys_id": ID}
