@@ -3,9 +3,11 @@
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 DIR = ROOT / "runtimes" / "universal"
-SDK_REF = "9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674"
+SDK_REF = "8b8be8618125669c537d0d26f886cd6b9c2f4d02"
 
 
 def test_runtime_installs_the_credential_free_sdk_at_an_immutable_commit():
@@ -41,5 +43,16 @@ def test_runtime_smoke_executes_a_conversation_lease_with_current_abi():
     assert '"operationStartedAt": started_at' in smoke
     assert '"summary": "Synthetic summary"' in smoke
     assert '"links": {"continue": "https://example.com/conversation"}' in smoke
-    assert 'run_lease(lease, scope_dir=' in smoke
+    assert "run_lease(lease, scope_dir=" in smoke
     assert 'assert result["outputs"] == {"root_ts": started_at, "state": message}' in smoke
+
+
+def test_runtime_smoke_executes_review_metadata_abi_and_child_runner():
+    pytest.importorskip("runwhen_capability", reason="metadata-only runtime job has no SDK")
+    smoke = (DIR / "smoke.sh").read_text()
+    block = (
+        smoke.split("# The conversation ABI must work", 1)[1]
+        .split("python3 - <<'PY'\n", 1)[1]
+        .split("\nPY", 1)[0]
+    )
+    exec(compile(block, str(DIR / "smoke.sh"), "exec"), {"__name__": "__main__"})  # noqa: S102 -- execute only the repository-owned smoke block

@@ -1,20 +1,27 @@
-"""Conversation posts reconcile both vendor objects before retrying a partial write."""
+"""PR report lifecycle, ownership and retry behavior; no vendor network access."""
 
 import importlib.util
+import json
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from runwhen_capability.rwerrors import RwError
 
 ROOT = Path(__file__).resolve().parents[2]
 HEAD = "a" * 40
+NEXT = "b" * 40
+SUBJECT = {"type": "pull-request", "key": "example/demo#12"}
 
 
 def load(monkeypatch):
-    monkeypatch.setenv("GITHUB_INSTALLATION_ID", "5")
-    monkeypatch.setenv("GITHUB_BOT_USER_ID", "8")
-    monkeypatch.setenv("GITHUB_APP_ID", "3")
+    for key, value in {
+        "GITHUB_INSTALLATION_ID": "5",
+        "GITHUB_BOT_USER_ID": "8",
+        "GITHUB_APP_ID": "3",
+    }.items():
+        monkeypatch.setenv(key, value)
     path = ROOT / "conversations/pull-request/lib/pr_conversation.py"
     monkeypatch.syspath_prepend(str(path.parent))
     spec = importlib.util.spec_from_file_location("pr_conversation", path)
@@ -23,240 +30,370 @@ def load(monkeypatch):
     return module
 
 
-def vendor(monkeypatch, api):
-    comments, checks, writes = [], [], []
+class Vendor:
+    """Synthetic GitHub responses recorded through the real ctx.run API."""
 
-    def call(ctx, path, **kw):
-        if path.endswith("/pulls/12"):
-            return {
-                "number": 12,
-                "state": "open",
-                "head": {"sha": HEAD},
-                "base": {"repo": {"full_name": "example/demo"}},
-            }
-        if "comments?" in path:
-            return comments, {}
-        if "/commits/" in path:
-            return {"check_runs": checks, "total_count": len(checks)}
-        if kw.get("write"):
-            writes.append((path, kw["method"], kw["body"]))
-            if "comments" in path:
-                doc = {"id": 100, "user": {"id": 8}, "body": kw["body"]["body"]}
-                comments[:] = [doc]
-            else:
+    def __init__(self):
+        self.settings = SimpleNamespace(max_status_pages=2, max_check_pages=2)
+        self.head, self.state, self.locked = HEAD, "open", False
+        self.repo = "example/demo"
+        self.comments, self.checks, self.reviews, self.inline = [], [], [], []
+        self.calls, self.writes = [], []
+        self.fail_after = None
+        self.moved_on_inventory = False
+
+    def run(self, argv, **kwargs):
+        method = argv[argv.index("-X") + 1]
+        url = next(a for a in argv if a.startswith("https://api.github.com/"))
+        body = json.loads(argv[argv.index("--data") + 1]) if "--data" in argv else None
+        path = urlsplit(url).path
+        if method == "GET":
+            if path.endswith("/pulls/12"):
                 doc = {
-                    **(checks[0] if checks else {}),
-                    "id": 200,
-                    "app": {"id": 3},
-                    "head_sha": HEAD,
-                    **kw["body"],
+                    "number": 12,
+                    "state": self.state,
+                    "locked": self.locked,
+                    "head": {"sha": self.head},
+                    "base": {"repo": {"full_name": self.repo}},
                 }
-                checks[:] = [doc]
-            return doc
-        pytest.fail(path)
-
-    monkeypatch.setattr(api.github, "call", call)
-    return comments, checks, writes
-
-
-def test_open_then_post_and_update_reuse_sticky_and_check(monkeypatch):
-    api = load(monkeypatch)
-    comments, checks, writes = vendor(monkeypatch, api)
-    ctx = SimpleNamespace(settings=SimpleNamespace(max_status_pages=2, max_check_pages=2))
-    opened = api.open_conversation(
-        ctx,
-        {"owner": "example", "repo": "demo", "number": "12"},
-        {"text": "Reviewing", "kind": "progress"},
-        "open-1",
-    )
-    assert opened["subject"] == {"type": "pull-request", "key": "example/demo#12"}
-    posted = api.publish(
-        ctx, opened["subject"], opened["state"], {"text": "One finding", "kind": "final"}, "final-1"
-    )
-    assert len(comments) == len(checks) == 1
-    assert [w[1] for w in writes] == ["POST", "POST", "PATCH", "PATCH"]
-    assert "One finding" in comments[0]["body"]
-    assert checks[0]["conclusion"] == "neutral"
-    assert {v["kind"] for v in posted["objects"]} == {"github/comment", "github/check-run"}
-    api.publish(
-        ctx, opened["subject"], opened["state"], {"text": "One finding", "kind": "final"}, "final-1"
-    )
-    assert len(writes) == 4  # exact retry reconciles both objects
-
-
-def test_partial_write_retry_recovers_without_duplicate_comment(monkeypatch):
-    api = load(monkeypatch)
-    comments, checks, writes = vendor(monkeypatch, api)
-    original = api.github.call
-    first = True
-
-    def fail_check(ctx, path, **kw):
-        nonlocal first
-        if path.endswith("/check-runs") and kw.get("write") and first:
-            first = False
-            raise RwError("internal", "Ambiguous vendor outcome")
-        return original(ctx, path, **kw)
-
-    monkeypatch.setattr(api.github, "call", fail_check)
-    ctx = SimpleNamespace(settings=SimpleNamespace(max_status_pages=2, max_check_pages=2))
-    target = {"owner": "example", "repo": "demo", "number": "12"}
-    message = {"text": "Reviewing", "kind": "progress"}
-    with pytest.raises(RwError):
-        api.open_conversation(ctx, target, message, "open-1")
-    api.open_conversation(ctx, target, message, "open-1")
-    assert len(comments) == len(checks) == 1
-    assert sum("comments" in p and method == "POST" for p, method, _ in writes) == 1
-
-
-def test_subject_and_installation_fences_before_vendor_io(monkeypatch):
-    api = load(monkeypatch)
-    monkeypatch.setattr(api.github, "call", lambda *a, **k: pytest.fail("No vendor calls"))
-    state = {
-        "installation": "4",
-        "owner": "example",
-        "repo": "demo",
-        "number": "12",
-        "headSha": HEAD,
-    }
-    with pytest.raises(RwError):
-        api.publish(
-            None,
-            {"type": "pull-request", "key": "example/demo#12"},
-            state,
-            {"text": "x", "kind": "final"},
-            "op",
-        )
-
-
-def test_closed_or_stale_pr_never_writes(monkeypatch):
-    api = load(monkeypatch)
-    comments, checks, writes = vendor(monkeypatch, api)
-    original = api.github.call
-
-    def closed(ctx, path, **kw):
-        if path.endswith("/pulls/12"):
-            return {
-                "number": 12,
-                "state": "closed",
-                "head": {"sha": HEAD},
-                "base": {"repo": {"full_name": "example/demo"}},
+            elif "/commits/" in path:
+                revision = path.split("/commits/")[1].split("/")[0]
+                check_name = parse_qs(urlsplit(url).query).get("check_name", [None])[0]
+                values = [
+                    c
+                    for c in self.checks
+                    if c["head_sha"] == revision and (check_name is None or c["name"] == check_name)
+                ]
+                doc = {"check_runs": values, "total_count": len(values)}
+            elif path.endswith("/issues/12/comments"):
+                doc = self.comments
+                if self.moved_on_inventory:
+                    self.head = NEXT
+            elif path.endswith("/pulls/12/reviews"):
+                doc = self.reviews
+            elif "/reviews/" in path and path.endswith("/comments"):
+                rid = int(path.split("/reviews/")[1].split("/")[0])
+                doc = [c for c in self.inline if c.get("pull_request_review_id") == rid]
+            elif path.endswith("/pulls/12/comments"):
+                doc = self.inline
+            elif "/pulls/comments/" in path:
+                cid = int(path.rsplit("/", 1)[1])
+                doc = next(c for c in self.inline if c["id"] == cid)
+            else:
+                raise AssertionError((method, path, body))
+        elif "check-runs" in path:
+            if method == "POST":
+                doc = {"id": 200 + len(self.checks), "app": {"id": 3}, **body}
+                self.checks.append(doc)
+            else:
+                doc = next(c for c in self.checks if str(c["id"]) == path.rsplit("/", 1)[1])
+                doc.update(body)
+        elif path.endswith("/reviews"):
+            doc = {
+                "id": 300 + len(self.reviews),
+                "user": {"id": 8},
+                "commit_id": body["commit_id"],
+                "body": body["body"],
             }
-        return original(ctx, path, **kw)
-
-    monkeypatch.setattr(api.github, "call", closed)
-    ctx = SimpleNamespace(settings=SimpleNamespace(max_status_pages=2, max_check_pages=2))
-    with pytest.raises(RwError):
-        api.open_conversation(
-            ctx,
-            {"owner": "example", "repo": "demo", "number": "12"},
-            {"text": "Review", "kind": "progress"},
-            "open-1",
+            self.reviews.append(doc)
+            for c in body["comments"]:
+                self.inline.append(
+                    {
+                        **c,
+                        "id": 400 + len(self.inline),
+                        "user": {"id": 8},
+                        "pull_request_review_id": doc["id"],
+                        "pull_request_url": "https://api.github.com/repos/example/demo/pulls/12",
+                    }
+                )
+        elif path.endswith("/replies"):
+            root = int(path.split("/comments/")[1].split("/")[0])
+            doc = {
+                "id": 400 + len(self.inline),
+                "user": {"id": 8},
+                "in_reply_to_id": root,
+                "body": body["body"],
+                "pull_request_url": "https://api.github.com/repos/example/demo/pulls/12",
+            }
+            self.inline.append(doc)
+        elif "comments" in path:
+            if method == "POST":
+                doc = {"id": 100 + len(self.comments), "user": {"id": 8}, **body}
+                self.comments.append(doc)
+            else:
+                doc = next(c for c in self.comments if str(c["id"]) == path.rsplit("/", 1)[1])
+                doc.update(body)
+        else:
+            raise AssertionError((method, path, body))
+        response = SimpleNamespace(
+            returncode=0, stdout=json.dumps(doc, separators=(",", ":")) + "\n200", stderr=""
         )
-    assert not writes
+        self.calls.append({"argv": argv, "rc": 0, "stdout": response.stdout, "stderr": ""})
+        if method != "GET":
+            self.writes.append((method, path, body))
+            if self.fail_after == len(self.writes):
+                raise OSError("Ambiguous write")
+        return response
 
 
-def test_subject_key_refuses_mismatched_pr(monkeypatch):
-    api = load(monkeypatch)
-    monkeypatch.setattr(api.github, "call", lambda *a, **k: pytest.fail("No vendor calls"))
-    state = {
+def message(text="Review", kind="final", revision=HEAD, **extras):
+    return {"text": text, "kind": kind, **({"revision": revision} if revision else {}), **extras}
+
+
+def test_second_commit_reuses_author_comment_and_gets_own_check(monkeypatch):
+    api, vendor = load(monkeypatch), Vendor()
+    first = api.publish(vendor, SUBJECT, {}, message("First", outcome="success"), "first")
+    vendor.head = NEXT
+    api.publish(vendor, SUBJECT, first["state"], message("Second", revision=NEXT), "second")
+    assert len(vendor.comments) == 1
+    assert len(vendor.checks) == 2
+    assert "Second" in vendor.comments[0]["body"]
+    assert {c["head_sha"] for c in vendor.checks} == {HEAD, NEXT}
+    assert vendor.checks[0]["name"] == "RunWhen review"
+    assert first["state"] == {
         "installation": "5",
         "owner": "example",
         "repo": "demo",
         "number": "12",
-        "headSha": HEAD,
     }
-    with pytest.raises(RwError):
-        api.publish(
-            None,
-            {"type": "pull-request", "key": "example/other#12"},
-            state,
-            {"text": "x", "kind": "final"},
-            "op",
-        )
 
 
-def test_open_uses_vendor_canonical_repository_casing(monkeypatch):
-    api = load(monkeypatch)
-    comments, checks, writes = vendor(monkeypatch, api)
-    original = api.github.call
-
-    def canonical(ctx, path, **kw):
-        if path.endswith("/pulls/12"):
-            return {
-                "number": 12,
-                "state": "open",
-                "head": {"sha": HEAD},
-                "base": {"repo": {"full_name": "Example/Demo"}},
-            }
-        return original(ctx, path, **kw)
-
-    monkeypatch.setattr(api.github, "call", canonical)
-    ctx = SimpleNamespace(settings=SimpleNamespace(max_status_pages=2, max_check_pages=2))
-    opened = api.open_conversation(
-        ctx,
-        {"owner": "example", "repo": "demo", "number": "12"},
-        {"text": "Reviewing", "kind": "progress"},
-        "open-1",
-    )
-    assert (opened["owner"], opened["repo"]) == ("Example", "Demo")
-    assert opened["subject"]["key"] == "Example/Demo#12"
-    assert opened["state"]["owner"] == "Example"
-    assert all(path.startswith("/repos/Example/Demo/") for path, _, _ in writes)
+def test_late_old_final_settles_own_check_and_keeps_newer_comment(monkeypatch):
+    api, vendor = load(monkeypatch), Vendor()
+    api.publish(vendor, SUBJECT, {}, message("Old queued", "progress"), "old-progress")
+    vendor.head = NEXT
+    api.publish(vendor, SUBJECT, {}, message("New report", revision=NEXT), "new-final")
+    latest = vendor.comments[0]["body"]
+    api.publish(vendor, SUBJECT, {}, message("Old superseded", outcome="neutral"), "old-final")
+    assert vendor.comments[0]["body"] == latest
+    assert vendor.checks[0]["conclusion"] == "neutral"
+    assert vendor.checks[0]["status"] == "completed"
 
 
-def test_check_retry_ignores_vendor_owned_output_metadata(monkeypatch):
-    api = load(monkeypatch)
-    comments, checks, writes = vendor(monkeypatch, api)
-    ctx = SimpleNamespace(settings=SimpleNamespace(max_status_pages=2, max_check_pages=2))
-    opened = api.open_conversation(
-        ctx,
-        {"owner": "example", "repo": "demo", "number": "12"},
-        {"text": "Reviewing", "kind": "progress"},
-        "open-1",
-    )
-    checks[0]["output"].update(
-        annotations_count=0,
-        annotations_url="https://api.github.com/repos/example/demo/check-runs/200/annotations",
-    )
-    before = len(writes)
+@pytest.mark.parametrize("outcome", ["success", "neutral", "cancelled"])
+def test_final_conclusions_and_closed_pr(monkeypatch, outcome):
+    api, vendor = load(monkeypatch), Vendor()
+    vendor.state = "closed"
+    api.publish(vendor, SUBJECT, {}, message(outcome=outcome), "final")
+    assert vendor.checks[0]["conclusion"] == outcome
+    assert len(vendor.comments) == 1
+
+
+def test_no_revision_ignores_cached_head_and_only_posts_sticky(monkeypatch):
+    api, vendor = load(monkeypatch), Vendor()
+    api.publish(vendor, SUBJECT, {"headSha": NEXT}, message(revision=None), "final")
+    assert len(vendor.comments) == 1
+    assert not vendor.checks
+
+
+def test_two_agents_have_distinct_comments_and_checks(monkeypatch):
+    api, vendor = load(monkeypatch), Vendor()
+    for name in ["Security", "Quality"]:
+        api.publish(vendor, SUBJECT, {}, message(author={"id": name, "name": name}), name)
+    assert len(vendor.comments) == len(vendor.checks) == 2
+    assert {c["name"] for c in vendor.checks} == {
+        "RunWhen review (Security)",
+        "RunWhen review (Quality)",
+    }
+
+
+def test_queued_title_and_summary_link(monkeypatch):
+    api, vendor = load(monkeypatch), Vendor()
     api.publish(
-        ctx, opened["subject"], opened["state"], {"text": "Reviewing", "kind": "progress"}, "open-1"
+        vendor, SUBJECT, {}, message("Waiting", "progress", summary="Queued\nDetails"), "queued"
     )
-    assert len(writes) == before
+    check = vendor.checks[0]
+    assert check["status"] == "in_progress"
+    assert check["output"]["title"] == "Queued"
+    assert check["details_url"].endswith("#issuecomment-100")
 
 
-@pytest.mark.parametrize("inventory", ["comments", "checks"])
-@pytest.mark.parametrize("change", ["closed", "new-head"])
-def test_refetch_before_each_write_fences_changes_during_inventory(monkeypatch, inventory, change):
-    api = load(monkeypatch)
-    comments, checks, writes = vendor(monkeypatch, api)
-    original = api.github.call
-    changed = False
-
-    def changing(ctx, path, **kw):
-        nonlocal changed
-        if path.endswith("/pulls/12") and changed:
-            return {
-                "number": 12,
-                "state": "closed" if change == "closed" else "open",
-                "head": {"sha": "c" * 40 if change == "new-head" else HEAD},
-                "base": {"repo": {"full_name": "example/demo"}},
-            }
-        result = original(ctx, path, **kw)
-        if (inventory == "comments" and "comments?" in path) or (
-            inventory == "checks" and "/commits/" in path
-        ):
-            changed = True
-        return result
-
-    monkeypatch.setattr(api.github, "call", changing)
-    ctx = SimpleNamespace(settings=SimpleNamespace(max_status_pages=2, max_check_pages=2))
+@pytest.mark.parametrize("step", [1, 2])
+def test_retry_after_each_ambiguous_write_posts_nothing_twice(monkeypatch, step):
+    api, vendor = load(monkeypatch), Vendor()
+    vendor.fail_after = step
     with pytest.raises(RwError):
-        api.open_conversation(
-            ctx,
-            {"owner": "example", "repo": "demo", "number": "12"},
-            {"text": "Reviewing", "kind": "progress"},
-            "open-1",
-        )
-    assert len(writes) == (1 if inventory == "checks" else 0)
-    assert not checks
+        api.publish(vendor, SUBJECT, {}, message(), "final")
+    vendor.fail_after = None
+    api.publish(vendor, SUBJECT, {}, message(), "final")
+    assert len(vendor.comments) == len(vendor.checks) == 1
+    assert len(vendor.writes) == 2
+
+
+def test_locked_pr_reports_through_check(monkeypatch):
+    api, vendor = load(monkeypatch), Vendor()
+    vendor.locked = True
+    api.publish(vendor, SUBJECT, {}, message("Full finding text"), "locked")
+    assert not vendor.comments
+    assert "Full finding text" in vendor.checks[0]["output"]["text"]
+
+
+def test_overlong_comment_discards_static_checks_before_findings(monkeypatch):
+    api, vendor = load(monkeypatch), Vendor()
+    text = (
+        "Important finding\n<details><summary>Static checks</summary>"
+        + "x" * 70000
+        + "</details>\nOther finding"
+    )
+    api.publish(
+        vendor, SUBJECT, {}, message(text, links={"continue": "https://example.org/run/1"}), "long"
+    )
+    body = vendor.comments[0]["body"]
+    assert len(body) <= 65536
+    assert "Important finding" in body and "Other finding" in body
+    assert "Static checks" not in body
+    assert "https://example.org/run/1" in body
+
+
+def test_move_during_inventory_does_not_overwrite_sticky(monkeypatch):
+    api, vendor = load(monkeypatch), Vendor()
+    vendor.moved_on_inventory = True
+    api.publish(vendor, SUBJECT, {}, message(), "late")
+    assert not vendor.comments
+    assert vendor.checks[0]["head_sha"] == HEAD
+
+
+@pytest.mark.parametrize(
+    "field,value", [("owner", "other"), ("repo", "other"), ("number", "13"), ("installation", "4")]
+)
+def test_partial_state_disagreement_refused_before_vendor_io(monkeypatch, field, value):
+    api, vendor = load(monkeypatch), Vendor()
+    with pytest.raises(RwError, match="another PR or installation"):
+        api.publish(vendor, SUBJECT, {field: value}, message(), "wrong")
+    assert not vendor.calls
+
+
+def test_empty_state_connection_authorizes_repository_read(monkeypatch):
+    api, vendor = load(monkeypatch), Vendor()
+    monkeypatch.setattr(
+        vendor, "run", lambda *a, **kw: SimpleNamespace(returncode=0, stdout="{}\n404", stderr="")
+    )
+    with pytest.raises(RwError):
+        api.publish(vendor, SUBJECT, {}, message(), "outside")
+    assert not vendor.writes
+
+
+def review_api(monkeypatch):
+    load(monkeypatch)
+    import pr_review_delivery
+
+    return pr_review_delivery
+
+
+FINDINGS = [{"id": "finding-1", "path": "app.py", "line": 4, "body": "Handle the missing value"}]
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_inline_review_retry_maps_comment_ids(monkeypatch, fail):
+    api, vendor = review_api(monkeypatch), Vendor()
+    if fail:
+        vendor.fail_after = 1
+        with pytest.raises(RwError):
+            api.publish_review(vendor, SUBJECT, HEAD, "One finding", FINDINGS, "review")
+    vendor.fail_after = None
+    result = api.publish_review(vendor, SUBJECT, HEAD, "One finding", FINDINGS, "review")
+    api.publish_review(vendor, SUBJECT, HEAD, "One finding", FINDINGS, "review")
+    assert len(vendor.reviews) == len(vendor.inline) == 1
+    assert result["findings"] == [
+        {"id": "finding-1", "commentId": "400", "objectId": "5:review:example/demo:12:400"}
+    ]
+
+
+def test_clean_pass_posts_one_short_review(monkeypatch):
+    api, vendor = review_api(monkeypatch), Vendor()
+    api.publish_review(vendor, SUBJECT, HEAD, "No findings.", [], "clean")
+    api.publish_review(vendor, SUBJECT, HEAD, "No findings.", [], "clean")
+    assert len(vendor.reviews) == 1
+    assert vendor.reviews[0]["body"].startswith("No findings.")
+    assert not vendor.inline
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_reply_retry_only_posts_once(monkeypatch, fail):
+    api, vendor = review_api(monkeypatch), Vendor()
+    api.publish_review(vendor, SUBJECT, HEAD, "One finding", FINDINGS, "review")
+    replies = [{"commentId": "400", "text": "Resolved in the new commit."}]
+    if fail:
+        vendor.fail_after = 2
+        with pytest.raises(RwError):
+            api.reply_threads(vendor, SUBJECT, replies, "reply")
+    vendor.fail_after = None
+    result = api.reply_threads(vendor, SUBJECT, replies, "reply")
+    api.reply_threads(vendor, SUBJECT, replies, "reply")
+    assert len(vendor.inline) == 2
+    assert result["objects"][0]["id"].endswith(":401")
+
+
+@pytest.mark.parametrize("change", ["foreign-bot", "foreign-pr", "ordinary-comment"])
+def test_reply_refuses_foreign_threads(monkeypatch, change):
+    api, vendor = review_api(monkeypatch), Vendor()
+    api.publish_review(vendor, SUBJECT, HEAD, "Finding", FINDINGS, "review")
+    target = vendor.inline[0]
+    if change == "foreign-bot":
+        target["user"]["id"] = 9
+    elif change == "foreign-pr":
+        target["pull_request_url"] = "https://api.github.com/repos/example/demo/pulls/13"
+    else:
+        target["body"] = "Ordinary bot comment"
+    before = len(vendor.writes)
+    with pytest.raises(RwError):
+        api.reply_threads(vendor, SUBJECT, [{"commentId": "400", "text": "Resolved"}], "reply")
+    assert len(vendor.writes) == before
+
+
+def test_failed_inline_review_does_not_prevent_full_neutral_final(monkeypatch):
+    inline, vendor = review_api(monkeypatch), Vendor()
+    conversation = load(monkeypatch)
+    vendor.state = "closed"
+    with pytest.raises(RwError):
+        inline.publish_review(vendor, SUBJECT, HEAD, "One finding", FINDINGS, "inline")
+    conversation.publish(
+        vendor, SUBJECT, {}, message("Handle the missing value", outcome="neutral"), "final"
+    )
+    assert "Handle the missing value" in vendor.comments[0]["body"]
+    assert vendor.checks[0]["conclusion"] == "neutral"
+
+
+def test_progress_retry_does_not_regress_final_report_or_check(monkeypatch):
+    api, vendor = load(monkeypatch), Vendor()
+    api.publish(vendor, SUBJECT, {}, message("Queued", "progress"), "progress")
+    api.publish(vendor, SUBJECT, {}, message("Finished", outcome="success"), "final")
+    writes = len(vendor.writes)
+    api.publish(vendor, SUBJECT, {}, message("Queued", "progress"), "progress")
+    assert len(vendor.writes) == writes
+    assert vendor.checks[0]["conclusion"] == "success"
+    assert "Finished" in vendor.comments[0]["body"]
+
+
+@pytest.mark.parametrize("author", [{"id": "agent"}, {"id": "agent", "name": "Renamed"}])
+def test_author_display_name_changes_keep_one_check(monkeypatch, author):
+    api, vendor = load(monkeypatch), Vendor()
+    api.publish(
+        vendor,
+        SUBJECT,
+        {},
+        message("Working", "progress", author={"id": "agent", "name": "Original"}),
+        "progress",
+    )
+    api.publish(vendor, SUBJECT, {}, message("Done", author=author), "final")
+    assert len(vendor.checks) == len(vendor.comments) == 1
+    assert vendor.checks[0]["status"] == "completed"
+
+
+def test_blank_first_summary_line_has_nonempty_check_title(monkeypatch):
+    api, vendor = load(monkeypatch), Vendor()
+    api.publish(vendor, SUBJECT, {}, message(summary="\nDetails"), "final")
+    assert vendor.checks[0]["output"]["title"] == "RunWhen review"
+
+
+def test_inline_marker_identity_uses_distinct_tuples(monkeypatch):
+    api, vendor = review_api(monkeypatch), Vendor()
+    first = api.publish_review(
+        vendor, SUBJECT, HEAD, "One finding", FINDINGS, "two", {"id": "agent:one"}
+    )
+    second = api.publish_review(
+        vendor, SUBJECT, HEAD, "Another agent finding", FINDINGS, "one:two", {"id": "agent"}
+    )
+    assert len(vendor.reviews) == len(vendor.inline) == 2
+    assert first["reviewId"] != second["reviewId"]
+    assert first["findings"][0]["commentId"] != second["findings"][0]["commentId"]
