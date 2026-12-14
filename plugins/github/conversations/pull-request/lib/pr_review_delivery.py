@@ -22,7 +22,7 @@ def publish_review(ctx, subject, revision, body, findings, operation_id, author=
     revision = github._sha(revision)
     if not isinstance(findings, list) or len(findings) > 100:
         raise RwError("invalid_input", "A review supports at most 100 inline findings")
-    review_marker = marker("review", subject["key"] + ":" + author_id + ":" + operation_id)
+    review_marker = marker("review", subject["key"], author_id, operation_id)
     comments, ids = [], set()
     for finding in findings:
         if not isinstance(finding, dict):
@@ -46,7 +46,7 @@ def publish_review(ctx, subject, revision, body, findings, operation_id, author=
         if side not in ("LEFT", "RIGHT"):
             raise RwError("invalid_input", "Inline finding side must be LEFT or RIGHT")
         ids.add(fid)
-        token = marker("finding", subject["key"] + ":" + author_id + ":" + operation_id + ":" + fid)
+        token = marker("finding", subject["key"], author_id, operation_id, fid)
         comments.append({"path": path, "line": line, "side": side, "body": text + "\n\n" + token})
     reviews = inventory(ctx, f"/repos/{repo}/pulls/{number}/reviews", "max_status_pages")
     review = owned_match(reviews, review_marker)
@@ -133,7 +133,7 @@ def reply_threads(ctx, subject, replies, operation_id):
             raise RwError(
                 "permission_denied", "Replies may target only RunWhen's own finding threads"
             )
-        token = marker("reply", subject["key"] + ":" + operation_id + ":" + root)
+        token = marker("reply", subject["key"], operation_id, root)
         body = text + "\n\n" + token
         github._body(body)
         existing = owned_match(comments, token)
