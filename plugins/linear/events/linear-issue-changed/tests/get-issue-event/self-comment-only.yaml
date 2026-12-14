@@ -1,7 +1,7 @@
 # Synthetic public Linear responses; replayed through the real SDK.
 resource: linear/connections/acme
 inputs:
-  ref: '{"action":"update","actor":"u-me","comment":"comment-1","id":"i-100","organization":"org-1","version":"2026-11-30T11:55:00.000Z"}'
+  ref: '{"action":"create","actor":"u-me","comment":"comment-1","id":"i-100","organization":"org-1","version":"2026-11-30T11:55:00.000Z"}'
 now: '2026-11-30T12:00:00.000Z'
 calls:
 - argv:
@@ -22,81 +22,29 @@ calls:
   - '{"query":"query($id: String!, $comment: String!) { viewer { id organization { id } } issue(id: $id)
     {\n  id identifier title url priority createdAt updatedAt\n  state { name type }\n  team { key name
     }\n  assignee { id name email }\n  labels { nodes { name } }\n creator { id } history(first: 1) {
-    nodes { createdAt actor { id } } } comments(first: 1, orderBy: updatedAt) { nodes { id updatedAt user
-    { id } } } }  comment(id: $comment) { id updatedAt user { id } issue { id } } }","variables":{"comment":"comment-1","id":"i-100"}}'
+    nodes { createdAt actor { id } } } comments(first: 1, orderBy: updatedAt) { nodes { id createdAt updatedAt
+    user { id } } } }  comment(id: $comment) { id body createdAt updatedAt user { id name email } issue
+    { id } } }","variables":{"comment":"comment-1","id":"i-100"}}'
   - -w
   - '
 
     %{http_code}'
   rc: 0
-  stdout: |
-    {
-     "data": {
-      "viewer": {
-       "id": "u-me",
-       "organization": {
-        "id": "org-1"
-       }
-      },
-      "issue": {
-       "id": "i-100",
-       "identifier": "ENG-100",
-       "title": "Checkout 500s",
-       "url": "https://linear.app/acme/issue/ENG-100",
-       "priority": 2,
-       "createdAt": "2026-11-01T09:00:00.000Z",
-       "updatedAt": "2026-11-30T11:50:00.000Z",
-       "state": {
-        "name": "In Progress",
-        "type": "started"
-       },
-       "team": {
-        "key": "ENG",
-        "name": "Engineering"
-       },
-       "assignee": {
-        "id": "u-a",
-        "name": "Ada",
-        "email": "ada@acme.test"
-       },
-       "labels": {
-        "nodes": [
-         {
-          "name": "bug"
-         }
-        ]
-       },
-       "creator": {
-        "id": "u-ada"
-       },
-       "history": {
-        "nodes": []
-       },
-       "comments": {
-        "nodes": [
-         {
-          "updatedAt": "2026-11-30T11:55:00.000Z",
-          "user": {
-           "id": "u-me"
-          },
-          "id": "comment-1"
-         }
-        ]
-       }
-      },
-      "comment": {
-       "updatedAt": "2026-11-30T11:55:00.000Z",
-       "user": {
-        "id": "u-me"
-       },
-       "id": "comment-1",
-       "issue": {
-        "id": "i-100"
-       }
-      }
-     }
-    }
-    200
+  stdout: "{\n \"data\": {\n  \"viewer\": {\n   \"id\": \"u-me\",\n   \"organization\": {\n    \"id\"\
+    : \"org-1\"\n   }\n  },\n  \"issue\": {\n   \"id\": \"i-100\",\n   \"identifier\": \"ENG-100\",\n\
+    \   \"title\": \"Checkout 500s\",\n   \"url\": \"https://linear.app/acme/issue/ENG-100\",\n   \"priority\"\
+    : 2,\n   \"createdAt\": \"2026-11-01T09:00:00.000Z\",\n   \"updatedAt\": \"2026-11-30T11:50:00.000Z\"\
+    ,\n   \"state\": {\n    \"name\": \"In Progress\",\n    \"type\": \"started\"\n   },\n   \"team\"\
+    : {\n    \"key\": \"ENG\",\n    \"name\": \"Engineering\"\n   },\n   \"assignee\": {\n    \"id\":\
+    \ \"u-a\",\n    \"name\": \"Ada\",\n    \"email\": \"ada@acme.test\"\n   },\n   \"labels\": {\n  \
+    \  \"nodes\": [\n     {\n      \"name\": \"bug\"\n     }\n    ]\n   },\n   \"creator\": {\n    \"\
+    id\": \"u-ada\"\n   },\n   \"history\": {\n    \"nodes\": []\n   },\n   \"comments\": {\n    \"nodes\"\
+    : [\n     {\n      \"updatedAt\": \"2026-11-30T11:55:00.000Z\",\n      \"user\": {\n       \"id\"\
+    : \"u-me\"\n      },\n      \"id\": \"comment-1\",\n      \"createdAt\": \"2026-11-30T11:55:00.000Z\"\
+    ,\n      \"body\": \"A synthetic reply\"\n     }\n    ]\n   }\n  },\n  \"comment\": {\n   \"updatedAt\"\
+    : \"2026-11-30T11:55:00.000Z\",\n   \"user\": {\n    \"id\": \"u-me\"\n   },\n   \"id\": \"comment-1\"\
+    ,\n   \"issue\": {\n    \"id\": \"i-100\"\n   },\n   \"createdAt\": \"2026-11-30T11:55:00.000Z\",\n\
+    \   \"body\": \"A synthetic reply\"\n  }\n }\n}\n200"
   stderr: ''
 expect:
   status: ok
@@ -113,13 +61,15 @@ expect:
       self: true
       version: '2026-11-30T11:55:00.000Z'
       match:
+        labels: &id001
+        - bug
         teamKey: ENG
         assigneeEmail: ada@acme.test
         priority: 2
-        labels:
-        - bug
       payload:
         id: i-100
+        keyFields:
+          id: i-100
         identifier: ENG-100
         title: Checkout 500s
         url: https://linear.app/acme/issue/ENG-100
@@ -136,8 +86,12 @@ expect:
           id: u-a
           name: Ada
           email: ada@acme.test
-        labels:
-        - bug
+        labels: *id001
+        message_id: comment-1
+        text: A synthetic reply
+        author:
+          id: u-me
+        edited: false
       actor:
         authority: org-1
         id: u-me

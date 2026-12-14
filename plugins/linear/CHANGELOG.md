@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Adds an issue conversation: agents reply on the issue that started the run, and outputs can open a conversation on an existing issue with a summary and Continue link.
+- Uses the existing `issue.changed` event for new comment replies, carrying each comment's text and id. Own comments are marked as self changes; edited comments do not start another turn. One Issues and Comments webhook registration serves both issue changes and replies.
+- The API key needs **Write access to reply**. Read access still supports observation. Existing comment and state skills remain available, and existing agents keep working without republishing.
+- The issue-agent template reports through `say`; the platform posts its conversation replies.
+
 ## 0.4.2
 
 - Use connector/connection terminology in plugin content. No permission changes.

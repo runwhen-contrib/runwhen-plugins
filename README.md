@@ -17,9 +17,10 @@ plugins/
     connectors/<connector>/  connector.yaml (credential types, auth methods, check), auth/, tasks.yaml
     discovery/<connector>/   discovery.yaml, types.yaml (below the connection root, D160), tasks.yaml
     events/<event>/          event.yaml (matchFields, sources), tasks.yaml (poll / refetch)
+    conversations/<type>/   conversation.yaml, tasks.yaml (open / post, optional update)
     skills/<skill>/          SKILL.md, tasks.yaml
     templates/agents/<a>/    agent.md, params.yaml, subscriptions.yaml
-                             connectors, discovery, events and skills also hold scripts/ lib/ (own copy, D162) schemas/ tests/
+                             connectors, discovery, events, conversations and skills also hold scripts/ lib/ (own copy, D162) schemas/ tests/
 ci/                          repo tooling (changed-plugin selection, tag checks) and its tests
 runtimes/                    runtime images plugin tasks run in (universal@1), with their runtime.yaml
 porting/                     classic-bundle inventory and parity tracking
@@ -33,3 +34,17 @@ porting/                     classic-bundle inventory and parity tracking
 - [runtimes/README.md](runtimes/README.md): the runtime images, their `runtime.yaml` and release flow.
 
 The **generic connector** supplies `generic/env`, `generic/bearer` and `generic/basic` credential types for tasks that use an existing connection without a vendor-specific connector.
+
+## Linear issue conversations
+
+Linear 0.5.0 lets an agent answer on the issue that started its run. An output can also open a
+conversation on an existing issue, posting its summary and Continue link. A new comment from a
+person continues that conversation; edited comments do not start another turn. Replies use the
+existing `issue.changed` event and the same Issues and Comments webhook registration.
+
+Give the Linear API key Read access to observe issues and **Write access to reply**. The
+`issue-agent` template uses `say` for its own conversation. The `add-comment`, `update-comment`
+and `set-issue-state` skills remain available for other issues and status changes.
+
+Comments with the same source timestamp may be combined. An issue change simultaneous with a
+comment may also produce an extra update when Linear does not distinguish the two activities.

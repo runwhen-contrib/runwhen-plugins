@@ -86,7 +86,7 @@ def test_comment_occurrence_uses_signed_actor_and_comment_revision(monkeypatch, 
         monkeypatch, node(comments=[{"id": "comment-1", "updatedAt": LATER, "user": {"id": actor}}])
     )
     result = fetch.get_issue_event(
-        None, reference(actor=actor, comment="comment-1", version=LATER)
+        None, reference(actor=actor, action="create", comment="comment-1", version=LATER)
     )[0]
     assert result["kind"] == "updated" and result["self"] is self_event
     assert result["version"] == LATER
@@ -109,17 +109,22 @@ def test_rejects_unstructured_or_malformed_reference(monkeypatch, ref):
 
 def test_poll_and_webhook_share_effective_comment_revision_and_actor(monkeypatch):
     issue = node(comments=[{"id": "comment-1", "updatedAt": LATER, "user": {"id": "u-me"}}])
+    issue["updatedAt"] = LATER
     response = data(monkeypatch, issue)
     response["issues"] = {"nodes": [issue], "pageInfo": {}}
+    response["comments"] = {
+        "nodes": [{**issue["comments"]["nodes"][0], "createdAt": LATER, "issue": issue}],
+        "pageInfo": {},
+    }
     ctx = SimpleNamespace(now=lambda: None)
     polled, cursor = fetch.poll_issues(ctx, "2026-11-30T11:00:00.000Z", 1)
     fetched = fetch.get_issue_event(
-        None, reference(actor="u-me", comment="comment-1", version=LATER)
+        None, reference(actor="u-me", action="create", comment="comment-1", version=LATER)
     )
     assert polled[0]["self"] is True
     assert polled[0]["version"] == fetched[0]["version"] == LATER
     assert polled[0]["actor"] == fetched[0]["actor"] == {"authority": "org-1", "id": "u-me"}
-    assert cursor == TIME  # API filtering advances on the issue revision, not comment activity.
+    assert cursor == LATER
 
 
 def test_updated_older_comment_is_fetched_by_signed_id(monkeypatch):
@@ -150,10 +155,10 @@ def test_updated_older_comment_is_fetched_by_signed_id(monkeypatch):
     monkeypatch.setattr(fetch, "query", query)
     result = fetch.get_issue_event(
         None, reference(comment="old-comment", actor="u-me", version=LATER)
-    )[0]
-    assert result["self"] is True and result["version"] == LATER
+    )
+    assert result == []
     assert seen[0][1] == {"id": "i-100", "comment": "old-comment"}
-    assert "comment(id: $comment) { id updatedAt user { id } issue { id } }" in seen[0][0]
+    assert "comment(id: $comment) { " + fetch.COMMENT_FIELDS in seen[0][0]
     assert "comments(first: 1, orderBy: updatedAt)" in fetch.POLL_QUERY
 
 

@@ -1,0 +1,87 @@
+# Synthetic Linear GraphQL responses; no live key or workspace.
+resource: linear/connections/synthetic
+now: '2026-12-14T12:00:00.000Z'
+inputs:
+  subject:
+    type: issue
+    key: aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+  state: {}
+  message:
+    kind: final
+    text: Synthetic full investigation
+    summary: Synthetic summary
+    links:
+      continue: https://example.com/session/continue
+  operationId: synthetic/episode/post
+  operationStartedAt: '2026-12-14T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - https://api.linear.app/graphql
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%LINEAR_API_KEY'
+  - --expand-header
+  - 'Authorization: {{LINEAR_API_KEY:trim}}'
+  - --data
+  - '{"query":"query($id: String!) { viewer { id organization { id } } issue(id: $id) { id identifier
+    title url } }","variables":{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"data": {"viewer": {"id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd", "organization": {"id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"}},
+    "issue": {"id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "identifier": "ENG-100", "title": "Synthetic
+    issue", "url": "https://linear.app/example/issue/ENG-100"}}}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - https://api.linear.app/graphql
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%LINEAR_API_KEY'
+  - --expand-header
+  - 'Authorization: {{LINEAR_API_KEY:trim}}'
+  - --data
+  - '{"query":"query($id: String!) { comment(id: $id) { id body url user { id } issue { id } } }","variables":{"id":"f68123a5-d0ce-4f95-8db3-a72978a1c077"}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"data": {"comment": {"id": "f68123a5-d0ce-4f95-8db3-a72978a1c077", "body": "Synthetic summary\n\n[Continue
+    in RunWhen](https://example.com/session/continue)", "url": "https://linear.app/example/issue/ENG-100#comment-f68123a5-d0ce-4f95-8db3-a72978a1c077",
+    "issue": {"id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}, "user": {"id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}}}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    keyFields:
+      id: aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+    state:
+      issue_id: aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+      organization_id: cccccccc-cccc-4ccc-8ccc-cccccccccccc
+    objects:
+    - kind: linear/comment
+      id: f68123a5-d0ce-4f95-8db3-a72978a1c077
+      title: Synthetic summary [Continue in RunWhen](https://example.com/
+      action: created
+      url: https://linear.app/example/issue/ENG-100#comment-f68123a5-d0ce-4f95-8db3-a72978a1c077

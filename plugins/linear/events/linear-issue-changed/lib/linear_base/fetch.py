@@ -8,6 +8,7 @@ from .graphql import query
 from .issues import ISSUE_FIELDS, envelope, issue_from_node, kind_of
 
 PAGE_SIZE = 100
+COMMENT_FIELDS = "id body createdAt updatedAt user { id name email }"
 
 GET_QUERY = "query($id: String!) { issue(id: $id) {" + ISSUE_FIELDS + "} }"
 
@@ -20,7 +21,7 @@ POLL_QUERY = (
     " nodes {"
     + ISSUE_FIELDS
     + " creator { id } history(first: 1) { nodes { createdAt actor { id } } }"
-    " comments(first: 1, orderBy: updatedAt) { nodes { id updatedAt user { id } } } }"
+    " comments(first: 1, orderBy: updatedAt) { nodes { id createdAt updatedAt user { id } } } }"
     " pageInfo { hasPreviousPage startCursor } } }"
 )
 
@@ -29,11 +30,25 @@ EVENT_QUERY = (
     "query($id: String!) { viewer { id organization { id } } issue(id: $id) {"
     + ISSUE_FIELDS
     + " creator { id } history(first: 1) { nodes { createdAt actor { id } } }"
-    " comments(first: 1, orderBy: updatedAt) { nodes { id updatedAt user { id } } } } }"
+    " comments(first: 1, orderBy: updatedAt) { nodes { id createdAt updatedAt user { id } } } } }"
 )
 COMMENT_EVENT_QUERY = (
     EVENT_QUERY.replace("query($id: String!)", "query($id: String!, $comment: String!)")[:-1]
-    + " comment(id: $comment) { id updatedAt user { id } issue { id } } }"
+    + " comment(id: $comment) { "
+    + COMMENT_FIELDS
+    + " issue { id } } }"
+)
+
+COMMENTS_QUERY = (
+    "query($cursor: DateTimeOrDuration!, $before: String) {"
+    " viewer { id organization { id } }"
+    " comments(filter: {createdAt: {gt: $cursor}, issue: {null: false}},"
+    " orderBy: createdAt, last: 100, before: $before) { nodes {"
+    + COMMENT_FIELDS
+    + " issue {"
+    + ISSUE_FIELDS
+    + "} }"
+    " pageInfo { hasPreviousPage startCursor } } }"
 )
 
 TEAMS_QUERY = (
@@ -99,24 +114,98 @@ def poll_issues(ctx, cursor, max_pages):
         if not more:
             break
 
-    if not nodes:
-        return [], cursor
-    nodes.sort(key=lambda n: (_moment(n["updatedAt"]), n["id"]))
-    if more:
-        newest = _moment(nodes[-1]["updatedAt"])
-        older = [n for n in nodes if _moment(n["updatedAt"]) < newest]
-        nodes = older or nodes
-    events = [
-        envelope(
-            issue_from_node(n),
-            _last_actor(n),
-            viewer_id,
-            version=_version(n),
-            organization=organization,
+    # Comments have their own stream: adding one need not update its issue's timestamp.
+    comments, comment_before, comment_more = [], None, False
+    for _ in range(max_pages):
+        data = query(ctx, COMMENTS_QUERY, {"cursor": cursor, "before": comment_before})
+        viewer_id, organization = _viewer(data)
+        page = data.get("comments") or {}
+        comments.extend(page.get("nodes") or [])
+        info = page.get("pageInfo") or {}
+        comment_before = info.get("startCursor")
+        comment_more = bool(info.get("hasPreviousPage")) and bool(comment_before)
+        if not comment_more:
+            break
+
+    events = []
+    for n in nodes:
+        # The Comment callback owns a comment-only change; do not also emit an Issue turn.
+        if not _comment_only(n):
+            events.append(
+                envelope(
+                    issue_from_node(n),
+                    _last_actor(n),
+                    viewer_id,
+                    version=n["updatedAt"],
+                    organization=organization,
+                )
+            )
+    for comment in comments:
+        if isinstance(comment.get("issue"), dict) and not _edited(comment):
+            events.append(
+                _comment_event(
+                    comment["issue"],
+                    comment,
+                    (comment.get("user") or {}).get("id"),
+                    viewer_id,
+                    organization,
+                )
+            )
+    # A truncated stream bounds the shared timestamp cursor; do not skip newer timestamps.
+    bounds = []
+    if more and nodes:
+        bounds.append(max(_moment(n["updatedAt"]) for n in nodes))
+    if comment_more and comments:
+        bounds.append(max(_moment(c["createdAt"]) for c in comments))
+    if bounds:
+        boundary = min(bounds)
+        earlier = [e for e in events if _moment(e["version"]) < boundary]
+        # Prefer holding the boundary's ties. If nothing can be emitted before it,
+        # advance through that timestamp; ties may collapse, but must not stall the stream.
+        events = earlier or [e for e in events if _moment(e["version"]) <= boundary]
+    events.sort(
+        key=lambda e: (
+            _moment(e["version"]),
+            e["subject"]["key"],
+            e["payload"].get("message_id", ""),
         )
-        for n in nodes
-    ]
-    return events, nodes[-1]["updatedAt"]
+    )
+    events = events[:500]
+    if events:
+        return events, events[-1]["version"]
+    if bounds:
+        return [], _stamp(min(bounds))
+    return [], _stamp(now)
+
+
+def _edited(comment):
+    return bool(
+        comment.get("createdAt") and _moment(comment["updatedAt"]) != _moment(comment["createdAt"])
+    )
+
+
+def _comment_only(node):
+    comments = ((node.get("comments") or {}).get("nodes")) or []
+    history = ((node.get("history") or {}).get("nodes")) or []
+    if not comments:
+        return False
+    newest = max(_moment(c["updatedAt"]) for c in comments)
+    # Equal history timestamps are ambiguous: preserve the issue change in that case.
+    return newest == _moment(node["updatedAt"]) and all(
+        _moment(h["createdAt"]) < newest for h in history
+    )
+
+
+def _comment_event(node, comment, actor, viewer, organization):
+    issue = issue_from_node(node)
+    issue.update(
+        keyFields={"id": node["id"]},
+        message_id=comment["id"],
+        text=comment.get("body") or "",
+        author=comment.get("user") or {},
+        edited=_edited(comment),
+    )
+    return envelope(issue, actor, viewer, "updated", comment["updatedAt"], organization)
 
 
 def _later(left, right):
@@ -229,7 +318,9 @@ def get_issue_event(ctx, ref):
     node = data.get("issue")
     if not isinstance(node, dict):
         raise RwError("not_found", f"no issue {occurrence['id']}")
-    if node.get("id") != occurrence["id"] or _version(node) != occurrence["version"]:
+    if node.get("id") != occurrence["id"] or (
+        not comment and node["updatedAt"] != occurrence["version"]
+    ):
         raise RwError("invalid_input", "Linear source revision changed before refetch")
     if comment:
         source = data.get("comment")
@@ -240,8 +331,13 @@ def get_issue_event(ctx, ref):
             or source.get("updatedAt") != occurrence["version"]
         ):
             raise RwError("invalid_input", "Linear comment occurrence changed before refetch")
+        if occurrence["action"] != "create" or _edited(source):
+            return []
+        return [_comment_event(node, source, occurrence["actor"], viewer_id, organization)]
+    if _comment_only(node):
+        return []
     issue = issue_from_node(node)
-    kind = "updated" if "comment" in occurrence else kind_of(issue)
+    kind = kind_of(issue)
     return [
         envelope(issue, occurrence["actor"], viewer_id, kind, occurrence["version"], organization)
     ]
