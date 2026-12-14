@@ -1,0 +1,165 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  timeout: 120s
+tasks:
+- name: open
+  title: Open
+  description: Deliver within the authoritative Slack thread; reconcile stable operation
+    identity before writes.
+  script: scripts/open.py
+  credentials: slack/api
+  readOnly: false
+  idempotent: true
+  destructive: false
+  effects:
+  - Posts or updates Slack content visible to conversation members
+  permissions:
+  - scope: chat:write
+  - scope: channels:history
+  - scope: groups:history
+  - scope: im:history
+  - scope: mpim:history
+  outputs:
+    team:
+      schema: ./schemas/string.v1.json
+      description: Authoritative Slack team
+    channel:
+      schema: ./schemas/string.v1.json
+      description: Authoritative Slack channel
+    root_ts:
+      schema: ./schemas/string.v1.json
+      description: Authoritative Slack root_ts
+    state:
+      schema: ./schemas/state.v1.json
+      description: Opaque thread state
+    objects:
+      kind: rw.objects.v1
+      description: Delivered Slack messages
+- name: open-webhook
+  title: Open webhook
+  description: Deliver within the authoritative Slack thread; reconcile stable operation
+    identity before writes.
+  script: scripts/open_webhook.py
+  credentials: slack/webhook
+  readOnly: false
+  idempotent: false
+  destructive: false
+  effects:
+  - Posts or updates Slack content visible to conversation members
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: Delivered Slack message objects
+- name: post
+  title: Post
+  description: Deliver within the authoritative Slack thread; reconcile stable operation
+    identity before writes.
+  script: scripts/post.py
+  credentials: slack/api
+  readOnly: false
+  idempotent: true
+  destructive: false
+  effects:
+  - Posts or updates Slack content visible to conversation members
+  permissions:
+  - scope: chat:write
+  - scope: channels:history
+  - scope: groups:history
+  - scope: im:history
+  - scope: mpim:history
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: Delivered Slack message objects
+- name: update
+  title: Update
+  description: Deliver within the authoritative Slack thread; reconcile stable operation
+    identity before writes.
+  script: scripts/update.py
+  credentials: slack/api
+  readOnly: false
+  idempotent: true
+  destructive: false
+  effects:
+  - Posts or updates Slack content visible to conversation members
+  permissions:
+  - scope: chat:write
+  - scope: channels:history
+  - scope: groups:history
+  - scope: im:history
+  - scope: mpim:history
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: Delivered Slack message objects
+- name: ack
+  title: Ack
+  description: Deliver within the authoritative Slack thread; reconcile stable operation
+    identity before writes.
+  script: scripts/ack.py
+  credentials: slack/api
+  readOnly: false
+  idempotent: true
+  destructive: false
+  effects:
+  - Posts or updates Slack content visible to conversation members
+  permissions:
+  - scope: reactions:write
+  - scope: channels:history
+  - scope: groups:history
+  - scope: im:history
+  - scope: mpim:history
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: Delivered Slack message objects
+  inputs:
+    subject:
+      type: object
+      schema:
+        type: object
+      description: Authoritative source thread subject
+    state:
+      type: object
+      schema:
+        type: object
+      description: Opaque source thread state
+    operationId:
+      type: string
+      description: Stable operation identity
+    messageId:
+      type: string
+      description: Source message timestamp
+    name:
+      type: string
+      description: Emoji name
+      default: eyes
+- name: working-status
+  title: Working status
+  description: Deliver within the authoritative Slack thread; reconcile stable operation
+    identity before writes.
+  script: scripts/working_status.py
+  credentials: slack/api
+  readOnly: false
+  idempotent: true
+  destructive: false
+  effects:
+  - Posts or updates Slack content visible to conversation members
+  permissions:
+  - scope: chat:write
+  - scope: channels:history
+  - scope: groups:history
+  - scope: im:history
+  - scope: mpim:history
+  outputs:
+    objects:
+      kind: rw.objects.v1
+      description: Delivered Slack message objects
+  inputs:
+    event:
+      type: object
+      schema:
+        type: object
+      description: Full admitted event including durable ID, source subject, actor
+        and payload

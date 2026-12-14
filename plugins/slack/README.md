@@ -19,7 +19,7 @@ but reports scope rules unverified because it neither enumerates every conversat
 Configure the admin-controlled `eventIdentity` connection input with the checked `authority`
 (Slack team ID), `botUserId`, and optional `accountLink.task` set to
 `slack:slack-messages/send-account-link`, plus optional `statusReply.task` set to
-`slack:slack-messages/working-status` for a deterministic pre-model working reply. Check outputs do not update those inputs automatically.
+`slack:conversation-thread/working-status` for a deterministic pre-model working reply. Check outputs do not update those inputs automatically.
 
 Configure the event instance with the Slack app's **Signing Secret** as provided verification
 material, and set Slack's **Request URL** to its minted webhook URL. The platform edge's audited
@@ -32,23 +32,49 @@ not copied from Slack back into stored source events. Human message text is pres
 
 ## Replies and identity
 
-`post-message` returns a `slack/message` ledger object, whose ID is `<channel>:<timestamp>`.
-Use that object for `update-message` and `react`. Reply in the source channel and root thread;
-updates affect messages authored by this bot. The platform must authorize each sender and must
-apply the normal write policy to all reply/status/reaction/account-link tasks. The template
-starts with approval for all writes and installs no auto policy. `working-status` reads only the
-admitted envelope's team/channel/thread IDs, posts fixed “Working…” text, and returns the message
-object for the final update. There is no five-second status guarantee while approval is pending.
+Source-thread replies use `say`, delivered through `conversations/thread`. Its key is
+`{{team}}/{{channel}}/{{root_ts}}`, matching normalized event payloads. The API `open` task
+posts the supplied summary as a root, then the full report in bounded thread chunks. With no
+summary, the full text is chunked, beginning at the root. It never derives a summary or link.
+`post`, `update`, `ack` and deterministic `working-status` verify the authenticated workspace,
+source subject/state and actual thread membership; update only changes this bot's messages.
+`message.messageId` for an update is the Slack timestamp in that thread. The moved working-status
+task retains its event-only input: it verifies the admitted human event and derives stable operation
+identity from its durable event ID and canonical source thread.
 
-An unlinked actor gets a deterministic private DM containing an authenticated RunWhen account
-link before any model turn. The platform dispatches `send-account-link` with `actorId` and
-`signInUrl`; this task is not part of the agent template's write allowlist. It opens only that
-actor's DM and posts fixed link-first wording. Never send the bearer link in a shared channel.
-An email match alone is not a confirmed identity link.
+`notify-channel/notify` posts elsewhere on agent judgment and requires approval in the template.
+An unlinked actor receives the unchanged deterministic `slack-messages/send-account-link` private
+DM before a model turn; the account-link task is absent from the template's agent write allowlist.
 
-A post timeout/5xx/malformed response can mean the message already exists: reconcile before
-retrying. `operationId` accepts a stable UUID passed as Slack's `client_msg_id`; it is a
-reconciliation identifier, not an exactly-once promise. A 429 fails without immediate retry.
+API conversation operations require a stable `operationId` and UTC `operationStartedAt` ending in
+`Z`. Retries retain both. Each write searches from five minutes before that operation start,
+bounded to twenty pages of fifteen messages. A bot-owned metadata match on any page recovers the
+earlier part, even if more history remains. Only a complete search establishes absence; an
+incomplete search without a match refuses to write because the message may already be there.
+Existing thread roots are checked separately, so older replies do not consume the retry window.
+Never change the payload for an existing operation. Intended-payload digests in bot-owned message
+metadata handle Slack URL/emoji normalization without accepting changed payloads under the same
+operation identity. The timestamp is a search bound and is excluded from the payload digest.
+Working status derives its stable start from the admitted source message timestamp.
+
+`notify-channel/notify` sends one message with one `chat.postMessage` call, without history reads,
+threads, chunks or an operation ID. It refuses text over 40000 characters before writing and is
+not idempotent. An unclear outcome fails with “may have been posted; check the channel”; another
+post needs a new approval. Slack rate limits fail without immediate retry.
+
+For post-only delivery choose `incoming-webhook` and store `webhookUrl` in the runner credential
+reference. It produces `slack/webhook`, restricted to `conversations/thread:post`. The selected
+`open-webhook` task accepts no target, posts the supplied summary (or plain full text when absent)
+and any supplied Continue in RunWhen link. It returns an empty objects list, no key and no thread
+state: the platform receipt is delivered without holding a conversation. It performs one write,
+never automatically retries an ambiguous outcome, and refuses text exceeding Slack's 40000-character
+limit before posting. Supply a summary for larger webhook reports. API reports allow up to 64
+3500-character chunks; larger reports are refused before any write.
+
+Breaking task IDs in 1.0.0: `slack-messages/post-message`, `slack-messages/update-message`,
+`slack-messages/react`, `slack-messages/working-status` move respectively to
+`conversation-thread/post`, `conversation-thread/update`, `conversation-thread/ack`, and
+`conversation-thread/working-status`. Reconfigure source replies to use `say`.
 
 ## Poll fallback
 

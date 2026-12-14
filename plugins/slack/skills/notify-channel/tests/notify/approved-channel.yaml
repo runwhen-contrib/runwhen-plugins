@@ -1,14 +1,13 @@
-# Documented Slack API response fixture; synthetic IDs, no credentials or live customer data.
+# Synthetic Slack responses; no live requests or credentials.
 resource: slack/connections/test
 now: '2026-12-05T12:00:00.000Z'
 inputs:
   channel: C1
-  text: Working
-  threadTs: '100.000001'
+  text: Another channel notice
 calls:
 - argv:
   - curl
-  - -sS
+  - -s
   - --max-time
   - '20'
   - -X
@@ -16,8 +15,10 @@ calls:
   - https://slack.com/api/chat.postMessage
   - -H
   - 'Content-Type: application/json'
-  - --data
-  - '{"channel":"C1","text":"Working","thread_ts":"100.000001","unfurl_links":false,"unfurl_media":false}'
+  - --variable
+  - '%SLACK_REQUEST'
+  - --expand-data
+  - '{{SLACK_REQUEST}}'
   - --variable
   - '%SLACK_BOT_TOKEN'
   - --expand-header
@@ -26,12 +27,17 @@ calls:
   - '
 
     %{http_code}'
-  rc: 28
-  stdout: '{}
+  rc: 0
+  stdout: '{"ok":true,"channel":"C1","ts":"100.000011"}
 
     200'
   stderr: ''
 expect:
-  status: failed
-  errorCodes:
-  - internal
+  status: ok
+  errorCodes: []
+  outputs:
+    objects:
+    - kind: slack/message
+      id: C1:100.000011
+      title: Slack reply
+      action: created
