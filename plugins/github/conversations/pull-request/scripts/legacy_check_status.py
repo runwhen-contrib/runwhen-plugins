@@ -1,4 +1,4 @@
-from github_api import check_status
+from github_conversation_api import check_status
 
 
 def main(ctx, event, status):

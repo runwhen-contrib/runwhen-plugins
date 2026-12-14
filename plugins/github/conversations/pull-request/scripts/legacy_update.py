@@ -1,4 +1,4 @@
-from github_api import update
+from github_conversation_api import update
 
 
 def main(ctx, id, text):

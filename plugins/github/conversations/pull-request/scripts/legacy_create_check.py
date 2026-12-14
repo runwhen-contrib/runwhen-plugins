@@ -1,4 +1,4 @@
-from github_api import create_check
+from github_conversation_api import create_check
 
 
 def main(ctx, repository, number, head_sha, external_id="", expected_base_sha=""):

@@ -116,7 +116,7 @@ def test_event_kind_self_and_distinct_comment_kinds():
     review = api.envelope(comment(), reference("review"), "review", "42", "8", "review-bot[bot]")
     assert issue["version"] == VERSION + ":issue:99:" + ref["guid"]
     assert review["version"] != issue["version"]
-    assert issue["subject"] == {"type": "pull-request", "key": "7:12"}
+    assert issue["subject"] == {"type": "pull-request", "key": "example/demo#12"}
     assert issue["actor"] == {"authority": "5", "id": "42"}
     assert issue["payload"]["addressed_bot"] is True
     assert issue["kind"] == "created"
