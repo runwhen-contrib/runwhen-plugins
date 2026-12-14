@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.1.0
+
+- New plugin for F5 BIG-IP Next for Kubernetes 2.4 (BNK), read over a `kubernetes` connection
+  (`requires: kubernetes >=0.7.4 <1.0.0`); no connector, discovery or events of its own.
+- Skills `f5-bnk-install` (CNEInstance, License and CWC), `f5-bnk-network` (Infra, GatewaySettings SNAT
+  pools, SNAT admission by Cilium CIDR policies, IPAM, legacy F5SPK* / Vrf / Vxlan CRs), `f5-bnk-bgp`
+  (routing CRs and `cmlsh -e "show bgp summary"` per TMM), `f5-bnk-gateway-api` (GatewayClass, Gateway,
+  routes, ReferenceGrants), `f5-bnk-ai` (InferencePool + F5EPP, EPP logs, token counting, F5BigAnalyzer),
+  `f5-bnk-security` (SecPolicy / NetPolicy attachments, AFM firewall, DDoS, log profiles, HSL), `f5-bnk-tmm`
+  (TMM pods, tmctl tables, TMM and f5-cne-controller logs) and `f5-bnk-explore` (allow-listed read-only TMM
+  debug commands).
+- Permissions: list on the F5 and Gateway API CRDs the tasks read, `cilium.io` ciliumnetworkpolicies (SNAT
+  admission), `pods/log` get, and `pods/exec` create for the tmctl, cmlsh and explore tasks.

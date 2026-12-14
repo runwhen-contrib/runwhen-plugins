@@ -1,0 +1,58 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: kubernetes/kubeconfig
+  timeout: 60s
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most routing CRs a list output returns" }
+  maxPods: { type: integer, default: 16, min: 1, max: 64, description: "Most TMM pods bgp-summary asks" }
+tasks:
+  - name: routing-config
+    title: BGP routing CRs
+    description: >-
+      Every GlobalRoutingConfig, RoutingConfig and RoutingTemplate (k8s.f5net.com/v1alpha1; immutable,
+      changed by delete and recreate): Accepted and Programmed ("delivered to the TMM routing
+      containers", which says nothing about whether sessions come up), creation time (a recent
+      recreate is a change), the template each uses and whether it exists, start/end ASN, router-id
+      subnet, BFD, global neighbors, peer groups with each DPU node's peer addresses and whether that
+      node runs a TMM, TMM nodes that have no nodePeers entry, nodePeers for nodes without a TMM,
+      addresses outside the router-id subnet, neighbor Secret references (names only; Secrets are
+      never read), each RoutingConfig's VRF (and whether the Infra declares it) and neighbors, and
+      templates that contain strings the controller forbids. Read-only.
+    script: scripts/routing_config.py
+    tags: [bgp, routing, ocnos, globalroutingconfig]
+    readOnly: true
+    permissions:
+      - { apiGroups: [k8s.f5net.com], resources: [globalroutingconfigs, routingconfigs, routingtemplates], verbs: [list] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [gateway.k8s.f5.com], resources: [infras], verbs: [list] }
+    inputs:
+      namespace: { type: string, default: "", description: "The BNK namespace (e.g. f5-bnk); empty for every namespace" }
+    outputs:
+      routing: { schema: ./schemas/routing.v1.json, description: "GlobalRoutingConfigs, RoutingConfigs and RoutingTemplates with references and per-node peers resolved, and the nodes running TMM" }
+
+  - name: bgp-summary
+    title: Live BGP sessions per TMM (cmlsh show bgp summary)
+    description: >-
+      Runs `cmlsh -e "show bgp summary"` in the f5-tmm-routing (OcNOS) container of each running TMM
+      pod (or the one named by `pod`) and parses it: router id, local AS, each neighbor's state
+      (Established with its prefix count, or Active, Idle, Connect, OpenSent, ...), up/down time and
+      message counts. Joins that with the peers the routing CRs ask for on that TMM's node (global
+      neighbors and the node's nodePeers): configuredNotEstablished lists configured peers that are
+      not Established (an address nobody answers on sits in Active with 0 prefixes), and
+      unexpectedNeighbors lists sessions no CR asks for. tmmsWithIdleSessions names the TMMs with a
+      configured session down: those advertise no VIPs, so the ToRs send their share to the others.
+      Read-only exec (show commands only).
+    script: scripts/bgp_summary.py
+    timeout: 180s
+    tags: [bgp, cmlsh, ocnos, sessions, tmm]
+    readOnly: true
+    permissions:
+      - { apiGroups: [k8s.f5net.com], resources: [globalroutingconfigs, routingconfigs], verbs: [list] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/exec], verbs: [create, get] }
+    inputs:
+      namespace: { type: string, default: "", description: "Namespace of the TMM pods (e.g. f5-bnk); empty for every namespace" }
+      pod: { type: string, default: "", description: "One TMM pod by name; empty for every TMM pod (label app=f5-tmm)" }
+    outputs:
+      bgp: { schema: ./schemas/bgp.v1.json, description: "Per TMM pod: node, router id, local AS, parsed neighbors, the configured peers with their live state, and the TMMs with configured sessions down" }

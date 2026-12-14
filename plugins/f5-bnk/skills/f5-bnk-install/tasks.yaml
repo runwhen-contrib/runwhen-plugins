@@ -1,0 +1,58 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: kubernetes/kubeconfig
+  timeout: 60s
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most CNEInstances or Licenses a list output returns" }
+  licenseExpiryWarningDays: { type: integer, default: 30, min: 0, max: 3650, description: "A License whose expiry is this many days away or less has expiringSoon true" }
+  telemetryOverdueDays: { type: integer, default: 35, min: 1, max: 365, description: "A License whose last telemetry report is older than this many days has telemetryOverdue true (CWC reports monthly)" }
+tasks:
+  - name: cne-instance
+    title: CNEInstance install status
+    description: >-
+      Every CNEInstance (k8s.f5.com/v1, the F5 Lifecycle Operator's install CR) in the cluster or in
+      `namespace`: product, manifestVersion (the BNK release), deploymentSize, DPU mode, which
+      features are enabled (intelligentLB, firewallACL, dynamicRouting, pseudoCNI, ...), telemetry
+      exporter, eppNamespaces; the base conditions Accepted, Reconciled and Available with reason and
+      message; one entry per managed component from its <Component>Available condition (F5Tmm, Afm,
+      DSSM, Cwc, IPAMController, ...) and the components not available; Environment Discovery per
+      node; every condition that is not True; and whether the conditions lag the spec's generation.
+      Read-only; never reads Secrets. A cluster without the CRD fails with dependency.
+    script: scripts/cne_instance.py
+    tags: [install, flo, cneinstance, components]
+    readOnly: true
+    permissions:
+      - { apiGroups: [k8s.f5.com], resources: [cneinstances], verbs: [list] }
+    inputs:
+      namespace: { type: string, default: "", description: "Namespace of the CNEInstance (the BNK instance namespace, e.g. f5-bnk); empty for every namespace" }
+    outputs:
+      instances: { schema: ./schemas/instances.v1.json, description: "total, omitted and items: per CNEInstance its release, features, base conditions, components and Environment Discovery" }
+
+  - name: license
+    title: License, CWC and telemetry
+    description: >-
+      Every License (k8s.f5net.com/v1) in the cluster or in `namespace`: operation mode, state
+      (Active, PendingVerification, ...), entitlement type, expiry date and days to expiry
+      (expiringSoon from the licenseExpiryWarningDays setting), telemetry state and last report
+      (telemetryOverdue from telemetryOverdueDays), and conditions; the License's JWT is never read
+      out (jwtPresent only). Then the CWC (f5-spk-cwc) pods beside each License: readiness, restarts
+      and their log since `since`, summarised by level and message, with counts of the CWC events
+      that matter for licensing: telemetry report failures (e.g. a POST to
+      product.apis.f5.com/ee/v1/entitlements/telemetry timing out), "Config Report is ready to
+      download", acknowledgement requests, expiry warnings and verification failures. Read-only.
+    script: scripts/license.py
+    timeout: 120s
+    tags: [license, cwc, telemetry, entitlement]
+    readOnly: true
+    permissions:
+      - { apiGroups: [k8s.f5net.com], resources: [licenses], verbs: [list] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/log], verbs: [get] }
+    inputs:
+      namespace: { type: string, default: "", description: "Namespace of the License (the CNE core namespace, e.g. f5-cne-core); empty for every namespace" }
+      since: { type: string, default: "24h", description: "How far back to read CWC logs: a kubectl duration such as 6h, 168h or 1h30m (no days unit)" }
+      tail: { type: integer, default: 2000, min: 1, max: 20000, description: "Most CWC log lines read per pod" }
+    outputs:
+      licenses: { schema: ./schemas/licenses.v1.json, description: "total, omitted and items: per License its state, expiry, telemetry state and conditions" }
+      cwc: { schema: ./schemas/cwc.v1.json, description: "The CWC pods: readiness, restarts, log window, licensing event counts and message groups" }

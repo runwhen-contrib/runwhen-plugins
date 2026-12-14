@@ -1,0 +1,32 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: kubernetes/kubeconfig
+  timeout: 60s
+settings:
+  maxOutputBytes: { type: integer, default: 65536, min: 1024, max: 1048576, description: "Most bytes of command output returned (the rest is cut; truncated says so)" }
+tasks:
+  - name: tmm-cli
+    title: Run a read-only TMM debug command
+    description: >-
+      Runs one allow-listed, read-only command in a running TMM pod (the first, or `pod`) and returns
+      its output, parsed when it is a tmctl table or `show bgp summary`. Allowed: `tmctl [-d blade]
+      [-w N] [-s cols] [-P] <any table>` and `configview uuid <id>` / `show all` / `<type> --name <n>`
+      and `bdt_cli [-u] [-s tmm0:8850] route|arp|check|connection list [filters]` in the debug
+      container; `cmlsh -e "show ..."` (OcNOS show commands) in f5-tmm-routing. Anything else is
+      refused (invalid_input): no shell syntax, no bdt_cli connection delete or logLevel, no tcpdump,
+      no core-tmm. For exploration and as a fallback when no other f5-bnk task fits. Read-only.
+    script: scripts/tmm_cli.py
+    timeout: 120s
+    explore: true
+    tags: [tmm, explore, tmctl, cmlsh, configview, bdt-cli]
+    readOnly: true
+    permissions:
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/exec], verbs: [create, get] }
+    inputs:
+      command: { type: string, description: 'The command line, e.g. tmctl -d blade virtual_server_stat or cmlsh -e "show ip bgp"' }
+      namespace: { type: string, default: "", description: "Namespace of the TMM pods; empty for every namespace" }
+      pod: { type: string, default: "", description: "The TMM pod; empty for the first running one (by node name)" }
+    outputs:
+      result: { schema: ./schemas/result.v1.json, description: "The pod, container and argv used, the output (capped at maxOutputBytes) and, for tmctl tables and bgp summary, the parsed form" }

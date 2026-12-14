@@ -1,0 +1,2530 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory),
+# scenario healthy. calls hold what kubectl printed; expect.outputs asserts the facts
+# the task exists to find.
+resource: kubernetes/connections/sut-215/namespaces/tenant-quillon/gateways/quillon-gw
+now: '2026-12-14T23:32:05.017Z'
+calls:
+- argv:
+  - kubectl
+  - get
+  - httproutes.gateway.networking.k8s.io
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "annotations": {
+                        "k8s.f5.com/sse-enabled": "true"
+                    },
+                    "creationTimestamp": "2026-12-05T10:31:00Z",
+                    "name": "ardent-chat",
+                    "namespace": "tenant-ardent",
+                    "resourceVersion": "3035755",
+                    "uid": "ceccc1f6-3df9-f5ab-438d-209bbc9bc646"
+                },
+                "spec": {
+                    "hostnames": [
+                        "ardent.api.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "ardent-gw",
+                            "sectionName": "ardent-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "group": "inference.networking.k8s.io",
+                                    "kind": "InferencePool",
+                                    "name": "llama70b",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/chat/completions"
+                                    }
+                                }
+                            ],
+                            "timeouts": {
+                                "request": "600s"
+                            }
+                        },
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "llama70b-disagg-frontend",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/models"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "ardent-gw",
+                                "sectionName": "ardent-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "creationTimestamp": "2026-12-05T10:31:00Z",
+                    "name": "ardent-retrieval",
+                    "namespace": "tenant-ardent",
+                    "resourceVersion": "5674593",
+                    "uid": "aa6ed85c-1f99-a321-1bc1-811656dcb869"
+                },
+                "spec": {
+                    "hostnames": [
+                        "ardent.api.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "ardent-gw",
+                            "sectionName": "ardent-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "nv-embedqa-e5-v5",
+                                    "namespace": "nim-shared",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/embeddings"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "llama-3-2-nv-rerankqa-1b-v2",
+                                    "namespace": "nim-shared",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/ranking"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "ardent-gw",
+                                "sectionName": "ardent-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "annotations": {
+                        "k8s.f5.com/sse-enabled": "true"
+                    },
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "corvex-chat",
+                    "namespace": "tenant-corvex",
+                    "resourceVersion": "1687080",
+                    "uid": "706d303b-80b1-2528-de67-b38b06fd6c09"
+                },
+                "spec": {
+                    "hostnames": [
+                        "corvex.api.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "corvex-gw",
+                            "sectionName": "corvex-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "group": "inference.networking.k8s.io",
+                                    "kind": "InferencePool",
+                                    "name": "llama70b",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/chat/completions"
+                                    }
+                                }
+                            ],
+                            "timeouts": {
+                                "request": "600s"
+                            }
+                        },
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "llama70b-disagg-frontend",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/models"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "corvex-gw",
+                                "sectionName": "corvex-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "corvex-embed",
+                    "namespace": "tenant-corvex",
+                    "resourceVersion": "5832030",
+                    "uid": "93fb7bf6-1925-5ede-1899-0d65d48209c4"
+                },
+                "spec": {
+                    "hostnames": [
+                        "corvex.api.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "corvex-gw",
+                            "sectionName": "corvex-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "nv-embedqa-e5-v5",
+                                    "namespace": "nim-shared",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/embeddings"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "corvex-gw",
+                                "sectionName": "corvex-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "annotations": {
+                        "k8s.f5.com/sse-enabled": "true"
+                    },
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "halberd-claims",
+                    "namespace": "tenant-halberd",
+                    "resourceVersion": "5703173",
+                    "uid": "36f8d6e0-41c3-88c5-4eb3-aa8a6f408a2e"
+                },
+                "spec": {
+                    "hostnames": [
+                        "claims.halberd.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "halberd-gw",
+                            "sectionName": "halberd-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "halberd-claims-assistant",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1"
+                                    }
+                                }
+                            ],
+                            "timeouts": {
+                                "request": "600s"
+                            }
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "halberd-gw",
+                                "sectionName": "halberd-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "annotations": {
+                        "k8s.f5.com/sse-enabled": "true"
+                    },
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "halberd-mcp",
+                    "namespace": "tenant-halberd",
+                    "resourceVersion": "1696815",
+                    "uid": "4d2ae657-c12b-85af-79bc-ccef60032cbe"
+                },
+                "spec": {
+                    "hostnames": [
+                        "claims.halberd.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "halberd-gw",
+                            "sectionName": "mcp-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "claims-mcp-server",
+                                    "port": 8080
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/mcp"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "halberd-gw",
+                                "sectionName": "mcp-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "annotations": {
+                        "k8s.f5.com/sse-enabled": "true"
+                    },
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "quillon-chat",
+                    "namespace": "tenant-quillon",
+                    "resourceVersion": "9314715",
+                    "uid": "6ab82645-cecd-cd1b-6691-3495e90df198"
+                },
+                "spec": {
+                    "hostnames": [
+                        "quillon.api.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "quillon-gw",
+                            "sectionName": "quillon-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "group": "inference.networking.k8s.io",
+                                    "kind": "InferencePool",
+                                    "name": "llama70b",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/chat/completions"
+                                    }
+                                }
+                            ],
+                            "timeouts": {
+                                "request": "600s"
+                            }
+                        },
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "llama70b-disagg-frontend",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/models"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "quillon-gw",
+                                "sectionName": "quillon-https"
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - grpcroutes.gateway.networking.k8s.io
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - l4routes.gateway.k8s.f5.com
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - services
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:00Z",
+                    "labels": {
+                        "component": "apiserver",
+                        "provider": "kubernetes"
+                    },
+                    "name": "kubernetes",
+                    "namespace": "default",
+                    "resourceVersion": "7224488",
+                    "uid": "f08dad19-75ed-f7a8-9d28-b787b8dc5a45"
+                },
+                "spec": {
+                    "clusterIP": "10.12.0.1",
+                    "clusterIPs": [
+                        "10.12.0.1"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "https",
+                            "port": 443,
+                            "protocol": "TCP",
+                            "targetPort": 443
+                        }
+                    ],
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:45Z",
+                    "labels": {
+                        "app": "dynamo-platform-nats"
+                    },
+                    "name": "dynamo-platform-nats",
+                    "namespace": "dynamo-system",
+                    "resourceVersion": "9131255",
+                    "uid": "1ac8d8e6-2fab-eb37-9321-13d3854a4ac4"
+                },
+                "spec": {
+                    "clusterIP": "10.12.231.182",
+                    "clusterIPs": [
+                        "10.12.231.182"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "client",
+                            "port": 4222,
+                            "protocol": "TCP",
+                            "targetPort": 4222
+                        },
+                        {
+                            "name": "cluster",
+                            "port": 6222,
+                            "protocol": "TCP",
+                            "targetPort": 6222
+                        },
+                        {
+                            "name": "monitor",
+                            "port": 8222,
+                            "protocol": "TCP",
+                            "targetPort": 8222
+                        }
+                    ],
+                    "selector": {
+                        "app": "dynamo-platform-nats"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:34Z",
+                    "labels": {
+                        "app": "f5-cne-controller"
+                    },
+                    "name": "f5-cne-controller",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "3817626",
+                    "uid": "223871b3-3ed8-a8da-6e78-0aa3f845e9a0"
+                },
+                "spec": {
+                    "clusterIP": "10.12.95.66",
+                    "clusterIPs": [
+                        "10.12.95.66"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "webhook",
+                            "port": 443,
+                            "protocol": "TCP",
+                            "targetPort": 8443
+                        }
+                    ],
+                    "selector": {
+                        "app": "f5-cne-controller"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:01:28Z",
+                    "labels": {
+                        "app": "f5-dssm-db"
+                    },
+                    "name": "f5-dssm-db",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "6157900",
+                    "uid": "e5df7e1f-a2e7-c54c-18a3-b1ce981a2f0d"
+                },
+                "spec": {
+                    "clusterIP": "10.12.41.210",
+                    "clusterIPs": [
+                        "10.12.41.210"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "db",
+                            "port": 6379,
+                            "protocol": "TCP",
+                            "targetPort": 6379
+                        }
+                    ],
+                    "selector": {
+                        "app": "f5-dssm-db"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:01:05Z",
+                    "labels": {
+                        "app": "f5-dssm-sentinel"
+                    },
+                    "name": "f5-dssm-sentinel",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "2401093",
+                    "uid": "1bc5f4d4-58fe-f385-d238-266dae8344b1"
+                },
+                "spec": {
+                    "clusterIP": "10.12.170.196",
+                    "clusterIPs": [
+                        "10.12.170.196"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "sentinel",
+                            "port": 26379,
+                            "protocol": "TCP",
+                            "targetPort": 26379
+                        }
+                    ],
+                    "selector": {
+                        "app": "f5-dssm-sentinel"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:46Z",
+                    "labels": {
+                        "app": "f5-crdconversion"
+                    },
+                    "name": "f5-crdconversion",
+                    "namespace": "f5-cne-core",
+                    "resourceVersion": "1658891",
+                    "uid": "c1fbf83a-989c-9e4b-55c9-e6cc175c41bc"
+                },
+                "spec": {
+                    "clusterIP": "10.12.218.180",
+                    "clusterIPs": [
+                        "10.12.218.180"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "https",
+                            "port": 443,
+                            "protocol": "TCP",
+                            "targetPort": 8443
+                        }
+                    ],
+                    "selector": {
+                        "app": "f5-crdconversion"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:42Z",
+                    "labels": {
+                        "app": "f5-observer"
+                    },
+                    "name": "f5-observer",
+                    "namespace": "f5-cne-core",
+                    "resourceVersion": "6630788",
+                    "uid": "a3ba7291-e81f-6204-fad1-d1c15719c5e1"
+                },
+                "spec": {
+                    "clusterIP": "10.12.218.78",
+                    "clusterIPs": [
+                        "10.12.218.78"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "grpc",
+                            "port": 8590,
+                            "protocol": "TCP",
+                            "targetPort": 8590
+                        }
+                    ],
+                    "selector": {
+                        "app": "f5-observer"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:14Z",
+                    "labels": {
+                        "app": "f5-observer-receiver"
+                    },
+                    "name": "f5-observer-receiver",
+                    "namespace": "f5-cne-core",
+                    "resourceVersion": "5318155",
+                    "uid": "363746fc-5d5d-ae8b-8302-c4b5656ebd7f"
+                },
+                "spec": {
+                    "clusterIP": "10.12.1.12",
+                    "clusterIPs": [
+                        "10.12.1.12"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "grpc",
+                            "port": 8591,
+                            "protocol": "TCP",
+                            "targetPort": 8591
+                        }
+                    ],
+                    "selector": {
+                        "app": "f5-observer-receiver"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:09Z",
+                    "labels": {
+                        "app": "f5-rabbit"
+                    },
+                    "name": "f5-rabbit",
+                    "namespace": "f5-cne-core",
+                    "resourceVersion": "1456940",
+                    "uid": "2fc89a33-45c7-832c-7124-24401bb48b7b"
+                },
+                "spec": {
+                    "clusterIP": "10.12.117.130",
+                    "clusterIPs": [
+                        "10.12.117.130"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "ampqst",
+                            "port": 5671,
+                            "protocol": "TCP",
+                            "targetPort": 5671
+                        }
+                    ],
+                    "selector": {
+                        "app": "f5-rabbit"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:53Z",
+                    "labels": {
+                        "app": "f5-spk-cwc"
+                    },
+                    "name": "f5-spk-cwc",
+                    "namespace": "f5-cne-core",
+                    "resourceVersion": "2590911",
+                    "uid": "f080fc43-0e5c-0dff-be4b-9f125adb0e75"
+                },
+                "spec": {
+                    "clusterIP": "10.12.115.97",
+                    "clusterIPs": [
+                        "10.12.115.97"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "cwc-rest",
+                            "port": 30881,
+                            "protocol": "TCP",
+                            "targetPort": 38081
+                        }
+                    ],
+                    "selector": {
+                        "app": "f5-spk-cwc"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:45Z",
+                    "labels": {
+                        "app": "f5-toda-fluentd"
+                    },
+                    "name": "f5-toda-fluentd",
+                    "namespace": "f5-cne-core",
+                    "resourceVersion": "7555889",
+                    "uid": "e71e2913-27eb-cfb1-7625-9f4c54c79f66"
+                },
+                "spec": {
+                    "clusterIP": "10.12.20.199",
+                    "clusterIPs": [
+                        "10.12.20.199"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "forward",
+                            "port": 54321,
+                            "protocol": "TCP",
+                            "targetPort": 54321
+                        }
+                    ],
+                    "selector": {
+                        "app": "f5-toda-fluentd"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:01:18Z",
+                    "labels": {
+                        "app": "otel-collector"
+                    },
+                    "name": "otel-collector",
+                    "namespace": "f5-cne-core",
+                    "resourceVersion": "5648123",
+                    "uid": "394eeb69-f5a4-ff3b-d78e-6ca5798058e8"
+                },
+                "spec": {
+                    "clusterIP": "10.12.139.194",
+                    "clusterIPs": [
+                        "10.12.139.194"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "otlp-grpc",
+                            "port": 4317,
+                            "protocol": "TCP",
+                            "targetPort": 4317
+                        },
+                        {
+                            "name": "otlp-prometheus",
+                            "port": 9090,
+                            "protocol": "TCP",
+                            "targetPort": 9090
+                        }
+                    ],
+                    "selector": {
+                        "app": "otel-collector"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:01:10Z",
+                    "labels": {
+                        "app": "nvidia-dcgm"
+                    },
+                    "name": "nvidia-dcgm",
+                    "namespace": "gpu-operator",
+                    "resourceVersion": "2412118",
+                    "uid": "4692be21-bd83-5c16-6179-a986f02aa5a1"
+                },
+                "spec": {
+                    "clusterIP": "10.12.12.36",
+                    "clusterIPs": [
+                        "10.12.12.36"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "dcgm",
+                            "port": 5555,
+                            "protocol": "TCP",
+                            "targetPort": 5555
+                        }
+                    ],
+                    "selector": {
+                        "app": "nvidia-dcgm"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:02Z",
+                    "labels": {
+                        "app": "nvidia-dcgm-exporter"
+                    },
+                    "name": "nvidia-dcgm-exporter",
+                    "namespace": "gpu-operator",
+                    "resourceVersion": "8971438",
+                    "uid": "86ab462c-5fa4-42ae-5fd2-a5b28ed0bccb"
+                },
+                "spec": {
+                    "clusterIP": "10.12.158.14",
+                    "clusterIPs": [
+                        "10.12.158.14"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "metrics",
+                            "port": 9400,
+                            "protocol": "TCP",
+                            "targetPort": 9400
+                        }
+                    ],
+                    "selector": {
+                        "app": "nvidia-dcgm-exporter"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:49Z",
+                    "labels": {
+                        "app": "llama70b-disagg-frontend"
+                    },
+                    "name": "llama70b-disagg-frontend",
+                    "namespace": "inference",
+                    "resourceVersion": "2926773",
+                    "uid": "1165a0b3-5e48-2175-7352-d27d79efe456"
+                },
+                "spec": {
+                    "clusterIP": "10.12.246.204",
+                    "clusterIPs": [
+                        "10.12.246.204"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "http",
+                            "port": 8000,
+                            "protocol": "TCP",
+                            "targetPort": 8000
+                        }
+                    ],
+                    "selector": {
+                        "app": "llama70b-disagg-frontend"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:24Z",
+                    "labels": {
+                        "app": "llama70b-disagg-vllmdecodeworker"
+                    },
+                    "name": "llama70b-disagg-vllmdecodeworker",
+                    "namespace": "inference",
+                    "resourceVersion": "7040034",
+                    "uid": "7aef2dfa-15c0-1a22-339f-3bc73f63d4ca"
+                },
+                "spec": {
+                    "clusterIP": "10.12.167.70",
+                    "clusterIPs": [
+                        "10.12.167.70"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "http",
+                            "port": 8000,
+                            "protocol": "TCP",
+                            "targetPort": 8000
+                        },
+                        {
+                            "name": "system",
+                            "port": 9090,
+                            "protocol": "TCP",
+                            "targetPort": 9090
+                        }
+                    ],
+                    "selector": {
+                        "app": "llama70b-disagg-vllmdecodeworker"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:01:22Z",
+                    "labels": {
+                        "app": "llama70b-epp"
+                    },
+                    "name": "llama70b-epp",
+                    "namespace": "inference",
+                    "resourceVersion": "8766927",
+                    "uid": "d682d25d-1e47-a54f-ea14-1dc7bd681cb1"
+                },
+                "spec": {
+                    "clusterIP": "10.12.32.188",
+                    "clusterIPs": [
+                        "10.12.32.188"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "grpc-ext-proc",
+                            "port": 9002,
+                            "protocol": "TCP",
+                            "targetPort": 9002
+                        },
+                        {
+                            "name": "grpc-health",
+                            "port": 9003,
+                            "protocol": "TCP",
+                            "targetPort": 9003
+                        },
+                        {
+                            "name": "metrics",
+                            "port": 9090,
+                            "protocol": "TCP",
+                            "targetPort": 9090
+                        }
+                    ],
+                    "selector": {
+                        "app": "llama70b-epp"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:19Z",
+                    "labels": {
+                        "app": "coredns"
+                    },
+                    "name": "coredns",
+                    "namespace": "kube-system",
+                    "resourceVersion": "7156271",
+                    "uid": "657ab8f2-16f4-be6f-ed5c-306a138fc66b"
+                },
+                "spec": {
+                    "clusterIP": "10.12.10.61",
+                    "clusterIPs": [
+                        "10.12.10.61"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "dns",
+                            "port": 53,
+                            "protocol": "TCP",
+                            "targetPort": 53
+                        },
+                        {
+                            "name": "metrics",
+                            "port": 9153,
+                            "protocol": "TCP",
+                            "targetPort": 9153
+                        }
+                    ],
+                    "selector": {
+                        "app": "coredns"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:01:11Z",
+                    "labels": {
+                        "app": "hubble-relay"
+                    },
+                    "name": "hubble-relay",
+                    "namespace": "kube-system",
+                    "resourceVersion": "4887835",
+                    "uid": "f9e57fbf-46e8-03db-d072-f1a30af56893"
+                },
+                "spec": {
+                    "clusterIP": "10.12.20.63",
+                    "clusterIPs": [
+                        "10.12.20.63"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "grpc",
+                            "port": 80,
+                            "protocol": "TCP",
+                            "targetPort": 4245
+                        }
+                    ],
+                    "selector": {
+                        "app": "hubble-relay"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:53Z",
+                    "labels": {
+                        "app": "hubble-ui"
+                    },
+                    "name": "hubble-ui",
+                    "namespace": "kube-system",
+                    "resourceVersion": "6682107",
+                    "uid": "b0148725-c052-333b-fc75-0e58221b702f"
+                },
+                "spec": {
+                    "clusterIP": "10.12.39.174",
+                    "clusterIPs": [
+                        "10.12.39.174"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "http",
+                            "port": 80,
+                            "protocol": "TCP",
+                            "targetPort": 8081
+                        }
+                    ],
+                    "selector": {
+                        "app": "hubble-ui"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:26Z",
+                    "labels": {
+                        "app": "alertmanager-kube-prometheus-stack-alertmanager"
+                    },
+                    "name": "alertmanager-kube-prometheus-stack-alertmanager",
+                    "namespace": "monitoring",
+                    "resourceVersion": "2500127",
+                    "uid": "ca401fff-7441-8f1f-ef3b-abc6cfe70473"
+                },
+                "spec": {
+                    "clusterIP": "10.12.218.75",
+                    "clusterIPs": [
+                        "10.12.218.75"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "http-web",
+                            "port": 9093,
+                            "protocol": "TCP",
+                            "targetPort": 9093
+                        }
+                    ],
+                    "selector": {
+                        "app": "alertmanager-kube-prometheus-stack-alertmanager"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:01:20Z",
+                    "labels": {
+                        "app": "kube-prometheus-stack-grafana"
+                    },
+                    "name": "kube-prometheus-stack-grafana",
+                    "namespace": "monitoring",
+                    "resourceVersion": "9714525",
+                    "uid": "be11599f-8d8a-55dd-bbe8-f2e51ee18fbe"
+                },
+                "spec": {
+                    "clusterIP": "10.12.67.89",
+                    "clusterIPs": [
+                        "10.12.67.89"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "http",
+                            "port": 80,
+                            "protocol": "TCP",
+                            "targetPort": 3000
+                        }
+                    ],
+                    "selector": {
+                        "app": "kube-prometheus-stack-grafana"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:13Z",
+                    "labels": {
+                        "app": "kube-prometheus-stack-kube-state-metrics"
+                    },
+                    "name": "kube-prometheus-stack-kube-state-metrics",
+                    "namespace": "monitoring",
+                    "resourceVersion": "5145578",
+                    "uid": "c0318af8-1c3b-216a-0e7b-8403e53e0f79"
+                },
+                "spec": {
+                    "clusterIP": "10.12.175.98",
+                    "clusterIPs": [
+                        "10.12.175.98"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "http",
+                            "port": 8080,
+                            "protocol": "TCP",
+                            "targetPort": 8080
+                        }
+                    ],
+                    "selector": {
+                        "app": "kube-prometheus-stack-kube-state-metrics"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:01:25Z",
+                    "labels": {
+                        "app": "kube-prometheus-stack-prometheus-node-exporter"
+                    },
+                    "name": "kube-prometheus-stack-prometheus-node-exporter",
+                    "namespace": "monitoring",
+                    "resourceVersion": "6509639",
+                    "uid": "eecba89c-c5a6-a687-6abd-effefc210e3c"
+                },
+                "spec": {
+                    "clusterIP": "10.12.33.212",
+                    "clusterIPs": [
+                        "10.12.33.212"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "http-metrics",
+                            "port": 9100,
+                            "protocol": "TCP",
+                            "targetPort": 9100
+                        }
+                    ],
+                    "selector": {
+                        "app": "kube-prometheus-stack-prometheus-node-exporter"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:53Z",
+                    "labels": {
+                        "app": "prometheus-kube-prometheus-stack-prometheus"
+                    },
+                    "name": "prometheus-kube-prometheus-stack-prometheus",
+                    "namespace": "monitoring",
+                    "resourceVersion": "2908197",
+                    "uid": "1a709418-fea2-7fe5-6c2f-e713602e0407"
+                },
+                "spec": {
+                    "clusterIP": "10.12.202.83",
+                    "clusterIPs": [
+                        "10.12.202.83"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "http-web",
+                            "port": 9090,
+                            "protocol": "TCP",
+                            "targetPort": 9090
+                        }
+                    ],
+                    "selector": {
+                        "app": "prometheus-kube-prometheus-stack-prometheus"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:01:14Z",
+                    "labels": {
+                        "app": "llama-3-1-8b-instruct"
+                    },
+                    "name": "llama-3-1-8b-instruct",
+                    "namespace": "nim-shared",
+                    "resourceVersion": "1731002",
+                    "uid": "56aa3406-346e-ae7a-9039-88b018cb469a"
+                },
+                "spec": {
+                    "clusterIP": "10.12.24.220",
+                    "clusterIPs": [
+                        "10.12.24.220"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "api",
+                            "port": 8000,
+                            "protocol": "TCP",
+                            "targetPort": 8000
+                        }
+                    ],
+                    "selector": {
+                        "app": "llama-3-1-8b-instruct"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:01:14Z",
+                    "labels": {
+                        "app": "llama-3-1-nemoguard-8b-content-safety"
+                    },
+                    "name": "llama-3-1-nemoguard-8b-content-safety",
+                    "namespace": "nim-shared",
+                    "resourceVersion": "2282036",
+                    "uid": "e4e676ba-a734-fab4-60fe-bcbd9e3aa115"
+                },
+                "spec": {
+                    "clusterIP": "10.12.184.140",
+                    "clusterIPs": [
+                        "10.12.184.140"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "api",
+                            "port": 8000,
+                            "protocol": "TCP",
+                            "targetPort": 8000
+                        }
+                    ],
+                    "selector": {
+                        "app": "llama-3-1-nemoguard-8b-content-safety"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:00Z",
+                    "labels": {
+                        "app": "llama-3-2-nv-rerankqa-1b-v2"
+                    },
+                    "name": "llama-3-2-nv-rerankqa-1b-v2",
+                    "namespace": "nim-shared",
+                    "resourceVersion": "4138266",
+                    "uid": "e3a9bf42-a9f8-b69a-d078-15aed58a7e7c"
+                },
+                "spec": {
+                    "clusterIP": "10.12.161.55",
+                    "clusterIPs": [
+                        "10.12.161.55"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "api",
+                            "port": 8000,
+                            "protocol": "TCP",
+                            "targetPort": 8000
+                        }
+                    ],
+                    "selector": {
+                        "app": "llama-3-2-nv-rerankqa-1b-v2"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:43Z",
+                    "labels": {
+                        "app": "nv-embedqa-e5-v5"
+                    },
+                    "name": "nv-embedqa-e5-v5",
+                    "namespace": "nim-shared",
+                    "resourceVersion": "1520470",
+                    "uid": "53235b4d-82f3-db16-c678-e11f02081ff1"
+                },
+                "spec": {
+                    "clusterIP": "10.12.122.90",
+                    "clusterIPs": [
+                        "10.12.122.90"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "api",
+                            "port": 8000,
+                            "protocol": "TCP",
+                            "targetPort": 8000
+                        }
+                    ],
+                    "selector": {
+                        "app": "nv-embedqa-e5-v5"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:01Z",
+                    "labels": {
+                        "app": "mariadb"
+                    },
+                    "name": "mariadb",
+                    "namespace": "slurm",
+                    "resourceVersion": "9367080",
+                    "uid": "2e7536ef-91a4-1ce8-628e-aab6a4fff8c7"
+                },
+                "spec": {
+                    "clusterIP": "10.12.179.139",
+                    "clusterIPs": [
+                        "10.12.179.139"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "mysql",
+                            "port": 3306,
+                            "protocol": "TCP",
+                            "targetPort": 3306
+                        }
+                    ],
+                    "selector": {
+                        "app": "mariadb"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:25Z",
+                    "labels": {
+                        "app": "slurm-accounting"
+                    },
+                    "name": "slurm-accounting",
+                    "namespace": "slurm",
+                    "resourceVersion": "7624699",
+                    "uid": "f3923cec-1db5-783b-643f-fdcbba3cd449"
+                },
+                "spec": {
+                    "clusterIP": "10.12.22.215",
+                    "clusterIPs": [
+                        "10.12.22.215"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "slurmdbd",
+                            "port": 6819,
+                            "protocol": "TCP",
+                            "targetPort": 6819
+                        }
+                    ],
+                    "selector": {
+                        "app": "slurm-accounting"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:01:20Z",
+                    "labels": {
+                        "app": "slurm-controller"
+                    },
+                    "name": "slurm-controller",
+                    "namespace": "slurm",
+                    "resourceVersion": "7055107",
+                    "uid": "8d16b0c9-3e16-9243-a557-e3ba42c72e97"
+                },
+                "spec": {
+                    "clusterIP": "10.12.159.199",
+                    "clusterIPs": [
+                        "10.12.159.199"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "slurmctld",
+                            "port": 6817,
+                            "protocol": "TCP",
+                            "targetPort": 6817
+                        }
+                    ],
+                    "selector": {
+                        "app": "slurm-controller"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:50Z",
+                    "labels": {
+                        "app": "slurm-login-nordlys"
+                    },
+                    "name": "slurm-login-nordlys",
+                    "namespace": "slurm",
+                    "resourceVersion": "1250119",
+                    "uid": "3a6c5df2-f722-2587-6a56-4c6e3a5b2502"
+                },
+                "spec": {
+                    "clusterIP": "10.12.205.84",
+                    "clusterIPs": [
+                        "10.12.205.84"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "ssh",
+                            "port": 22,
+                            "protocol": "TCP",
+                            "targetPort": 22
+                        }
+                    ],
+                    "selector": {
+                        "app": "slurm-login-nordlys"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:29Z",
+                    "labels": {
+                        "app": "slurm-restapi"
+                    },
+                    "name": "slurm-restapi",
+                    "namespace": "slurm",
+                    "resourceVersion": "1211829",
+                    "uid": "9a2d4ef3-488e-aff5-5bc4-033a73d8860f"
+                },
+                "spec": {
+                    "clusterIP": "10.12.159.231",
+                    "clusterIPs": [
+                        "10.12.159.231"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "http",
+                            "port": 6820,
+                            "protocol": "TCP",
+                            "targetPort": 6820
+                        }
+                    ],
+                    "selector": {
+                        "app": "slurm-restapi"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:01:06Z",
+                    "labels": {
+                        "app": "slurm-worker-b200"
+                    },
+                    "name": "slurm-worker-b200",
+                    "namespace": "slurm",
+                    "resourceVersion": "4524669",
+                    "uid": "f1b317c1-478f-0e7d-0693-ad70b41944c9"
+                },
+                "spec": {
+                    "clusterIP": "10.12.27.67",
+                    "clusterIPs": [
+                        "10.12.27.67"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "slurmd",
+                            "port": 6818,
+                            "protocol": "TCP",
+                            "targetPort": 6818
+                        }
+                    ],
+                    "selector": {
+                        "app": "slurm-worker-b200"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:01:15Z",
+                    "labels": {
+                        "app": "slurm-worker-b200-burst"
+                    },
+                    "name": "slurm-worker-b200-burst",
+                    "namespace": "slurm",
+                    "resourceVersion": "4326215",
+                    "uid": "bb8f4944-3b1a-3a47-31ae-d08daa9d62b9"
+                },
+                "spec": {
+                    "clusterIP": "10.12.181.68",
+                    "clusterIPs": [
+                        "10.12.181.68"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "slurmd",
+                            "port": 6818,
+                            "protocol": "TCP",
+                            "targetPort": 6818
+                        }
+                    ],
+                    "selector": {
+                        "app": "slurm-worker-b200-burst"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:01:06Z",
+                    "labels": {
+                        "app": "claims-mcp-server"
+                    },
+                    "name": "claims-mcp-server",
+                    "namespace": "tenant-halberd",
+                    "resourceVersion": "3884419",
+                    "uid": "0595de01-cbe8-acc3-a4bb-bf245b733fa1"
+                },
+                "spec": {
+                    "clusterIP": "10.12.150.123",
+                    "clusterIPs": [
+                        "10.12.150.123"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "http",
+                            "port": 8080,
+                            "protocol": "TCP",
+                            "targetPort": 8080
+                        }
+                    ],
+                    "selector": {
+                        "app": "claims-mcp-server"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Service",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:01:02Z",
+                    "labels": {
+                        "app": "halberd-claims-assistant"
+                    },
+                    "name": "halberd-claims-assistant",
+                    "namespace": "tenant-halberd",
+                    "resourceVersion": "6207239",
+                    "uid": "22eeb398-247c-3747-a83c-0b388d3c17b2"
+                },
+                "spec": {
+                    "clusterIP": "10.12.103.125",
+                    "clusterIPs": [
+                        "10.12.103.125"
+                    ],
+                    "internalTrafficPolicy": "Cluster",
+                    "ipFamilies": [
+                        "IPv4"
+                    ],
+                    "ipFamilyPolicy": "SingleStack",
+                    "ports": [
+                        {
+                            "name": "api",
+                            "port": 8000,
+                            "protocol": "TCP",
+                            "targetPort": 8000
+                        }
+                    ],
+                    "selector": {
+                        "app": "halberd-claims-assistant"
+                    },
+                    "sessionAffinity": "None",
+                    "type": "ClusterIP"
+                },
+                "status": {
+                    "loadBalancer": {}
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - inferencepools.inference.networking.k8s.io
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "inference.networking.k8s.io/v1",
+                "kind": "InferencePool",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "llama70b",
+                    "namespace": "inference",
+                    "resourceVersion": "8289926",
+                    "uid": "91163ba0-29bd-b586-6ce1-589706d6a899"
+                },
+                "spec": {
+                    "endpointPickerRef": {
+                        "failureMode": "FailClose",
+                        "name": "llama70b-epp",
+                        "port": {
+                            "number": 9002
+                        }
+                    },
+                    "selector": {
+                        "matchLabels": {
+                            "nvidia.com/dynamo-component-type": "decode"
+                        }
+                    },
+                    "targetPorts": [
+                        {
+                            "number": 8000
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "InferencePool accepted by parent Gateway",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "EndpointPickerRef resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "quillon-gw",
+                                "namespace": "tenant-quillon"
+                            }
+                        },
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "InferencePool accepted by parent Gateway",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "EndpointPickerRef resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "corvex-gw",
+                                "namespace": "tenant-corvex"
+                            }
+                        },
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "InferencePool accepted by parent Gateway",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "EndpointPickerRef resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "ardent-gw",
+                                "namespace": "tenant-ardent"
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - referencegrants.gateway.networking.k8s.io
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "ReferenceGrant",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "allow-tenant-routes",
+                    "namespace": "inference",
+                    "resourceVersion": "8111081",
+                    "uid": "263a187d-5527-8329-d7c0-008c4db78f3c"
+                },
+                "spec": {
+                    "from": [
+                        {
+                            "group": "gateway.networking.k8s.io",
+                            "kind": "HTTPRoute",
+                            "namespace": "tenant-quillon"
+                        },
+                        {
+                            "group": "gateway.networking.k8s.io",
+                            "kind": "HTTPRoute",
+                            "namespace": "tenant-corvex"
+                        },
+                        {
+                            "group": "gateway.networking.k8s.io",
+                            "kind": "HTTPRoute",
+                            "namespace": "tenant-ardent"
+                        }
+                    ],
+                    "to": [
+                        {
+                            "group": "",
+                            "kind": "Service"
+                        },
+                        {
+                            "group": "inference.networking.k8s.io",
+                            "kind": "InferencePool"
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "ReferenceGrant",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "allow-tenant-routes",
+                    "namespace": "nim-shared",
+                    "resourceVersion": "8734759",
+                    "uid": "72e64252-2bac-d7a7-d794-701e883923eb"
+                },
+                "spec": {
+                    "from": [
+                        {
+                            "group": "gateway.networking.k8s.io",
+                            "kind": "HTTPRoute",
+                            "namespace": "tenant-quillon"
+                        },
+                        {
+                            "group": "gateway.networking.k8s.io",
+                            "kind": "HTTPRoute",
+                            "namespace": "tenant-corvex"
+                        },
+                        {
+                            "group": "gateway.networking.k8s.io",
+                            "kind": "HTTPRoute",
+                            "namespace": "tenant-ardent"
+                        }
+                    ],
+                    "to": [
+                        {
+                            "group": "",
+                            "kind": "Service"
+                        },
+                        {
+                            "group": "inference.networking.k8s.io",
+                            "kind": "InferencePool"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    routes:
+      total: 1
+      notAccepted: []
+      withoutParentStatus: []
+      items:
+        $containsWhere:
+          name: quillon-chat
+          crossNamespaceWithoutGrant: []
+          backendsMissing: []
+          backends:
+            $containsWhere:
+              kind: InferencePool
+              name: llama70b
+              exists: true
+              referenceGrant: inference/allow-tenant-routes

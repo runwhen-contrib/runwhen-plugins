@@ -1,0 +1,103 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: kubernetes/kubeconfig
+  timeout: 60s
+settings:
+  maxPods: { type: integer, default: 16, min: 1, max: 64, description: "Most TMM pods a task asks or reads" }
+  maxRows: { type: integer, default: 500, min: 1, max: 5000, description: "Most tmctl rows kept per TMM pod" }
+  maxGroups: { type: integer, default: 30, min: 1, max: 500, description: "Most log message groups a summary returns" }
+tasks:
+  - name: tmm-pods
+    title: TMM pods, containers and DPU nodes
+    description: >-
+      The TMM pods (label app=f5-tmm) in the cluster or `namespace`: node, phase, ready, pod IP,
+      every container (f5-tmm, debug, f5-tmm-routing, f5-tmrouted, blobd, the stats scraper, fluentbit)
+      with ready, restarts, state and last termination reason and exit code (OOMKilled, Error); the
+      f5-tmm DaemonSet's desired, ready, updated and unavailable counts; and the nodes labelled
+      app=f5-tmm (the DPUs) with Ready, architecture, pressure conditions and whether a TMM pod runs
+      there. Read-only.
+    script: scripts/tmm_pods.py
+    tags: [tmm, pods, dpu, daemonset]
+    readOnly: true
+    permissions:
+      - { apiGroups: [""], resources: [pods, nodes], verbs: [list] }
+      - { apiGroups: [apps], resources: [daemonsets], verbs: [list] }
+    inputs:
+      namespace: { type: string, default: "", description: "Namespace of the TMM pods (e.g. f5-bnk); empty for every namespace" }
+    outputs:
+      tmm: { schema: ./schemas/tmm.v1.json, description: "TMM pods with containers and terminations, the DaemonSet's counts, the DPU nodes and the ones without a TMM" }
+
+  - name: tmm-stats
+    title: TMM statistics tables (tmctl)
+    description: >-
+      Runs `tmctl -d blade -w 999 <table> [-s fields]` in the debug container of each running TMM pod
+      (or `pod`) and parses the fixed-width table into rows. Tables: virtual_server_stat (per
+      virtual server connections, packets, bytes), pool_member_stat (per member connections,
+      requests), rst_cause_stat (why TMM sent resets: top causes are derived), doca_flow_entries (DOCA
+      flow offload on the BlueField: FLOW offloaded 0 with flows present means offload is not
+      happening), tmm_stat (CPU and memory), fw_rule_stat, dos_stat, policy_stat, profile_http_stat,
+      profile_ext_proc_stat, profile_connpool_stat, inference_stats, inference_epp_stats. Other tables:
+      f5-bnk-explore. Read-only exec; counters are cumulative since TMM start.
+    script: scripts/tmm_stats.py
+    timeout: 180s
+    tags: [tmm, tmctl, stats, offload, resets]
+    readOnly: true
+    permissions:
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/exec], verbs: [create, get] }
+    inputs:
+      table: { type: string, default: virtual_server_stat, description: "The tmctl table (see the description for the list)" }
+      fields: { type: string, default: "", description: "Comma-separated columns (tmctl -s); empty for all" }
+      namespace: { type: string, default: "", description: "Namespace of the TMM pods; empty for every namespace" }
+      pod: { type: string, default: "", description: "One TMM pod by name; empty for every TMM pod" }
+    outputs:
+      stats: { schema: ./schemas/stats.v1.json, description: "The command, and per TMM pod its node, columns, rows and facts derived for known tables" }
+
+  - name: tmm-logs
+    title: TMM container logs
+    description: >-
+      Reads each TMM pod's f5-tmm container log (or `container`) since `since` and summarises it:
+      lines per level, and message groups (numbers and addresses folded) with count, first and last
+      time, message id and a sample: pool member monitor status down, "No members available for
+      pool", connection resets such as "TCP retransmit timeout", audit-log declarations that did not
+      end in "Error: No error", declaration handler errors (ERR_RTE), and DPDK or xnet driver errors
+      at start. Per pod the line count by level. Parses TMM's syslog and key=value formats. Read-only.
+    script: scripts/tmm_logs.py
+    timeout: 120s
+    tags: [tmm, logs, pool, monitor, resets]
+    readOnly: true
+    permissions:
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/log], verbs: [get] }
+    inputs:
+      namespace: { type: string, default: "", description: "Namespace of the TMM pods; empty for every namespace" }
+      pod: { type: string, default: "", description: "One TMM pod by name; empty for every TMM pod" }
+      container: { type: string, default: f5-tmm, description: "The TMM pod container to read (f5-tmm, f5-tmm-routing, f5-tmrouted, ...)" }
+      since: { type: string, default: "1h", description: "How far back to read: a kubectl duration such as 30m, 6h or 1h30m" }
+      tail: { type: integer, default: 1000, min: 1, max: 20000, description: "Most lines read per pod" }
+    outputs:
+      logs: { schema: ./schemas/tmm-logs.v1.json, description: "Per TMM pod its line counts by level; message groups across all pods" }
+
+  - name: controller-logs
+    title: f5-cne-controller logs
+    description: >-
+      Reads the f5-cne-controller (the BNK controller that turns Gateway API and F5 CRs into TMM
+      configuration) log since `since` and parses its `time|type|severity|version|Key=Value` format:
+      counts by CrStatus (Success, Deploying, Waiting, Failed), the CRs that are Waiting or Failed by
+      kind, namespace and name, the messages worth attention ("Configs are not allowed since license
+      is not activated", "TMM pod with <ip> IP is not ready", "Unable to update TMM gRPC endpoints",
+      evictions from a VLAN), and message groups by level. Read-only.
+    script: scripts/controller_logs.py
+    timeout: 120s
+    tags: [controller, logs, crstatus]
+    readOnly: true
+    permissions:
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/log], verbs: [get] }
+    inputs:
+      namespace: { type: string, default: "", description: "Namespace of the controller (the BNK instance namespace); empty for every namespace" }
+      since: { type: string, default: "1h", description: "How far back to read: a kubectl duration such as 30m, 6h or 1h30m" }
+      tail: { type: integer, default: 2000, min: 1, max: 20000, description: "Most lines read per pod" }
+    outputs:
+      controller: { schema: ./schemas/controller.v1.json, description: "Controller pods, CR status counts, the CRs not succeeding, watched messages and message groups" }

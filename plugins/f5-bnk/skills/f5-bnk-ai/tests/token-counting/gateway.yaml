@@ -1,0 +1,226 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory),
+# scenario healthy. calls hold what kubectl printed; expect.outputs asserts the facts
+# the task exists to find.
+resource: kubernetes/connections/sut-215/namespaces/tenant-quillon/gateways/quillon-gw
+now: '2026-12-14T23:32:13.669Z'
+calls:
+- argv:
+  - kubectl
+  - get
+  - gateways.gateway.networking.k8s.io
+  - -n
+  - tenant-quillon
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "Gateway",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "quillon-gw",
+                    "namespace": "tenant-quillon",
+                    "resourceVersion": "5355116",
+                    "uid": "bd8852a0-094d-9b6c-5049-ba6de6e62f0a"
+                },
+                "spec": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.11"
+                        }
+                    ],
+                    "gatewayClassName": "f5-gateway-class",
+                    "infrastructure": {
+                        "annotations": {
+                            "k8s.f5.com/ai-token-counting": "token_counting=enabled,\nuser_id_source=api_key,\nuser_id_header=Authorization,\nfallback_to_ip=false,\nenforcement=enabled,\nrate_limit_policy=per_user,\nrate_limit_tokens=4000000,\nrate_limit_window=60,\nrate_limit_action=drop,\nhsl_publisher=f5-bnk-hsl-publisher-siem-pool-pool\n"
+                        },
+                        "parametersRef": {
+                            "group": "gateway.k8s.f5.com",
+                            "kind": "GatewaySettings",
+                            "name": "quillon-gws"
+                        }
+                    },
+                    "listeners": [
+                        {
+                            "allowedRoutes": {
+                                "kinds": [
+                                    {
+                                        "kind": "HTTPRoute"
+                                    }
+                                ],
+                                "namespaces": {
+                                    "from": "Same"
+                                }
+                            },
+                            "hostname": "quillon.api.nordlys.cloud",
+                            "name": "quillon-https",
+                            "port": 443,
+                            "protocol": "HTTPS",
+                            "tls": {
+                                "certificateRefs": [
+                                    {
+                                        "kind": "Secret",
+                                        "name": "quillon-api-tls"
+                                    }
+                                ],
+                                "mode": "Terminate",
+                                "options": {
+                                    "f5.com/minTLSVersion": "1.2"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "status": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.11"
+                        }
+                    ],
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is accepted",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is programmed",
+                            "observedGeneration": 1,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ],
+                    "listeners": [
+                        {
+                            "attachedRoutes": 1,
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is programmed",
+                                    "observedGeneration": 1,
+                                    "reason": "Programmed",
+                                    "status": "True",
+                                    "type": "Programmed"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "All references are resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "name": "quillon-https",
+                            "supportedKinds": [
+                                {
+                                    "group": "gateway.networking.k8s.io",
+                                    "kind": "HTTPRoute"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - f5-big-log-hslpubs.k8s.f5net.com
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "k8s.f5net.com/v2",
+                "kind": "F5BigLogHslpub",
+                "metadata": {
+                    "creationTimestamp": "2026-08-05T10:14:00Z",
+                    "name": "hsl-publisher",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "5659761",
+                    "uid": "b144d3fc-646d-17f1-cb9a-3a93a46e3f91"
+                },
+                "spec": {
+                    "pool": [
+                        {
+                            "endpoint": [
+                                "10.128.9.60:514"
+                            ],
+                            "name": "siem-pool"
+                        }
+                    ],
+                    "syslog": [
+                        {
+                            "format": "rfc5424",
+                            "name": "syslog",
+                            "pool": "siem-pool",
+                            "protocol": "tcp"
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "CR config sent to all grpc endpoints",
+                            "observedGeneration": 2,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    tokenCounting:
+      total: 1
+      enabledOn:
+      - tenant-quillon/quillon-gw

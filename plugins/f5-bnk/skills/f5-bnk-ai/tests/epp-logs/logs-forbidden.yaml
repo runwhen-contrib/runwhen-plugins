@@ -1,0 +1,1153 @@
+# Hand-written from F5 BNK 2.4 docs and the Kubernetes API's own error text; no live system produced this case.
+# pods/log is not granted in the inference namespace; the counts are then over no lines, and the result is partial.
+resource: kubernetes/connections/sut-215
+inputs:
+  since: 5m
+  tail: 100
+now: '2026-12-14T23:33:32.654Z'
+calls:
+- argv:
+  - kubectl
+  - get
+  - f5-epps.inference.k8s.f5.com
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "inference.k8s.f5.com/v1alpha1",
+                "kind": "F5EPP",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "llama70b-epp",
+                    "namespace": "inference",
+                    "resourceVersion": "5279017",
+                    "uid": "491e253d-5602-3ce9-8d2b-7296193eef85"
+                },
+                "spec": {
+                    "engine": "dynamo",
+                    "mode": "disaggregated",
+                    "natsURL": "nats://dynamo-platform-nats.dynamo-system:4222",
+                    "poolRef": {
+                        "name": "llama70b"
+                    },
+                    "replicas": 1,
+                    "server": {
+                        "modelServerMetricsPort": 9090
+                    },
+                    "tokenizer": {
+                        "cacheClaim": "llama70b-tokenizer-cache",
+                        "hfTokenSecret": {
+                            "key": "token",
+                            "name": "hf-token"
+                        },
+                        "name": "meta-llama/Llama-3.3-70B-Instruct",
+                        "source": "huggingface"
+                    }
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "ResolvedRefs",
+                            "status": "True",
+                            "type": "ResolvedRefs"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "EPP ConfigMap, Deployment, and Service are reconciled",
+                            "observedGeneration": 1,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "EPP Deployment has minimum availability",
+                            "observedGeneration": 1,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "Available"
+                        }
+                    ],
+                    "readyReplicas": 1,
+                    "refs": {
+                        "configMap": "llama70b-epp-config",
+                        "deployment": "llama70b-epp",
+                        "service": "llama70b-epp"
+                    },
+                    "replicas": 1,
+                    "resolved": {
+                        "blockSize": 16,
+                        "configSource": "Generated",
+                        "engine": "dynamo",
+                        "mode": "disaggregated",
+                        "model": "meta-llama/Llama-3.3-70B-Instruct",
+                        "modelSource": "Discovered",
+                        "natsURL": "nats://dynamo-platform-nats.dynamo-system:4222"
+                    }
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - deployments.apps
+  - -n
+  - inference
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {
+                    "annotations": {
+                        "deployment.kubernetes.io/revision": "1"
+                    },
+                    "creationTimestamp": "2026-08-03T09:00:49Z",
+                    "generation": 1,
+                    "labels": {
+                        "app": "llama70b-disagg-frontend"
+                    },
+                    "name": "llama70b-disagg-frontend",
+                    "namespace": "inference",
+                    "resourceVersion": "1079432",
+                    "uid": "640c021f-fbeb-8508-2ebc-22cc2d4bdca2"
+                },
+                "spec": {
+                    "progressDeadlineSeconds": 600,
+                    "replicas": 2,
+                    "revisionHistoryLimit": 10,
+                    "selector": {
+                        "matchLabels": {
+                            "app": "llama70b-disagg-frontend"
+                        }
+                    },
+                    "strategy": {
+                        "rollingUpdate": {
+                            "maxSurge": "25%",
+                            "maxUnavailable": "25%"
+                        },
+                        "type": "RollingUpdate"
+                    },
+                    "template": {
+                        "metadata": {
+                            "labels": {
+                                "app": "llama70b-disagg-frontend",
+                                "nvidia.com/dynamo-component-type": "frontend",
+                                "nvidia.com/dynamo-graph-deployment-name": "llama70b-disagg"
+                            }
+                        },
+                        "spec": {
+                            "containers": [
+                                {
+                                    "env": [
+                                        {
+                                            "name": "DYN_DISCOVERY_BACKEND",
+                                            "value": "kubernetes"
+                                        },
+                                        {
+                                            "name": "DYN_NAMESPACE",
+                                            "value": "llama70b-disagg"
+                                        },
+                                        {
+                                            "name": "DYN_ROUTER_MODE",
+                                            "value": "kv"
+                                        },
+                                        {
+                                            "name": "DYN_SYSTEM_PORT",
+                                            "value": "9090"
+                                        },
+                                        {
+                                            "name": "NATS_SERVER",
+                                            "value": "nats://dynamo-platform-nats.dynamo-system:4222"
+                                        }
+                                    ],
+                                    "image": "nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "livenessProbe": {
+                                        "failureThreshold": 3,
+                                        "httpGet": {
+                                            "path": "/health",
+                                            "port": 8000,
+                                            "scheme": "HTTP"
+                                        },
+                                        "periodSeconds": 10,
+                                        "successThreshold": 1,
+                                        "timeoutSeconds": 1
+                                    },
+                                    "name": "main",
+                                    "ports": [
+                                        {
+                                            "containerPort": 8000,
+                                            "name": "http",
+                                            "protocol": "TCP"
+                                        }
+                                    ],
+                                    "readinessProbe": {
+                                        "failureThreshold": 3,
+                                        "httpGet": {
+                                            "path": "/health",
+                                            "port": 8000,
+                                            "scheme": "HTTP"
+                                        },
+                                        "periodSeconds": 10,
+                                        "successThreshold": 1,
+                                        "timeoutSeconds": 1
+                                    },
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                }
+                            ],
+                            "dnsPolicy": "ClusterFirst",
+                            "enableServiceLinks": true,
+                            "nodeSelector": {
+                                "nordlys.ai/pool": "system"
+                            },
+                            "priority": 0,
+                            "restartPolicy": "Always",
+                            "schedulerName": "default-scheduler",
+                            "securityContext": {
+                                "fsGroup": 1000,
+                                "runAsGroup": 1000,
+                                "runAsNonRoot": true,
+                                "runAsUser": 1000
+                            },
+                            "serviceAccount": "llama70b-disagg-frontend",
+                            "serviceAccountName": "llama70b-disagg-frontend",
+                            "terminationGracePeriodSeconds": 5,
+                            "tolerations": [
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/not-ready",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                },
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/unreachable",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                }
+                            ]
+                        }
+                    }
+                },
+                "status": {
+                    "availableReplicas": 2,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:49Z",
+                            "lastUpdateTime": "2026-08-03T09:00:49Z",
+                            "message": "Deployment has minimum availability.",
+                            "reason": "MinimumReplicasAvailable",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:49Z",
+                            "lastUpdateTime": "2026-08-03T09:00:49Z",
+                            "message": "ReplicaSet \"llama70b-disagg-frontend-rs9smgnxhd\" has successfully progressed.",
+                            "reason": "NewReplicaSetAvailable",
+                            "status": "True",
+                            "type": "Progressing"
+                        }
+                    ],
+                    "observedGeneration": 1,
+                    "readyReplicas": 2,
+                    "replicas": 2,
+                    "updatedReplicas": 2
+                }
+            },
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {
+                    "annotations": {
+                        "deployment.kubernetes.io/revision": "1"
+                    },
+                    "creationTimestamp": "2026-08-03T09:01:12Z",
+                    "generation": 1,
+                    "labels": {
+                        "app": "llama70b-disagg-planner"
+                    },
+                    "name": "llama70b-disagg-planner",
+                    "namespace": "inference",
+                    "resourceVersion": "7765700",
+                    "uid": "3472f596-6a03-4344-3ebf-0c0a553ea80c"
+                },
+                "spec": {
+                    "progressDeadlineSeconds": 600,
+                    "replicas": 1,
+                    "revisionHistoryLimit": 10,
+                    "selector": {
+                        "matchLabels": {
+                            "app": "llama70b-disagg-planner"
+                        }
+                    },
+                    "strategy": {
+                        "rollingUpdate": {
+                            "maxSurge": "25%",
+                            "maxUnavailable": "25%"
+                        },
+                        "type": "RollingUpdate"
+                    },
+                    "template": {
+                        "metadata": {
+                            "labels": {
+                                "app": "llama70b-disagg-planner",
+                                "nvidia.com/dynamo-component-type": "planner"
+                            }
+                        },
+                        "spec": {
+                            "containers": [
+                                {
+                                    "env": [
+                                        {
+                                            "name": "DYN_DISCOVERY_BACKEND",
+                                            "value": "kubernetes"
+                                        },
+                                        {
+                                            "name": "DYN_NAMESPACE",
+                                            "value": "llama70b-disagg"
+                                        },
+                                        {
+                                            "name": "DYN_SYSTEM_PORT",
+                                            "value": "9090"
+                                        },
+                                        {
+                                            "name": "NATS_SERVER",
+                                            "value": "nats://dynamo-platform-nats.dynamo-system:4222"
+                                        },
+                                        {
+                                            "name": "PLANNER_ITL_SLO_MS",
+                                            "value": "40"
+                                        },
+                                        {
+                                            "name": "PLANNER_TTFT_SLO_MS",
+                                            "value": "500"
+                                        }
+                                    ],
+                                    "image": "nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "main",
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                }
+                            ],
+                            "dnsPolicy": "ClusterFirst",
+                            "enableServiceLinks": true,
+                            "nodeSelector": {
+                                "nordlys.ai/pool": "system"
+                            },
+                            "priority": 0,
+                            "restartPolicy": "Always",
+                            "schedulerName": "default-scheduler",
+                            "securityContext": {
+                                "fsGroup": 1000,
+                                "runAsGroup": 1000,
+                                "runAsNonRoot": true,
+                                "runAsUser": 1000
+                            },
+                            "serviceAccount": "llama70b-disagg-planner",
+                            "serviceAccountName": "llama70b-disagg-planner",
+                            "terminationGracePeriodSeconds": 5,
+                            "tolerations": [
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/not-ready",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                },
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/unreachable",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                }
+                            ]
+                        }
+                    }
+                },
+                "status": {
+                    "availableReplicas": 1,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-03T09:01:12Z",
+                            "lastUpdateTime": "2026-08-03T09:01:12Z",
+                            "message": "Deployment has minimum availability.",
+                            "reason": "MinimumReplicasAvailable",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-08-03T09:01:12Z",
+                            "lastUpdateTime": "2026-08-03T09:01:12Z",
+                            "message": "ReplicaSet \"llama70b-disagg-planner-f5gr2fbq7n\" has successfully progressed.",
+                            "reason": "NewReplicaSetAvailable",
+                            "status": "True",
+                            "type": "Progressing"
+                        }
+                    ],
+                    "observedGeneration": 1,
+                    "readyReplicas": 1,
+                    "replicas": 1,
+                    "updatedReplicas": 1
+                }
+            },
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {
+                    "annotations": {
+                        "deployment.kubernetes.io/revision": "1"
+                    },
+                    "creationTimestamp": "2026-08-03T09:00:24Z",
+                    "generation": 1,
+                    "labels": {
+                        "app": "llama70b-disagg-vllmdecodeworker"
+                    },
+                    "name": "llama70b-disagg-vllmdecodeworker",
+                    "namespace": "inference",
+                    "resourceVersion": "6884370",
+                    "uid": "dcbe2531-d779-dfd2-67b7-d62ed5842b55"
+                },
+                "spec": {
+                    "progressDeadlineSeconds": 600,
+                    "replicas": 2,
+                    "revisionHistoryLimit": 10,
+                    "selector": {
+                        "matchLabels": {
+                            "app": "llama70b-disagg-vllmdecodeworker"
+                        }
+                    },
+                    "strategy": {
+                        "rollingUpdate": {
+                            "maxSurge": "25%",
+                            "maxUnavailable": "25%"
+                        },
+                        "type": "RollingUpdate"
+                    },
+                    "template": {
+                        "metadata": {
+                            "labels": {
+                                "app": "llama70b-disagg-vllmdecodeworker",
+                                "nvidia.com/dynamo-component-type": "decode"
+                            }
+                        },
+                        "spec": {
+                            "containers": [
+                                {
+                                    "env": [
+                                        {
+                                            "name": "DYN_DISCOVERY_BACKEND",
+                                            "value": "kubernetes"
+                                        },
+                                        {
+                                            "name": "DYN_NAMESPACE",
+                                            "value": "llama70b-disagg"
+                                        },
+                                        {
+                                            "name": "DYN_SYSTEM_PORT",
+                                            "value": "9090"
+                                        },
+                                        {
+                                            "name": "DYN_WORKER_ROLE",
+                                            "value": "decode"
+                                        },
+                                        {
+                                            "name": "NATS_SERVER",
+                                            "value": "nats://dynamo-platform-nats.dynamo-system:4222"
+                                        },
+                                        {
+                                            "name": "VLLM_TENSOR_PARALLEL_SIZE",
+                                            "value": "4"
+                                        }
+                                    ],
+                                    "image": "nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "livenessProbe": {
+                                        "failureThreshold": 3,
+                                        "httpGet": {
+                                            "path": "/health",
+                                            "port": 9090,
+                                            "scheme": "HTTP"
+                                        },
+                                        "periodSeconds": 10,
+                                        "successThreshold": 1,
+                                        "timeoutSeconds": 1
+                                    },
+                                    "name": "main",
+                                    "ports": [
+                                        {
+                                            "containerPort": 8000,
+                                            "name": "http",
+                                            "protocol": "TCP"
+                                        },
+                                        {
+                                            "containerPort": 9090,
+                                            "name": "system",
+                                            "protocol": "TCP"
+                                        }
+                                    ],
+                                    "readinessProbe": {
+                                        "failureThreshold": 3,
+                                        "httpGet": {
+                                            "path": "/health",
+                                            "port": 9090,
+                                            "scheme": "HTTP"
+                                        },
+                                        "periodSeconds": 10,
+                                        "successThreshold": 1,
+                                        "timeoutSeconds": 1
+                                    },
+                                    "resources": {
+                                        "limits": {
+                                            "nvidia.com/gpu": "4",
+                                            "rdma/rdma_shared_device_ib": "1"
+                                        },
+                                        "requests": {
+                                            "cpu": "16",
+                                            "memory": "256Gi",
+                                            "nvidia.com/gpu": "4",
+                                            "rdma/rdma_shared_device_ib": "1"
+                                        }
+                                    },
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                }
+                            ],
+                            "dnsPolicy": "ClusterFirst",
+                            "enableServiceLinks": true,
+                            "priority": 0,
+                            "restartPolicy": "Always",
+                            "schedulerName": "default-scheduler",
+                            "securityContext": {
+                                "fsGroup": 1000,
+                                "runAsGroup": 1000,
+                                "runAsNonRoot": true,
+                                "runAsUser": 1000
+                            },
+                            "serviceAccount": "llama70b-disagg-vllmdecodeworker",
+                            "serviceAccountName": "llama70b-disagg-vllmdecodeworker",
+                            "terminationGracePeriodSeconds": 5,
+                            "tolerations": [
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/not-ready",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                },
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/unreachable",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                }
+                            ]
+                        }
+                    }
+                },
+                "status": {
+                    "availableReplicas": 2,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:24Z",
+                            "lastUpdateTime": "2026-08-03T09:00:24Z",
+                            "message": "Deployment has minimum availability.",
+                            "reason": "MinimumReplicasAvailable",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:24Z",
+                            "lastUpdateTime": "2026-08-03T09:00:24Z",
+                            "message": "ReplicaSet \"llama70b-disagg-vllmdecodeworker-b92c2crgzm\" has successfully progressed.",
+                            "reason": "NewReplicaSetAvailable",
+                            "status": "True",
+                            "type": "Progressing"
+                        }
+                    ],
+                    "observedGeneration": 1,
+                    "readyReplicas": 2,
+                    "replicas": 2,
+                    "updatedReplicas": 2
+                }
+            },
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {
+                    "annotations": {
+                        "deployment.kubernetes.io/revision": "1"
+                    },
+                    "creationTimestamp": "2026-08-03T09:00:16Z",
+                    "generation": 1,
+                    "labels": {
+                        "app": "llama70b-disagg-vllmprefillworker"
+                    },
+                    "name": "llama70b-disagg-vllmprefillworker",
+                    "namespace": "inference",
+                    "resourceVersion": "5056441",
+                    "uid": "9edb0bfe-a8c0-d6b9-b380-2e16771dc6f9"
+                },
+                "spec": {
+                    "progressDeadlineSeconds": 600,
+                    "replicas": 1,
+                    "revisionHistoryLimit": 10,
+                    "selector": {
+                        "matchLabels": {
+                            "app": "llama70b-disagg-vllmprefillworker"
+                        }
+                    },
+                    "strategy": {
+                        "rollingUpdate": {
+                            "maxSurge": "25%",
+                            "maxUnavailable": "25%"
+                        },
+                        "type": "RollingUpdate"
+                    },
+                    "template": {
+                        "metadata": {
+                            "labels": {
+                                "app": "llama70b-disagg-vllmprefillworker",
+                                "nvidia.com/dynamo-component-type": "prefill"
+                            }
+                        },
+                        "spec": {
+                            "containers": [
+                                {
+                                    "env": [
+                                        {
+                                            "name": "DYN_DISCOVERY_BACKEND",
+                                            "value": "kubernetes"
+                                        },
+                                        {
+                                            "name": "DYN_NAMESPACE",
+                                            "value": "llama70b-disagg"
+                                        },
+                                        {
+                                            "name": "DYN_SYSTEM_PORT",
+                                            "value": "9090"
+                                        },
+                                        {
+                                            "name": "DYN_WORKER_ROLE",
+                                            "value": "prefill"
+                                        },
+                                        {
+                                            "name": "NATS_SERVER",
+                                            "value": "nats://dynamo-platform-nats.dynamo-system:4222"
+                                        },
+                                        {
+                                            "name": "UCX_NET_DEVICES",
+                                            "value": "mlx5_0:1,mlx5_1:1"
+                                        },
+                                        {
+                                            "name": "VLLM_TENSOR_PARALLEL_SIZE",
+                                            "value": "4"
+                                        }
+                                    ],
+                                    "image": "nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "livenessProbe": {
+                                        "failureThreshold": 3,
+                                        "httpGet": {
+                                            "path": "/health",
+                                            "port": 9090,
+                                            "scheme": "HTTP"
+                                        },
+                                        "periodSeconds": 10,
+                                        "successThreshold": 1,
+                                        "timeoutSeconds": 1
+                                    },
+                                    "name": "main",
+                                    "readinessProbe": {
+                                        "failureThreshold": 3,
+                                        "httpGet": {
+                                            "path": "/health",
+                                            "port": 9090,
+                                            "scheme": "HTTP"
+                                        },
+                                        "periodSeconds": 10,
+                                        "successThreshold": 1,
+                                        "timeoutSeconds": 1
+                                    },
+                                    "resources": {
+                                        "limits": {
+                                            "nvidia.com/gpu": "4",
+                                            "rdma/rdma_shared_device_ib": "1"
+                                        },
+                                        "requests": {
+                                            "cpu": "16",
+                                            "memory": "256Gi",
+                                            "nvidia.com/gpu": "4",
+                                            "rdma/rdma_shared_device_ib": "1"
+                                        }
+                                    },
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                }
+                            ],
+                            "dnsPolicy": "ClusterFirst",
+                            "enableServiceLinks": true,
+                            "priority": 0,
+                            "restartPolicy": "Always",
+                            "schedulerName": "default-scheduler",
+                            "securityContext": {
+                                "fsGroup": 1000,
+                                "runAsGroup": 1000,
+                                "runAsNonRoot": true,
+                                "runAsUser": 1000
+                            },
+                            "serviceAccount": "llama70b-disagg-vllmprefillworker",
+                            "serviceAccountName": "llama70b-disagg-vllmprefillworker",
+                            "terminationGracePeriodSeconds": 5,
+                            "tolerations": [
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/not-ready",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                },
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/unreachable",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                }
+                            ]
+                        }
+                    }
+                },
+                "status": {
+                    "availableReplicas": 1,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:16Z",
+                            "lastUpdateTime": "2026-08-03T09:00:16Z",
+                            "message": "Deployment has minimum availability.",
+                            "reason": "MinimumReplicasAvailable",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:16Z",
+                            "lastUpdateTime": "2026-08-03T09:00:16Z",
+                            "message": "ReplicaSet \"llama70b-disagg-vllmprefillworker-mz7hgjbdpz\" has successfully progressed.",
+                            "reason": "NewReplicaSetAvailable",
+                            "status": "True",
+                            "type": "Progressing"
+                        }
+                    ],
+                    "observedGeneration": 1,
+                    "readyReplicas": 1,
+                    "replicas": 1,
+                    "updatedReplicas": 1
+                }
+            },
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {
+                    "annotations": {
+                        "deployment.kubernetes.io/revision": "1"
+                    },
+                    "creationTimestamp": "2026-08-03T09:01:22Z",
+                    "generation": 1,
+                    "labels": {
+                        "app": "llama70b-epp"
+                    },
+                    "name": "llama70b-epp",
+                    "namespace": "inference",
+                    "resourceVersion": "5167555",
+                    "uid": "307f69f6-f782-2703-36ff-a55017f8bdca"
+                },
+                "spec": {
+                    "progressDeadlineSeconds": 600,
+                    "replicas": 1,
+                    "revisionHistoryLimit": 10,
+                    "selector": {
+                        "matchLabels": {
+                            "app": "llama70b-epp"
+                        }
+                    },
+                    "strategy": {
+                        "rollingUpdate": {
+                            "maxSurge": "25%",
+                            "maxUnavailable": "25%"
+                        },
+                        "type": "RollingUpdate"
+                    },
+                    "template": {
+                        "metadata": {
+                            "labels": {
+                                "app": "llama70b-epp",
+                                "app.kubernetes.io/managed-by": "f5-cne-controller",
+                                "inference.k8s.f5.com/f5epp": "llama70b"
+                            }
+                        },
+                        "spec": {
+                            "containers": [
+                                {
+                                    "env": [
+                                        {
+                                            "name": "ENGINE",
+                                            "value": "dynamo"
+                                        },
+                                        {
+                                            "name": "NATS_URL",
+                                            "value": "nats://dynamo-platform-nats.dynamo-system:4222"
+                                        },
+                                        {
+                                            "name": "POOL_NAME",
+                                            "value": "llama70b"
+                                        },
+                                        {
+                                            "name": "POOL_NAMESPACE",
+                                            "value": "inference"
+                                        }
+                                    ],
+                                    "image": "repo.f5.com/images/f5-epp:v15.1016.2-0.9.79",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "epp",
+                                    "ports": [
+                                        {
+                                            "containerPort": 9002,
+                                            "name": "grpc-ext-proc",
+                                            "protocol": "TCP"
+                                        },
+                                        {
+                                            "containerPort": 9003,
+                                            "name": "grpc-health",
+                                            "protocol": "TCP"
+                                        },
+                                        {
+                                            "containerPort": 9090,
+                                            "name": "metrics",
+                                            "protocol": "TCP"
+                                        }
+                                    ],
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                }
+                            ],
+                            "dnsPolicy": "ClusterFirst",
+                            "enableServiceLinks": true,
+                            "nodeSelector": {
+                                "nordlys.ai/pool": "system"
+                            },
+                            "priority": 0,
+                            "restartPolicy": "Always",
+                            "schedulerName": "default-scheduler",
+                            "securityContext": {
+                                "fsGroup": 1000,
+                                "runAsGroup": 1000,
+                                "runAsNonRoot": true,
+                                "runAsUser": 1000
+                            },
+                            "serviceAccount": "llama70b-epp",
+                            "serviceAccountName": "llama70b-epp",
+                            "terminationGracePeriodSeconds": 5,
+                            "tolerations": [
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/not-ready",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                },
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/unreachable",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                }
+                            ]
+                        }
+                    }
+                },
+                "status": {
+                    "availableReplicas": 1,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-03T09:01:22Z",
+                            "lastUpdateTime": "2026-08-03T09:01:22Z",
+                            "message": "Deployment has minimum availability.",
+                            "reason": "MinimumReplicasAvailable",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-08-03T09:01:22Z",
+                            "lastUpdateTime": "2026-08-03T09:01:22Z",
+                            "message": "ReplicaSet \"llama70b-epp-s4gwgktftr\" has successfully progressed.",
+                            "reason": "NewReplicaSetAvailable",
+                            "status": "True",
+                            "type": "Progressing"
+                        }
+                    ],
+                    "observedGeneration": 1,
+                    "readyReplicas": 1,
+                    "replicas": 1,
+                    "updatedReplicas": 1
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - pods
+  - -n
+  - inference
+  - -l
+  - app=llama70b-epp
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:01:27Z",
+                    "generateName": "llama70b-epp-s4gwgktftr-",
+                    "labels": {
+                        "app": "llama70b-epp",
+                        "app.kubernetes.io/managed-by": "f5-cne-controller",
+                        "inference.k8s.f5.com/f5epp": "llama70b",
+                        "pod-template-hash": "s4gwgktftr"
+                    },
+                    "name": "llama70b-epp-s4gwgktftr-m49m9",
+                    "namespace": "inference",
+                    "ownerReferences": [
+                        {
+                            "apiVersion": "apps/v1",
+                            "blockOwnerDeletion": true,
+                            "controller": true,
+                            "kind": "ReplicaSet",
+                            "name": "llama70b-epp-s4gwgktftr",
+                            "uid": "8bcc926b-8639-2e84-d029-dff2c6a9f209"
+                        }
+                    ],
+                    "resourceVersion": "2659082",
+                    "uid": "2e14b35b-9655-d419-2e5a-20f83ce57a12"
+                },
+                "spec": {
+                    "containers": [
+                        {
+                            "env": [
+                                {
+                                    "name": "ENGINE",
+                                    "value": "dynamo"
+                                },
+                                {
+                                    "name": "NATS_URL",
+                                    "value": "nats://dynamo-platform-nats.dynamo-system:4222"
+                                },
+                                {
+                                    "name": "POOL_NAME",
+                                    "value": "llama70b"
+                                },
+                                {
+                                    "name": "POOL_NAMESPACE",
+                                    "value": "inference"
+                                }
+                            ],
+                            "image": "repo.f5.com/images/f5-epp:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "epp",
+                            "ports": [
+                                {
+                                    "containerPort": 9002,
+                                    "name": "grpc-ext-proc",
+                                    "protocol": "TCP"
+                                },
+                                {
+                                    "containerPort": 9003,
+                                    "name": "grpc-health",
+                                    "protocol": "TCP"
+                                },
+                                {
+                                    "containerPort": 9090,
+                                    "name": "metrics",
+                                    "protocol": "TCP"
+                                }
+                            ],
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        }
+                    ],
+                    "dnsPolicy": "ClusterFirst",
+                    "enableServiceLinks": true,
+                    "nodeName": "osl1-r07-svc02",
+                    "nodeSelector": {
+                        "nordlys.ai/pool": "system"
+                    },
+                    "priority": 0,
+                    "restartPolicy": "Always",
+                    "schedulerName": "default-scheduler",
+                    "securityContext": {
+                        "fsGroup": 1000,
+                        "runAsGroup": 1000,
+                        "runAsNonRoot": true,
+                        "runAsUser": 1000
+                    },
+                    "serviceAccount": "llama70b-epp",
+                    "serviceAccountName": "llama70b-epp",
+                    "terminationGracePeriodSeconds": 5,
+                    "tolerations": [
+                        {
+                            "effect": "NoExecute",
+                            "key": "node.kubernetes.io/not-ready",
+                            "operator": "Exists",
+                            "tolerationSeconds": 300
+                        },
+                        {
+                            "effect": "NoExecute",
+                            "key": "node.kubernetes.io/unreachable",
+                            "operator": "Exists",
+                            "tolerationSeconds": 300
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:01:27Z",
+                            "status": "True",
+                            "type": "PodReadyToStartContainers"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:01:27Z",
+                            "status": "True",
+                            "type": "Initialized"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:01:27Z",
+                            "status": "True",
+                            "type": "Ready"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:01:27Z",
+                            "status": "True",
+                            "type": "ContainersReady"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:01:27Z",
+                            "status": "True",
+                            "type": "PodScheduled"
+                        }
+                    ],
+                    "containerStatuses": [
+                        {
+                            "containerID": "containerd://0f5fbbf7bee63b7c53d7ede2b998910473323c6031203efaccb3665391df318a",
+                            "image": "repo.f5.com/images/f5-epp:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/f5-epp@sha256:fde760053b49b684738c9065b7225533918a732fb8a342d2a6d0c678d56a4c53",
+                            "lastState": {},
+                            "name": "epp",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:35Z"
+                                }
+                            }
+                        }
+                    ],
+                    "hostIP": "10.128.121.113",
+                    "hostIPs": [
+                        {
+                            "ip": "10.128.121.113"
+                        }
+                    ],
+                    "phase": "Running",
+                    "podIP": "10.8.209.25",
+                    "podIPs": [
+                        {
+                            "ip": "10.8.209.25"
+                        }
+                    ],
+                    "qosClass": "Burstable",
+                    "startTime": "2026-08-03T09:01:27Z"
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - logs
+  - -n
+  - inference
+  - llama70b-epp-s4gwgktftr-m49m9
+  - -c
+  - epp
+  - --timestamps
+  - --since=5m
+  - --tail=100
+  rc: 1
+  stdout: ''
+  stderr: |
+    Error from server (Forbidden): pods "llama70b-epp-s4gwgktftr-m49m9" is forbidden: User "system:serviceaccount:runwhen:rw-viewer" cannot get resource "pods/log" in API group "" in the namespace "inference"
+expect:
+  status: partial
+  errorCodes:
+  - permission_denied
+  outputs:
+    eppLogs:
+      items:
+        $containsWhere:
+          epp: llama70b-epp
+          pods:
+            $containsWhere:
+              logsRead: false
+          facts:
+            natsAuthorizationErrors:
+              count: 0

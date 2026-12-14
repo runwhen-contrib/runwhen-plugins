@@ -1,0 +1,74 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: kubernetes/kubeconfig
+  timeout: 60s
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most policies a list output returns" }
+tasks:
+  - name: policy-attachments
+    title: SecPolicy and NetPolicy attachments
+    description: >-
+      Every SecPolicy and NetPolicy (gateway.k8s.f5.com/v1alpha1), one row per target: the target
+      (Gateway, GatewayClass or EgressGateway, with listener section) and whether it exists and has
+      that listener; each extension (F5BigFwPolicy, F5BigLogProfile, F5BigDdosGlobal, F5BigCneIrule,
+      F5BigPersistenceProfile, F5BigTcpSetting) with whether it exists in the policy's namespace and
+      is READY; the controller's Accepted from status.ancestors when it writes one; problems (a
+      missing target, listener or extension, an F5BigDdosGlobal attached to anything but a
+      GatewayClass, a cross-namespace target without the allowed-cross-namespace label); and the
+      oldest-wins conflicts (two policies with the same extension kind on the same target: the newer
+      one is overriddenBy the older). effectiveByTarget lists what each target actually gets.
+      Read-only.
+    script: scripts/policy_attachments.py
+    tags: [security, secpolicy, netpolicy, afm, irule]
+    readOnly: true
+    permissions:
+      - { apiGroups: [gateway.k8s.f5.com], resources: [secpolicies, netpolicies, egressgateways], verbs: [list] }
+      - { apiGroups: [k8s.f5net.com], resources: [f5-big-fw-policies, f5-big-log-profiles, f5-big-ddos-globals, f5-big-cne-irules, f5-big-persistence-profiles, f5-big-tcp-settings], verbs: [list] }
+      - { apiGroups: [gateway.networking.k8s.io], resources: [gateways, gatewayclasses], verbs: [list] }
+    inputs:
+      namespace: { type: string, default: "", description: "Namespace of the policies; empty for every namespace" }
+    outputs:
+      attachments: { schema: ./schemas/attachments.v1.json, description: "One row per policy target with extensions, problems and conflicts; the effective extensions per target" }
+
+  - name: firewall-policies
+    title: AFM firewall policies, rule lists and address lists
+    description: >-
+      Every F5BigFwPolicy (k8s.f5net.com/v1, plural f5-big-fw-policies): READY and the controller's
+      message, each rule (name, action accept/accept-decisively/reject/drop, protocol, source and
+      destination addresses, address lists, ports, port lists, namespaces, logging, rule list), the
+      address lists, port lists and rule lists a rule names that do not exist, and the SecPolicies
+      that attach it (a policy nobody attaches enforces nothing). Also F5BigGlobalOptions' firewall
+      default action and logging. Use it when a tenant's traffic is rejected at the Gateway or a
+      source should be blocked and is not. Read-only.
+    script: scripts/firewall_policies.py
+    tags: [security, afm, firewall, rules]
+    readOnly: true
+    permissions:
+      - { apiGroups: [k8s.f5net.com], resources: [f5-big-fw-policies, f5-big-fw-rulelists, f5-big-cne-addresslists, f5-big-cne-portlists, f5-big-global-optionses], verbs: [list] }
+      - { apiGroups: [gateway.k8s.f5.com], resources: [secpolicies], verbs: [list] }
+    inputs:
+      namespace: { type: string, default: "", description: "Namespace of the firewall policies; empty for every namespace" }
+    outputs:
+      firewall: { schema: ./schemas/firewall.v1.json, description: "total, omitted and items: per policy its rules, unresolved lists and attachments; global firewall options" }
+
+  - name: ddos-logging
+    title: DDoS protection, log profiles and HSL publishers
+    description: >-
+      Every F5BigDdosGlobal (vectors with state detection-only or mitigation and thresholds, software
+      or hardware mitigation, HSL publisher and whether it exists, attaching SecPolicies),
+      F5BigLogProfile (publisher and whether it exists, firewall logging and which events are on or
+      off) and F5BigLogHslpub (pools and their endpoints, syslog and IPFIX outputs with format,
+      protocol and whether their pool exists, and the ids token counting can name), each with READY
+      and the controller's message. Use it when firewall or DDoS events stop reaching the SIEM or a
+      flood is not mitigated. Read-only.
+    script: scripts/ddos_logging.py
+    tags: [security, ddos, logging, hsl, siem]
+    readOnly: true
+    permissions:
+      - { apiGroups: [k8s.f5net.com], resources: [f5-big-ddos-globals, f5-big-log-profiles, f5-big-log-hslpubs], verbs: [list] }
+      - { apiGroups: [gateway.k8s.f5.com], resources: [secpolicies], verbs: [list] }
+    inputs:
+      namespace: { type: string, default: "", description: "Namespace of the CRs (e.g. f5-bnk); empty for every namespace" }
+    outputs:
+      ddosLogging: { schema: ./schemas/ddos-logging.v1.json, description: "DDoS globals, log profiles and HSL publishers with references resolved" }

@@ -1,0 +1,1361 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory),
+# scenario healthy. calls hold what kubectl printed; expect.outputs asserts the facts
+# the task exists to find.
+resource: kubernetes/connections/sut-215
+now: '2026-12-14T23:33:34.227Z'
+calls:
+- argv:
+  - kubectl
+  - get
+  - f5-big-analyzers.k8s.f5net.com
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - httproutes.gateway.networking.k8s.io
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "annotations": {
+                        "k8s.f5.com/sse-enabled": "true"
+                    },
+                    "creationTimestamp": "2026-12-05T10:31:00Z",
+                    "name": "ardent-chat",
+                    "namespace": "tenant-ardent",
+                    "resourceVersion": "3035755",
+                    "uid": "ceccc1f6-3df9-f5ab-438d-209bbc9bc646"
+                },
+                "spec": {
+                    "hostnames": [
+                        "ardent.api.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "ardent-gw",
+                            "sectionName": "ardent-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "group": "inference.networking.k8s.io",
+                                    "kind": "InferencePool",
+                                    "name": "llama70b",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/chat/completions"
+                                    }
+                                }
+                            ],
+                            "timeouts": {
+                                "request": "600s"
+                            }
+                        },
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "llama70b-disagg-frontend",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/models"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "ardent-gw",
+                                "sectionName": "ardent-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "creationTimestamp": "2026-12-05T10:31:00Z",
+                    "name": "ardent-retrieval",
+                    "namespace": "tenant-ardent",
+                    "resourceVersion": "5674593",
+                    "uid": "aa6ed85c-1f99-a321-1bc1-811656dcb869"
+                },
+                "spec": {
+                    "hostnames": [
+                        "ardent.api.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "ardent-gw",
+                            "sectionName": "ardent-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "nv-embedqa-e5-v5",
+                                    "namespace": "nim-shared",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/embeddings"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "llama-3-2-nv-rerankqa-1b-v2",
+                                    "namespace": "nim-shared",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/ranking"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "ardent-gw",
+                                "sectionName": "ardent-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "annotations": {
+                        "k8s.f5.com/sse-enabled": "true"
+                    },
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "corvex-chat",
+                    "namespace": "tenant-corvex",
+                    "resourceVersion": "1687080",
+                    "uid": "706d303b-80b1-2528-de67-b38b06fd6c09"
+                },
+                "spec": {
+                    "hostnames": [
+                        "corvex.api.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "corvex-gw",
+                            "sectionName": "corvex-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "group": "inference.networking.k8s.io",
+                                    "kind": "InferencePool",
+                                    "name": "llama70b",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/chat/completions"
+                                    }
+                                }
+                            ],
+                            "timeouts": {
+                                "request": "600s"
+                            }
+                        },
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "llama70b-disagg-frontend",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/models"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "corvex-gw",
+                                "sectionName": "corvex-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "corvex-embed",
+                    "namespace": "tenant-corvex",
+                    "resourceVersion": "5832030",
+                    "uid": "93fb7bf6-1925-5ede-1899-0d65d48209c4"
+                },
+                "spec": {
+                    "hostnames": [
+                        "corvex.api.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "corvex-gw",
+                            "sectionName": "corvex-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "nv-embedqa-e5-v5",
+                                    "namespace": "nim-shared",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/embeddings"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "corvex-gw",
+                                "sectionName": "corvex-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "annotations": {
+                        "k8s.f5.com/sse-enabled": "true"
+                    },
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "halberd-claims",
+                    "namespace": "tenant-halberd",
+                    "resourceVersion": "5703173",
+                    "uid": "36f8d6e0-41c3-88c5-4eb3-aa8a6f408a2e"
+                },
+                "spec": {
+                    "hostnames": [
+                        "claims.halberd.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "halberd-gw",
+                            "sectionName": "halberd-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "halberd-claims-assistant",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1"
+                                    }
+                                }
+                            ],
+                            "timeouts": {
+                                "request": "600s"
+                            }
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "halberd-gw",
+                                "sectionName": "halberd-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "annotations": {
+                        "k8s.f5.com/sse-enabled": "true"
+                    },
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "halberd-mcp",
+                    "namespace": "tenant-halberd",
+                    "resourceVersion": "1696815",
+                    "uid": "4d2ae657-c12b-85af-79bc-ccef60032cbe"
+                },
+                "spec": {
+                    "hostnames": [
+                        "claims.halberd.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "halberd-gw",
+                            "sectionName": "mcp-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "claims-mcp-server",
+                                    "port": 8080
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/mcp"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "halberd-gw",
+                                "sectionName": "mcp-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "annotations": {
+                        "k8s.f5.com/sse-enabled": "true"
+                    },
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "quillon-chat",
+                    "namespace": "tenant-quillon",
+                    "resourceVersion": "9314715",
+                    "uid": "6ab82645-cecd-cd1b-6691-3495e90df198"
+                },
+                "spec": {
+                    "hostnames": [
+                        "quillon.api.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "quillon-gw",
+                            "sectionName": "quillon-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "group": "inference.networking.k8s.io",
+                                    "kind": "InferencePool",
+                                    "name": "llama70b",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/chat/completions"
+                                    }
+                                }
+                            ],
+                            "timeouts": {
+                                "request": "600s"
+                            }
+                        },
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "llama70b-disagg-frontend",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/models"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "quillon-gw",
+                                "sectionName": "quillon-https"
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - cneinstances.k8s.f5.com
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "k8s.f5.com/v1",
+                "kind": "CNEInstance",
+                "metadata": {
+                    "creationTimestamp": "2026-08-05T10:14:00Z",
+                    "name": "f5-bnk-instance",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "6727690",
+                    "uid": "53a30059-c49f-6e0a-331c-e18c5ba1e2d0"
+                },
+                "spec": {
+                    "advanced": {
+                        "cneController": {
+                            "env": [
+                                {
+                                    "name": "TMM_DEFAULT_MTU",
+                                    "value": "9000"
+                                },
+                                {
+                                    "name": "USE_GATEWAY_SETTINGS",
+                                    "value": "true"
+                                }
+                            ]
+                        },
+                        "demoMode": {
+                            "enabled": false
+                        },
+                        "maintenanceMode": {
+                            "enabled": false
+                        },
+                        "pseudoCNI": {
+                            "env": [
+                                {
+                                    "name": "EXCLUDE_CIDR",
+                                    "value": "10.8.0.0/16,10.12.0.0/16"
+                                }
+                            ]
+                        },
+                        "tmm": {
+                            "env": [
+                                {
+                                    "name": "TMM_DEFAULT_MTU",
+                                    "value": "9000"
+                                },
+                                {
+                                    "name": "ZEBOS_STATE",
+                                    "value": "legacy"
+                                },
+                                {
+                                    "name": "TMM_K8S_ROUTES",
+                                    "value": "10.8.0.0/16,10.12.0.0/16"
+                                }
+                            ]
+                        }
+                    },
+                    "certificate": {
+                        "clusterIssuer": "f5-cne-internal-ca"
+                    },
+                    "coreCollection": {
+                        "enabled": true
+                    },
+                    "deploymentSize": "Large",
+                    "dpu": {
+                        "enabled": true
+                    },
+                    "dynamicRouting": {
+                        "enabled": true
+                    },
+                    "eppNamespaces": [
+                        "inference"
+                    ],
+                    "firewallACL": {
+                        "enabled": true
+                    },
+                    "manifestVersion": "2.4.3",
+                    "networkAttachments": [
+                        "sf-external",
+                        "sf-internal"
+                    ],
+                    "product": {
+                        "gatewayAPI": true,
+                        "type": "BNK"
+                    },
+                    "pseudoCNI": {
+                        "enabled": true
+                    },
+                    "registry": {
+                        "imagePullPolicy": "IfNotPresent",
+                        "imagePullSecrets": [
+                            {
+                                "name": "far-pull-secret"
+                            }
+                        ],
+                        "uri": "repo.f5.com"
+                    },
+                    "storageClassName": "local-path",
+                    "telemetry": {
+                        "loggingSubsystem": {
+                            "enabled": true
+                        },
+                        "metricSubsystem": {
+                            "enabled": true,
+                            "exporter": "PrometheusScrape"
+                        }
+                    },
+                    "tmmReplicas": 1,
+                    "wholeCluster": true
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Environment Discovery completed successfully",
+                            "observedGeneration": 7,
+                            "reason": "EnvDiscoverySucceeded",
+                            "status": "True",
+                            "type": "EnvDiscoverySummary"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Environment Discovery completed successfully",
+                            "observedGeneration": 7,
+                            "reason": "EnvDiscoverySucceeded",
+                            "status": "True",
+                            "type": "EnvDiscovery-osl1-r07-gpu01-bf3"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Environment Discovery completed successfully",
+                            "observedGeneration": 7,
+                            "reason": "EnvDiscoverySucceeded",
+                            "status": "True",
+                            "type": "EnvDiscovery-osl1-r07-gpu02-bf3"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Environment Discovery completed successfully",
+                            "observedGeneration": 7,
+                            "reason": "EnvDiscoverySucceeded",
+                            "status": "True",
+                            "type": "EnvDiscovery-osl1-r07-gpu03-bf3"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Environment Discovery completed successfully",
+                            "observedGeneration": 7,
+                            "reason": "EnvDiscoverySucceeded",
+                            "status": "True",
+                            "type": "EnvDiscovery-osl1-r07-gpu04-bf3"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Initial processing performed",
+                            "observedGeneration": 7,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Reconciled",
+                            "status": "True",
+                            "type": "Reconciled"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "CRDInstallerAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "F5IngressAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "F5TmmAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "NodeLabelerAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "ObserverAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "AfmAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "OtelCollectorAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "FluentdAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "RabbitmqAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "DSSMAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "CRDConversionAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "CwcAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "IPAMControllerAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "CoremondAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "CSRCAvailable"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - deployments.apps
+  - -n
+  - f5-bnk
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {
+                    "annotations": {
+                        "deployment.kubernetes.io/revision": "1"
+                    },
+                    "creationTimestamp": "2026-08-03T09:00:47Z",
+                    "generation": 1,
+                    "labels": {
+                        "app": "f5-afm"
+                    },
+                    "name": "f5-afm",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "6582723",
+                    "uid": "10891726-cd77-ca03-74ff-8b846c605f66"
+                },
+                "spec": {
+                    "progressDeadlineSeconds": 600,
+                    "replicas": 1,
+                    "revisionHistoryLimit": 10,
+                    "selector": {
+                        "matchLabels": {
+                            "app": "f5-afm"
+                        }
+                    },
+                    "strategy": {
+                        "rollingUpdate": {
+                            "maxSurge": "25%",
+                            "maxUnavailable": "25%"
+                        },
+                        "type": "RollingUpdate"
+                    },
+                    "template": {
+                        "metadata": {
+                            "labels": {
+                                "app": "f5-afm"
+                            }
+                        },
+                        "spec": {
+                            "containers": [
+                                {
+                                    "image": "repo.f5.com/images/f5-afm:v15.1016.2-0.9.79",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-afm",
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                },
+                                {
+                                    "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-fluentbit",
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                }
+                            ],
+                            "dnsPolicy": "ClusterFirst",
+                            "enableServiceLinks": true,
+                            "nodeSelector": {
+                                "nordlys.ai/pool": "system"
+                            },
+                            "priority": 0,
+                            "restartPolicy": "Always",
+                            "schedulerName": "default-scheduler",
+                            "securityContext": {
+                                "fsGroup": 1000,
+                                "runAsGroup": 1000,
+                                "runAsNonRoot": true,
+                                "runAsUser": 1000
+                            },
+                            "serviceAccount": "f5-afm",
+                            "serviceAccountName": "f5-afm",
+                            "terminationGracePeriodSeconds": 5,
+                            "tolerations": [
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/not-ready",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                },
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/unreachable",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                }
+                            ]
+                        }
+                    }
+                },
+                "status": {
+                    "availableReplicas": 1,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:47Z",
+                            "lastUpdateTime": "2026-08-03T09:00:47Z",
+                            "message": "Deployment has minimum availability.",
+                            "reason": "MinimumReplicasAvailable",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:47Z",
+                            "lastUpdateTime": "2026-08-03T09:00:47Z",
+                            "message": "ReplicaSet \"f5-afm-25swn2htbq\" has successfully progressed.",
+                            "reason": "NewReplicaSetAvailable",
+                            "status": "True",
+                            "type": "Progressing"
+                        }
+                    ],
+                    "observedGeneration": 1,
+                    "readyReplicas": 1,
+                    "replicas": 1,
+                    "updatedReplicas": 1
+                }
+            },
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {
+                    "annotations": {
+                        "deployment.kubernetes.io/revision": "1"
+                    },
+                    "creationTimestamp": "2026-08-03T09:00:34Z",
+                    "generation": 1,
+                    "labels": {
+                        "app": "f5-cne-controller"
+                    },
+                    "name": "f5-cne-controller",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "1835265",
+                    "uid": "3ffd6d69-7701-7ac1-3572-6c9efcfa94d8"
+                },
+                "spec": {
+                    "progressDeadlineSeconds": 600,
+                    "replicas": 1,
+                    "revisionHistoryLimit": 10,
+                    "selector": {
+                        "matchLabels": {
+                            "app": "f5-cne-controller"
+                        }
+                    },
+                    "strategy": {
+                        "rollingUpdate": {
+                            "maxSurge": "25%",
+                            "maxUnavailable": "25%"
+                        },
+                        "type": "RollingUpdate"
+                    },
+                    "template": {
+                        "metadata": {
+                            "labels": {
+                                "app": "f5-cne-controller",
+                                "app.kubernetes.io/name": "f5-cne-controller"
+                            }
+                        },
+                        "spec": {
+                            "containers": [
+                                {
+                                    "image": "repo.f5.com/images/f5ingress:v15.1016.2-0.9.79",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-cne-controller",
+                                    "ports": [
+                                        {
+                                            "containerPort": 8443,
+                                            "name": "webhook",
+                                            "protocol": "TCP"
+                                        }
+                                    ],
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                },
+                                {
+                                    "image": "repo.f5.com/images/f5ing-tmm-pod-manager:v15.1016.2-0.9.79",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-tmm-pod-manager",
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                },
+                                {
+                                    "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-fluentbit",
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                }
+                            ],
+                            "dnsPolicy": "ClusterFirst",
+                            "enableServiceLinks": true,
+                            "nodeSelector": {
+                                "nordlys.ai/pool": "system"
+                            },
+                            "priority": 0,
+                            "restartPolicy": "Always",
+                            "schedulerName": "default-scheduler",
+                            "securityContext": {
+                                "fsGroup": 1000,
+                                "runAsGroup": 1000,
+                                "runAsNonRoot": true,
+                                "runAsUser": 1000
+                            },
+                            "serviceAccount": "f5-cne-controller",
+                            "serviceAccountName": "f5-cne-controller",
+                            "terminationGracePeriodSeconds": 5,
+                            "tolerations": [
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/not-ready",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                },
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/unreachable",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                }
+                            ]
+                        }
+                    }
+                },
+                "status": {
+                    "availableReplicas": 1,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:34Z",
+                            "lastUpdateTime": "2026-08-03T09:00:34Z",
+                            "message": "Deployment has minimum availability.",
+                            "reason": "MinimumReplicasAvailable",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:34Z",
+                            "lastUpdateTime": "2026-08-03T09:00:34Z",
+                            "message": "ReplicaSet \"f5-cne-controller-6px4rmx6tc\" has successfully progressed.",
+                            "reason": "NewReplicaSetAvailable",
+                            "status": "True",
+                            "type": "Progressing"
+                        }
+                    ],
+                    "observedGeneration": 1,
+                    "readyReplicas": 1,
+                    "replicas": 1,
+                    "updatedReplicas": 1
+                }
+            },
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {
+                    "annotations": {
+                        "deployment.kubernetes.io/revision": "1"
+                    },
+                    "creationTimestamp": "2026-08-03T09:00:16Z",
+                    "generation": 1,
+                    "labels": {
+                        "app": "f5-downloader"
+                    },
+                    "name": "f5-downloader",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "9495922",
+                    "uid": "bf540ecd-a93f-08b2-bb26-5bcead999437"
+                },
+                "spec": {
+                    "progressDeadlineSeconds": 600,
+                    "replicas": 1,
+                    "revisionHistoryLimit": 10,
+                    "selector": {
+                        "matchLabels": {
+                            "app": "f5-downloader"
+                        }
+                    },
+                    "strategy": {
+                        "rollingUpdate": {
+                            "maxSurge": "25%",
+                            "maxUnavailable": "25%"
+                        },
+                        "type": "RollingUpdate"
+                    },
+                    "template": {
+                        "metadata": {
+                            "labels": {
+                                "app": "f5-downloader"
+                            }
+                        },
+                        "spec": {
+                            "containers": [
+                                {
+                                    "image": "repo.f5.com/images/f5-downloader:v15.1016.2-0.9.79",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-downloader",
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                },
+                                {
+                                    "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-fluentbit",
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                }
+                            ],
+                            "dnsPolicy": "ClusterFirst",
+                            "enableServiceLinks": true,
+                            "nodeSelector": {
+                                "nordlys.ai/pool": "system"
+                            },
+                            "priority": 0,
+                            "restartPolicy": "Always",
+                            "schedulerName": "default-scheduler",
+                            "securityContext": {
+                                "fsGroup": 1000,
+                                "runAsGroup": 1000,
+                                "runAsNonRoot": true,
+                                "runAsUser": 1000
+                            },
+                            "serviceAccount": "f5-downloader",
+                            "serviceAccountName": "f5-downloader",
+                            "terminationGracePeriodSeconds": 5,
+                            "tolerations": [
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/not-ready",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                },
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/unreachable",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                }
+                            ]
+                        }
+                    }
+                },
+                "status": {
+                    "availableReplicas": 1,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:16Z",
+                            "lastUpdateTime": "2026-08-03T09:00:16Z",
+                            "message": "Deployment has minimum availability.",
+                            "reason": "MinimumReplicasAvailable",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:16Z",
+                            "lastUpdateTime": "2026-08-03T09:00:16Z",
+                            "message": "ReplicaSet \"f5-downloader-zxb9ftdfcv\" has successfully progressed.",
+                            "reason": "NewReplicaSetAvailable",
+                            "status": "True",
+                            "type": "Progressing"
+                        }
+                    ],
+                    "observedGeneration": 1,
+                    "readyReplicas": 1,
+                    "replicas": 1,
+                    "updatedReplicas": 1
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    analyzers:
+      total: 0
+      served: true
+      intelligentLbEnabled:
+        f5-bnk/f5-bnk-instance: false

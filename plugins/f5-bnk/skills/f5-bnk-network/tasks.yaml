@@ -1,0 +1,113 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: kubernetes/kubeconfig
+  timeout: 60s
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most entries a list output returns" }
+tasks:
+  - name: infra
+    title: Infra networks, IPAM pools, VRFs and routes
+    description: >-
+      Every Infra (gateway.k8s.f5.com/v1alpha1, one per BNK namespace): Programmed and every
+      condition that is not True; each network (vlan or vxlan) with its MTU, tag or VNI, attachment,
+      VRF and the CIDRs of its IPAM pools, whether a VXLAN network's MTU plus 50 bytes fits its
+      underlay network; the IPAM pools; VRFs; static routes; every reference that does not resolve
+      (an ipamRef, vrfRef, networkRef or networkAttachment naming nothing, or a
+      NetworkAttachmentDefinition that does not exist); and the F5 IPAM Controller's IPAMRange status
+      per pool (not Ok, or a CIDR that no longer matches the Infra: the controller has not caught up).
+      Read-only. A cluster without the Infra CRD fails with dependency.
+    script: scripts/infra.py
+    tags: [infra, network, vlan, vxlan, mtu, ipam, vrf]
+    readOnly: true
+    permissions:
+      - { apiGroups: [gateway.k8s.f5.com], resources: [infras], verbs: [list] }
+      - { apiGroups: [fic.f5.com], resources: [ipamranges], verbs: [list] }
+      - { apiGroups: [k8s.cni.cncf.io], resources: [network-attachment-definitions], verbs: [list] }
+    inputs:
+      namespace: { type: string, default: "", description: "The BNK namespace holding the Infra (e.g. f5-bnk); empty for every namespace" }
+    outputs:
+      infras: { schema: ./schemas/infras.v1.json, description: "total, omitted and items: per Infra its networks, IPAM pools, VRFs, static routes, unresolved references and IPAMRange status" }
+
+  - name: snat-pools
+    title: GatewaySettings SNAT pools and listener networks
+    description: >-
+      Every GatewaySettings (gateway.k8s.f5.com/v1alpha1, one per tenant namespace) in the cluster, in
+      `namespace`, or in the target namespace: Accepted and ResolvedRefs; each source-NAT pool with
+      the Infra IPAM pools it draws from resolved to CIDRs and its allocatedIPCount; the ingress
+      listener network (IPAM pools, CIDRs, allocated listener addresses, SNAT type and pool) and the
+      CIDRs tenant traffic is source-NATed from (ingressSnatCidrs: what backends see as the client);
+      egress configs; the Gateways that use it; and references that do not resolve. Use it when a
+      tenant's backends drop or log BNK's traffic, after a SNAT range change, or to know what source
+      range to allow in a backend's network policy. Read-only.
+    script: scripts/snat_pools.py
+    tags: [gatewaysettings, snat, ipam, tenant]
+    readOnly: true
+    permissions:
+      - { apiGroups: [gateway.k8s.f5.com], resources: [gatewaysettings, infras], verbs: [list] }
+      - { apiGroups: [gateway.networking.k8s.io], resources: [gateways], verbs: [list] }
+    inputs:
+      namespace: { type: string, default: "", description: "Tenant namespace; empty for the target namespace, or every namespace when the target is the connection" }
+    outputs:
+      gatewaySettings: { schema: ./schemas/gateway-settings.v1.json, description: "total, omitted and items: per GatewaySettings its SNAT pools and CIDRs, listener network, egress configs, Gateways and unresolved references" }
+
+  - name: snat-admission
+    title: Tenant SNAT ranges vs the backends' Cilium policies
+    description: >-
+      For every tenant Gateway: the CIDRs BNK source-NATs its traffic from (its GatewaySettings'
+      listener SNAT pool resolved through the Infra's IPAM), the namespaces its HTTPRoutes send
+      traffic to (route namespaces and cross-namespace backendRefs), and in each of those namespaces
+      the CiliumNetworkPolicies whose ingress admits sources by CIDR (fromCIDR, fromCIDRSet): whether
+      each SNAT CIDR lies inside an admitted CIDR (admitted true or false; null when the namespace has
+      no CIDR-based policy). gatewaysWithBlockedSnat names the Gateways with a SNAT range a backend's
+      policy does not admit: the shape of a SNAT range that moved while the policy did not. Read-only.
+      Without Cilium the rows have no namespaces and ciliumPolicies says not installed.
+    script: scripts/snat_admission.py
+    tags: [snat, cilium, networkpolicy, tenant, drops]
+    readOnly: true
+    permissions:
+      - { apiGroups: [gateway.k8s.f5.com], resources: [gatewaysettings, infras], verbs: [list] }
+      - { apiGroups: [gateway.networking.k8s.io], resources: [gateways, httproutes], verbs: [list] }
+      - { apiGroups: [cilium.io], resources: [ciliumnetworkpolicies], verbs: [list] }
+    inputs:
+      namespace: { type: string, default: "", description: "Tenant namespace; empty for the target namespace, or every tenant when the target is the connection" }
+    outputs:
+      admission: { schema: ./schemas/admission.v1.json, description: "Per tenant Gateway its SNAT CIDRs, backend namespaces and, per namespace, the CIDR policies and whether each SNAT CIDR is admitted" }
+
+  - name: ipam
+    title: IPAM allocations (listener VIPs and self IPs per TMM device)
+    description: >-
+      Every IPAM (fic.f5.com/v1) object the CNE controller created: the Gateway or VLAN it serves
+      (from its annotations), how many addresses it requested (one per TMM device DP-N), each
+      device's allocation (IP, CIDR block, pool and status), allocations whose status is not Ok, and
+      requests with no allocation. Use it when a Gateway's address is missing or not programmed
+      (AddressNotAssigned) or a VIP is not on every TMM. Read-only.
+    script: scripts/ipam.py
+    tags: [ipam, vip, address]
+    readOnly: true
+    permissions:
+      - { apiGroups: [fic.f5.com], resources: [ipams], verbs: [list] }
+    inputs:
+      namespace: { type: string, default: "", description: "Namespace of the IPAM objects (the BNK namespace); empty for every namespace" }
+    outputs:
+      ipams: { schema: ./schemas/ipams.v1.json, description: "total, omitted and items: per IPAM its Gateway or VLAN, requested count and per-device allocations" }
+
+  - name: legacy-crs
+    title: Legacy F5SPK*, Vrf and Vxlan CRs
+    description: >-
+      The CRs BNK 2.4.0 deprecated in favour of Infra and GatewaySettings, still read by the
+      controller: F5SPKVlan (f5-spk-vlans), F5SPKSnatpool (f5-spk-snatpools), F5SPKStaticRoute
+      (f5-spk-staticroutes), F5SPKEgress (f5-spk-egresses), Vrf and Vxlan. Per object READY (its
+      Programmed or Ready condition), the controller's message and its key spec fields (VLAN tag,
+      MTU, self IPs, SNAT address lists, VNI). byKind counts each kind, or says not served or
+      forbidden. Use it on clusters upgraded from SPK or BNK 2.3, where a stale legacy CR can shadow
+      the Infra. Read-only.
+    script: scripts/legacy_crs.py
+    tags: [legacy, spk, vlan, snatpool, vrf, vxlan]
+    readOnly: true
+    permissions:
+      - { apiGroups: [k8s.f5net.com], resources: [f5-spk-vlans, f5-spk-snatpools, f5-spk-staticroutes, f5-spk-egresses, vrfs, vxlans], verbs: [list] }
+    inputs:
+      namespace: { type: string, default: "", description: "Namespace; empty for every namespace" }
+    outputs:
+      legacy: { schema: ./schemas/legacy.v1.json, description: "total, omitted and items (kind, READY, message, key spec), counts by kind, the ones not ready" }

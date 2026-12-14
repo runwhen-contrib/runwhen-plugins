@@ -1,0 +1,1317 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory),
+# scenario bnk-telemetry-blocked-by-egress-policy. calls hold what kubectl printed; expect.outputs asserts the facts
+# the task exists to find.
+resource: kubernetes/connections/sut-215
+inputs:
+  namespace: f5-cne-core
+  since: 24h
+  tail: 200
+now: '2026-12-14T23:35:29.787Z'
+calls:
+- argv:
+  - kubectl
+  - get
+  - licenses.k8s.f5net.com
+  - -n
+  - f5-cne-core
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "k8s.f5net.com/v1",
+                "kind": "License",
+                "metadata": {
+                    "creationTimestamp": "2026-08-05T10:14:00Z",
+                    "name": "f5-cne-cluster-license",
+                    "namespace": "f5-cne-core",
+                    "resourceVersion": "4077205",
+                    "uid": "9070db53-c251-1015-a95d-e700621997f6"
+                },
+                "spec": {
+                    "jwksConfigMapRef": {
+                        "key": "key",
+                        "name": "cwc-jwks-cm"
+                    },
+                    "jwt": "eyJhbGciOiJSUzUxMiIsImtpZCI6InYxIiwiam9vZCI6InN1YnNjcmlwdGlvbiJ9.\u003credacted\u003e",
+                    "operationMode": "connected"
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Verification Successful",
+                            "observedGeneration": 1,
+                            "reason": "Verified",
+                            "status": "True",
+                            "type": "Verified"
+                        }
+                    ],
+                    "licenseStatus": {
+                        "digitalAssetId": "7f6a2c1e-4b0d-4d6f-9a51-2e8c3b7d0a91",
+                        "entitlementType": "paid",
+                        "expiryDate": "2027-08-04T00:00:00Z",
+                        "state": "Active"
+                    },
+                    "telemetryStatus": {
+                        "lastReport": "2026-12-01T00:04:12Z",
+                        "state": "Telemetry In Progress"
+                    }
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - deployments.apps
+  - -n
+  - f5-cne-core
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {
+                    "annotations": {
+                        "deployment.kubernetes.io/revision": "1"
+                    },
+                    "creationTimestamp": "2026-08-03T09:00:46Z",
+                    "generation": 1,
+                    "labels": {
+                        "app": "f5-crdconversion"
+                    },
+                    "name": "f5-crdconversion",
+                    "namespace": "f5-cne-core",
+                    "resourceVersion": "6418664",
+                    "uid": "b2e9ef4e-9b84-dc68-0c9d-9f868683871f"
+                },
+                "spec": {
+                    "progressDeadlineSeconds": 600,
+                    "replicas": 1,
+                    "revisionHistoryLimit": 10,
+                    "selector": {
+                        "matchLabels": {
+                            "app": "f5-crdconversion"
+                        }
+                    },
+                    "strategy": {
+                        "rollingUpdate": {
+                            "maxSurge": "25%",
+                            "maxUnavailable": "25%"
+                        },
+                        "type": "RollingUpdate"
+                    },
+                    "template": {
+                        "metadata": {
+                            "labels": {
+                                "app": "f5-crdconversion"
+                            }
+                        },
+                        "spec": {
+                            "containers": [
+                                {
+                                    "image": "repo.f5.com/images/crd-conversion:0.124.11-0.0.8",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-crdconversion",
+                                    "ports": [
+                                        {
+                                            "containerPort": 8443,
+                                            "name": "https",
+                                            "protocol": "TCP"
+                                        }
+                                    ],
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                },
+                                {
+                                    "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-fluentbit",
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                }
+                            ],
+                            "dnsPolicy": "ClusterFirst",
+                            "enableServiceLinks": true,
+                            "nodeSelector": {
+                                "nordlys.ai/pool": "system"
+                            },
+                            "priority": 0,
+                            "restartPolicy": "Always",
+                            "schedulerName": "default-scheduler",
+                            "securityContext": {
+                                "fsGroup": 1000,
+                                "runAsGroup": 1000,
+                                "runAsNonRoot": true,
+                                "runAsUser": 1000
+                            },
+                            "serviceAccount": "f5-crdconversion",
+                            "serviceAccountName": "f5-crdconversion",
+                            "terminationGracePeriodSeconds": 5,
+                            "tolerations": [
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/not-ready",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                },
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/unreachable",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                }
+                            ]
+                        }
+                    }
+                },
+                "status": {
+                    "availableReplicas": 1,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:46Z",
+                            "lastUpdateTime": "2026-08-03T09:00:46Z",
+                            "message": "Deployment has minimum availability.",
+                            "reason": "MinimumReplicasAvailable",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:46Z",
+                            "lastUpdateTime": "2026-08-03T09:00:46Z",
+                            "message": "ReplicaSet \"f5-crdconversion-n25zrk46sz\" has successfully progressed.",
+                            "reason": "NewReplicaSetAvailable",
+                            "status": "True",
+                            "type": "Progressing"
+                        }
+                    ],
+                    "observedGeneration": 1,
+                    "readyReplicas": 1,
+                    "replicas": 1,
+                    "updatedReplicas": 1
+                }
+            },
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {
+                    "annotations": {
+                        "deployment.kubernetes.io/revision": "1"
+                    },
+                    "creationTimestamp": "2026-08-03T09:01:11Z",
+                    "generation": 1,
+                    "labels": {
+                        "app": "f5-ipam-ctlr"
+                    },
+                    "name": "f5-ipam-ctlr",
+                    "namespace": "f5-cne-core",
+                    "resourceVersion": "4570209",
+                    "uid": "10453926-9cc4-dda1-8310-ab0cd871260a"
+                },
+                "spec": {
+                    "progressDeadlineSeconds": 600,
+                    "replicas": 1,
+                    "revisionHistoryLimit": 10,
+                    "selector": {
+                        "matchLabels": {
+                            "app": "f5-ipam-ctlr"
+                        }
+                    },
+                    "strategy": {
+                        "rollingUpdate": {
+                            "maxSurge": "25%",
+                            "maxUnavailable": "25%"
+                        },
+                        "type": "RollingUpdate"
+                    },
+                    "template": {
+                        "metadata": {
+                            "labels": {
+                                "app": "f5-ipam-ctlr"
+                            }
+                        },
+                        "spec": {
+                            "containers": [
+                                {
+                                    "image": "repo.f5.com/images/f5-ipam-controller:v0.2.6",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-ipam-ctlr",
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                },
+                                {
+                                    "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-fluentbit",
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                }
+                            ],
+                            "dnsPolicy": "ClusterFirst",
+                            "enableServiceLinks": true,
+                            "nodeSelector": {
+                                "nordlys.ai/pool": "system"
+                            },
+                            "priority": 0,
+                            "restartPolicy": "Always",
+                            "schedulerName": "default-scheduler",
+                            "securityContext": {
+                                "fsGroup": 1000,
+                                "runAsGroup": 1000,
+                                "runAsNonRoot": true,
+                                "runAsUser": 1000
+                            },
+                            "serviceAccount": "f5-ipam-ctlr",
+                            "serviceAccountName": "f5-ipam-ctlr",
+                            "terminationGracePeriodSeconds": 5,
+                            "tolerations": [
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/not-ready",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                },
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/unreachable",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                }
+                            ]
+                        }
+                    }
+                },
+                "status": {
+                    "availableReplicas": 1,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-03T09:01:11Z",
+                            "lastUpdateTime": "2026-08-03T09:01:11Z",
+                            "message": "Deployment has minimum availability.",
+                            "reason": "MinimumReplicasAvailable",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-08-03T09:01:11Z",
+                            "lastUpdateTime": "2026-08-03T09:01:11Z",
+                            "message": "ReplicaSet \"f5-ipam-ctlr-z2rrtq4qb8\" has successfully progressed.",
+                            "reason": "NewReplicaSetAvailable",
+                            "status": "True",
+                            "type": "Progressing"
+                        }
+                    ],
+                    "observedGeneration": 1,
+                    "readyReplicas": 1,
+                    "replicas": 1,
+                    "updatedReplicas": 1
+                }
+            },
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {
+                    "annotations": {
+                        "deployment.kubernetes.io/revision": "1"
+                    },
+                    "creationTimestamp": "2026-08-03T09:00:56Z",
+                    "generation": 1,
+                    "labels": {
+                        "app": "f5-lifecycle-operator"
+                    },
+                    "name": "f5-lifecycle-operator",
+                    "namespace": "f5-cne-core",
+                    "resourceVersion": "4465580",
+                    "uid": "c34c17b0-5a87-6f2c-429e-a26ccca84f30"
+                },
+                "spec": {
+                    "progressDeadlineSeconds": 600,
+                    "replicas": 1,
+                    "revisionHistoryLimit": 10,
+                    "selector": {
+                        "matchLabels": {
+                            "app": "f5-lifecycle-operator"
+                        }
+                    },
+                    "strategy": {
+                        "rollingUpdate": {
+                            "maxSurge": "25%",
+                            "maxUnavailable": "25%"
+                        },
+                        "type": "RollingUpdate"
+                    },
+                    "template": {
+                        "metadata": {
+                            "labels": {
+                                "app": "f5-lifecycle-operator",
+                                "app.kubernetes.io/name": "f5-lifecycle-operator",
+                                "app.kubernetes.io/part-of": "f5-cne"
+                            }
+                        },
+                        "spec": {
+                            "containers": [
+                                {
+                                    "image": "repo.f5.com/images/f5-lifecycle-operator:v2.30.0-0.11.4",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-lifecycle-operator",
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                },
+                                {
+                                    "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-fluentbit",
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                }
+                            ],
+                            "dnsPolicy": "ClusterFirst",
+                            "enableServiceLinks": true,
+                            "nodeSelector": {
+                                "nordlys.ai/pool": "system"
+                            },
+                            "priority": 0,
+                            "restartPolicy": "Always",
+                            "schedulerName": "default-scheduler",
+                            "securityContext": {
+                                "fsGroup": 1000,
+                                "runAsGroup": 1000,
+                                "runAsNonRoot": true,
+                                "runAsUser": 1000
+                            },
+                            "serviceAccount": "f5-lifecycle-operator",
+                            "serviceAccountName": "f5-lifecycle-operator",
+                            "terminationGracePeriodSeconds": 5,
+                            "tolerations": [
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/not-ready",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                },
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/unreachable",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                }
+                            ]
+                        }
+                    }
+                },
+                "status": {
+                    "availableReplicas": 1,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:56Z",
+                            "lastUpdateTime": "2026-08-03T09:00:56Z",
+                            "message": "Deployment has minimum availability.",
+                            "reason": "MinimumReplicasAvailable",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:56Z",
+                            "lastUpdateTime": "2026-08-03T09:00:56Z",
+                            "message": "ReplicaSet \"f5-lifecycle-operator-btkdbwhz55\" has successfully progressed.",
+                            "reason": "NewReplicaSetAvailable",
+                            "status": "True",
+                            "type": "Progressing"
+                        }
+                    ],
+                    "observedGeneration": 1,
+                    "readyReplicas": 1,
+                    "replicas": 1,
+                    "updatedReplicas": 1
+                }
+            },
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {
+                    "annotations": {
+                        "deployment.kubernetes.io/revision": "1"
+                    },
+                    "creationTimestamp": "2026-08-03T09:01:16Z",
+                    "generation": 1,
+                    "labels": {
+                        "app": "f5-observer-operator"
+                    },
+                    "name": "f5-observer-operator",
+                    "namespace": "f5-cne-core",
+                    "resourceVersion": "8844435",
+                    "uid": "d240e1c8-cc6e-65d3-3065-7949430f5b2f"
+                },
+                "spec": {
+                    "progressDeadlineSeconds": 600,
+                    "replicas": 1,
+                    "revisionHistoryLimit": 10,
+                    "selector": {
+                        "matchLabels": {
+                            "app": "f5-observer-operator"
+                        }
+                    },
+                    "strategy": {
+                        "rollingUpdate": {
+                            "maxSurge": "25%",
+                            "maxUnavailable": "25%"
+                        },
+                        "type": "RollingUpdate"
+                    },
+                    "template": {
+                        "metadata": {
+                            "labels": {
+                                "app": "f5-observer-operator"
+                            }
+                        },
+                        "spec": {
+                            "containers": [
+                                {
+                                    "image": "repo.f5.com/images/f5-toda-observer:5.36.5-0.3.6",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-observer-operator",
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                },
+                                {
+                                    "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-fluentbit",
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                }
+                            ],
+                            "dnsPolicy": "ClusterFirst",
+                            "enableServiceLinks": true,
+                            "nodeSelector": {
+                                "nordlys.ai/pool": "system"
+                            },
+                            "priority": 0,
+                            "restartPolicy": "Always",
+                            "schedulerName": "default-scheduler",
+                            "securityContext": {
+                                "fsGroup": 1000,
+                                "runAsGroup": 1000,
+                                "runAsNonRoot": true,
+                                "runAsUser": 1000
+                            },
+                            "serviceAccount": "f5-observer-operator",
+                            "serviceAccountName": "f5-observer-operator",
+                            "terminationGracePeriodSeconds": 5,
+                            "tolerations": [
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/not-ready",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                },
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/unreachable",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                }
+                            ]
+                        }
+                    }
+                },
+                "status": {
+                    "availableReplicas": 1,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-03T09:01:16Z",
+                            "lastUpdateTime": "2026-08-03T09:01:16Z",
+                            "message": "Deployment has minimum availability.",
+                            "reason": "MinimumReplicasAvailable",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-08-03T09:01:16Z",
+                            "lastUpdateTime": "2026-08-03T09:01:16Z",
+                            "message": "ReplicaSet \"f5-observer-operator-5g49xzjczl\" has successfully progressed.",
+                            "reason": "NewReplicaSetAvailable",
+                            "status": "True",
+                            "type": "Progressing"
+                        }
+                    ],
+                    "observedGeneration": 1,
+                    "readyReplicas": 1,
+                    "replicas": 1,
+                    "updatedReplicas": 1
+                }
+            },
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {
+                    "annotations": {
+                        "deployment.kubernetes.io/revision": "1"
+                    },
+                    "creationTimestamp": "2026-08-03T09:00:09Z",
+                    "generation": 1,
+                    "labels": {
+                        "app": "f5-rabbit"
+                    },
+                    "name": "f5-rabbit",
+                    "namespace": "f5-cne-core",
+                    "resourceVersion": "3039907",
+                    "uid": "1bacedd5-c549-9ce3-41b2-717265756395"
+                },
+                "spec": {
+                    "progressDeadlineSeconds": 600,
+                    "replicas": 1,
+                    "revisionHistoryLimit": 10,
+                    "selector": {
+                        "matchLabels": {
+                            "app": "f5-rabbit"
+                        }
+                    },
+                    "strategy": {
+                        "rollingUpdate": {
+                            "maxSurge": "25%",
+                            "maxUnavailable": "25%"
+                        },
+                        "type": "RollingUpdate"
+                    },
+                    "template": {
+                        "metadata": {
+                            "labels": {
+                                "app": "f5-rabbit"
+                            }
+                        },
+                        "spec": {
+                            "containers": [
+                                {
+                                    "image": "repo.f5.com/images/rabbit:0.15.2-0.0.6",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-rabbit",
+                                    "ports": [
+                                        {
+                                            "containerPort": 5671,
+                                            "name": "ampqst",
+                                            "protocol": "TCP"
+                                        }
+                                    ],
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                },
+                                {
+                                    "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-fluentbit",
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                }
+                            ],
+                            "dnsPolicy": "ClusterFirst",
+                            "enableServiceLinks": true,
+                            "nodeSelector": {
+                                "nordlys.ai/pool": "system"
+                            },
+                            "priority": 0,
+                            "restartPolicy": "Always",
+                            "schedulerName": "default-scheduler",
+                            "securityContext": {
+                                "fsGroup": 1000,
+                                "runAsGroup": 1000,
+                                "runAsNonRoot": true,
+                                "runAsUser": 1000
+                            },
+                            "serviceAccount": "f5-rabbit",
+                            "serviceAccountName": "f5-rabbit",
+                            "terminationGracePeriodSeconds": 5,
+                            "tolerations": [
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/not-ready",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                },
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/unreachable",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                }
+                            ]
+                        }
+                    }
+                },
+                "status": {
+                    "availableReplicas": 1,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:09Z",
+                            "lastUpdateTime": "2026-08-03T09:00:09Z",
+                            "message": "Deployment has minimum availability.",
+                            "reason": "MinimumReplicasAvailable",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:09Z",
+                            "lastUpdateTime": "2026-08-03T09:00:09Z",
+                            "message": "ReplicaSet \"f5-rabbit-6v49x2dl6w\" has successfully progressed.",
+                            "reason": "NewReplicaSetAvailable",
+                            "status": "True",
+                            "type": "Progressing"
+                        }
+                    ],
+                    "observedGeneration": 1,
+                    "readyReplicas": 1,
+                    "replicas": 1,
+                    "updatedReplicas": 1
+                }
+            },
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {
+                    "annotations": {
+                        "deployment.kubernetes.io/revision": "1"
+                    },
+                    "creationTimestamp": "2026-08-03T09:00:53Z",
+                    "generation": 1,
+                    "labels": {
+                        "app": "f5-spk-cwc"
+                    },
+                    "name": "f5-spk-cwc",
+                    "namespace": "f5-cne-core",
+                    "resourceVersion": "4715442",
+                    "uid": "16479abc-00bb-e9f2-daef-5f2cdd840ffc"
+                },
+                "spec": {
+                    "progressDeadlineSeconds": 600,
+                    "replicas": 1,
+                    "revisionHistoryLimit": 10,
+                    "selector": {
+                        "matchLabels": {
+                            "app": "f5-spk-cwc"
+                        }
+                    },
+                    "strategy": {
+                        "rollingUpdate": {
+                            "maxSurge": "25%",
+                            "maxUnavailable": "25%"
+                        },
+                        "type": "RollingUpdate"
+                    },
+                    "template": {
+                        "metadata": {
+                            "labels": {
+                                "app": "f5-spk-cwc"
+                            }
+                        },
+                        "spec": {
+                            "containers": [
+                                {
+                                    "env": [
+                                        {
+                                            "name": "OPERATION_MODE",
+                                            "value": "connected"
+                                        },
+                                        {
+                                            "name": "TEEM_ENTITLEMENT_URL",
+                                            "value": "https://product.apis.f5.com/ee/v1/entitlements/telemetry"
+                                        }
+                                    ],
+                                    "image": "repo.f5.com/images/spk-cwc:0.92.22-0.0.41",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-spk-cwc",
+                                    "ports": [
+                                        {
+                                            "containerPort": 38081,
+                                            "name": "cwc-rest",
+                                            "protocol": "TCP"
+                                        }
+                                    ],
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                },
+                                {
+                                    "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-fluentbit",
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                }
+                            ],
+                            "dnsPolicy": "ClusterFirst",
+                            "enableServiceLinks": true,
+                            "nodeSelector": {
+                                "nordlys.ai/pool": "system"
+                            },
+                            "priority": 0,
+                            "restartPolicy": "Always",
+                            "schedulerName": "default-scheduler",
+                            "securityContext": {
+                                "fsGroup": 1000,
+                                "runAsGroup": 1000,
+                                "runAsNonRoot": true,
+                                "runAsUser": 1000
+                            },
+                            "serviceAccount": "f5-spk-cwc",
+                            "serviceAccountName": "f5-spk-cwc",
+                            "terminationGracePeriodSeconds": 5,
+                            "tolerations": [
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/not-ready",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                },
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/unreachable",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                }
+                            ]
+                        }
+                    }
+                },
+                "status": {
+                    "availableReplicas": 1,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:53Z",
+                            "lastUpdateTime": "2026-08-03T09:00:53Z",
+                            "message": "Deployment has minimum availability.",
+                            "reason": "MinimumReplicasAvailable",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:53Z",
+                            "lastUpdateTime": "2026-08-03T09:00:53Z",
+                            "message": "ReplicaSet \"f5-spk-cwc-wlwdllnhc7\" has successfully progressed.",
+                            "reason": "NewReplicaSetAvailable",
+                            "status": "True",
+                            "type": "Progressing"
+                        }
+                    ],
+                    "observedGeneration": 1,
+                    "readyReplicas": 1,
+                    "replicas": 1,
+                    "updatedReplicas": 1
+                }
+            },
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {
+                    "annotations": {
+                        "deployment.kubernetes.io/revision": "1"
+                    },
+                    "creationTimestamp": "2026-08-03T09:00:45Z",
+                    "generation": 1,
+                    "labels": {
+                        "app": "f5-toda-fluentd"
+                    },
+                    "name": "f5-toda-fluentd",
+                    "namespace": "f5-cne-core",
+                    "resourceVersion": "8748849",
+                    "uid": "c31a1d0c-09a0-7731-11e2-2e87c9938a61"
+                },
+                "spec": {
+                    "progressDeadlineSeconds": 600,
+                    "replicas": 1,
+                    "revisionHistoryLimit": 10,
+                    "selector": {
+                        "matchLabels": {
+                            "app": "f5-toda-fluentd"
+                        }
+                    },
+                    "strategy": {
+                        "rollingUpdate": {
+                            "maxSurge": "25%",
+                            "maxUnavailable": "25%"
+                        },
+                        "type": "RollingUpdate"
+                    },
+                    "template": {
+                        "metadata": {
+                            "labels": {
+                                "app": "f5-toda-fluentd"
+                            }
+                        },
+                        "spec": {
+                            "containers": [
+                                {
+                                    "image": "repo.f5.com/images/f5-fluentd:2.10.7-0.0.9",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "f5-toda-fluentd",
+                                    "ports": [
+                                        {
+                                            "containerPort": 54321,
+                                            "name": "forward",
+                                            "protocol": "TCP"
+                                        }
+                                    ],
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                }
+                            ],
+                            "dnsPolicy": "ClusterFirst",
+                            "enableServiceLinks": true,
+                            "nodeSelector": {
+                                "nordlys.ai/pool": "system"
+                            },
+                            "priority": 0,
+                            "restartPolicy": "Always",
+                            "schedulerName": "default-scheduler",
+                            "securityContext": {
+                                "fsGroup": 1000,
+                                "runAsGroup": 1000,
+                                "runAsNonRoot": true,
+                                "runAsUser": 1000
+                            },
+                            "serviceAccount": "f5-toda-fluentd",
+                            "serviceAccountName": "f5-toda-fluentd",
+                            "terminationGracePeriodSeconds": 5,
+                            "tolerations": [
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/not-ready",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                },
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/unreachable",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                }
+                            ]
+                        }
+                    }
+                },
+                "status": {
+                    "availableReplicas": 1,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:45Z",
+                            "lastUpdateTime": "2026-08-03T09:00:45Z",
+                            "message": "Deployment has minimum availability.",
+                            "reason": "MinimumReplicasAvailable",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-08-03T09:00:45Z",
+                            "lastUpdateTime": "2026-08-03T09:00:45Z",
+                            "message": "ReplicaSet \"f5-toda-fluentd-xrt8t5qp8b\" has successfully progressed.",
+                            "reason": "NewReplicaSetAvailable",
+                            "status": "True",
+                            "type": "Progressing"
+                        }
+                    ],
+                    "observedGeneration": 1,
+                    "readyReplicas": 1,
+                    "replicas": 1,
+                    "updatedReplicas": 1
+                }
+            },
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {
+                    "annotations": {
+                        "deployment.kubernetes.io/revision": "1"
+                    },
+                    "creationTimestamp": "2026-08-03T09:01:18Z",
+                    "generation": 1,
+                    "labels": {
+                        "app": "otel-collector"
+                    },
+                    "name": "otel-collector",
+                    "namespace": "f5-cne-core",
+                    "resourceVersion": "4118356",
+                    "uid": "3a4b0bf1-1c21-c454-37b8-0abb2e9cb3ed"
+                },
+                "spec": {
+                    "progressDeadlineSeconds": 600,
+                    "replicas": 1,
+                    "revisionHistoryLimit": 10,
+                    "selector": {
+                        "matchLabels": {
+                            "app": "otel-collector"
+                        }
+                    },
+                    "strategy": {
+                        "rollingUpdate": {
+                            "maxSurge": "25%",
+                            "maxUnavailable": "25%"
+                        },
+                        "type": "RollingUpdate"
+                    },
+                    "template": {
+                        "metadata": {
+                            "labels": {
+                                "app": "otel-collector"
+                            }
+                        },
+                        "spec": {
+                            "containers": [
+                                {
+                                    "image": "repo.f5.com/images/opentelemetry-collector-contrib:0.137.0",
+                                    "imagePullPolicy": "IfNotPresent",
+                                    "name": "otel-collector",
+                                    "ports": [
+                                        {
+                                            "containerPort": 4317,
+                                            "name": "otlp-grpc",
+                                            "protocol": "TCP"
+                                        },
+                                        {
+                                            "containerPort": 9090,
+                                            "name": "otlp-prometheus",
+                                            "protocol": "TCP"
+                                        }
+                                    ],
+                                    "resources": {},
+                                    "terminationMessagePath": "/dev/termination-log",
+                                    "terminationMessagePolicy": "File"
+                                }
+                            ],
+                            "dnsPolicy": "ClusterFirst",
+                            "enableServiceLinks": true,
+                            "nodeSelector": {
+                                "nordlys.ai/pool": "system"
+                            },
+                            "priority": 0,
+                            "restartPolicy": "Always",
+                            "schedulerName": "default-scheduler",
+                            "securityContext": {
+                                "fsGroup": 1000,
+                                "runAsGroup": 1000,
+                                "runAsNonRoot": true,
+                                "runAsUser": 1000
+                            },
+                            "serviceAccount": "otel-collector",
+                            "serviceAccountName": "otel-collector",
+                            "terminationGracePeriodSeconds": 5,
+                            "tolerations": [
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/not-ready",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                },
+                                {
+                                    "effect": "NoExecute",
+                                    "key": "node.kubernetes.io/unreachable",
+                                    "operator": "Exists",
+                                    "tolerationSeconds": 300
+                                }
+                            ]
+                        }
+                    }
+                },
+                "status": {
+                    "availableReplicas": 1,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-03T09:01:18Z",
+                            "lastUpdateTime": "2026-08-03T09:01:18Z",
+                            "message": "Deployment has minimum availability.",
+                            "reason": "MinimumReplicasAvailable",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-08-03T09:01:18Z",
+                            "lastUpdateTime": "2026-08-03T09:01:18Z",
+                            "message": "ReplicaSet \"otel-collector-pc2kl6cwrd\" has successfully progressed.",
+                            "reason": "NewReplicaSetAvailable",
+                            "status": "True",
+                            "type": "Progressing"
+                        }
+                    ],
+                    "observedGeneration": 1,
+                    "readyReplicas": 1,
+                    "replicas": 1,
+                    "updatedReplicas": 1
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - pods
+  - -n
+  - f5-cne-core
+  - -l
+  - app=f5-spk-cwc
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "metadata": {
+                    "creationTimestamp": "2026-08-03T09:00:58Z",
+                    "generateName": "f5-spk-cwc-wlwdllnhc7-",
+                    "labels": {
+                        "app": "f5-spk-cwc",
+                        "pod-template-hash": "wlwdllnhc7"
+                    },
+                    "name": "f5-spk-cwc-wlwdllnhc7-6rgh6",
+                    "namespace": "f5-cne-core",
+                    "ownerReferences": [
+                        {
+                            "apiVersion": "apps/v1",
+                            "blockOwnerDeletion": true,
+                            "controller": true,
+                            "kind": "ReplicaSet",
+                            "name": "f5-spk-cwc-wlwdllnhc7",
+                            "uid": "bceeef8b-511d-1a94-d473-321e5a580fa4"
+                        }
+                    ],
+                    "resourceVersion": "2253140",
+                    "uid": "c36c3b47-4691-56f3-c6a0-9adc818f2737"
+                },
+                "spec": {
+                    "containers": [
+                        {
+                            "env": [
+                                {
+                                    "name": "OPERATION_MODE",
+                                    "value": "connected"
+                                },
+                                {
+                                    "name": "TEEM_ENTITLEMENT_URL",
+                                    "value": "https://product.apis.f5.com/ee/v1/entitlements/telemetry"
+                                }
+                            ],
+                            "image": "repo.f5.com/images/spk-cwc:0.92.22-0.0.41",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-spk-cwc",
+                            "ports": [
+                                {
+                                    "containerPort": 38081,
+                                    "name": "cwc-rest",
+                                    "protocol": "TCP"
+                                }
+                            ],
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-fluentbit",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        }
+                    ],
+                    "dnsPolicy": "ClusterFirst",
+                    "enableServiceLinks": true,
+                    "nodeName": "osl1-r07-svc01",
+                    "nodeSelector": {
+                        "nordlys.ai/pool": "system"
+                    },
+                    "priority": 0,
+                    "restartPolicy": "Always",
+                    "schedulerName": "default-scheduler",
+                    "securityContext": {
+                        "fsGroup": 1000,
+                        "runAsGroup": 1000,
+                        "runAsNonRoot": true,
+                        "runAsUser": 1000
+                    },
+                    "serviceAccount": "f5-spk-cwc",
+                    "serviceAccountName": "f5-spk-cwc",
+                    "terminationGracePeriodSeconds": 5,
+                    "tolerations": [
+                        {
+                            "effect": "NoExecute",
+                            "key": "node.kubernetes.io/not-ready",
+                            "operator": "Exists",
+                            "tolerationSeconds": 300
+                        },
+                        {
+                            "effect": "NoExecute",
+                            "key": "node.kubernetes.io/unreachable",
+                            "operator": "Exists",
+                            "tolerationSeconds": 300
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:58Z",
+                            "status": "True",
+                            "type": "PodReadyToStartContainers"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:58Z",
+                            "status": "True",
+                            "type": "Initialized"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:58Z",
+                            "status": "True",
+                            "type": "Ready"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:58Z",
+                            "status": "True",
+                            "type": "ContainersReady"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:58Z",
+                            "status": "True",
+                            "type": "PodScheduled"
+                        }
+                    ],
+                    "containerStatuses": [
+                        {
+                            "containerID": "containerd://b3083aa80278771fb3981be48381d47ad7cb951d6ca7e415d4f3c71c747cd8d7",
+                            "image": "repo.f5.com/images/spk-cwc:0.92.22-0.0.41",
+                            "imageID": "repo.f5.com/images/spk-cwc@sha256:eec5368cc2eaa0e7b6adeae0e945fab5a3fd812763eff01b9e097dbfb617bc9c",
+                            "lastState": {},
+                            "name": "f5-spk-cwc",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://c9590c914f95a1b0c1b093b046390fc2afeae2abf5f9efa0247301402800a337",
+                            "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                            "imageID": "repo.f5.com/images/f5-fluentbit@sha256:426b946827bc3a347ce6f34b03710a1fd361500e07b9d4fdba794b0614362143",
+                            "lastState": {},
+                            "name": "f5-fluentbit",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:07Z"
+                                }
+                            }
+                        }
+                    ],
+                    "hostIP": "10.128.129.128",
+                    "hostIPs": [
+                        {
+                            "ip": "10.128.129.128"
+                        }
+                    ],
+                    "phase": "Running",
+                    "podIP": "10.8.5.19",
+                    "podIPs": [
+                        {
+                            "ip": "10.8.5.19"
+                        }
+                    ],
+                    "qosClass": "Burstable",
+                    "startTime": "2026-08-03T09:00:58Z"
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - logs
+  - -n
+  - f5-cne-core
+  - f5-spk-cwc-wlwdllnhc7-6rgh6
+  - -c
+  - f5-spk-cwc
+  - --timestamps
+  - --since=24h
+  - --tail=200
+  rc: 0
+  stdout: |
+    2026-12-14T18:44:37.534842000Z 2026-12-14 18:44:37.534|A|error|1|Message="Error Post "https://product.apis.f5.com/ee/v1/entitlements/telemetry": context deadline exceeded, Telemetry report failed. Status Telemetry In Progress"
+    2026-12-14T19:08:19.406977000Z 2026-12-14 19:08:19.406|A|error|1|Message="Error Post "https://product.apis.f5.com/ee/v1/entitlements/telemetry": context deadline exceeded, Telemetry report failed. Status Telemetry In Progress"
+    2026-12-14T20:23:45.438477000Z 2026-12-14 20:23:45.438|A|error|1|Message="Error Post "https://product.apis.f5.com/ee/v1/entitlements/telemetry": context deadline exceeded, Telemetry report failed. Status Telemetry In Progress"
+    2026-12-14T20:59:55.904339000Z 2026-12-14 20:59:55.904|A|error|1|Message="Error Post "https://product.apis.f5.com/ee/v1/entitlements/telemetry": context deadline exceeded, Telemetry report failed. Status Telemetry In Progress"
+    2026-12-14T21:07:39.434598000Z 2026-12-14 21:07:39.434|A|error|1|Message="Error Post "https://product.apis.f5.com/ee/v1/entitlements/telemetry": context deadline exceeded, Telemetry report failed. Status Telemetry In Progress"
+    2026-12-14T21:27:07.863317000Z 2026-12-14 21:27:07.863|A|error|1|Message="Error Post "https://product.apis.f5.com/ee/v1/entitlements/telemetry": context deadline exceeded, Telemetry report failed. Status Telemetry In Progress"
+    2026-12-14T22:15:56.415247000Z 2026-12-14 22:15:56.415|A|warning|1|Message="Config Report is ready to download"
+    2026-12-14T22:45:29.348019000Z 2026-12-14 22:45:29.348|A|error|1|Message="Error Post "https://product.apis.f5.com/ee/v1/entitlements/telemetry": context deadline exceeded, Telemetry report failed. Status Telemetry In Progress"
+    2026-12-14T22:51:06.468240000Z 2026-12-14 22:51:06.468|A|warning|1|Message="Config Report is ready to download"
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    licenses:
+      items:
+        $containsWhere:
+          state: Active
+    cwc:
+      pods:
+        $containsWhere:
+          facts:
+            reportReadyToDownload:
+              count: 2
+            telemetryFailures:
+              last: 'Error Post "https://product.apis.f5.com/ee/v1/entitlements/telemetry": context deadline exceeded,
+                Telemetry report failed. Status Telemetry In Progress'
