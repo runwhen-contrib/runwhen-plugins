@@ -41,8 +41,10 @@ partially published release. No snapshot publish step runs on pull requests.
 
 Repository setup required for the trusted publish job:
 
-- `PLUGIN_SNAPSHOT_PAPI_READ_TOKEN`: a read-only credential for the private
-  `project-468/468-platform` checkout. The public repository's `GITHUB_TOKEN`
+- `PLUGIN_SNAPSHOT_PAPI_READ_TOKEN` (optional): a read-only credential for the
+  private `project-468/468-platform` checkout. Without it the job warns and skips
+  the pre-publication consumer check; papi still runs the same checks before it
+  imports a snapshot. The public repository's `GITHUB_TOKEN`
   cannot read that repo. The immutable consumer revision is `PAPI_REF` in the
   workflow; update it by review when the platform release changes.
 - `RUNWHEN_NONPROD_SHARED_WI_PROVIDER` and `RUNWHEN_NONPROD_SHARED_WI_SA`: the
