@@ -2,6 +2,8 @@
 
 ## 1.0.0
 
+- Conversation operations list their tasks explicitly; credential types come from each task, with no default or fallback binding.
+
 - Breaking: conversation open, post and update require the harness operationStartedAt timestamp. GitHub reconciliation continues to use its provider markers.
 
 - Add a pull-request conversation with reconciled sticky review comments and revision-fenced Check Runs.

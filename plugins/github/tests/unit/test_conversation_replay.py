@@ -34,6 +34,7 @@ def test_real_sdk_recorded_open_post_update_and_reply_round_trip():
                 "--plugin-dir",
                 str(ROOT),
             ],
+            check=False,
             env=env,
             text=True,
             capture_output=True,
@@ -43,7 +44,18 @@ def test_real_sdk_recorded_open_post_update_and_reply_round_trip():
     tree = load_dir(ROOT)
     assert not validate_conversations(tree)
     compiled = compile_tree(tree)
-    assert compiled["conversations"]["pull-request"]["replyable"] is True
+    conversation = compiled["conversations"]["pull-request"]
+    assert conversation["replyable"] is True
+    for operation in ("open", "post", "update"):
+        binding = conversation["operations"][operation]
+        assert len(binding) == 1
+        assert binding[0]["taskRef"] == "github:conversation-pull-request/" + operation
+        assert binding[0]["credentialType"] == "github/app"
+    assert conversation["operations"]["open"][0]["inputs"] == {
+        "owner": "string",
+        "repo": "string",
+        "number": "string",
+    }
     recording = yaml.safe_load(
         (ROOT / "conversations/pull-request/tests/roundtrip/comment.yaml").read_text()
     )
