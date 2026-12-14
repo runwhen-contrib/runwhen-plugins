@@ -106,6 +106,8 @@ def test_journal_identity_and_failed_commit_retry_are_stable():
     assert event["actor"] == {"authority": "demo.service-now.com", "id": USER}
     assert event["self"] is False
     assert event["kind"] == "created"
+    assert event["subject"]["key"] == "demo.service-now.com/" + TICKET
+    assert event["payload"]["keyFields"] == {"instance": "demo.service-now.com", "sys_id": TICKET}
 
 
 def test_equal_timestamps_continue_bounded_pages():

@@ -1,0 +1,39 @@
+# ServiceNow conversations
+
+`conversations/incident` appends internal work notes on an existing incident. Its
+`open` target is `{sys_id: <immutable incident ID>}`. Progress and final messages
+are work notes; `incident.work_note` replies continue the same incident conversation.
+
+`conversations/incident-comment` is a separate customer-visible stream. It appends
+comments and can notify the caller. It has no inbound reply event, and never treats
+an internal work note as a customer reply. Administrators must configure this
+conversation explicitly; the ticket agent uses the internal conversation through
+`say` and cannot choose a customer-facing destination as a tool.
+
+Both use the opaque key `instance-hostname/sys_id`. The SDK declaration is
+`{{keyFields.instance}}/{{keyFields.sys_id}}`: its nested fields preserve ServiceNow's
+immutable `sys_id` spelling while the top-level output follows SDK naming rules.
+The credential's canonical instance is authoritative; recorded tests supply a
+synthetic `instance` setting. No plugin code parses a key from a different vendor.
+
+Journal appends are non-idempotent. Work notes retain the existing reserved
+operation correlation marker and reconcile a visible identical operation.
+Customer comments contain no internal marker; a bounded preflight inventories up to 100
+existing comment IDs before appending. Readback must match the intended text, incident
+and connection user, and must have an ID absent from that inventory. An incomplete
+inventory refuses before writing; ambiguous or delayed readback reports no created object. On an ambiguous append or delayed readback,
+inspect the journal before retrying. There is no exactly-once guarantee.
+The snapshot excludes known old entries; source visibility delays and simultaneous
+identical posts by the same account can still prevent proving which append owns a new row.
+Neither conversation edits an earlier journal entry; progress is another append.
+
+## Upgrading to 1.0.0
+
+The agent-facing `snow-ticket-ops/add-work-note` and `snow-ticket-ops/add-comment`
+tasks are removed. Republish agents and subscriptions with the corresponding
+conversation configured. Incident event subject keys now include the instance
+hostname, so existing open incident subjects must be restarted with the new key.
+`resolve-incident` and other field-changing operations remain skills with approval.
+
+Offline fixtures are synthetic. Live vendor checks and deployment are separate
+from these recorded SDK tests.

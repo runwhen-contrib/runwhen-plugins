@@ -2,6 +2,7 @@
 
 import os
 import re
+from urllib.parse import urlsplit
 from datetime import UTC, datetime, timedelta
 
 from . import client
@@ -159,16 +160,20 @@ def version(updated_on, mod_count):
     return f"{updated_on}#{int(mod_count):06d}"
 
 
-def incident_event(doc, kind, who, ver=None, extra=None):
+def incident_event(doc, kind, who, ver=None, extra=None, instance=""):
     """A D144 envelope for an incident payload. `self` is true when the connection user made
     the last change."""
     body = dict(doc)
+    host = urlsplit(instance_url() or instance).hostname
+    if not host:
+        raise RwError("invalid_input", "A canonical instance is required for incident conversation keys")
+    body["keyFields"] = {"instance": host.lower(), "sys_id": doc["sys_id"]}
     if extra:
         body.update(extra)
     return {
         "subject": {
             "type": "incident",
-            "key": doc["sys_id"],
+            "key": host.lower() + "/" + doc["sys_id"],
             "external_id": doc["number"],
             "title": doc["short_description"][:512],
             "state": doc["state"],

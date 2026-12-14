@@ -78,7 +78,7 @@ def poll_assigned(ctx, cursor, max_pages, who=""):
     for row in rows:
         doc = docs[value(row, "sys_id")]
         kind = "closed" if is_terminal(doc["state"]) else "created"
-        events.append(incident_event(doc, kind, me))
+        events.append(incident_event(doc, kind, me, instance=getattr(getattr(ctx, "settings", None), "instance", "")))
     return events, value(rows[-1], "sys_updated_on")
 
 
@@ -123,6 +123,7 @@ def poll_sla_warnings(ctx, cursor, max_pages, threshold, who=""):
             me,
             version(value(sla, "sys_updated_on"), value(sla, "sys_mod_count") or 0),
             {"elapsed_pct": int(pct) if pct == int(pct) else pct, "sla_name": display(sla, "sla")},
+            instance=getattr(getattr(ctx, "settings", None), "instance", ""),
         )
         event["self"] = bool(me) and value(sla, "sys_updated_by") == me
         events.append(event)

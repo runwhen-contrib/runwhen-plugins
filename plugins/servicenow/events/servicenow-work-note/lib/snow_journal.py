@@ -239,6 +239,7 @@ def event(ctx, note, host, bot_user_id, addressed_marker):
     state = field(incident, "state")
     shown_state = shown(incident, "state")
     body = {
+        "keyFields": {"instance": host, "sys_id": ticket_id},
         "sys_id": ticket_id,
         "number": field(incident, "number"),
         "short_description": field(incident, "short_description"),
@@ -255,7 +256,7 @@ def event(ctx, note, host, bot_user_id, addressed_marker):
     return {
         "subject": {
             "type": "incident",
-            "key": ticket_id,
+            "key": host + "/" + ticket_id,
             "external_id": body["number"],
             "title": body["short_description"][:512],
             "state": shown_state,
