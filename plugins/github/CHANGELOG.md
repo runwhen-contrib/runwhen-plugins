@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Post and update pull-request conversations from the subject key and connection when event-started conversations have empty state. Cached identities must agree with the key; writes remain fenced to the observed pull-request head.
+
 ## 1.0.0
 
 - Conversation operations list their tasks explicitly; credential types come from each task, with no default or fallback binding.

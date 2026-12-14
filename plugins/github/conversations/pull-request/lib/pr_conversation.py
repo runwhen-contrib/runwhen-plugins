@@ -48,14 +48,34 @@ def publish(ctx, subject, state, message, operation_id):
     text = _message(message, operation_id)
     if not isinstance(state, dict):
         raise RwError("invalid_input", "Conversation state is required")
-    owner, name, number = _target(state)
-    repo = owner + "/" + name
-    key = repo + "#" + number
-    if subject != {"type": "pull-request", "key": key}:
-        raise RwError("permission_denied", "Conversation state belongs to another PR")
-    if state.get("installation") != os.environ.get("GITHUB_INSTALLATION_ID"):
-        raise RwError("permission_denied", "Conversation belongs to another installation")
-    head = github._sha(state.get("headSha"))
+    if not isinstance(subject, dict) or subject.get("type") != "pull-request":
+        raise RwError("invalid_input", "Use a pull-request conversation subject")
+    key = subject.get("key")
+    parts = key.rsplit("#", 1) if isinstance(key, str) else []
+    if len(parts) != 2:
+        raise RwError("invalid_input", "Use an owner/repository#number conversation key")
+    repo, number = github.repository(parts[0]), github.identifier(parts[1])
+    owner, name = repo.split("/")
+    installation = github.identifier(os.environ.get("GITHUB_INSTALLATION_ID"))
+    identity = {"installation": installation, "owner": owner, "repo": name, "number": number}
+    for field, value in identity.items():
+        if field in state and state[field] != value:
+            raise RwError(
+                "permission_denied", "Conversation state belongs to another PR or installation"
+            )
+    if "headSha" in state:
+        head = github._sha(state["headSha"])
+    else:
+        # Event-started conversations have no cached state. The installation token
+        # authorizes this read; subsequent writes remain fenced to this observed head.
+        current = github.call(ctx, f"/repos/{repo}/pulls/{number}")
+        canonical = github.repository(
+            ((current.get("base") or {}).get("repo") or {}).get("full_name")
+        )
+        if canonical.lower() != repo.lower():
+            raise RwError("permission_denied", "Conversation key belongs to another repository")
+        head = github._sha((current.get("head") or {}).get("sha"))
+    state = {**state, **identity, "headSha": head}
     github._current_pr_head(ctx, repo, number, head)
     marker = "<!-- runwhen-pr-conversation:" + hashlib.sha256(key.encode()).hexdigest() + " -->"
     operation = (
