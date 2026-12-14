@@ -260,3 +260,78 @@ def test_refetch_before_each_write_fences_changes_during_inventory(monkeypatch, 
         )
     assert len(writes) == (1 if inventory == "checks" else 0)
     assert not checks
+
+
+def test_empty_state_uses_subject_and_current_head(monkeypatch):
+    api = load(monkeypatch)
+    comments, checks, writes = vendor(monkeypatch, api)
+    ctx = SimpleNamespace(settings=SimpleNamespace(max_status_pages=2, max_check_pages=2))
+    subject = {"type": "pull-request", "key": "example/demo#12"}
+    posted = api.publish(ctx, subject, {}, {"text": "First reply", "kind": "final"}, "reply-1")
+    assert posted["state"] == {
+        "installation": "5",
+        "owner": "example",
+        "repo": "demo",
+        "number": "12",
+        "headSha": HEAD,
+    }
+    assert len(comments) == len(checks) == 1
+    assert len(writes) == 2
+    api.publish(ctx, subject, {}, {"text": "First reply", "kind": "final"}, "reply-1")
+    assert len(writes) == 2
+
+
+@pytest.mark.parametrize(
+    "field,value", [("owner", "other"), ("repo", "other"), ("number", "13"), ("installation", "4")]
+)
+def test_partial_state_disagreement_refused_before_vendor_io(monkeypatch, field, value):
+    api = load(monkeypatch)
+    monkeypatch.setattr(api.github, "call", lambda *a, **k: pytest.fail("No vendor calls"))
+    with pytest.raises(RwError):
+        api.publish(
+            None,
+            {"type": "pull-request", "key": "example/demo#12"},
+            {field: value},
+            {"text": "Reply", "kind": "final"},
+            "reply-1",
+        )
+
+
+def test_empty_state_refuses_repository_outside_connection(monkeypatch):
+    api = load(monkeypatch)
+
+    def denied(ctx, path, **kw):
+        assert not kw.get("write")
+        raise RwError("not_found", "GitHub object or installation unavailable")
+
+    monkeypatch.setattr(api.github, "call", denied)
+    with pytest.raises(RwError):
+        api.publish(
+            None,
+            {"type": "pull-request", "key": "other/private#12"},
+            {},
+            {"text": "Reply", "kind": "final"},
+            "reply-1",
+        )
+
+
+def test_empty_state_refuses_repository_redirect(monkeypatch):
+    api = load(monkeypatch)
+    vendor(monkeypatch, api)
+    original = api.github.call
+
+    def redirected(ctx, path, **kw):
+        assert not kw.get("write")
+        result = original(ctx, path, **kw)
+        result["base"]["repo"]["full_name"] = "other/demo"
+        return result
+
+    monkeypatch.setattr(api.github, "call", redirected)
+    with pytest.raises(RwError):
+        api.publish(
+            None,
+            {"type": "pull-request", "key": "example/demo#12"},
+            {},
+            {"text": "Reply", "kind": "final"},
+            "reply-1",
+        )
