@@ -50,7 +50,9 @@ def kind_of(issue):
     return "created" if gap < CREATED_WINDOW_SECONDS else "updated"
 
 
-def envelope(issue, actor_id, viewer_id, kind=None, version=None, organization=None):
+def envelope(
+    issue, actor_id, viewer_id, kind=None, version=None, organization=None, message_id=None
+):
     """A D144 envelope. `self` is true when the key's own user made the last change. `kind` and
     `version` default to the poll's: kind_of(issue) and the issue's updatedAt."""
     state = issue.get("state") or {}
@@ -78,7 +80,7 @@ def envelope(issue, actor_id, viewer_id, kind=None, version=None, organization=N
         "self": bool(actor_id) and actor_id == viewer_id,
         "version": version or issue["updatedAt"],
         "match": match,
-        "payload": issue,
+        "payload": {**issue, **({"message_id": message_id} if message_id else {})},
     }
 
     if actor_id and organization:

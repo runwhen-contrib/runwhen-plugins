@@ -113,6 +113,7 @@ def poll_issues(ctx, cursor, max_pages):
             viewer_id,
             version=_version(n),
             organization=organization,
+            message_id=_message_id(n),
         )
         for n in nodes
     ]
@@ -147,6 +148,18 @@ def _version(node):
         if comment.get("updatedAt") and _moment(comment["updatedAt"]) > _moment(version):
             version = comment["updatedAt"]
     return version
+
+
+def _message_id(node):
+    """A comment identity only when that comment is the latest observed issue activity."""
+    latest = _moment(_version(node))
+    for entry in ((node.get("history") or {}).get("nodes")) or []:
+        if entry.get("createdAt") and _moment(entry["createdAt"]) > latest:
+            return None
+    for comment in ((node.get("comments") or {}).get("nodes")) or []:
+        if comment.get("updatedAt") and _moment(comment["updatedAt"]) == latest:
+            return comment.get("id")
+    return None
 
 
 def _reference(ref):
@@ -243,7 +256,15 @@ def get_issue_event(ctx, ref):
     issue = issue_from_node(node)
     kind = "updated" if "comment" in occurrence else kind_of(issue)
     return [
-        envelope(issue, occurrence["actor"], viewer_id, kind, occurrence["version"], organization)
+        envelope(
+            issue,
+            occurrence["actor"],
+            viewer_id,
+            kind,
+            occurrence["version"],
+            organization,
+            message_id=comment,
+        )
     ]
 
 

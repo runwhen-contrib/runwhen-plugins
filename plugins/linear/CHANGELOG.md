@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3
+
+- Include an optional `payload.message_id` source comment ID in `issue.changed` events so recorded comment writes can be matched to their events. Issue edits and deletes omit it. No permission changes.
+
 ## 0.4.2
 
 - Use connector/connection terminology in plugin content. No permission changes.

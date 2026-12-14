@@ -7,6 +7,7 @@ import sys
 from types import SimpleNamespace
 
 import pytest
+from jsonschema import validate
 from runwhen_capability import RwError
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -90,6 +91,7 @@ def test_comment_occurrence_uses_signed_actor_and_comment_revision(monkeypatch, 
     )[0]
     assert result["kind"] == "updated" and result["self"] is self_event
     assert result["version"] == LATER
+    assert result["payload"]["message_id"] == "comment-1"
     assert result["actor"] == {"authority": "org-1", "id": actor}
 
 
@@ -119,6 +121,7 @@ def test_poll_and_webhook_share_effective_comment_revision_and_actor(monkeypatch
     assert polled[0]["self"] is True
     assert polled[0]["version"] == fetched[0]["version"] == LATER
     assert polled[0]["actor"] == fetched[0]["actor"] == {"authority": "org-1", "id": "u-me"}
+    assert polled[0]["payload"]["message_id"] == fetched[0]["payload"]["message_id"] == "comment-1"
     assert cursor == TIME  # API filtering advances on the issue revision, not comment activity.
 
 
@@ -152,6 +155,7 @@ def test_updated_older_comment_is_fetched_by_signed_id(monkeypatch):
         None, reference(comment="old-comment", actor="u-me", version=LATER)
     )[0]
     assert result["self"] is True and result["version"] == LATER
+    assert result["payload"]["message_id"] == "old-comment"
     assert seen[0][1] == {"id": "i-100", "comment": "old-comment"}
     assert "comment(id: $comment) { id updatedAt user { id } issue { id } }" in seen[0][0]
     assert "comments(first: 1, orderBy: updatedAt)" in fetch.POLL_QUERY
@@ -168,3 +172,28 @@ def test_signed_comment_refetch_rejects_different_comment_subject_or_revision(mo
     response["comment"].update(over)
     with pytest.raises(RwError):
         fetch.get_issue_event(None, reference(comment="comment-1", actor="u-me", version=LATER))
+
+
+def test_issue_occurrence_has_no_message_identity(monkeypatch):
+    data(monkeypatch, node())
+    result = fetch.get_issue_event(None, reference())[0]
+    assert "message_id" not in result["payload"]
+
+
+def test_poll_newer_issue_edit_has_no_stale_comment_identity(monkeypatch):
+    issue = node(comments=[{"id": "old-comment", "updatedAt": TIME, "user": {"id": "u-me"}}])
+    issue["updatedAt"] = LATER
+    issue["history"]["nodes"][0]["createdAt"] = LATER
+    response = data(monkeypatch, issue)
+    response["issues"] = {"nodes": [issue], "pageInfo": {}}
+    polled, _ = fetch.poll_issues(SimpleNamespace(now=lambda: None), TIME, 1)
+    assert "message_id" not in polled[0]["payload"]
+
+
+@pytest.mark.parametrize("message_id", [None, "comment-1"])
+def test_payload_schema_allows_optional_message_identity(message_id):
+    schema = json.loads((PACKAGE.parents[1] / "schemas/issue-event.v1.json").read_text())
+    payload = {"id": "i-100", "identifier": "ENG-100", "updatedAt": TIME}
+    if message_id:
+        payload["message_id"] = message_id
+    validate(payload, schema)
