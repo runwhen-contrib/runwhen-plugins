@@ -57,3 +57,15 @@ def test_bad_reference_is_invalid_input_and_never_echoes_the_token(tmp_path, fil
 def test_multiline_username_is_refused(tmp_path):
     env = _env(tmp_path, {"token": TOKEN}, username="a\nGIT_TOKEN=evil")
     assert auth.main(env) == 1
+
+
+def test_public_auth_produces_only_an_explicit_public_marker(tmp_path):
+    spec = importlib.util.spec_from_file_location(
+        "git_auth_public", PLUGIN / "connectors" / "git" / "auth" / "public.py"
+    )
+    public = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(public)
+    out = tmp_path / "public.env"
+    assert public.main({"RW_AUTH_OUT_ENV": str(out), "GIT_TOKEN": TOKEN}) == 0
+    assert out.read_text() == "GIT_AUTH_METHOD=public\n"
+    assert TOKEN not in out.read_text() and "GIT_TOKEN" not in out.read_text()

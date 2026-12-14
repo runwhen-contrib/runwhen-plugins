@@ -5,6 +5,7 @@ connectors/git/connector.yaml) materializes two environment variables for the ta
 
     GIT_TOKEN      the token (a personal or deploy token, or a GitHub App installation token)
     GIT_USERNAME   optional; `x-access-token` when absent, the form GitHub-style hosts accept
+    GIT_AUTH_METHOD  `public` makes ambient tokens unavailable to this run
 
 This module reads them. They are presented to git only through `GIT_ASKPASS`: `auth_env` is the
 environment of the git calls that talk to the remote (and no other call gets it), and the
@@ -42,6 +43,8 @@ class GitCredential:
 
 def credential_from_env(environ: Mapping[str, str]) -> GitCredential | None:
     """The credential the connection materialized; None when there is none (anonymous access)."""
+    if environ.get("GIT_AUTH_METHOD") == "public":
+        return None
     token = environ.get(ENV_TOKEN)
     if token is None or token == "":
         return None

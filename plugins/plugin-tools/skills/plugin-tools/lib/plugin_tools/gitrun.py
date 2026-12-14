@@ -47,7 +47,28 @@ HARDENING_FLAGS: tuple[str, ...] = (
 # Only for calls that contact the remote: git's default follows a redirect from the first request
 # and sends the Authorization header to wherever it points. A moved repository must be
 # reconfigured with its new URL.
-REMOTE_FLAGS: tuple[str, ...] = ("-c", "http.followRedirects=false")
+REMOTE_FLAGS: tuple[str, ...] = (
+    "-c",
+    "http.followRedirects=false",
+    "-c",
+    "credential.helper=",
+    "-c",
+    "core.askPass=",
+    "-c",
+    "http.extraHeader=",
+)
+_PUBLIC_ACCESS_HINTS = (
+    "authentication failed",
+    "could not read username",
+    "could not read password",
+    "invalid username or password",
+    "http basic: access denied",
+    "returned error: 401",
+    "returned error: 403",
+    "returned error: 404",
+    "permission denied",
+    "not found",
+)
 FIXED_ENV: dict[str, str] = {
     "GIT_CONFIG_GLOBAL": os.devnull,
     "GIT_CONFIG_NOSYSTEM": "1",
@@ -249,6 +270,12 @@ class GitRunner:
             # Scrub all of stderr, then cut: a secret that straddles the cut must not leave a
             # fragment the exact-match scrub cannot see.
             tail = self.scrub(stderr)[-500:]
+            if (
+                self.credential is None
+                and "http.followRedirects=false" in cmd
+                and any(hint in stderr.lower() for hint in _PUBLIC_ACCESS_HINTS)
+            ):
+                tail += "; repository not found, or it needs a sign-in: use a token connection"
             error = GitError(f"git {_subcommand(cmd)} failed: {tail}")
             error.stdout = self.scrub((exc.stdout or b"").decode("utf-8", "replace"))
             raise error from None
