@@ -32,7 +32,7 @@ def test_flags_are_exactly_the_spec(run_dir):
     assert runner.flags() == HARDENING
     assert runner.command("status") == ["git", *HARDENING, "status"]
     # the remote calls add only the redirect rule; the three base flags stay first and unchanged
-    assert runner.flags(remote=True) == [*HARDENING, "-c", "http.followRedirects=false"]
+    assert runner.flags(remote=True) == [*HARDENING, *gitrun.REMOTE_FLAGS]
     assert gitrun.HARDENING_FLAGS == tuple(HARDENING)
 
 
@@ -280,3 +280,81 @@ def test_askpass_without_credential_environment_fails_quietly():
 
 def test_auth_env_is_empty_without_a_credential():
     assert auth_env(None) == {}
+
+
+def test_public_credential_ignores_an_ambient_token():
+    assert credential_from_env({"GIT_AUTH_METHOD": "public", "GIT_TOKEN": TOKEN}) is None
+
+
+def test_public_remote_ignores_local_credential_config(run_dir, tmp_path):
+    runner = GitRunner(run_dir)
+    runner.ensure_repo()
+    marker = tmp_path / "credential-helper-ran"
+    with (runner.gitdir / "config").open("a") as handle:
+        handle.write(f"[credential]\n\thelper = !touch {marker}\n[core]\n\taskPass = /evil\n")
+    helper = runner.git("config", "--get-all", "credential.helper", remote=True).decode()
+    askpass = runner.git("config", "--get", "core.askPass", remote=True).decode()
+    assert helper.endswith("\n\n")  # the final empty value resets the helper list
+    assert askpass == "\n"
+    assert not marker.exists()
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "fatal: could not read Username for 'https://example.com': terminal prompts disabled",
+        "fatal: repository 'https://example.com/private.git/' not found",
+        "fatal: unable to access 'https://example.com/private.git': The requested URL returned error: 403",
+    ],
+)
+def test_public_remote_auth_or_missing_error_is_actionable(run_dir, monkeypatch, message):
+    runner = GitRunner(run_dir)
+    runner.gitdir.mkdir()
+
+    def fail(cmd, **kw):
+        raise subprocess.CalledProcessError(128, cmd, stderr=message.encode())
+
+    monkeypatch.setattr(gitrun.subprocess, "run", fail)
+    with pytest.raises(GitError, match="not found, or it needs a sign-in: use a token connection"):
+        runner.git("ls-remote", "https://example.com/private.git", remote=True)
+
+
+def test_public_sign_in_required_never_prompts_or_uses_local_credentials(run_dir, tmp_path):
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from threading import Thread
+
+    headers = []
+
+    class NeedsSignIn(BaseHTTPRequestHandler):
+        def do_GET(self):
+            headers.append(self.headers.get("Authorization"))
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="repository"')
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), NeedsSignIn)
+    worker = Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    marker = tmp_path / "credential-was-used"
+    runner = GitRunner(run_dir, test_allow_protocols=("http",), timeout=5)
+    runner.ensure_repo()
+    with (runner.gitdir / "config").open("a") as handle:
+        handle.write(
+            f"[credential]\n\thelper = !touch {marker}\n[core]\n\taskPass = touch {marker}\n[http]\n\textraHeader = Authorization: Basic ambient\n"
+        )
+    try:
+        with pytest.raises(
+            GitError, match="not found, or it needs a sign-in: use a token connection"
+        ):
+            runner.git(
+                "ls-remote", f"http://127.0.0.1:{server.server_port}/private.git", remote=True
+            )
+    finally:
+        server.shutdown()
+        server.server_close()
+        worker.join()
+    assert headers and all(value is None for value in headers)
+    assert not marker.exists()

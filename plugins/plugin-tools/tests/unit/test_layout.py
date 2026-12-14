@@ -15,7 +15,7 @@ SKILL = PLUGIN / "skills" / "plugin-tools"
 def test_tools_version_is_the_plugin_version():
     doc = yaml.safe_load((PLUGIN / "plugin.yaml").read_text())
     assert TOOLS_VERSION == f"plugin-tools@{doc['version']}" and doc["name"] == "plugin-tools"
-    assert doc["version"] == "2.1.0"
+    assert doc["version"] == "2.2.0"
 
 
 def test_every_task_runs_on_universal_and_declares_no_write_permission():
@@ -48,6 +48,7 @@ def test_connector_defines_the_two_credential_types_and_the_connection_is_the_ro
     assert integ["credentialTypes"]["git/https-token"]["materialize"]["env"] == [
         "GIT_USERNAME",
         "GIT_TOKEN",
+        "GIT_AUTH_METHOD",
     ]
     # D160: the connection is the root, so the plugin declares no discovered types.
     assert not (PLUGIN / "discovery").exists()
@@ -100,3 +101,12 @@ def test_draft_layout_accepts_current_flat_plugin_kinds(path):
 def test_draft_layout_still_rejects_undeclared_and_ci_files(path):
     with pytest.raises(InvalidPlugin, match="E_PATH_NOT_ALLOWED"):
         check_layout_paths({path: FileEntry(b"fixture")})
+
+
+def test_public_method_reuses_the_token_credential_type_without_a_secret():
+    connector = yaml.safe_load((PLUGIN / "connectors" / "git" / "connector.yaml").read_text())
+    public = connector["authMethods"]["public"]
+    assert public["accepts"] == ["none"]
+    assert public["produces"] == "git/https-token"
+    assert public["script"] == "auth/public.py"
+    assert "none" not in connector["authMethods"]["token"]["accepts"]

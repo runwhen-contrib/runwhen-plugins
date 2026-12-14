@@ -3,21 +3,22 @@
 # (a personal or deploy token) or with a GitHub App installation token the platform mints.
 apiVersion: runwhen.com/connector/v1
 title: Git repository
-description: A git repository that holds plugin source (tags of plugins and runtimes), reached over https with a token.
+description: A git repository that holds plugin source (tags of plugins and runtimes), reached over https publicly or with a token.
 docs: https://docs.runwhen.com/connectors/git
 
 # --- what tools read ---------------------------------------------------------------------------
-# Both types materialize the same two variables, GIT_TOKEN and GIT_USERNAME (optional; the task
+# Token methods materialize GIT_TOKEN and GIT_USERNAME (optional; the task
 # answers `x-access-token`, the form GitHub-style hosts accept, when it is absent). A task never
 # puts them in a URL or argv: plugin_tools/credentials.py hands them to git through GIT_ASKPASS
-# for the calls that contact the remote. Only the username is non-secret; the token is redacted.
+# for the calls that contact the remote. The public method emits only GIT_AUTH_METHOD=public;
+# the username and marker are non-secret, while tokens are redacted.
 credentialTypes:
   git/https-token:
     title: Git https token
     description: "A token (personal access, deploy or fine-grained) and an optional user name, presented to git through GIT_ASKPASS."
     materialize:
-      env: [GIT_USERNAME, GIT_TOKEN]
-      nonSecret: [GIT_USERNAME]
+      env: [GIT_USERNAME, GIT_TOKEN, GIT_AUTH_METHOD]
+      nonSecret: [GIT_USERNAME, GIT_AUTH_METHOD]
   git/github-app:
     title: GitHub App installation token
     description: "A GitHub App installation token minted by the platform for the run, presented to git through GIT_ASKPASS as the user x-access-token."
@@ -27,6 +28,12 @@ credentialTypes:
 
 # --- how a credential reference becomes one of those types -------------------------------------
 authMethods:
+  public:
+    title: Public repository
+    description: "Read a public repository without signing in or using credentials from the environment."
+    produces: git/https-token
+    accepts: [none]
+    script: auth/public.py
   token:
     title: Token
     description: "A token from a Secret, Vault or a file; the reference supplies the token (key token, GIT_TOKEN or value), the input supplies the optional user name."

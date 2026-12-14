@@ -106,3 +106,37 @@ def test_sync_rejects_invalid_dependency_documents_before_git(sync_main):
         )
     assert env["status"] == "failed" and _codes(env) == ["invalid_input"]
     assert "dependencies" in env["errors"][0]["message"]
+
+
+def test_public_sync_ignores_surrounding_token_and_git_configuration(
+    sync_main, repo, monkeypatch, tmp_path
+):
+    repo.publish("plugins/kube", make_plugin_tree("kube", "0.1.0"), "kube/v0.1.0")
+    monkeypatch.setattr(gitsource, "_check_url", lambda url: None)
+    monkeypatch.setenv("GIT_AUTH_METHOD", "public")
+    monkeypatch.setenv("GIT_TOKEN", TOKEN)
+    marker = tmp_path / "helper-ran"
+    config = tmp_path / "gitconfig"
+    config.write_text(
+        f'[credential]\n\thelper = !touch {marker}\n[url "https://invalid.example/"]\n\tinsteadOf = file://\n'
+    )
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "protocol.file.allow")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "never")
+    monkeypatch.setenv("GIT_CONFIG_PARAMETERS", "'protocol.file.allow=never'")
+    monkeypatch.setenv("GIT_ASKPASS", f"touch {marker}")
+    credentials = []
+    real_init = gitrun.GitRunner.__init__
+
+    def init(self, run_dir, **kw):
+        real_init(self, run_dir, test_allow_protocols=("file",), **kw)
+        credentials.append(self.credential)
+
+    monkeypatch.setattr(gitrun.GitRunner, "__init__", init)
+    with make_context() as tc:
+        result = run_main(sync_main, tc, source={"id": "public", "url": repo.url})
+    assert result["status"] == "ok"
+    assert [v["tag"] for v in result["outputs"]["manifest"]["versions"]] == ["kube/v0.1.0"]
+    assert credentials == [None]
+    assert not marker.exists()

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0
+
+- Add the git connector’s public auth method: the same sync task reads public repositories without
+  a token. Explicit public access ignores ambient tokens, credential helpers, askpass and global or
+  system git configuration. Missing repositories and repositories requiring sign-in give an actionable
+  error directing the admin to a token connection.
+- The public method requires SDK support for the explicit `none` credential reference in both the
+  platform and the task runtime; update the universal runtime SDK before using it.
+
 ## 2.1.0
 
 - Accept platform source UUIDs that begin with a digit in both the sync task schema and git-source
