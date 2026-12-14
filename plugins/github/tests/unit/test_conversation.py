@@ -4,7 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from runwhen_capability.rwerrors import RwError
@@ -58,7 +58,12 @@ class Vendor:
                 }
             elif "/commits/" in path:
                 revision = path.split("/commits/")[1].split("/")[0]
-                values = [c for c in self.checks if c["head_sha"] == revision]
+                check_name = parse_qs(urlsplit(url).query).get("check_name", [None])[0]
+                values = [
+                    c
+                    for c in self.checks
+                    if c["head_sha"] == revision and (check_name is None or c["name"] == check_name)
+                ]
                 doc = {"check_runs": values, "total_count": len(values)}
             elif path.endswith("/issues/12/comments"):
                 doc = self.comments
@@ -358,3 +363,37 @@ def test_progress_retry_does_not_regress_final_report_or_check(monkeypatch):
     assert len(vendor.writes) == writes
     assert vendor.checks[0]["conclusion"] == "success"
     assert "Finished" in vendor.comments[0]["body"]
+
+
+@pytest.mark.parametrize("author", [{"id": "agent"}, {"id": "agent", "name": "Renamed"}])
+def test_author_display_name_changes_keep_one_check(monkeypatch, author):
+    api, vendor = load(monkeypatch), Vendor()
+    api.publish(
+        vendor,
+        SUBJECT,
+        {},
+        message("Working", "progress", author={"id": "agent", "name": "Original"}),
+        "progress",
+    )
+    api.publish(vendor, SUBJECT, {}, message("Done", author=author), "final")
+    assert len(vendor.checks) == len(vendor.comments) == 1
+    assert vendor.checks[0]["status"] == "completed"
+
+
+def test_blank_first_summary_line_has_nonempty_check_title(monkeypatch):
+    api, vendor = load(monkeypatch), Vendor()
+    api.publish(vendor, SUBJECT, {}, message(summary="\nDetails"), "final")
+    assert vendor.checks[0]["output"]["title"] == "RunWhen review"
+
+
+def test_inline_marker_identity_uses_distinct_tuples(monkeypatch):
+    api, vendor = review_api(monkeypatch), Vendor()
+    first = api.publish_review(
+        vendor, SUBJECT, HEAD, "One finding", FINDINGS, "two", {"id": "agent:one"}
+    )
+    second = api.publish_review(
+        vendor, SUBJECT, HEAD, "Another agent finding", FINDINGS, "one:two", {"id": "agent"}
+    )
+    assert len(vendor.reviews) == len(vendor.inline) == 2
+    assert first["reviewId"] != second["reviewId"]
+    assert first["findings"][0]["commentId"] != second["findings"][0]["commentId"]

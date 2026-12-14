@@ -1,9 +1,9 @@
 """Reconcile one sticky report per author and one Check Run per named revision."""
 
 import hashlib
+import json
 import os
 import re
-from urllib.parse import quote
 
 import github_conversation_api as github
 from runwhen_capability.rwerrors import RwError
@@ -12,12 +12,13 @@ CHECK_NAME = "RunWhen review"
 COMMENT_LIMIT = 65536
 
 
-def digest(value):
-    return hashlib.sha256(value.encode()).hexdigest()
+def digest(*values):
+    encoded = json.dumps(values, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(encoded.encode()).hexdigest()
 
 
-def marker(kind, value):
-    return "<!-- runwhen-" + kind + ":" + digest(value) + " -->"
+def marker(kind, *values):
+    return "<!-- runwhen-" + kind + ":" + digest(*values) + " -->"
 
 
 def author_identity(author):
@@ -114,7 +115,10 @@ def bounded_report(text, suffix, run_link, limit=COMMENT_LIMIT):
     # Static check details are expendable before findings. The harness folds them
     # into a collapsed section; leave the run link when that section is removed.
     trimmed = re.sub(
-        r"<details>\s*<summary>Static checks</summary>.*?</details>", "", text, flags=re.DOTALL | re.IGNORECASE
+        r"<details>\s*<summary>Static checks</summary>.*?</details>",
+        "",
+        text,
+        flags=re.DOTALL | re.IGNORECASE,
     )
     link = "\n\nFull report: " + run_link if run_link else "\n\n[Report truncated]"
     return trimmed[: budget - len(link)] + link + suffix
@@ -132,12 +136,12 @@ def open_conversation(ctx, target, message, operation_id):
     return {**result, "owner": owner, "repo": name, "number": number}
 
 
-def find_check(ctx, repo, revision, external_id, name):
+def find_check(ctx, repo, revision, external_id):
     found = []
     for page in range(1, ctx.settings.max_check_pages + 1):
         doc = github.call(
             ctx,
-            f"/repos/{repo}/commits/{revision}/check-runs?check_name={quote(name, safe='')}&filter=all&per_page=100&page={page}",
+            f"/repos/{repo}/commits/{revision}/check-runs?filter=all&per_page=100&page={page}",
         )
         values, total = doc.get("check_runs"), doc.get("total_count")
         if (
@@ -169,7 +173,7 @@ def publish(ctx, subject, state, message, operation_id):
     revision = github._sha(message["revision"]) if "revision" in message else None
     current = current_pr(ctx, repo, number)
     key = subject["key"]
-    sticky_marker = marker("pr-conversation", key + ":" + author)
+    sticky_marker = marker("pr-conversation", key, author)
     operation = marker("operation", operation_id)
     suffix = "\n\n" + sticky_marker + "\n" + operation
     if revision:
@@ -213,10 +217,10 @@ def publish(ctx, subject, state, message, operation_id):
             github._object(comment, repo, number, "issue", "updated" if existed else "created")
         )
     if revision:
-        external_id = "runwhen-conversation:" + digest(key + ":" + author + ":" + revision)
-        check = find_check(ctx, repo, revision, external_id, name)
+        external_id = "runwhen-conversation:" + digest(key, author, revision)
+        check = find_check(ctx, repo, revision, external_id)
         summary = message.get("summary") or text
-        title = summary.splitlines()[0][:255]
+        title = summary.splitlines()[0].strip()[:255] or name
         check_body = {
             "name": name,
             "status": "completed" if message["kind"] == "final" else "in_progress",
