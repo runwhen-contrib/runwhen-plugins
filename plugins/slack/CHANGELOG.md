@@ -2,6 +2,8 @@
 
 ## 1.0.0
 
+- Conversation operations list their tasks explicitly; credential types come from each task, with no default or fallback binding.
+
 - Breaking: remove `slack-messages/post-message`, `slack-messages/update-message`,
   `slack-messages/react`, and `slack-messages/working-status`. Their replacements are
   `conversation-thread/post`, `conversation-thread/update`, `conversation-thread/ack`, and

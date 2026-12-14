@@ -345,11 +345,20 @@ def test_real_sdk_compiles_credential_specific_tasks_and_key_contract():
     thread = compiled["conversations"]["thread"]
     assert thread["replyable"] is True
     assert thread["conversation"]["key"] == "{{team}}/{{channel}}/{{root_ts}}"
-    assert thread["taskRefs"]["open"] == "slack:conversation-thread/open"
-    assert thread["byCredential"]["slack/webhook"]["open"] == {
-        "taskRef": "slack:conversation-thread/open-webhook",
-        "inputs": {},
-    }
+    assert thread["operations"]["open"] == [
+        {
+            "taskRef": "slack:conversation-thread/open",
+            "credentialType": "slack/api",
+            "inputs": {"channel": "string"},
+        },
+        {
+            "taskRef": "slack:conversation-thread/open-webhook",
+            "credentialType": "slack/webhook",
+            "inputs": {},
+        },
+    ]
+    assert "taskRefs" not in thread
+    assert "byCredential" not in thread
     tasks = {task["skill"] + "/" + task["name"]: task for task in compiled["tasks"]}
     assert tasks["conversation-thread/open"]["credentials"] == [{"type": "slack/api"}]
     assert tasks["conversation-thread/open-webhook"]["credentials"] == [{"type": "slack/webhook"}]
@@ -365,7 +374,10 @@ def test_real_sdk_compiles_credential_specific_tasks_and_key_contract():
     assert set(notice["inputs"]) == {"channel", "text"}
     assert [permission["rule"] for permission in notice["permissions"]] == [{"scope": "chat:write"}]
     method = compiled["connectors"]["slack"]["definition"]["authMethods"]["incoming-webhook"]
-    assert method["supports"] == ["conversations/thread:post"]
+    assert method["supports"] == []
+    assert method["produces"] == "slack/webhook"
+    # Explicit empty support excludes all event kinds for this send-only method.
+    assert not any(item.startswith("events/") for item in method["supports"])
 
 
 def admitted_event():
