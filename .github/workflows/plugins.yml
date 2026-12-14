@@ -9,9 +9,9 @@ permissions:
   contents: read
 
 env:
-  # The merged SDK includes connector metadata/maps and dependency-aware templates.
+  # The merged SDK includes operation lists, conversation message fields and replay validation.
   # Keep PR validation on this immutable commit across every plugin and CI helper.
-  SDK_REF: 0b730e03688fa6cf1c4f7520382ec9ba3b0664f1
+  SDK_REF: d24902cfd070c37fbf33b41790f3f6abc229132e
 
 jobs:
   changed:
@@ -83,14 +83,15 @@ jobs:
         run: |
           set -euo pipefail
           # Units: skills/<n> -> <n>; connectors/<n> -> connector-<n>; discovery/<n> -> discovery-<n>;
-          # events/<n> -> event-<n>.
-          for unit in plugins/${{ matrix.plugin }}/{skills,connectors,discovery,events}/*/; do
+          # events/<n> -> event-<n>; conversations/<n> -> conversation-<n>.
+          for unit in plugins/${{ matrix.plugin }}/{skills,connectors,discovery,events,conversations}/*/; do
             [ -f "$unit/tasks.yaml" ] || continue  # a connector with no tasks (plugin-tools git) has nothing to replay
             name="$(basename "$unit")"
             case "$unit" in
               */connectors/*) name="connector-$name" ;;
               */discovery/*) name="discovery-$name" ;;
               */events/*) name="event-$name" ;;
+              */conversations/*) name="conversation-$name" ;;
             esac
             rwtask test "$name" --plugin-dir "plugins/${{ matrix.plugin }}"
           done
