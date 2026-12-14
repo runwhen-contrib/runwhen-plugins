@@ -46,5 +46,9 @@ Give the Linear API key Read access to observe issues and **Write access to repl
 `issue-agent` template uses `say` for its own conversation. The `add-comment`, `update-comment`
 and `set-issue-state` skills remain available for other issues and status changes.
 
+Before enabling conversation replies for an existing 0.4.2 agent, republish it with the new
+`say` template. Saved instructions that still call `add-comment` or `update-comment` can
+produce a second comment alongside the platform's automatic final reply after upgrading.
+
 Comments with the same source timestamp may be combined. An issue change simultaneous with a
 comment may also produce an extra update when Linear does not distinguish the two activities.

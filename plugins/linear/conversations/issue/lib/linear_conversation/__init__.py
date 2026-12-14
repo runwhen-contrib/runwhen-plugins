@@ -44,22 +44,23 @@ def body(message):
     if not isinstance(text, str) or not text.strip():
         raise RwError("invalid_input", "A non-empty message is required")
     link = (message.get("links") or {}).get("continue")
-    if link:
-        text += f"\n\n[Continue in RunWhen]({link})"
-    if len(text) > MAX_TEXT:
-        raise RwError("invalid_input", f"The comment must be at most {MAX_TEXT} characters")
-    return text
+    suffix = f"\n\n[Continue in RunWhen]({link})" if link else ""
+    available = MAX_TEXT - len(suffix)
+    if available < 1:
+        raise RwError("invalid_input", "The Continue link exceeds the comment limit")
+    if len(text) > available:
+        text = text[: max(0, available - 3)] + "..."[:available]
+    return text + suffix
 
 
-def checked_comment(comment, id, issue, viewer, text):
+def checked_comment(comment, id, issue, viewer):
     if (
         not isinstance(comment, dict)
         or comment.get("id") != id
         or (comment.get("issue") or {}).get("id") != issue
         or (comment.get("user") or {}).get("id") != viewer
-        or comment.get("body") != text
     ):
-        raise RwError("invalid_input", "operationId has conflicting comment content or ownership")
+        raise RwError("invalid_input", "operationId has conflicting comment identity or ownership")
     return comment
 
 
@@ -85,7 +86,7 @@ def deliver(ctx, issue, state, message, operation):
             raise
         existing = None
     if existing is not None:
-        comment = checked_comment(existing, id, issue, viewer["id"], text)
+        comment = checked_comment(existing, id, issue, viewer["id"])
     else:
         result = query(ctx, CREATE, {"input": {"id": id, "issueId": issue, "body": text}})
         result = result.get("commentCreate") or {}
@@ -93,7 +94,7 @@ def deliver(ctx, issue, state, message, operation):
             raise RwError(
                 "internal", "Linear did not confirm the comment; retry the same operation"
             )
-        comment = checked_comment(result.get("comment"), id, issue, viewer["id"], text)
+        comment = checked_comment(result.get("comment"), id, issue, viewer["id"])
     obj = {
         "kind": "linear/comment",
         "id": id,

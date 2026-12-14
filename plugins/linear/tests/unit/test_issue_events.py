@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+from datetime import datetime, timedelta
 from pathlib import Path
 import sys
 from types import SimpleNamespace
@@ -24,6 +25,17 @@ LATER = "2026-11-30T11:55:00.000Z"
 
 
 def node(state="started", comments=None):
+    for comment in comments or []:
+        comment.setdefault("editedAt", None)
+        comment.setdefault(
+            "createdAt",
+            (
+                datetime.fromisoformat(comment["updatedAt"].replace("Z", "+00:00"))
+                + timedelta(milliseconds=44)
+            )
+            .isoformat(timespec="milliseconds")
+            .replace("+00:00", "Z"),
+        )
     return {
         "id": "i-100",
         "identifier": "ENG-100",
@@ -113,7 +125,13 @@ def test_poll_and_webhook_share_effective_comment_revision_and_actor(monkeypatch
     response = data(monkeypatch, issue)
     response["issues"] = {"nodes": [issue], "pageInfo": {}}
     response["comments"] = {
-        "nodes": [{**issue["comments"]["nodes"][0], "createdAt": LATER, "issue": issue}],
+        "nodes": [
+            {
+                **issue["comments"]["nodes"][0],
+                "createdAt": issue["comments"]["nodes"][0]["createdAt"],
+                "issue": issue,
+            }
+        ],
         "pageInfo": {},
     }
     ctx = SimpleNamespace(now=lambda: None)
@@ -124,7 +142,7 @@ def test_poll_and_webhook_share_effective_comment_revision_and_actor(monkeypatch
     assert polled[0]["self"] is True
     assert polled[0]["version"] == fetched[0]["version"] == LATER
     assert polled[0]["actor"] == fetched[0]["actor"] == {"authority": "org-1", "id": "u-me"}
-    assert cursor == LATER
+    assert cursor == issue["comments"]["nodes"][0]["createdAt"]
 
 
 def test_updated_older_comment_is_fetched_by_signed_id(monkeypatch):

@@ -8,7 +8,7 @@ from .graphql import query
 from .issues import ISSUE_FIELDS, envelope, issue_from_node, kind_of
 
 PAGE_SIZE = 100
-COMMENT_FIELDS = "id body createdAt updatedAt user { id name email }"
+COMMENT_FIELDS = "id body createdAt updatedAt editedAt user { id name email }"
 
 GET_QUERY = "query($id: String!) { issue(id: $id) {" + ISSUE_FIELDS + "} }"
 
@@ -21,7 +21,7 @@ POLL_QUERY = (
     " nodes {"
     + ISSUE_FIELDS
     + " creator { id } history(first: 1) { nodes { createdAt actor { id } } }"
-    " comments(first: 1, orderBy: updatedAt) { nodes { id createdAt updatedAt user { id } } } }"
+    " comments(first: 1, orderBy: updatedAt) { nodes { id createdAt updatedAt editedAt user { id } } } }"
     " pageInfo { hasPreviousPage startCursor } } }"
 )
 
@@ -30,7 +30,7 @@ EVENT_QUERY = (
     "query($id: String!) { viewer { id organization { id } } issue(id: $id) {"
     + ISSUE_FIELDS
     + " creator { id } history(first: 1) { nodes { createdAt actor { id } } }"
-    " comments(first: 1, orderBy: updatedAt) { nodes { id createdAt updatedAt user { id } } } } }"
+    " comments(first: 1, orderBy: updatedAt) { nodes { id createdAt updatedAt editedAt user { id } } } } }"
 )
 COMMENT_EVENT_QUERY = (
     EVENT_QUERY.replace("query($id: String!)", "query($id: String!, $comment: String!)")[:-1]
@@ -86,12 +86,11 @@ def _viewer(data):
 
 
 def poll_issues(ctx, cursor, max_pages):
-    """(envelopes oldest first, next cursor). `orderBy: updatedAt` lists newest first, so the
-    run pages from the oldest end (`last` / `before`): page 1 is the oldest 100 changes, each
-    next page is newer. The next cursor is the newest `updatedAt` emitted, so when maxPages cuts
-    the run short everything unread is newer than the cursor and the next run reads it. Issues
-    that share the newest `updatedAt` read may continue on the unread page, so a cut run holds
-    them back for the next run (unless every issue read shares it)."""
+    """Read oldest first with a shared timestamp cursor compatible with 0.4.2.
+
+    Issues filter on updatedAt and comments on createdAt. Truncation in either stream
+    bounds the shared watermark; suppressed occurrences still count as read.
+    """
     now = ctx.now()
     if not cursor:
         return [], _stamp(now)
@@ -127,31 +126,35 @@ def poll_issues(ctx, cursor, max_pages):
         if not comment_more:
             break
 
-    events = []
+    # Each stream's watermark must use the same field as its filter, independently
+    # of the event version (a comment's updatedAt can precede its createdAt).
+    records = []
     for n in nodes:
-        # The Comment callback owns a comment-only change; do not also emit an Issue turn.
+        event = None
         if not _comment_only(n):
-            events.append(
-                envelope(
-                    issue_from_node(n),
-                    _last_actor(n),
-                    viewer_id,
-                    version=n["updatedAt"],
-                    organization=organization,
-                )
+            event = envelope(
+                issue_from_node(n),
+                _last_actor(n),
+                viewer_id,
+                version=n["updatedAt"],
+                organization=organization,
             )
+        records.append((_moment(n["updatedAt"]), event))
     for comment in comments:
+        event = None
         if isinstance(comment.get("issue"), dict) and not _edited(comment):
-            events.append(
-                _comment_event(
-                    comment["issue"],
-                    comment,
-                    (comment.get("user") or {}).get("id"),
-                    viewer_id,
-                    organization,
-                )
+            event = _comment_event(
+                comment["issue"],
+                comment,
+                (comment.get("user") or {}).get("id"),
+                viewer_id,
+                organization,
             )
-    # A truncated stream bounds the shared timestamp cursor; do not skip newer timestamps.
+        records.append((_moment(comment["createdAt"]), event))
+    if not records:
+        return [], cursor
+
+    # A truncated stream bounds BOTH streams so unread occurrences cannot be skipped.
     bounds = []
     if more and nodes:
         bounds.append(max(_moment(n["updatedAt"]) for n in nodes))
@@ -159,29 +162,27 @@ def poll_issues(ctx, cursor, max_pages):
         bounds.append(max(_moment(c["createdAt"]) for c in comments))
     if bounds:
         boundary = min(bounds)
-        earlier = [e for e in events if _moment(e["version"]) < boundary]
-        # Prefer holding the boundary's ties. If nothing can be emitted before it,
-        # advance through that timestamp; ties may collapse, but must not stall the stream.
-        events = earlier or [e for e in events if _moment(e["version"]) <= boundary]
-    events.sort(
-        key=lambda e: (
-            _moment(e["version"]),
-            e["subject"]["key"],
-            e["payload"].get("message_id", ""),
+        earlier = [r for r in records if r[0] < boundary]
+        records = (
+            earlier
+            if any(r[1] is not None for r in earlier)
+            else [r for r in records if r[0] <= boundary]
         )
-    )
-    events = events[:500]
-    if events:
-        return events, events[-1]["version"]
-    if bounds:
-        return [], _stamp(min(bounds))
-    return [], _stamp(now)
+    records.sort(key=lambda r: (r[0], (r[1] or {}).get("payload", {}).get("message_id", "")))
+    events = []
+    watermark = _moment(cursor)
+    for stamp, event in records:
+        if event is not None:
+            if len(events) == 500:
+                break
+            events.append(event)
+        watermark = max(watermark, stamp)
+    return events, _stamp(watermark)
 
 
 def _edited(comment):
-    return bool(
-        comment.get("createdAt") and _moment(comment["updatedAt"]) != _moment(comment["createdAt"])
-    )
+    # Linear's write timestamps can differ even on an unedited comment.
+    return bool(comment.get("editedAt"))
 
 
 def _comment_only(node):
@@ -190,7 +191,8 @@ def _comment_only(node):
     if not comments:
         return False
     newest = max(_moment(c["updatedAt"]) for c in comments)
-    # Equal history timestamps are ambiguous: preserve the issue change in that case.
+    # Only an exact source revision with older history identifies a comment-only update.
+    # Millisecond differences in either direction are ambiguous: emit the issue change.
     return newest == _moment(node["updatedAt"]) and all(
         _moment(h["createdAt"]) < newest for h in history
     )

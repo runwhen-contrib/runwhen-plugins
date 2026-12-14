@@ -98,7 +98,7 @@ def test_retry_reconciles_without_mutation(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "change", [{"body": "Different"}, {"issue": {"id": OTHER}}, {"user": {"id": OTHER}}]
+    "change", [{"id": OTHER}, {"issue": {"id": OTHER}}, {"user": {"id": OTHER}}]
 )
 def test_conflicting_operation_refuses_write(monkeypatch, change):
     existing = {
@@ -144,10 +144,20 @@ def test_message_without_summary_or_link_preserves_text():
     assert conversation.body({"kind": "final", "text": "Full report"}) == "Full report"
 
 
-def test_long_message_fails_before_a_write(monkeypatch):
+def test_long_message_is_shortened_and_keeps_continue_link(monkeypatch):
     calls = vendor(monkeypatch)
-    with pytest.raises(RwError, match="at most"):
-        conversation.open_conversation(
-            None, {"issue_id": ISSUE}, {"kind": "final", "text": "x" * 10001}, "open"
-        )
-    assert calls == []
+    message = {"kind": "final", "text": "x" * 10001, "links": MESSAGE["links"]}
+    conversation.open_conversation(None, {"issue_id": ISSUE}, message, "open")
+    text = calls[-1][1]["input"]["body"]
+    assert len(text) <= conversation.MAX_TEXT
+    assert text.endswith("[Continue in RunWhen](https://example.com/session?continue=1)")
+
+
+def test_retry_accepts_reformatted_markdown(monkeypatch):
+    id = conversation.comment_id(ORG, ISSUE, "run/episode/1")
+    calls = vendor(
+        monkeypatch,
+        {"id": id, "body": "Reformatted markdown", "issue": {"id": ISSUE}, "user": {"id": USER}},
+    )
+    assert post()["objects"][0]["id"] == id
+    assert len(calls) == 2
