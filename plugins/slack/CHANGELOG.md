@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Add recorded post and update examples that start with no saved conversation state. The current SDK requires the post example. No change to how the plugin behaves.
+
 ## 1.0.0
 
 - Conversation operations list their tasks explicitly; credential types come from each task, with no default or fallback binding.
