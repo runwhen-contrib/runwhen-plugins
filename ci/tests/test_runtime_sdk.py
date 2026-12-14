@@ -5,10 +5,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DIR = ROOT / "runtimes" / "universal"
-SDK_REF = "d24902cfd070c37fbf33b41790f3f6abc229132e"
+SDK_REF = "9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674"
 
 
-def test_runtime_installs_the_conversation_aware_sdk_at_an_immutable_commit():
+def test_runtime_installs_the_credential_free_sdk_at_an_immutable_commit():
     dockerfile = (DIR / "Dockerfile").read_text()
     assert f"ARG SDK_REF={SDK_REF}" in dockerfile
     assert re.search(r"pip install[^\n]*--force-reinstall[^\n]*--no-deps", dockerfile)
@@ -26,6 +26,12 @@ def test_runtime_smoke_checks_sdk_provenance_and_dependency_apis():
     assert "validate_entries" in smoke
     assert "compile_entries" in smoke
     assert "dependencies" in smoke
+
+
+def test_runtime_smoke_checks_credential_free_auth_plans():
+    smoke = (DIR / "smoke.sh").read_text()
+    assert '"reference": {"kind": "none"}' in smoke
+    assert 'validate("auth-plan", {**plan, "reference": {}})' in smoke
 
 
 def test_runtime_smoke_executes_a_conversation_lease_with_current_abi():
