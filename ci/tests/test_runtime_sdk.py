@@ -3,6 +3,8 @@
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 DIR = ROOT / "runtimes" / "universal"
 SDK_REF = "04b4c9a65bb863af9ca0509af7d63f0f98232f9b"
@@ -46,6 +48,7 @@ def test_runtime_smoke_executes_a_conversation_lease_with_current_abi():
 
 
 def test_runtime_smoke_executes_review_metadata_abi_and_child_runner():
+    pytest.importorskip("runwhen_capability", reason="metadata-only runtime job has no SDK")
     smoke = (DIR / "smoke.sh").read_text()
     block = (
         smoke.split("# The conversation ABI must work", 1)[1]
