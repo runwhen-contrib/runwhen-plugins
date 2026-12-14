@@ -63,15 +63,15 @@ def test_plugin_tools_release_and_pr_checks_use_approved_immutable_sdks():
     )
     assert release_pin, "plugin-tools releases must select their SDK before any repository override"
     sdk_commit = release_pin.group(1)
-    assert sdk_commit == "ca4b7bf91d4b5497640efca50076fc2923afed54"
+    assert sdk_commit == "9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674"
     # PR checks use the merged SDK containing the release pin's dependency support
-    # together with connector contracts. Release tags retain their original SDK.
-    assert checks["env"]["SDK_REF"] == "d24902cfd070c37fbf33b41790f3f6abc229132e"
+    # together with connector contracts. Other release tags keep their own pins.
+    assert checks["env"]["SDK_REF"] == "9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674"
     assert "SDK_REF" not in checks["jobs"]["plugin"].get("env", {})
     assert "SDK_REF" not in checks["jobs"]["ci"].get("env", {})
     install = checks["jobs"]["ci"]["steps"][2]["run"]
     assert "runwhen-capability@${SDK_REF}" in install
-    # Conversation plugins release with the PR checks' SDK; the rest keep their reviewed pin and other overrides.
+    # Conversation plugins keep the conversation SDK; the rest keep their reviewed pin and other overrides.
     assert release["env"]["SDK_REF"][release_pin.end() :] == (
         "(startsWith(github.ref_name, 'github/v') || startsWith(github.ref_name, 'servicenow/v') || "
         "startsWith(github.ref_name, 'slack/v')) && 'd24902cfd070c37fbf33b41790f3f6abc229132e' || "
@@ -89,7 +89,7 @@ def test_plugin_tools_release_cannot_skip_sdk_gates_with_an_empty_repository_ove
     # A nonempty immutable first branch makes SDK_REF nonempty for plugin-tools/v* even when
     # vars.SDK_REF is empty. None of the release gates may replace that environment or use vars.
     assert release["env"]["SDK_REF"].startswith(
-        "${{ startsWith(github.ref_name, 'plugin-tools/v') && 'ca4b7bf91d4b5497640efca50076fc2923afed54' || "
+        "${{ startsWith(github.ref_name, 'plugin-tools/v') && '9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674' || "
     )
     job = release["jobs"]["release"]
     assert "SDK_REF" not in job.get("env", {})

@@ -88,11 +88,12 @@ import inspect
 import json
 
 import boto3, dateutil, jmespath, kubernetes, re2, requests, runwhen_capability, yaml  # noqa: F401,E401
+from runwhen_capability.contracts import validate
 from runwhen_capability.plugin import compile_entries, validate_entries
 from runwhen_capability.serve import resolve_concurrency  # noqa: F401  (0.6.0: parallel runs per pod)
 
 # A version-string check also passed with the older 0.7.0 compiler inherited from the base.
-sdk_ref = "d24902cfd070c37fbf33b41790f3f6abc229132e"
+sdk_ref = "9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674"
 provenance = json.loads(md.distribution("runwhen-capability").read_text("direct_url.json"))
 if provenance.get("vcs_info", {}).get("commit_id") != sdk_ref:
     raise SystemExit(f"runwhen-capability: expected SDK commit {sdk_ref}")
@@ -100,6 +101,22 @@ for api in (validate_entries, compile_entries):
     if "dependencies" not in inspect.signature(api).parameters:
         raise SystemExit(f"{api.__name__} lacks dependency-aware compilation")
 print("runwhen-capability commit", sdk_ref)
+
+# Public git connections carry an explicit credential-free reference; an empty one stays invalid.
+plan = {
+    "connection": "public-git",
+    "connector": "git@2.2.0",
+    "authMethod": "public",
+    "credentialType": "git/https-token",
+    "reference": {"kind": "none"},
+    "method": {"script": {"path": "auth/public.py", "archive": {"sha256": "sha256:" + "a" * 64, "size": 128}}},
+    "materialize": {"env": ["GIT_AUTH_METHOD"]},
+}
+if validate("auth-plan", plan):
+    raise SystemExit("auth-plan: the credential-free reference is refused")
+if not validate("auth-plan", {**plan, "reference": {}}):
+    raise SystemExit("auth-plan: an empty reference is accepted")
+print("credential-free auth plan ok")
 
 want = {
     "runwhen-capability": "0.7.0",

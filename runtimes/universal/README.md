@@ -31,26 +31,29 @@ and az telemetry are off.
 lock never moves them. One exception: `python-dateutil` is `2.9.0.post0` (the base has 4.0.0)
 because `botocore` requires `< 3`; `pip check` passes for the whole venv. `SDK_VERSION` in the
 Dockerfile checks the package version in `runtime.yaml` `tools.runwhen-capability`. `SDK_REF`
-pins the installed SDK to `d24902cfd070c37fbf33b41790f3f6abc229132e`, replacing the base's SDK
+pins the installed SDK to `9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674`, replacing the base's SDK
 without resolving its dependencies. Build and smoke checks verify pip's recorded git commit;
 smoke also verifies the dependency-aware validate/compile APIs. A package version of `0.7.0`
 alone cannot distinguish these unreleased SDK changes.
 
-## Conversation task support and publication
+## Public git access, conversation tasks and publication
 
-Universal **1.1.2** uses the merged conversation SDK above. The 1.1.1 SDK refuses
+Universal **1.1.3** adds the explicit credential-free reference (`kind: none`) that plugin-tools
+2.2.0 uses to sync public git repositories; 1.1.2 and older refuse that auth plan.
+
+Conversation tasks need 1.1.2 or newer. The 1.1.1 SDK refuses
 `conversations/<name>` lease task directories and scalar output names such as `root_ts`.
 The offline conversation smoke runs an inline lease through the SDK child runner and checks
 that `operationStartedAt` stays a string and `message.summary` plus `message.links.continue`
 reach the task unchanged. It makes no provider calls. Dependency-aware compilation remains
-available for the separately delivered plugin-tools 2.1.0 task archive.
+available for the separately delivered plugin-tools 2.2.0 task archive.
 
 After this PR merges to main, wait for the runtime-universal workflow to build, smoke-test
 and publish both architectures. Open a separate PR pinning the published index, amd64 and
 arm64 digests in runtime.yaml and remove its TODO. Merge that PR, then tag its main commit
-`runtimes/universal/v1.1.2`; the tag workflow verifies the pinned image without rebuilding it.
-Only then sync the public source to register universal 1.1.2 before running conversation
-plugin tasks. This PR leaves unreleasable placeholder digests and performs no publication,
+`runtimes/universal/v1.1.3`; the tag workflow verifies the pinned image without rebuilding it.
+Only then sync the public source to register universal 1.1.3 before using public
+git connections. This PR leaves unreleasable placeholder digests and performs no publication,
 tagging or runtime registration.
 
 ## Size budget
