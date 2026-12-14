@@ -92,7 +92,7 @@ from runwhen_capability.plugin import compile_entries, validate_entries
 from runwhen_capability.serve import resolve_concurrency  # noqa: F401  (0.6.0: parallel runs per pod)
 
 # A version-string check also passed with the older 0.7.0 compiler inherited from the base.
-sdk_ref = "ca4b7bf91d4b5497640efca50076fc2923afed54"
+sdk_ref = "d24902cfd070c37fbf33b41790f3f6abc229132e"
 provenance = json.loads(md.distribution("runwhen-capability").read_text("direct_url.json"))
 if provenance.get("vcs_info", {}).get("commit_id") != sdk_ref:
     raise SystemExit(f"runwhen-capability: expected SDK commit {sdk_ref}")
@@ -115,6 +115,62 @@ for name, version in want.items():
     if got != version:
         raise SystemExit(f"{name}: expected {version}, found {got}")
     print(name, got)
+PY
+
+# The conversation ABI must work in the runtime, independently of the compiler on papi.
+python3 - <<'PY'
+import tempfile
+from pathlib import Path
+
+from runwhen_capability.contracts import TreeEntry, archive, archive_sha256, validate
+from runwhen_capability.plugin.lease import run_lease
+
+# No provider calls: exercise the same conversation directory, scalar output and inputs
+# that the runner receives for a compiled conversation open task.
+script = "conversations/thread/scripts/open.py"
+source = (
+    "def main(ctx, operation_started_at, message):\n"
+    "    assert isinstance(operation_started_at, str)\n"
+    "    return {'root_ts': operation_started_at, 'state': message}\n"
+)
+code_sha = archive_sha256(archive.build([TreeEntry(script, source.encode(), False)]))
+started_at = "2026-12-14T00:00:00.123456Z"
+message = {
+    "kind": "final",
+    "text": "Synthetic report",
+    "summary": "Synthetic summary",
+    "links": {"continue": "https://example.com/conversation"},
+}
+lease = {
+    "apiVersion": "runwhen.com/lease/v1",
+    "leaseId": "synthetic-lease",
+    "taskRun": "synthetic-run",
+    "task": {
+        "ref": "synthetic:conversation-thread/open",
+        "plugin": "synthetic",
+        "version": "1.0.0",
+        "skill": "conversation-thread",
+        "name": "open",
+        "hash": "sha256:" + "a" * 64,
+        "script": script,
+        "dir": "conversations/thread",
+        "readOnly": True,
+        "dryRun": False,
+    },
+    "inputs": {"operationStartedAt": started_at, "message": message},
+    "settings": {},
+    "runtime": {"name": "universal", "major": 1, "image": "synthetic/runtime", "digest": "sha256:" + "b" * 64},
+    "code": {"inline": {"sha256": code_sha, "files": [{"path": script, "content": source, "executable": False}]}},
+    "credentials": [],
+    "limits": {"timeout": "10s"},
+    "outputs": {"root_ts": {"jsonSchema": {"type": "string"}}, "state": {"jsonSchema": {"type": "object"}}},
+}
+assert validate("lease", lease) == [], validate("lease", lease)
+with tempfile.TemporaryDirectory() as scratch:
+    result = run_lease(lease, scope_dir=Path(scratch) / "run")
+assert result["status"] == "ok", result
+assert result["outputs"] == {"root_ts": started_at, "state": message}, result
+print("conversation lease ok: directory, root_ts, datetime, summary and links")
 PY
 
 # The task host the runner starts must still be on PATH.

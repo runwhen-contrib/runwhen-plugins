@@ -12,11 +12,11 @@
 ARG BASE_IMAGE=ghcr.io/runwhen-contrib/rw-tasks-codecollection@sha256:3e757f95b195595b4a6770ed6d37b934c55522c8ca2a28c86f205878faba67ed
 FROM ${BASE_IMAGE}
 
-# Install the immutable SDK commit required by plugin-tools 2.1.0. Several unreleased SDK
+# Install the immutable SDK commit required by conversation task leases. Several unreleased SDK
 # commits report 0.7.0, so the package version alone cannot identify the compiler contract.
 # Keep the inherited toolbox base pinned and replace only its SDK without resolving dependencies.
 ARG SDK_VERSION=0.7.0
-ARG SDK_REF=ca4b7bf91d4b5497640efca50076fc2923afed54
+ARG SDK_REF=d24902cfd070c37fbf33b41790f3f6abc229132e
 ARG TARGETARCH
 
 # The base is Debian (trixie) with apt, so git and tzdata come from the distribution. They are not
@@ -215,7 +215,7 @@ ENV CLOUDSDK_PYTHON=python3 \
 # so blank the ones that would make this image look like rw-task (a label cannot be removed in a
 # child image, only emptied) and say what it is. RUNTIME_VERSION equals runtime.yaml's version
 # (ci/tests/test_universal_runtime.py checks it).
-ARG RUNTIME_VERSION=1.1.1
+ARG RUNTIME_VERSION=1.1.2
 LABEL io.runwhen.capability="" \
       io.runwhen.sbom="" \
       com.runwhen.capability.manifest.v1="" \
