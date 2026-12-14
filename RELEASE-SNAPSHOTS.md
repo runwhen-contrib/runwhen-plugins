@@ -8,7 +8,7 @@ allowlist, runtime definitions, source commits, release label and SDK produce th
 same tar SHA. `ci/snapshot-runtimes.yaml` pins the published runtime definitions;
 placeholder digests are refused.
 
-The snapshot workflow pins SDK `44a10af4b601fb782190831b1844886c9a160e1c`,
+The snapshot workflow pins SDK `b24ce3b38f158c93dd591a1945798b0cd6cc7b98`,
 matching its papi consumer and accepting the connectionless agent templates in
 `core`. This snapshot pin is independent of the mutable `SDK_REF` repository
 variable and the per-plugin workflow's default; change it by review together with
@@ -30,9 +30,9 @@ volume; the tar is readable by the Job's non-root user.
 
 After merging the snapshot PR, push a new `snapshot/vN` tag from `main`, or run the
 `snapshot` workflow on `main` with `version: vN` (`v1`, `v2`, ...). Before publishing,
-the workflow verifies the prebuilt tar with the real pinned papi `load_snapshot`
-function in a separate environment using papi's locked SDK and dependencies. It
-then publishes
+if `PLUGIN_SNAPSHOT_PAPI_READ_TOKEN` is set, the workflow verifies the prebuilt tar
+with the real pinned papi `load_snapshot` function in a separate environment using
+papi's locked SDK and dependencies. It then publishes
 `us-docker.pkg.dev/runwhen-nonprod-shared/private-platform-images/plugin-snapshot:vN`
 and attaches `snapshot-manifest.json` to the GitHub release. That manifest records
 the immutable image digest, tar SHA and plugin versions. Existing image tags,
@@ -41,8 +41,10 @@ partially published release. No snapshot publish step runs on pull requests.
 
 Repository setup required for the trusted publish job:
 
-- `PLUGIN_SNAPSHOT_PAPI_READ_TOKEN`: a read-only credential for the private
-  `project-468/468-platform` checkout. The public repository's `GITHUB_TOKEN`
+- `PLUGIN_SNAPSHOT_PAPI_READ_TOKEN` (optional): a read-only credential for the
+  private `project-468/468-platform` checkout. Without it the job warns and skips
+  the pre-publication consumer check; papi still runs the same checks before it
+  imports a snapshot. The public repository's `GITHUB_TOKEN`
   cannot read that repo. The immutable consumer revision is `PAPI_REF` in the
   workflow; update it by review when the platform release changes.
 - `RUNWHEN_NONPROD_SHARED_WI_PROVIDER` and `RUNWHEN_NONPROD_SHARED_WI_SA`: the

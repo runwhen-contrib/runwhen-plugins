@@ -30,8 +30,8 @@ env:
   # SDK determines compiled snapshot metadata; match the consumer's schema,
   # including connectionless core agent templates.
   # Do not inherit the mutable SDK_REF variable: this pin is reviewed with the snapshot.
-  SDK_REF: "44a10af4b601fb782190831b1844886c9a160e1c"
-  PAPI_REF: "7355c6a1734be169ddfd1adba29ac8093d24f833"
+  SDK_REF: "b24ce3b38f158c93dd591a1945798b0cd6cc7b98"
+  PAPI_REF: "69ce82ce43c1d92080d922e60a7455115737290f"
   IMAGE: us-docker.pkg.dev/runwhen-nonprod-shared/private-platform-images/plugin-snapshot
 
 jobs:
@@ -100,7 +100,7 @@ jobs:
       - name: Require publication credentials
         run: |
           set -euo pipefail
-          [ -n "$PAPI_READ_TOKEN" ] || { echo 'Set PLUGIN_SNAPSHOT_PAPI_READ_TOKEN for the pinned private consumer checkout' >&2; exit 1; }
+          [ -n "$PAPI_READ_TOKEN" ] || echo '::warning::PLUGIN_SNAPSHOT_PAPI_READ_TOKEN is not set: skipping the pre-publication consumer check. papi runs the same checks before it imports a snapshot.'
           [ -n "$WI_PROVIDER" ] && [ -n "$WI_SA" ] || { echo 'Set RUNWHEN_NONPROD_SHARED_WI_PROVIDER and RUNWHEN_NONPROD_SHARED_WI_SA' >&2; exit 1; }
       - name: Refuse an existing release
         run: |
@@ -128,8 +128,12 @@ jobs:
       - name: Install pinned producer SDK
         run: pip install pyyaml "runwhen-capability @ git+https://github.com/runwhen-contrib/runwhen-capability@${SDK_REF}"
       - name: Build release tar
-        run: python ci/build_snapshot.py --config snapshot.yaml --output-dir dist --release "$RELEASE_VERSION"
+        run: |
+          set -euo pipefail
+          python ci/build_snapshot.py --config snapshot.yaml --output-dir dist --release "$RELEASE_VERSION"
+          printf 'sha256:%s' "$(sha256sum dist/snapshot.tar | cut -d' ' -f1)" > .snapshot-built-sha256
       - name: Checkout the real pinned papi consumer
+        if: env.PAPI_READ_TOKEN != ''
         uses: actions/checkout@v4
         with:
           repository: project-468/468-platform
@@ -138,6 +142,7 @@ jobs:
           path: .snapshot-consumer
           persist-credentials: false
       - name: Install the consumer's locked dependencies separately
+        if: env.PAPI_READ_TOKEN != ''
         run: |
           set -euo pipefail
           python -m venv .consumer-venv
@@ -145,6 +150,7 @@ jobs:
           cd .snapshot-consumer/backend-services-v2
           VIRTUAL_ENV="$GITHUB_WORKSPACE/.consumer-venv" PATH="$GITHUB_WORKSPACE/.consumer-venv/bin:$PATH" poetry install --only main --no-root --no-interaction
       - name: Run the real consumer's database-free import checks
+        if: env.PAPI_READ_TOKEN != ''
         env:
           PYTHONPATH: .snapshot-consumer/backend-services-v2
           # Settings require a logical Redis DB even though load_snapshot does no I/O.
@@ -159,7 +165,7 @@ jobs:
           checked = load_snapshot(Path("dist/snapshot.tar"), manifest["sha256"])
           assert len(checked.entries) == len(manifest["plugins"])
           print(f"papi load_snapshot accepted {len(checked.entries)} versions and {len(checked.runtimes)} runtimes: {checked.sha256}")
-          Path(".snapshot-verified-sha256").write_text(checked.sha256)
+          assert checked.sha256 == Path(".snapshot-built-sha256").read_text(), "Consumer checked a different tar"
           PY
       - uses: google-github-actions/auth@v2
         with:
@@ -200,7 +206,7 @@ jobs:
           from pathlib import Path
 
           manifest = json.loads(Path("dist/snapshot-manifest.json").read_text())
-          assert manifest["sha256"] == Path(".snapshot-verified-sha256").read_text(), "Tar changed after consumer verification"
+          assert manifest["sha256"] == Path(".snapshot-built-sha256").read_text(), "Tar changed after it was built and published"
           PY
       - name: Tag a manual release
         if: github.event_name == 'workflow_dispatch'
