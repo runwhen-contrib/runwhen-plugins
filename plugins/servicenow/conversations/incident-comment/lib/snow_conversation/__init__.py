@@ -5,6 +5,7 @@ import re
 from urllib.parse import urlsplit
 
 from runwhen_capability import RwError
+
 from . import writes
 
 SUBJECT = "incident-comment"
@@ -62,8 +63,11 @@ def open_conversation(ctx, target, message, operation_id):
 
 def post_conversation(ctx, subject, state, message, operation_id):
     host = authority(ctx)
-    id = identifier(state.get("sys_id"))
-    if subject.get("type") != SUBJECT or subject.get("key") != host + "/" + id:
+    key = subject.get("key")
+    if not isinstance(key, str) or not key.startswith(host + "/"):
+        raise RwError("permission_denied", "Conversation subject differs from this connection")
+    id = identifier(key[len(host) + 1 :])
+    if subject.get("type") != SUBJECT or ("sys_id" in state and state["sys_id"] != id):
         raise RwError(
             "permission_denied", "Conversation subject differs from this connection and state"
         )

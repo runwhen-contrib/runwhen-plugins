@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Post the first incident work note or customer comment from the conversation key and connection when no state was saved. Cached state cannot redirect delivery to another incident.
+
 ## 1.0.0
 
 - Conversation operations list their tasks explicitly; credential types come from each task, with no default or fallback binding.

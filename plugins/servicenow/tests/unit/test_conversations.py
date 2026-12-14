@@ -69,6 +69,23 @@ def test_open_and_post_share_authority_and_key(kind, subject, monkeypatch):
 
 
 @pytest.mark.parametrize("kind", ["incident", "incident-comment"])
+def test_post_from_event_subject_with_empty_state(kind, monkeypatch):
+    api = load(kind)
+    monkeypatch.setenv("SNOW_INSTANCE_URL", "https://demo.service-now.com")
+    notes = []
+    monkeypatch.setattr(api, "append", lambda ctx, id, text, operation: notes.append(id) or [])
+    result = api.post_conversation(
+        SimpleNamespace(settings=SimpleNamespace(instance="")),
+        {"type": kind, "key": "demo.service-now.com/" + ID},
+        {},
+        {"text": "First reply", "kind": "final"},
+        "episode/first-reply",
+    )
+    assert result["state"] == {"sys_id": ID}
+    assert notes == [ID]
+
+
+@pytest.mark.parametrize("kind", ["incident", "incident-comment"])
 @pytest.mark.parametrize("bad", ["authority", "state", "type"])
 def test_post_cannot_redirect_an_existing_conversation(kind, bad, monkeypatch):
     api = load(kind)
