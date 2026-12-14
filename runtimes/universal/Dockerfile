@@ -16,7 +16,7 @@ FROM ${BASE_IMAGE}
 # commits report 0.7.0, so the package version alone cannot identify the compiler contract.
 # Keep the inherited toolbox base pinned and replace only its SDK without resolving dependencies.
 ARG SDK_VERSION=0.7.0
-ARG SDK_REF=04b4c9a65bb863af9ca0509af7d63f0f98232f9b
+ARG SDK_REF=8b8be8618125669c537d0d26f886cd6b9c2f4d02
 ARG TARGETARCH
 
 # The base is Debian (trixie) with apt, so git and tzdata come from the distribution. They are not

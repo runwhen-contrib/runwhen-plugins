@@ -31,7 +31,7 @@ and az telemetry are off.
 lock never moves them. One exception: `python-dateutil` is `2.9.0.post0` (the base has 4.0.0)
 because `botocore` requires `< 3`; `pip check` passes for the whole venv. `SDK_VERSION` in the
 Dockerfile checks the package version in `runtime.yaml` `tools.runwhen-capability`. `SDK_REF`
-pins the installed SDK to `04b4c9a65bb863af9ca0509af7d63f0f98232f9b`, replacing the base's SDK
+pins the installed SDK to `8b8be8618125669c537d0d26f886cd6b9c2f4d02`, replacing the base's SDK
 without resolving its dependencies. Build and smoke checks verify pip's recorded git commit;
 smoke also verifies the dependency-aware validate/compile APIs. A package version of `0.7.0`
 alone cannot distinguish these unreleased SDK changes.
@@ -42,9 +42,8 @@ Universal **1.1.3** added the explicit credential-free reference (`kind: none`) 
 2.2.0 uses to sync public git repositories; 1.1.2 and older refuse that auth plan.
 
 Universal **1.1.4** adds optional conversation `message.outcome`, `message.revision`
-and `message.author`, with outcomes restricted to final messages. It temporarily
-pins SDK PR #69's head; before merge, replace that pin with the merged SDK commit
-in the Dockerfile, smoke, PR checks and conversation-plugin release entries.
+and `message.author`, with outcomes restricted to final messages. The Dockerfile,
+smoke, PR checks and conversation-plugin release entries pin the merged SDK commit.
 
 Conversation tasks without this metadata need 1.1.2 or newer. The 1.1.1 SDK refuses
 `conversations/<name>` lease task directories and scalar output names such as `root_ts`.
