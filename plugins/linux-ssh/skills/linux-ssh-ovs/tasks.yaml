@@ -1,0 +1,43 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # needs the OpenSSH client (ssh): see the plugin README, "Runtime"
+defaults: { credentials: linux-ssh/ssh-login, timeout: 180s }
+settings:
+  connectTimeout: { type: duration, default: 10s, description: "How long ssh waits to connect to the host (ConnectTimeout)" }
+  commandTimeout: { type: duration, default: 60s, description: "How long one remote command may run after the connection is up" }
+  expectedMtu: { type: integer, default: 9000, min: 0, max: 65535, description: "list-ovs-interfaces marks an interface whose MTU is below this (BIG-IP Next for Kubernetes' TMM networks expect 9000); 0 turns the mark off" }
+tasks:
+  - name: get-ovs-config
+    title: Read the Open vSwitch configuration
+    description: "Runs ovs-vsctl show and ovs-vsctl get Open_vSwitch . other_config as root and returns the OVS version, whether hardware offload and OVS-DOCA are on (other_config hw-offload=true and doca-init=true), the whole other_config map, and each bridge with its datapath type (netdev for OVS-DOCA), fail mode, ports and any interface errors. Read-only."
+    script: scripts/get_ovs_config.py
+    tags: [ovs, dpu, doca, network]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { command: ovs-vsctl, root: true }
+    outputs:
+      config: { schema: ./schemas/ovs-config.v1.json, description: "ovsVersion, hwOffload, docaInit, otherConfig and bridges" }
+  - name: list-ovs-interfaces
+    title: List the OVS interfaces with their MTU and link state
+    description: "Runs ovs-vsctl show and ovs-vsctl list Interface as root and returns every OVS interface with its bridge, type (dpdk, internal, ...), MTU and requested MTU (mtu_request, empty when nothing asked for one), admin and link state, link speed, error, and packet, drop and error counters. Marks interfaces whose MTU is below expectedMtu. Optionally only one bridge's interfaces. Read-only."
+    script: scripts/list_ovs_interfaces.py
+    tags: [ovs, dpu, mtu, network]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { command: ovs-vsctl, root: true }
+    inputs:
+      bridge: { type: string, default: "", description: "Only this bridge's interfaces, e.g. sf-internal; empty for all" }
+    outputs:
+      interfaces: { schema: ./schemas/ovs-interfaces.v1.json, description: "expectedMtu, interfaces (sorted by bridge and name) and belowExpected (the names whose MTU is below it)" }
+  - name: count-datapath-flows
+    title: Count offloaded and software datapath flows
+    description: "Runs ovs-appctl dpctl/show (per datapath: lookups hit, missed, lost and the flow count) and counts the datapath flows of each kind on the host (ovs-appctl dpctl/dump-flows type=offloaded, and type=non-offloaded, each piped to wc -l so no flow list crosses the connection). With hardware offload working nearly every flow is offloaded; when offload is lost the software count climbs and the offloaded one falls to 0. Read-only."
+    script: scripts/count_datapath_flows.py
+    tags: [ovs, dpu, doca, offload]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { command: ovs-appctl, root: true }
+    outputs:
+      flows: { schema: ./schemas/ovs-flows.v1.json, description: "datapaths (name, hit, missed, lost, flows), offloaded, nonOffloaded and offloadedShare" }

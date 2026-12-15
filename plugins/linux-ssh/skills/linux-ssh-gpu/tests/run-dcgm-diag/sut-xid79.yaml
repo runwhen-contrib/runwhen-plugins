@@ -1,0 +1,95 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory): system gpu03, scenario gpu-fell-off-bus-decode-crashloop,
+# bound by hand: the SUT credential's username and password through the `password` method, hosts
+# `osl1-r07-<system>=localhost:2216` (the SSH user name picks the SUT system).
+# `calls` are sshexec.py's own invocations (argv: linux-ssh <op> <host> <user|root> <connect s>
+# <remote command>); stdout/stderr are what the host printed. `rwtask test` replays this file.
+resource: linux-ssh/connections/sut-215-gpu03/hosts/osl1-r07-gpu03
+now: '2026-12-14T23:44:10.018Z'
+calls:
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu03
+  - user
+  - '10'
+  - dcgmi diag -r 1
+  rc: 0
+  stdout: 'Successfully ran diagnostic for group.
+
+    +---------------------------+------------------------------------------------+
+
+    | Diagnostic                | Result                                         |
+
+    +===========================+================================================+
+
+    |-----  Metadata  ----------+------------------------------------------------|
+
+    | DCGM Version              | 4.7.0                                          |
+
+    | Driver Version Detected   | 595.91.07                                      |
+
+    | GPU Device IDs Detected   | 2901,2901,2901,2901,2901,2901,2901,2901        |
+
+    |-----  Deployment  --------+------------------------------------------------|
+
+    | software                  | Fail                                           |
+
+    |                           | GPU0: Pass                                     |
+
+    |                           | GPU1: Fail                                     |
+
+    |                           | GPU2: Pass                                     |
+
+    |                           | GPU3: Pass                                     |
+
+    |                           | GPU4: Pass                                     |
+
+    |                           | GPU5: Pass                                     |
+
+    |                           | GPU6: Pass                                     |
+
+    |                           | GPU7: Pass                                     |
+
+    | Warning                   | GPU1: GPU has fallen off the bus               |
+
+    | pcie                      | Fail                                           |
+
+    |                           | GPU0: Pass                                     |
+
+    |                           | GPU1: Fail                                     |
+
+    |                           | GPU2: Pass                                     |
+
+    |                           | GPU3: Pass                                     |
+
+    |                           | GPU4: Pass                                     |
+
+    |                           | GPU5: Pass                                     |
+
+    |                           | GPU6: Pass                                     |
+
+    |                           | GPU7: Pass                                     |
+
+    | Warning                   | GPU1: GPU has fallen off the bus               |
+
+    +---------------------------+------------------------------------------------+
+
+    '
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    diag:
+      failed:
+      - software
+      - pcie
+      tests:
+        $contains:
+        - name: pcie
+          result: Fail
+          gpus:
+            '1': Fail
+            '0': Pass

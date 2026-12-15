@@ -1,0 +1,98 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory): system gpu03, scenario gpu-fell-off-bus-decode-crashloop,
+# bound by hand: the SUT credential's username and password through the `password` method, hosts
+# `osl1-r07-<system>=localhost:2216` (the SSH user name picks the SUT system).
+# `calls` are sshexec.py's own invocations (argv: linux-ssh <op> <host> <user|root> <connect s>
+# <remote command>); stdout/stderr are what the host printed. `rwtask test` replays this file.
+# Xid 79 on PCI 0000:43:00, mapped to GPU 1 by its position in nvidia-smi's output (the lost row)
+# and to its UUID and serial by the driver's own lines. SUT gap: dmesg ignores --time-format=iso,
+# so the event has uptimeSeconds and no time.
+resource: linux-ssh/connections/sut-215-gpu03/hosts/osl1-r07-gpu03
+now: '2026-12-14T23:44:06.988Z'
+calls:
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu03
+  - root
+  - '10'
+  - dmesg --time-format=iso
+  rc: 0
+  stdout: '[    0.000000] Linux version 6.8.0-88-generic (buildd@lcy02-amd64-012) (x86_64-linux-gnu-gcc-13) #89-Ubuntu
+    SMP PREEMPT_DYNAMIC
+
+    [   14.210000] nvidia: loading out-of-tree module taints kernel.
+
+    [   14.680000] NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  595.91.07  Release Build  (dvs-builder@U22-I3-AF03-09-1)
+
+    [   16.020000] mlx5_core 0000:18:00.0: firmware version: 28.47.1088
+
+    [   16.400000] mlx5_core 0000:18:00.0: Port module event: module 0, Cable plugged
+
+    [   19.880000] nvidia-fabricmanager: Fabric Manager started
+
+    [11549632.000000] NVRM: GPU at PCI:0000:43:00: GPU-dd0714f0-205a-c3c9-cc2b-e221b174781f
+
+    [11549632.002000] NVRM: GPU Board Serial Number: 165232503015890
+
+    [11549632.003000] NVRM: Xid (PCI:0000:43:00): 79, pid=''<unknown>'', name=<unknown>, GPU has fallen off the
+    bus.
+
+    [11549632.004000] NVRM: GPU 0000:43:00.0: GPU has fallen off the bus.
+
+    [11549632.006000] NVRM: A GPU crash dump has been created. If possible, please run
+
+    [11549632.006000] NVRM: nvidia-bug-report.sh as root to collect this data before
+
+    [11549632.006000] NVRM: the NVIDIA kernel module is unloaded.
+
+    '
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu03
+  - user
+  - '10'
+  - nvidia-smi --query-gpu=index,pci.bus_id,uuid,serial --format=csv,noheader,nounits
+  rc: 15
+  stdout: '0, 00000000:1B:00.0, GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40, 165232503005565
+
+    Unable to determine the device handle for GPU0000:43:00.0: Unknown Error
+
+    2, 00000000:52:00.0, GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a, 165232503029507
+
+    3, 00000000:61:00.0, GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed, 165232503036571
+
+    4, 00000000:9D:00.0, GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff, 165232503049791
+
+    5, 00000000:C3:00.0, GPU-fbf8e91e-0e51-8874-a876-444341ed29c1, 165232503052490
+
+    6, 00000000:D1:00.0, GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4, 165232503066674
+
+    7, 00000000:DF:00.0, GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f, 165232503076805
+
+    '
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    xids:
+      events:
+        total: 1
+        items:
+          $contains:
+          - xid: 79
+            name: GPU has fallen off the bus
+            pci: 0000:43:00
+            busId: '00000000:43:00.0'
+            gpuIndex: 1
+            gpuState: lost
+            gpuUuid: GPU-dd0714f0-205a-c3c9-cc2b-e221b174781f
+            gpuSerial: '165232503015890'
+      byXid:
+        '79': 1

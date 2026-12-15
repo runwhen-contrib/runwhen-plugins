@@ -1,0 +1,160 @@
+# Hand-written from sudo(8) (`sudo -l command`: prints the command's path when the policy allows it, exits 1
+# otherwise) and the private-key method's settings; no live system was used: the SUT logs in as root and does
+# not model sudo (SUT-GAPS.md). Two hosts, account svc-runwhen (uid 1001), sudo on, host keys pinned: dmesg
+# may be sudo'd on both, perfquery only on osl1-r07-gpu02. `rwtask test` replays this file.
+resource: linux-ssh/connections/rack-r07
+inputs:
+  rules:
+  - command: nvidia-smi
+  - command: dmesg
+    root: true
+  - command: perfquery
+    root: true
+now: '2026-12-14T10:00:00.000Z'
+calls:
+- argv:
+  - linux-ssh
+  - hosts
+  rc: 0
+  stdout: 'osl1-r07-gpu01
+
+    osl1-r07-gpu02
+
+    '
+  stderr: ''
+- argv:
+  - linux-ssh
+  - probe
+  - osl1-r07-gpu01
+  - user
+  - '10'
+  - id
+  rc: 0
+  stdout: 'uid=1001(svc-runwhen) gid=1001(svc-runwhen) groups=1001(svc-runwhen),4(adm)
+
+    '
+  stderr: 'linux-ssh: config auth=private-key sudo=on hostkeys=pinned
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu01
+  - user
+  - '10'
+  - echo @@nvidia-smi; command -v nvidia-smi; echo @@dmesg; command -v dmesg; echo @@perfquery; command -v perfquery
+  rc: 0
+  stdout: '@@nvidia-smi
+
+    /usr/bin/nvidia-smi
+
+    @@dmesg
+
+    /usr/bin/dmesg
+
+    @@perfquery
+
+    /usr/sbin/perfquery
+
+    '
+  stderr: ''
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu01
+  - user
+  - '10'
+  - echo @@dmesg; sudo -n -l /usr/bin/dmesg; echo @@perfquery; sudo -n -l /usr/sbin/perfquery
+  rc: 1
+  stdout: '@@dmesg
+
+    /usr/bin/dmesg
+
+    @@perfquery
+
+    '
+  stderr: ''
+- argv:
+  - linux-ssh
+  - probe
+  - osl1-r07-gpu02
+  - user
+  - '10'
+  - id
+  rc: 0
+  stdout: 'uid=1001(svc-runwhen) gid=1001(svc-runwhen) groups=1001(svc-runwhen),4(adm)
+
+    '
+  stderr: 'linux-ssh: config auth=private-key sudo=on hostkeys=pinned
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu02
+  - user
+  - '10'
+  - echo @@nvidia-smi; command -v nvidia-smi; echo @@dmesg; command -v dmesg; echo @@perfquery; command -v perfquery
+  rc: 0
+  stdout: '@@nvidia-smi
+
+    /usr/bin/nvidia-smi
+
+    @@dmesg
+
+    /usr/bin/dmesg
+
+    @@perfquery
+
+    /usr/sbin/perfquery
+
+    '
+  stderr: ''
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu02
+  - user
+  - '10'
+  - echo @@dmesg; sudo -n -l /usr/bin/dmesg; echo @@perfquery; sudo -n -l /usr/sbin/perfquery
+  rc: 0
+  stdout: '@@dmesg
+
+    /usr/bin/dmesg
+
+    @@perfquery
+
+    /usr/sbin/perfquery
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    access:
+      rules:
+        $contains:
+        - rule:
+            command: nvidia-smi
+          verdict: granted
+        - rule:
+            command: dmesg
+            root: true
+          verdict: granted
+        - rule:
+            command: perfquery
+            root: true
+          verdict: partial
+          scope:
+          - osl1-r07-gpu02
+    hosts:
+      $contains:
+      - name: osl1-r07-gpu01
+        uid: 1001
+        user: svc-runwhen
+        root: false
+        sudo: true
+        hostKey:
+          verified: true
+          fingerprints: []

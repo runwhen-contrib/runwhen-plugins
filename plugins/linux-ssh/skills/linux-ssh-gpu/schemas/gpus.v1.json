@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GPUs on a host (nvidia-smi)",
+  "type": "object",
+  "$defs": {
+    "int": { "type": ["integer", "null"] },
+    "num": { "type": ["number", "null"] },
+    "str": { "type": ["string", "null"] },
+    "flag": { "type": ["boolean", "null"] }
+  },
+  "properties": {
+    "gpus": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "index": { "$ref": "#/$defs/int", "description": "nvidia-smi's index; for a lost GPU, its position in nvidia-smi's output" },
+          "busId": { "$ref": "#/$defs/str", "description": "PCI bus id, 00000000:43:00.0" },
+          "state": { "enum": ["ok", "lost"] },
+          "error": { "type": "string", "description": "nvidia-smi's message for a GPU it could not open" },
+          "uuid": { "$ref": "#/$defs/str" },
+          "name": { "$ref": "#/$defs/str" },
+          "serial": { "$ref": "#/$defs/str" },
+          "driverVersion": { "$ref": "#/$defs/str" },
+          "pstate": { "$ref": "#/$defs/str" },
+          "temperatureC": { "$ref": "#/$defs/int" },
+          "powerW": { "$ref": "#/$defs/num" },
+          "powerLimitW": { "$ref": "#/$defs/num" },
+          "utilizationPct": { "$ref": "#/$defs/int" },
+          "memoryUsedMiB": { "$ref": "#/$defs/int" },
+          "memoryTotalMiB": { "$ref": "#/$defs/int" },
+          "eccCorrectedVolatile": { "$ref": "#/$defs/int" },
+          "eccUncorrectedVolatile": { "$ref": "#/$defs/int" },
+          "eccUncorrectedAggregate": { "$ref": "#/$defs/int" },
+          "pcieGen": { "$ref": "#/$defs/int" },
+          "pcieGenMax": { "$ref": "#/$defs/int" },
+          "pcieWidth": { "$ref": "#/$defs/int" },
+          "pcieWidthMax": { "$ref": "#/$defs/int" },
+          "remappedRows": {
+            "type": ["object", "null"],
+            "properties": {
+              "correctable": { "$ref": "#/$defs/int" },
+              "uncorrectable": { "$ref": "#/$defs/int" },
+              "pending": { "$ref": "#/$defs/flag" },
+              "failure": { "$ref": "#/$defs/flag" }
+            },
+            "additionalProperties": false
+          },
+          "temperatureAboveMax": { "$ref": "#/$defs/flag" },
+          "uncorrectedEcc": { "$ref": "#/$defs/flag", "description": "volatile or aggregate uncorrected ECC errors above 0" },
+          "pcieWidthBelowMax": { "$ref": "#/$defs/flag" }
+        },
+        "required": ["index", "busId", "state"],
+        "additionalProperties": false
+      }
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "count": { "type": "integer" },
+        "lost": { "type": "integer" },
+        "driverVersion": { "$ref": "#/$defs/str" },
+        "temperatureAboveMax": { "type": "integer" },
+        "uncorrectedEcc": { "type": "integer" },
+        "remapPending": { "type": "integer" },
+        "remapFailure": { "type": "integer" },
+        "pcieWidthBelowMax": { "type": "integer" },
+        "maxTemperatureC": { "type": "integer" }
+      },
+      "required": ["count", "lost"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["gpus", "summary"],
+  "additionalProperties": false
+}

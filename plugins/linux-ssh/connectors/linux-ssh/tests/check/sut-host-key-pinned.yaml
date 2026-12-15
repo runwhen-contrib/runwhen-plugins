@@ -1,0 +1,65 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory): system gpu01, scenario healthy,
+# bound by hand: the SUT credential's username and password through the `password` method, hosts
+# `osl1-r07-<system>=localhost:2216` (the SSH user name picks the SUT system).
+# `calls` are sshexec.py's own invocations (argv: linux-ssh <op> <host> <user|root> <connect s>
+# <remote command>); stdout/stderr are what the host printed. `rwtask test` replays this file.
+# knownHosts holds the host's real key (StrictHostKeyChecking=yes): the host key is verified.
+resource: linux-ssh/connections/sut-215-gpu01
+inputs:
+  rules:
+  - command: nvidia-smi
+now: '2026-12-14T23:42:37.847Z'
+calls:
+- argv:
+  - linux-ssh
+  - hosts
+  rc: 0
+  stdout: 'osl1-r07-gpu01
+
+    '
+  stderr: ''
+- argv:
+  - linux-ssh
+  - probe
+  - osl1-r07-gpu01
+  - user
+  - '10'
+  - id
+  rc: 0
+  stdout: 'uid=0(root) gid=0(root) groups=0(root)
+
+    '
+  stderr: 'linux-ssh: config auth=password sudo=off hostkeys=pinned
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu01
+  - user
+  - '10'
+  - echo @@nvidia-smi; command -v nvidia-smi
+  rc: 0
+  stdout: '@@nvidia-smi
+
+    /usr/bin/nvidia-smi
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    access:
+      rules:
+        $contains:
+        - rule:
+            command: nvidia-smi
+          verdict: granted
+    hosts:
+      $contains:
+      - name: osl1-r07-gpu01
+        reached: true
+        hostKey:
+          verified: true
+          fingerprints: []

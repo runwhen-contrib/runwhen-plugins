@@ -1,0 +1,156 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory): system gpu03, scenario gpu-fell-off-bus-decode-crashloop,
+# bound by hand: the SUT credential's username and password through the `password` method, hosts
+# `osl1-r07-<system>=localhost:2216` (the SSH user name picks the SUT system).
+# `calls` are sshexec.py's own invocations (argv: linux-ssh <op> <host> <user|root> <connect s>
+# <remote command>); stdout/stderr are what the host printed. `rwtask test` replays this file.
+resource: linux-ssh/connections/sut-215-gpu03/hosts/osl1-r07-gpu03
+now: '2026-12-14T23:44:08.529Z'
+calls:
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu03
+  - user
+  - '10'
+  - dcgmi discovery -l
+  rc: 0
+  stdout: '8 GPUs found.
+
+    +--------+----------------------------------------------------------------------+
+
+    | GPU ID | Device Information                                                   |
+
+    +--------+----------------------------------------------------------------------+
+
+    | 0      | Name: NVIDIA B200                                                    |
+
+    |        | PCI Bus ID: 00000000:1B:00.0                                         |
+
+    |        | Device UUID: GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40                |
+
+    +--------+----------------------------------------------------------------------+
+
+    | 1      | Name: NVIDIA B200                                                    |
+
+    |        | PCI Bus ID: 00000000:43:00.0                                         |
+
+    |        | Device UUID: GPU-dd0714f0-205a-c3c9-cc2b-e221b174781f                |
+
+    +--------+----------------------------------------------------------------------+
+
+    | 2      | Name: NVIDIA B200                                                    |
+
+    |        | PCI Bus ID: 00000000:52:00.0                                         |
+
+    |        | Device UUID: GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a                |
+
+    +--------+----------------------------------------------------------------------+
+
+    | 3      | Name: NVIDIA B200                                                    |
+
+    |        | PCI Bus ID: 00000000:61:00.0                                         |
+
+    |        | Device UUID: GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed                |
+
+    +--------+----------------------------------------------------------------------+
+
+    | 4      | Name: NVIDIA B200                                                    |
+
+    |        | PCI Bus ID: 00000000:9D:00.0                                         |
+
+    |        | Device UUID: GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff                |
+
+    +--------+----------------------------------------------------------------------+
+
+    | 5      | Name: NVIDIA B200                                                    |
+
+    |        | PCI Bus ID: 00000000:C3:00.0                                         |
+
+    |        | Device UUID: GPU-fbf8e91e-0e51-8874-a876-444341ed29c1                |
+
+    +--------+----------------------------------------------------------------------+
+
+    | 6      | Name: NVIDIA B200                                                    |
+
+    |        | PCI Bus ID: 00000000:D1:00.0                                         |
+
+    |        | Device UUID: GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4                |
+
+    +--------+----------------------------------------------------------------------+
+
+    | 7      | Name: NVIDIA B200                                                    |
+
+    |        | PCI Bus ID: 00000000:DF:00.0                                         |
+
+    |        | Device UUID: GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f                |
+
+    +--------+----------------------------------------------------------------------+
+
+    0 NvSwitches found.
+
+    +-----------+
+
+    | Switch ID |
+
+    +-----------+
+
+    +-----------+
+
+    0 ConnectX found.
+
+    +----------+
+
+    | ConnectX |
+
+    +----------+
+
+    +----------+
+
+    '
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu03
+  - user
+  - '10'
+  - dcgmi health -c
+  rc: 0
+  stdout: 'Health Monitor Report
+
+    +----------------------------+-----------------------------------------------+
+
+    | Overall Health: Failure                                                    |
+
+    +============================+===============================================+
+
+    | GPU ID: 1                  | Failure                                      |
+
+    |                            | PCIe system: Failure - GPU 1 has fallen off  |
+
+    |                            | the bus; Detected XID 79 (fell off the bus)  |
+
+    +----------------------------+-----------------------------------------------+
+
+    '
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    dcgm:
+      health:
+        overall: Failure
+        unhealthy:
+          $contains:
+          - entity: GPU
+            id: 1
+            status: Failure
+            incidents:
+              $contains:
+              - system: PCIe
+                status: Failure

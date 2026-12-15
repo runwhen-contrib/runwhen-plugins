@@ -1,0 +1,61 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory): system gpu01-bf3, scenario healthy,
+# bound by hand: the SUT credential's username and password through the `password` method, hosts
+# `osl1-r07-<system>=localhost:2216` (the SSH user name picks the SUT system).
+# `calls` are sshexec.py's own invocations (argv: linux-ssh <op> <host> <user|root> <connect s>
+# <remote command>); stdout/stderr are what the host printed. `rwtask test` replays this file.
+resource: linux-ssh/connections/sut-215-gpu01-bf3/hosts/osl1-r07-gpu01-bf3
+now: '2026-12-14T23:43:21.228Z'
+calls:
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu01-bf3
+  - root
+  - '10'
+  - ovs-vsctl show
+  rc: 0
+  stdout: "160fc344-c27a-5666-5e08-258ab9d43708\n    Bridge sf-internal\n        datapath_type: netdev\n       \
+    \ Port en3f1pf1sf1\n            Interface en3f1pf1sf1\n                type: dpdk\n        Port p1\n       \
+    \     Interface p1\n                type: dpdk\n                options: {dpdk-devargs=\"0000:03:00.1,dv_xmeta_en=4,dv_flow_en=2\"\
+    }}\n        Port pf1vf0\n            Interface pf1vf0\n                type: dpdk\n        Port sf-internal\n\
+    \            Interface sf-internal\n                type: internal\n    Bridge sf-external\n        datapath_type:\
+    \ netdev\n        Port en3f0pf0sf1\n            Interface en3f0pf0sf1\n                type: dpdk\n        Port\
+    \ p0\n            Interface p0\n                type: dpdk\n                options: {dpdk-devargs=\"0000:03:00.0,dv_xmeta_en=4,dv_flow_en=2\"\
+    }}\n        Port sf-external\n            Interface sf-external\n                type: internal\n    ovs_version:\
+    \ \"3.2.1005\"\n"
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu01-bf3
+  - root
+  - '10'
+  - ovs-vsctl get Open_vSwitch . other_config
+  rc: 0
+  stdout: '{doca-init="true", hw-offload="true"}
+
+    '
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    config:
+      hwOffload: true
+      docaInit: true
+      ovsVersion: 3.2.1005
+      bridges:
+        $contains:
+        - name: sf-internal
+          datapathType: netdev
+          ports:
+          - en3f1pf1sf1
+          - p1
+          - pf1vf0
+          - sf-internal
+        - name: sf-external
+          datapathType: netdev

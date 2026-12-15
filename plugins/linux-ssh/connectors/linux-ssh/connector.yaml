@@ -1,0 +1,97 @@
+apiVersion: runwhen.com/connector/v1
+title: Linux hosts over SSH
+docs: https://man.openbsd.org/ssh
+
+# --- what tools read (D38, D45) ---------------------------------------------
+# One connection is one account and the hosts it reaches (the real-world shape: one service
+# account, one key or password, every GPU server or DPU of a rack). Tasks never put any of these in
+# argv: lib/linux_ssh/sshexec.py reads them from the environment and runs the OpenSSH client.
+#   SSH_HOSTS        name=host:port entries joined by commas (the auth script normalizes the hosts input)
+#   SSH_USER         the account
+#   SSH_AUTH_METHOD  password | private-key
+#   SSH_SECRET       the password, or the private key file base64-encoded (an env value is one line)
+#   SSH_KNOWN_HOSTS  optional: the knownHosts input base64-encoded
+#   SSH_SUDO         true | false: run the commands that need root with `sudo -n`
+# Only SSH_SECRET is secret: every other value is safe to show (a host list, `root`, `password`
+# as a method name must not be redacted from task output).
+credentialTypes:
+  linux-ssh/ssh-login:
+    title: SSH login to Linux hosts
+    description: "The hosts (SSH_HOSTS), the account (SSH_USER), the method (SSH_AUTH_METHOD) and its secret (SSH_SECRET: a password or a base64 private key), optional pinned host keys (SSH_KNOWN_HOSTS) and whether to use sudo (SSH_SUDO)."
+    materialize:
+      env: [SSH_HOSTS, SSH_USER, SSH_AUTH_METHOD, SSH_SECRET, SSH_KNOWN_HOSTS, SSH_SUDO]
+      nonSecret: [SSH_HOSTS, SSH_USER, SSH_AUTH_METHOD, SSH_KNOWN_HOSTS, SSH_SUDO]
+
+# --- how a credential reference becomes that type (D67) -----------------------
+# Each method reads one reference key (the platform holds one key of a plugin connection's
+# credential). Both share the auth script, which tells them apart by the key it finds. password
+# comes first: it is what a test system's credential (rw-sut topology 215) fills.
+# Not in 0.1.0: encrypted private keys (a passphrase would be a second secret), SSH certificates,
+# an agent, jump hosts (ProxyJump), and per-host accounts.
+authMethods:
+  password:
+    title: Account and password
+    description: "An account's password, from a Secret, Vault or a file (key `password`), plus the hosts, the account name, optional pinned host keys and whether commands that need root use sudo."
+    produces: linux-ssh/ssh-login
+    accepts: [k8s-secret, vault, file]
+    script: auth/ssh_login.py
+    inputs:
+      hosts: { type: string, required: true, description: "The hosts, separated by commas or spaces: [name=]host[:port] each, e.g. osl1-r07-gpu01=10.128.150.160 or gpu02.example.com. name (letters, digits, . _ -) becomes the host's resource name; without it the entry as written is the name" }
+      port: { type: integer, default: 22, min: 1, max: 65535, description: "The SSH port of an entry that names none" }
+      username: { type: string, required: true, pattern: "^[A-Za-z0-9_][A-Za-z0-9_.@+-]{0,127}$", description: "The account every host is reached as, ideally a dedicated read-only service account" }
+      knownHosts: { type: string, default: "", description: "Optional: the hosts' public keys as known_hosts lines (ssh-keyscan -p <port> <host> prints them), one per line. With them a host whose key differs is refused; without them each host's key is accepted unverified and the check reports its fingerprint" }
+      sudo: { type: boolean, default: false, description: "Run the commands that need root (dmesg, journalctl, ovs-vsctl, ovs-appctl, perfquery) with sudo -n: the account is not root and has a NOPASSWD sudoers entry for them" }
+    setup:
+      steps:
+        - { id: hosts, type: input, inputs: [hosts, port, username] }
+        - id: create-account
+          type: external-action
+          title: Give RunWhen a read-only account on the hosts
+          actor: Linux administrator
+          instructions: >-
+            On every host, create (or pick) a service account for RunWhen, e.g. `svc-runwhen`, that can log in
+            over SSH with a password. RunWhen only reads: it runs nvidia-smi, dcgmi, ibstat, uname and cat as
+            that account, and dmesg, journalctl, ovs-vsctl, ovs-appctl and perfquery as root. For those, either
+            let the account log in as root, or add a sudoers entry such as
+            `svc-runwhen ALL=(root) NOPASSWD: /usr/bin/dmesg, /usr/bin/journalctl, /usr/bin/ovs-vsctl, /usr/bin/ovs-appctl, /usr/sbin/perfquery`
+            and turn on the connection's sudo input.
+          confirm: The account can log in on every host
+        - { id: host-keys, type: input, inputs: [knownHosts, sudo] }
+        - { id: password, type: secret, keys: [{ name: password, title: Password }] }
+        - { id: check, type: verify }
+  private-key:
+    title: Account and private key
+    description: "An unencrypted OpenSSH or PEM private key for the account, from a Secret, Vault or a file (key `privateKey`), plus the hosts, the account name, optional pinned host keys and whether commands that need root use sudo."
+    produces: linux-ssh/ssh-login
+    accepts: [k8s-secret, vault, file]
+    script: auth/ssh_login.py
+    inputs:
+      hosts: { type: string, required: true, description: "The hosts, separated by commas or spaces: [name=]host[:port] each, e.g. osl1-r07-gpu01=10.128.150.160 or gpu02.example.com. name (letters, digits, . _ -) becomes the host's resource name; without it the entry as written is the name" }
+      port: { type: integer, default: 22, min: 1, max: 65535, description: "The SSH port of an entry that names none" }
+      username: { type: string, required: true, pattern: "^[A-Za-z0-9_][A-Za-z0-9_.@+-]{0,127}$", description: "The account every host is reached as, ideally a dedicated read-only service account" }
+      knownHosts: { type: string, default: "", description: "Optional: the hosts' public keys as known_hosts lines (ssh-keyscan -p <port> <host> prints them), one per line. With them a host whose key differs is refused; without them each host's key is accepted unverified and the check reports its fingerprint" }
+      sudo: { type: boolean, default: false, description: "Run the commands that need root (dmesg, journalctl, ovs-vsctl, ovs-appctl, perfquery) with sudo -n: the account is not root and has a NOPASSWD sudoers entry for them" }
+    setup:
+      steps:
+        - { id: hosts, type: input, inputs: [hosts, port, username] }
+        - id: create-key
+          type: external-action
+          title: Give RunWhen a key-based read-only account on the hosts
+          actor: Linux administrator
+          instructions: >-
+            Generate a key pair without a passphrase for RunWhen, e.g. `ssh-keygen -t ed25519 -N "" -C runwhen-{{connection.name}} -f runwhen`,
+            and add `runwhen.pub` to `~/.ssh/authorized_keys` of a service account (e.g. `svc-runwhen`) on every
+            host. RunWhen only reads: it runs nvidia-smi, dcgmi, ibstat, uname and cat as that account, and dmesg,
+            journalctl, ovs-vsctl, ovs-appctl and perfquery as root. For those, either use root's
+            authorized_keys, or add a sudoers entry such as
+            `svc-runwhen ALL=(root) NOPASSWD: /usr/bin/dmesg, /usr/bin/journalctl, /usr/bin/ovs-vsctl, /usr/bin/ovs-appctl, /usr/sbin/perfquery`
+            and turn on the connection's sudo input. Store the private key file `runwhen`.
+          confirm: The key logs in on every host
+        - { id: host-keys, type: input, inputs: [knownHosts, sudo] }
+        - { id: private-key, type: secret, keys: [{ name: privateKey, title: Private key file }] }
+        - { id: check, type: verify }
+
+# --- what a task may declare and a connection verifies (CD3) ----------------
+permissions:
+  schema: ./schemas/linux-ssh-permission.json   # one permission = one program, optionally as root (D68)
+check: check

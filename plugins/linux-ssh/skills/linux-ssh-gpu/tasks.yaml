@@ -1,0 +1,60 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # needs the OpenSSH client (ssh): see the plugin README, "Runtime"
+defaults: { credentials: linux-ssh/ssh-login, timeout: 180s }
+settings:
+  connectTimeout: { type: duration, default: 10s, description: "How long ssh waits to connect to the host (ConnectTimeout)" }
+  commandTimeout: { type: duration, default: 60s, description: "How long one remote command may run after the connection is up" }
+  maxTemperatureC: { type: integer, default: 85, min: 1, max: 200, description: "list-gpus marks a GPU whose temperature is above this (degrees C) with temperatureAboveMax" }
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most Xid events list-xid-events returns (newest first); the total and the number left out are reported beside them" }
+  diagTimeout: { type: duration, default: 300s, description: "How long dcgmi diag -r 1 may run" }
+tasks:
+  - name: list-gpus
+    title: List the GPUs and their health
+    description: "Runs nvidia-smi --query-gpu (index, PCI bus id, UUID, serial, driver, temperature, power, utilization, memory, volatile and aggregate ECC errors, PCIe link generation and width) and nvidia-smi -q -d ROW_REMAPPER (remapped rows: correctable, uncorrectable, pending, failure) on the host. A GPU nvidia-smi cannot open (it fell off the bus, Xid 79) is listed as lost with nvidia-smi's message. Flags GPUs hotter than maxTemperatureC, with uncorrected ECC errors, or whose PCIe link runs narrower than its maximum. Read-only."
+    script: scripts/list_gpus.py
+    tags: [gpu, nvidia, health]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { command: nvidia-smi }
+    outputs:
+      gpus: { schema: ./schemas/gpus.v1.json, description: "gpus (one per GPU, in index order) and summary (count, lost, driverVersion and how many GPUs each flag marks)" }
+  - name: list-xid-events
+    title: List the kernel's NVIDIA Xid events
+    description: "Reads the kernel log (dmesg --time-format=iso as root, or journalctl -k) and returns every NVRM Xid event: its code and NVIDIA's name for it (79 GPU has fallen off the bus, 48 double bit ECC, 94/95 contained/uncontained ECC, 119 GSP RPC timeout, ...), time, PCI address, process, message, and the GPU it maps to (index, UUID, serial) from the driver's lines and nvidia-smi. Newest first, with counts per Xid code and per GPU. Read-only."
+    script: scripts/list_xid_events.py
+    tags: [gpu, nvidia, xid, kernel]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { command: dmesg, root: true }
+      - { command: journalctl, root: true }
+      - { command: nvidia-smi }
+    inputs:
+      source: { type: enum, enum: [dmesg, journal], default: dmesg, description: "dmesg (the kernel ring buffer, since boot) or journal (journalctl -k, which also keeps earlier boots when lookback reaches them)" }
+      lookback: { type: string, default: "", description: "Only events this recent, e.g. 24h or 30m; empty for everything the source holds (the ring buffer, or the current boot of the journal)" }
+    outputs:
+      xids: { schema: ./schemas/xid-events.v1.json, description: "source, events (total, omitted, items newest first), byXid (count per code) and byGpu (count and codes per GPU)" }
+  - name: check-dcgm-health
+    title: Check DCGM's GPU health
+    description: "Runs dcgmi discovery -l (the GPUs DCGM sees: id, name, PCI bus id, UUID) and dcgmi health -c (the background health watches' verdict: overall Healthy, Warning or Failure, and per GPU each system's incident, e.g. PCIe, memory, NVLink, thermal, power, driver). Needs nv-hostengine running and health watches set (dcgm-exporter or dcgmi health -s, which this task never runs). Read-only."
+    script: scripts/check_dcgm_health.py
+    tags: [gpu, nvidia, dcgm, health]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { command: dcgmi }
+    outputs:
+      dcgm: { schema: ./schemas/dcgm-health.v1.json, description: "gpus (DCGM's inventory) and health (overall, entities with their incidents, and the unhealthy ones)" }
+  - name: run-dcgm-diag
+    title: Run DCGM's quick diagnostic
+    description: "Runs dcgmi diag -r 1, DCGM's quick, non-invasive diagnostic (software deployment, driver, persistence mode, page retirement / row remap and PCIe checks; seconds, no load on the GPUs), and returns each test's result per GPU and the warnings. Levels 2 to 4 stress the GPUs and are never run. Read-only."
+    script: scripts/run_dcgm_diag.py
+    tags: [gpu, nvidia, dcgm, diagnostic]
+    readOnly: true
+    idempotent: true
+    timeout: 420s
+    permissions:
+      - { command: dcgmi }
+    outputs:
+      diag: { schema: ./schemas/dcgm-diag.v1.json, description: "level (1), metadata (DCGM and driver versions), tests (section, name, result, per-GPU results, warnings), failed (test names) and exitCode" }

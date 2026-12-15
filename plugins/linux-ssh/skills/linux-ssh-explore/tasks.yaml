@@ -1,0 +1,23 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # needs the OpenSSH client (ssh): see the plugin README, "Runtime"
+defaults: { credentials: linux-ssh/ssh-login, timeout: 120s }
+settings:
+  connectTimeout: { type: duration, default: 10s, description: "How long ssh waits to connect to the host (ConnectTimeout)" }
+  commandTimeout: { type: duration, default: 60s, description: "How long the command may run after the connection is up" }
+  maxOutputLines: { type: integer, default: 2000, min: 1, max: 20000, description: "Most lines of standard output returned; journalctl without -n is also capped to this many lines" }
+  maxOutputBytes: { type: integer, default: 200000, min: 1000, max: 2000000, description: "Most bytes of standard output returned" }
+tasks:
+  - name: run-command
+    title: Run a read-only command on the host
+    description: "Runs one allow-listed, read-only command on the host over SSH and returns its output: host facts (uname, hostname, uptime, id, date, free, df, lsblk, lscpu, lspci, lsmod, lsb_release, dmidecode, sysctl names), files under /proc, /sys and /var/log (cat, head, tail, wc, ls, stat), logs (dmesg, journalctl), services (systemctl status/is-active/list-units), processes (ps), network (ip, ss, ethtool queries), GPUs (nvidia-smi queries, dcgmi discovery/health -c/diag -r 1), InfiniBand (ibstat, ibstatus, ibv_devinfo, ibdev2netdev, iblinkinfo, perfquery without reset) and OVS (ovs-vsctl show/list/get/find, ovs-ofctl dump-*, ovs-appctl dpctl/dpif/coverage/... show commands). One program, no pipes, redirection, substitution or globbing; nothing that writes, follows, resets counters or reads secrets. For exploration, and the fallback when no other linux-ssh task fits. Read-only."
+    script: scripts/run_command.py
+    tags: [explore, cli, shell]
+    readOnly: true
+    explore: true
+    permissions:
+      - { command: uname }
+    inputs:
+      command: { type: string, pattern: '^[^\x00]+$', description: "The command line, e.g. nvidia-smi -q -i 1, ovs-vsctl list-br, ip -br link, journalctl -k --since -1h, cat /proc/meminfo" }
+      asRoot: { type: boolean, default: false, description: "Run it as root: with sudo -n when the connection's sudo input is on (the sudoers entry must allow the program), as is when the account is root" }
+    outputs:
+      result: { schema: ./schemas/result.v1.json, description: "The command as sent, whether it ran as root, its exit code, how many lines it printed, whether stdout was cut, stdout and the end of stderr" }

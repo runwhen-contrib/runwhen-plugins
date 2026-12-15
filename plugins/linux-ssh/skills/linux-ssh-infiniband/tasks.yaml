@@ -1,0 +1,40 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # needs the OpenSSH client (ssh): see the plugin README, "Runtime"
+defaults: { credentials: linux-ssh/ssh-login, timeout: 180s }
+settings:
+  connectTimeout: { type: duration, default: 10s, description: "How long ssh waits to connect to the host (ConnectTimeout)" }
+  commandTimeout: { type: duration, default: 30s, description: "How long one remote command may run after the connection is up" }
+  expectedRateGbps: { type: integer, default: 0, min: 0, max: 10000, description: "list-ib-ports marks an active InfiniBand port slower than this (400 for NDR); 0 turns the mark off" }
+  maxSymbolErrors: { type: integer, default: 10, min: 0, max: 4294967295, description: "get-ib-port-counters marks a port whose SymbolErrorCounter is above this" }
+  maxLinkErrorRecovery: { type: integer, default: 0, min: 0, max: 4294967295, description: "... whose LinkErrorRecoveryCounter is above this" }
+  maxLinkDowned: { type: integer, default: 0, min: 0, max: 4294967295, description: "... whose LinkDownedCounter is above this" }
+  maxRcvErrors: { type: integer, default: 10, min: 0, max: 4294967295, description: "... whose PortRcvErrors is above this" }
+  maxOtherErrors: { type: integer, default: 0, min: 0, max: 4294967295, description: "... whose other error counters (remote physical, switch relay, transmit discards, constraint, local link integrity, buffer overrun) are above this" }
+tasks:
+  - name: list-ib-ports
+    title: List the InfiniBand ports
+    description: "Runs ibstat and returns every HCA port: its CA (mlx5_N) and type, firmware, port number, state (Active, Down, Init, ...), physical state (LinkUp, Polling, Disabled, ...), rate in Gb/s, base and SM LID, port GUID and link layer (InfiniBand or Ethernet). Lists the InfiniBand ports that are not Active/LinkUp, and those slower than expectedRateGbps. Optionally one HCA. Read-only."
+    script: scripts/list_ib_ports.py
+    tags: [infiniband, network, rdma]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { command: ibstat }
+    inputs:
+      ca: { type: string, default: "", pattern: "^[A-Za-z0-9_]{0,32}$", description: "Only this HCA, e.g. mlx5_3; empty for all" }
+    outputs:
+      ports: { schema: ./schemas/ib-ports.v1.json, description: "ports, infinibandPorts (count), notActive and rateBelowExpected (as ca/port)" }
+  - name: get-ib-port-counters
+    title: Read the InfiniBand ports' error counters
+    description: "Runs ibstat, then perfquery -C <ca> -P <port> as root on every InfiniBand port (or one HCA's), and returns each port's PortCounters: SymbolErrorCounter, LinkErrorRecoveryCounter, LinkDownedCounter, PortRcvErrors, PortRcvRemotePhysicalErrors, PortRcvSwitchRelayErrors, PortXmitDiscards, constraint errors, LocalLinkIntegrityErrors, ExcessiveBufferOverrunErrors, VL15Dropped, PortXmitWait and the data and packet counters. Marks the error counters above the max* settings and those saturated at their width. The counters count since they were last reset, which this task never does. Read-only."
+    script: scripts/get_ib_port_counters.py
+    tags: [infiniband, network, rdma, errors]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { command: ibstat }
+      - { command: perfquery, root: true }
+    inputs:
+      ca: { type: string, default: "", pattern: "^[A-Za-z0-9_]{0,32}$", description: "Only this HCA, e.g. mlx5_3; empty for every InfiniBand port" }
+    outputs:
+      counters: { schema: ./schemas/ib-counters.v1.json, description: "thresholds, ports (ca, port, state, physicalState, lid, counters, aboveMax, saturated) and aboveMax (as ca/port)" }

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DCGM inventory and health",
+  "type": "object",
+  "$defs": {
+    "entity": {
+      "type": "object",
+      "properties": {
+        "entity": { "type": "string", "description": "GPU, NvSwitch, CPU, ..." },
+        "id": { "type": "integer" },
+        "status": { "type": ["string", "null"] },
+        "incidents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "system": { "type": ["string", "null"], "description": "PCIe, Memory, NVLink, Thermal, Power, Driver, ..." },
+              "status": { "type": ["string", "null"] },
+              "message": { "type": "string" }
+            },
+            "required": ["system", "status", "message"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["entity", "id", "status", "incidents"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "gpus": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "gpuId": { "type": "integer" },
+          "name": { "type": ["string", "null"] },
+          "busId": { "type": ["string", "null"] },
+          "uuid": { "type": ["string", "null"] }
+        },
+        "required": ["gpuId"],
+        "additionalProperties": false
+      }
+    },
+    "health": {
+      "type": "object",
+      "properties": {
+        "overall": { "type": ["string", "null"] },
+        "entities": { "type": "array", "items": { "$ref": "#/$defs/entity" } },
+        "unhealthy": { "type": "array", "items": { "$ref": "#/$defs/entity" } }
+      },
+      "required": ["overall", "entities", "unhealthy"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["gpus", "health"],
+  "additionalProperties": false
+}
