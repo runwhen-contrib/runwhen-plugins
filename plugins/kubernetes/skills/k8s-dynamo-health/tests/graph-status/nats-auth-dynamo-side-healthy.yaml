@@ -1,0 +1,677 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-215/namespaces/inference
+now: '2026-12-14T23:37:31.126Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - get
+  - dynamographdeployments.nvidia.com
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"s:spec.backendFramework="}{.spec.backendFramework}{"\n"}{"j:status="}{.status}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=llama70b-disagg
+
+    s:metadata.uid=13ce3509-47f6-b348-538a-2d0f091d0659
+
+    s:spec.backendFramework=vllm
+
+    j:status={"conditions":[{"lastTransitionTime":"2026-11-28T21:12:00Z","message":"All resources are ready","observedGeneration":1,"reason":"Ready","status":"True","type":"Ready"}],"state":"successful"}
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - get
+  - dynamocomponentdeployments.nvidia.com
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"s:spec.serviceName="}{.spec.serviceName}{"\n"}{"s:spec.componentType="}{.spec.componentType}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.resources="}{.spec.resources}{"\n"}{"j:status="}{.status}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=llama70b-disagg-frontend
+
+    s:metadata.uid=e8eb986c-34e0-2ebf-9d99-7972784331e2
+
+    s:spec.serviceName=Frontend
+
+    s:spec.componentType=frontend
+
+    j:metadata.labels=
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=2
+
+    j:spec.resources=
+
+    j:status={"conditions":[{"lastTransitionTime":"2026-11-28T21:12:00Z","message":"Deployment is available","observedGeneration":1,"reason":"Available","status":"True","type":"Available"}]}
+
+    @
+
+    s:metadata.name=llama70b-disagg-planner
+
+    s:metadata.uid=d9c61eca-ce33-bec8-3c7d-185e46b2a818
+
+    s:spec.serviceName=Planner
+
+    s:spec.componentType=planner
+
+    j:metadata.labels=
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=1
+
+    j:spec.resources=
+
+    j:status={"conditions":[{"lastTransitionTime":"2026-11-28T21:12:00Z","message":"Deployment is available","observedGeneration":1,"reason":"Available","status":"True","type":"Available"}]}
+
+    @
+
+    s:metadata.name=llama70b-disagg-vllmdecodeworker
+
+    s:metadata.uid=fe032c08-df58-2724-722f-7e69d3ca515d
+
+    s:spec.serviceName=VllmDecodeWorker
+
+    s:spec.componentType=decode
+
+    j:metadata.labels=
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=2
+
+    j:spec.resources={"limits":{"gpu":"4"}}
+
+    j:status={"conditions":[{"lastTransitionTime":"2026-11-28T21:12:00Z","message":"Deployment is available","observedGeneration":1,"reason":"Available","status":"True","type":"Available"}]}
+
+    @
+
+    s:metadata.name=llama70b-disagg-vllmprefillworker
+
+    s:metadata.uid=1499bd67-601a-72a0-56a7-fb97f52509fb
+
+    s:spec.serviceName=VllmPrefillWorker
+
+    s:spec.componentType=prefill
+
+    j:metadata.labels=
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=1
+
+    j:spec.resources={"limits":{"gpu":"4"}}
+
+    j:status={"conditions":[{"lastTransitionTime":"2026-11-28T21:12:00Z","message":"Deployment is available","observedGeneration":1,"reason":"Available","status":"True","type":"Available"}]}
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - get
+  - deployments.apps
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:kind="}{.kind}{"\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.selector="}{.spec.selector}{"\n"}{"j:status="}{.status}{"\n"}{range
+    .spec.template.spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}{end}
+  rc: 0
+  stdout: '@
+
+    s:kind=Deployment
+
+    s:metadata.name=llama70b-disagg-frontend
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=640c021f-fbeb-8508-2ebc-22cc2d4bdca2
+
+    j:metadata.labels={"app":"llama70b-disagg-frontend"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=2
+
+    j:spec.selector={"matchLabels":{"app":"llama70b-disagg-frontend"}}
+
+    j:status={"availableReplicas":2,"conditions":[{"lastTransitionTime":"2026-08-03T09:00:49Z","lastUpdateTime":"2026-08-03T09:00:49Z","message":"Deployment
+    has minimum availability.","reason":"MinimumReplicasAvailable","status":"True","type":"Available"},{"lastTransitionTime":"2026-08-03T09:00:49Z","lastUpdateTime":"2026-08-03T09:00:49Z","message":"ReplicaSet
+    \"llama70b-disagg-frontend-rs9smgnxhd\" has successfully progressed.","reason":"NewReplicaSetAvailable","status":"True","type":"Progressing"}],"observedGeneration":1,"readyReplicas":2,"replicas":2,"updatedReplicas":2}
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|
+
+    @
+
+    s:kind=Deployment
+
+    s:metadata.name=llama70b-disagg-planner
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=3472f596-6a03-4344-3ebf-0c0a553ea80c
+
+    j:metadata.labels={"app":"llama70b-disagg-planner"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=1
+
+    j:spec.selector={"matchLabels":{"app":"llama70b-disagg-planner"}}
+
+    j:status={"availableReplicas":1,"conditions":[{"lastTransitionTime":"2026-08-03T09:01:12Z","lastUpdateTime":"2026-08-03T09:01:12Z","message":"Deployment
+    has minimum availability.","reason":"MinimumReplicasAvailable","status":"True","type":"Available"},{"lastTransitionTime":"2026-08-03T09:01:12Z","lastUpdateTime":"2026-08-03T09:01:12Z","message":"ReplicaSet
+    \"llama70b-disagg-planner-f5gr2fbq7n\" has successfully progressed.","reason":"NewReplicaSetAvailable","status":"True","type":"Progressing"}],"observedGeneration":1,"readyReplicas":1,"replicas":1,"updatedReplicas":1}
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|
+
+    @
+
+    s:kind=Deployment
+
+    s:metadata.name=llama70b-disagg-vllmdecodeworker
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=dcbe2531-d779-dfd2-67b7-d62ed5842b55
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmdecodeworker"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=2
+
+    j:spec.selector={"matchLabels":{"app":"llama70b-disagg-vllmdecodeworker"}}
+
+    j:status={"availableReplicas":2,"conditions":[{"lastTransitionTime":"2026-08-03T09:00:24Z","lastUpdateTime":"2026-08-03T09:00:24Z","message":"Deployment
+    has minimum availability.","reason":"MinimumReplicasAvailable","status":"True","type":"Available"},{"lastTransitionTime":"2026-08-03T09:00:24Z","lastUpdateTime":"2026-08-03T09:00:24Z","message":"ReplicaSet
+    \"llama70b-disagg-vllmdecodeworker-b92c2crgzm\" has successfully progressed.","reason":"NewReplicaSetAvailable","status":"True","type":"Progressing"}],"observedGeneration":1,"readyReplicas":2,"replicas":2,"updatedReplicas":2}
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    @
+
+    s:kind=Deployment
+
+    s:metadata.name=llama70b-disagg-vllmprefillworker
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=9edb0bfe-a8c0-d6b9-b380-2e16771dc6f9
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmprefillworker"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=1
+
+    j:spec.selector={"matchLabels":{"app":"llama70b-disagg-vllmprefillworker"}}
+
+    j:status={"availableReplicas":1,"conditions":[{"lastTransitionTime":"2026-08-03T09:00:16Z","lastUpdateTime":"2026-08-03T09:00:16Z","message":"Deployment
+    has minimum availability.","reason":"MinimumReplicasAvailable","status":"True","type":"Available"},{"lastTransitionTime":"2026-08-03T09:00:16Z","lastUpdateTime":"2026-08-03T09:00:16Z","message":"ReplicaSet
+    \"llama70b-disagg-vllmprefillworker-mz7hgjbdpz\" has successfully progressed.","reason":"NewReplicaSetAvailable","status":"True","type":"Progressing"}],"observedGeneration":1,"readyReplicas":1,"replicas":1,"updatedReplicas":1}
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    @
+
+    s:kind=Deployment
+
+    s:metadata.name=llama70b-epp
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=307f69f6-f782-2703-36ff-a55017f8bdca
+
+    j:metadata.labels={"app":"llama70b-epp"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=1
+
+    j:spec.selector={"matchLabels":{"app":"llama70b-epp"}}
+
+    j:status={"availableReplicas":1,"conditions":[{"lastTransitionTime":"2026-08-03T09:01:22Z","lastUpdateTime":"2026-08-03T09:01:22Z","message":"Deployment
+    has minimum availability.","reason":"MinimumReplicasAvailable","status":"True","type":"Available"},{"lastTransitionTime":"2026-08-03T09:01:22Z","lastUpdateTime":"2026-08-03T09:01:22Z","message":"ReplicaSet
+    \"llama70b-epp-s4gwgktftr\" has successfully progressed.","reason":"NewReplicaSetAvailable","status":"True","type":"Progressing"}],"observedGeneration":1,"readyReplicas":1,"replicas":1,"updatedReplicas":1}
+
+    c:epp|repo.f5.com/images/f5-epp:v15.1016.2-0.9.79|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - get
+  - pods
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"s:metadata.creationTimestamp="}{.metadata.creationTimestamp}{"\n"}{"s:metadata.deletionTimestamp="}{.metadata.deletionTimestamp}{"\n"}{"s:spec.nodeName="}{.spec.nodeName}{"\n"}{"s:status.phase="}{.status.phase}{"\n"}{"s:status.reason="}{.status.reason}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:status.conditions="}{.status.conditions}{"\n"}{"j:status.containerStatuses="}{.status.containerStatuses}{"\n"}{range
+    .spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=llama70b-disagg-frontend-rs9smgnxhd-69f9v
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=8f82cb83-f12f-6b30-b982-b8ceb62b5114
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:54Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc01
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-frontend","nvidia.com/dynamo-component-type":"frontend","nvidia.com/dynamo-graph-deployment-name":"llama70b-disagg","pod-template-hash":"rs9smgnxhd"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-frontend-rs9smgnxhd","uid":"427126e1-fe58-874f-5232-3a5885e492fb"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://96a4f9266a37be11284051abeaa3c116abfc62d1a9d8efbdc6881151345652c1","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:02Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|
+
+    @
+
+    s:metadata.name=llama70b-disagg-frontend-rs9smgnxhd-kr6nd
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=090dca80-9103-40c2-ac06-ea566d27bc46
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:54Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-frontend","nvidia.com/dynamo-component-type":"frontend","nvidia.com/dynamo-graph-deployment-name":"llama70b-disagg","pod-template-hash":"rs9smgnxhd"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-frontend-rs9smgnxhd","uid":"427126e1-fe58-874f-5232-3a5885e492fb"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://1b10b044c1093936f69e311c0e1af981601ecf698ff156d27fc2e0d9b618d146","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:02Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|
+
+    @
+
+    s:metadata.name=llama70b-disagg-planner-f5gr2fbq7n-zfbt7
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=b62f87c8-fe6a-8749-4c43-5356a61e36ed
+
+    s:metadata.creationTimestamp=2026-08-03T09:01:17Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-planner","nvidia.com/dynamo-component-type":"planner","pod-template-hash":"f5gr2fbq7n"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-planner-f5gr2fbq7n","uid":"9f1c07ba-fdb1-1510-8be8-265c49e036d7"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://3218b26eb831982b10129005a3114fbf33cf49512fee04b03d4061c08bb88ec9","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:25Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|
+
+    @
+
+    s:metadata.name=llama70b-disagg-vllmdecodeworker-b92c2crgzm-flc59
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=982acf05-b0fa-2e89-473c-3ea75304abd7
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:29Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmdecodeworker","nvidia.com/dynamo-component-type":"decode","pod-template-hash":"b92c2crgzm"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-vllmdecodeworker-b92c2crgzm","uid":"6e0f2b8d-9f6f-f1e6-250a-2edc639fa075"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://c1f479f95d2dbdfeba6a73d7d632f72a644dd236569debbbe07aa2ba3ce18326","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:37Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    @
+
+    s:metadata.name=llama70b-disagg-vllmdecodeworker-b92c2crgzm-wdbpf
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=84cb8928-1603-fc1f-0eb7-459ae4121533
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:29Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu03
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmdecodeworker","nvidia.com/dynamo-component-type":"decode","pod-template-hash":"b92c2crgzm"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-vllmdecodeworker-b92c2crgzm","uid":"6e0f2b8d-9f6f-f1e6-250a-2edc639fa075"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://b40c31b1b0035f3fb8325b2e4cf677a344d272ef7c9927207cc01dbc9ca895e2","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:37Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    @
+
+    s:metadata.name=llama70b-disagg-vllmprefillworker-mz7hgjbdpz-52pp7
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=d56078cf-4348-6b0e-0836-e39a1a242d88
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:21Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmprefillworker","nvidia.com/dynamo-component-type":"prefill","pod-template-hash":"mz7hgjbdpz"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-vllmprefillworker-mz7hgjbdpz","uid":"8185e4b7-d218-eb8e-d2c2-ea23b228ba31"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://fcda44aab5314bdd4a0054a6049ce8c55a7b78a8a168967af4292032cc3654ae","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:29Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    @
+
+    s:metadata.name=llama70b-epp-s4gwgktftr-m49m9
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=2e14b35b-9655-d419-2e5a-20f83ce57a12
+
+    s:metadata.creationTimestamp=2026-08-03T09:01:27Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-epp","app.kubernetes.io/managed-by":"f5-cne-controller","inference.k8s.f5.com/f5epp":"llama70b","pod-template-hash":"s4gwgktftr"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-epp-s4gwgktftr","uid":"8bcc926b-8639-2e84-d029-dff2c6a9f209"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://0f5fbbf7bee63b7c53d7ede2b998910473323c6031203efaccb3665391df318a","image":"repo.f5.com/images/f5-epp:v15.1016.2-0.9.79","imageID":"repo.f5.com/images/f5-epp@sha256:fde760053b49b684738c9065b7225533918a732fb8a342d2a6d0c678d56a4c53","lastState":{},"name":"epp","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:35Z"}}}]
+
+    c:epp|repo.f5.com/images/f5-epp:v15.1016.2-0.9.79|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - dynamo-system
+  - get
+  - statefulsets.apps
+  - dynamo-platform-nats
+  - -o
+  - jsonpath={"@\n"}{"s:kind="}{.kind}{"\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.selector="}{.spec.selector}{"\n"}{"j:status="}{.status}{"\n"}{range
+    .spec.template.spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:kind=StatefulSet
+
+    s:metadata.name=dynamo-platform-nats
+
+    s:metadata.namespace=dynamo-system
+
+    s:metadata.uid=af7b2773-f2c2-791c-583f-cbdecaa492dc
+
+    j:metadata.labels={"app":"dynamo-platform-nats"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=3
+
+    j:spec.selector={"matchLabels":{"app":"dynamo-platform-nats"}}
+
+    j:status={"availableReplicas":3,"collisionCount":0,"currentReplicas":3,"currentRevision":"dynamo-platform-nats-7n7v9mkvsx","observedGeneration":2,"readyReplicas":3,"replicas":3,"updateRevision":"dynamo-platform-nats-7n7v9mkvsx","updatedReplicas":3}
+
+    c:nats|nats:2.11.9-alpine|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - dynamo-system
+  - get
+  - pods
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"s:metadata.creationTimestamp="}{.metadata.creationTimestamp}{"\n"}{"s:metadata.deletionTimestamp="}{.metadata.deletionTimestamp}{"\n"}{"s:spec.nodeName="}{.spec.nodeName}{"\n"}{"s:status.phase="}{.status.phase}{"\n"}{"s:status.reason="}{.status.reason}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:status.conditions="}{.status.conditions}{"\n"}{"j:status.containerStatuses="}{.status.containerStatuses}{"\n"}{range
+    .spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=dynamo-platform-dynamo-operator-controller-manager-h97k6qbbhd-nr8rm
+
+    s:metadata.namespace=dynamo-system
+
+    s:metadata.uid=497cfe22-009f-5c66-43db-4facc30e5fb8
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:14Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"dynamo-platform-dynamo-operator-controller-manager","pod-template-hash":"h97k6qbbhd"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"dynamo-platform-dynamo-operator-controller-manager-h97k6qbbhd","uid":"e66b04a0-1d36-2333-b51e-6f407b850783"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:14Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:14Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:14Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:14Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:14Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://4ec42adae064cb29ba27b504147c1eb83c7a06ef3ce79a168cd442831179f315","image":"nvcr.io/nvidia/ai-dynamo/kubernetes-operator:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/kubernetes-operator@sha256:47b1ce913d0ce41a2debf274452ab2b3f0597bd494ddbea51a21767997bb84cb","lastState":{},"name":"manager","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:22Z"}}}]
+
+    c:manager|nvcr.io/nvidia/ai-dynamo/kubernetes-operator:1.7.1|
+
+    @
+
+    s:metadata.name=dynamo-platform-nats-0
+
+    s:metadata.namespace=dynamo-system
+
+    s:metadata.uid=73ff1177-4025-81f7-eacf-138d65363e6f
+
+    s:metadata.creationTimestamp=2026-12-14T22:47:33Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"dynamo-platform-nats","apps.kubernetes.io/pod-index":"0","controller-revision-hash":"dynamo-platform-nats-7n7v9mkvsx","statefulset.kubernetes.io/pod-name":"dynamo-platform-nats-0"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"StatefulSet","name":"dynamo-platform-nats","uid":"af7b2773-f2c2-791c-583f-cbdecaa492dc"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T22:47:33Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T22:47:33Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T22:47:33Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T22:47:33Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T22:47:33Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://dd147acd8b84b34713457d0a63aa3138479c6f8372e129c400843421dfca2ff5","image":"nats:2.11.9-alpine","imageID":"nats@sha256:6372cd25770e05038556c7061cdd37ebcd4b9a65f2a8754191d0285b371191d9","lastState":{},"name":"nats","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-12-14T22:47:41Z"}}}]
+
+    c:nats|nats:2.11.9-alpine|
+
+    @
+
+    s:metadata.name=dynamo-platform-nats-1
+
+    s:metadata.namespace=dynamo-system
+
+    s:metadata.uid=96713d4c-0639-18eb-b9a7-4be2b7fd597d
+
+    s:metadata.creationTimestamp=2026-12-14T22:47:33Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc01
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"dynamo-platform-nats","apps.kubernetes.io/pod-index":"1","controller-revision-hash":"dynamo-platform-nats-7n7v9mkvsx","statefulset.kubernetes.io/pod-name":"dynamo-platform-nats-1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"StatefulSet","name":"dynamo-platform-nats","uid":"af7b2773-f2c2-791c-583f-cbdecaa492dc"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T22:47:33Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T22:47:33Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T22:47:33Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T22:47:33Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T22:47:33Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://536328c14bafa861c739253070efa8bb80a75283fc3cf824e56f425caeb514e3","image":"nats:2.11.9-alpine","imageID":"nats@sha256:6372cd25770e05038556c7061cdd37ebcd4b9a65f2a8754191d0285b371191d9","lastState":{},"name":"nats","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-12-14T22:47:41Z"}}}]
+
+    c:nats|nats:2.11.9-alpine|
+
+    @
+
+    s:metadata.name=dynamo-platform-nats-2
+
+    s:metadata.namespace=dynamo-system
+
+    s:metadata.uid=a2bf5280-3ed1-2d50-9115-99700d473179
+
+    s:metadata.creationTimestamp=2026-12-14T22:47:33Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc01
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"dynamo-platform-nats","apps.kubernetes.io/pod-index":"2","controller-revision-hash":"dynamo-platform-nats-7n7v9mkvsx","statefulset.kubernetes.io/pod-name":"dynamo-platform-nats-2"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"StatefulSet","name":"dynamo-platform-nats","uid":"af7b2773-f2c2-791c-583f-cbdecaa492dc"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T22:47:33Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T22:47:33Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T22:47:33Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T22:47:33Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T22:47:33Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://8d386a2ce642cdb2c7baa67262add778c2f0376a5cb6727c9429a0ca01c53176","image":"nats:2.11.9-alpine","imageID":"nats@sha256:6372cd25770e05038556c7061cdd37ebcd4b9a65f2a8754191d0285b371191d9","lastState":{},"name":"nats","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-12-14T22:47:41Z"}}}]
+
+    c:nats|nats:2.11.9-alpine|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - dynamo-system
+  - get
+  - endpointslices.discovery.k8s.io
+  - -l
+  - kubernetes.io/service-name=dynamo-platform-nats
+  - -o
+  - json
+  rc: 0
+  stdout: "{\n    \"apiVersion\": \"v1\",\n    \"items\": [\n        {\n            \"addressType\": \"IPv4\",\n         \
+    \   \"apiVersion\": \"discovery.k8s.io/v1\",\n            \"endpoints\": [\n                {\n                    \"\
+    addresses\": [\n                        \"10.8.212.15\"\n                    ],\n                    \"conditions\": {\n\
+    \                        \"ready\": true,\n                        \"serving\": true,\n                        \"terminating\"\
+    : false\n                    },\n                    \"nodeName\": \"osl1-r07-svc02\",\n                    \"targetRef\"\
+    : {\n                        \"kind\": \"Pod\",\n                        \"name\": \"dynamo-platform-nats-0\",\n     \
+    \                   \"namespace\": \"dynamo-system\",\n                        \"uid\": \"73ff1177-4025-81f7-eacf-138d65363e6f\"\
+    \n                    },\n                    \"zone\": \"osl1-r07\"\n                },\n                {\n        \
+    \            \"addresses\": [\n                        \"10.8.143.89\"\n                    ],\n                    \"\
+    conditions\": {\n                        \"ready\": true,\n                        \"serving\": true,\n              \
+    \          \"terminating\": false\n                    },\n                    \"nodeName\": \"osl1-r07-svc01\",\n   \
+    \                 \"targetRef\": {\n                        \"kind\": \"Pod\",\n                        \"name\": \"dynamo-platform-nats-1\"\
+    ,\n                        \"namespace\": \"dynamo-system\",\n                        \"uid\": \"96713d4c-0639-18eb-b9a7-4be2b7fd597d\"\
+    \n                    },\n                    \"zone\": \"osl1-r07\"\n                },\n                {\n        \
+    \            \"addresses\": [\n                        \"10.8.190.216\"\n                    ],\n                    \"\
+    conditions\": {\n                        \"ready\": true,\n                        \"serving\": true,\n              \
+    \          \"terminating\": false\n                    },\n                    \"nodeName\": \"osl1-r07-svc01\",\n   \
+    \                 \"targetRef\": {\n                        \"kind\": \"Pod\",\n                        \"name\": \"dynamo-platform-nats-2\"\
+    ,\n                        \"namespace\": \"dynamo-system\",\n                        \"uid\": \"a2bf5280-3ed1-2d50-9115-99700d473179\"\
+    \n                    },\n                    \"zone\": \"osl1-r07\"\n                }\n            ],\n            \"\
+    kind\": \"EndpointSlice\",\n            \"metadata\": {\n                \"creationTimestamp\": \"2026-08-03T09:00:45Z\"\
+    ,\n                \"generateName\": \"dynamo-platform-nats-\",\n                \"generation\": 1,\n                \"\
+    labels\": {\n                    \"app\": \"dynamo-platform-nats\",\n                    \"endpointslice.kubernetes.io/managed-by\"\
+    : \"endpointslice-controller.k8s.io\",\n                    \"kubernetes.io/service-name\": \"dynamo-platform-nats\"\n\
+    \                },\n                \"name\": \"dynamo-platform-nats-xz5mg\",\n                \"namespace\": \"dynamo-system\"\
+    ,\n                \"ownerReferences\": [\n                    {\n                        \"apiVersion\": \"v1\",\n  \
+    \                      \"blockOwnerDeletion\": true,\n                        \"controller\": true,\n                \
+    \        \"kind\": \"Service\",\n                        \"name\": \"dynamo-platform-nats\",\n                       \
+    \ \"uid\": \"1ac8d8e6-2fab-eb37-9321-13d3854a4ac4\"\n                    }\n                ],\n                \"resourceVersion\"\
+    : \"4447255\",\n                \"uid\": \"eea705e8-99cd-4817-ebaa-53612e60455b\"\n            },\n            \"ports\"\
+    : [\n                {\n                    \"name\": \"client\",\n                    \"port\": 4222,\n             \
+    \       \"protocol\": \"TCP\"\n                },\n                {\n                    \"name\": \"cluster\",\n   \
+    \                 \"port\": 6222,\n                    \"protocol\": \"TCP\"\n                },\n                {\n\
+    \                    \"name\": \"monitor\",\n                    \"port\": 8222,\n                    \"protocol\": \"\
+    TCP\"\n                }\n            ]\n        }\n    ],\n    \"kind\": \"List\",\n    \"metadata\": {\n        \"resourceVersion\"\
+    : \"\"\n    }\n}\n"
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    counts:
+      componentsShort: 0
+      crashLooping: 0
+      pending: 0
+    nats:
+      found: true

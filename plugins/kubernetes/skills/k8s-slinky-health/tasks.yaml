@@ -1,0 +1,104 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: kubernetes/kubeconfig
+  timeout: 60s
+settings:
+  maxItems:
+    type: integer
+    default: 200
+    min: 1
+    max: 5000
+    description: Most entries any list output returns (most relevant first); counts are taken before the cut
+  reservationHoursThreshold:
+    type: number
+    default: 12
+    description: A reservation this many hours long or longer has durationAtOrAboveThreshold true in reservations
+tasks:
+  - name: cluster-status
+    title: Slinky cluster status
+    description: >-
+      The Slinky objects in the namespace (Controller with its Ready condition and cluster name,
+      NodeSets with desired replicas and the Slurm node counts the operator writes, LoginSets,
+      Accounting, RestApi) and every Slurm workload there by role (slurmctld controller, slurmd
+      workers, slurmdbd accounting, slurmrestd, login, database) with ready and unavailable
+      counts and its pods: Kubernetes node, readiness, restarts, waiting reason, last
+      termination, scheduling and GPUs. A worker workload no NodeSet claims is reported with
+      nodeSet null. Reads no Secrets.
+    script: scripts/cluster_status.py
+    tags: [slurm, slinky, hpc, batch]
+    readOnly: true
+    permissions:
+      - { apiGroups: [slinky.slurm.net], resources: [controllers, nodesets, loginsets, accountings, restapis], verbs: [list] }
+      - { apiGroups: [apps], resources: [statefulsets, deployments], verbs: [list] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+    outputs:
+      controllers: { schema: ./schemas/crs.v1.json, description: "Slinky Controllers: Ready, cluster name" }
+      nodeSets: { schema: ./schemas/crs.v1.json, description: "NodeSets: desired replicas, status counts and the workload running them" }
+      loginSets: { schema: ./schemas/crs.v1.json, description: "LoginSets: replicas and status" }
+      accountings: { schema: ./schemas/crs.v1.json, description: "Accounting objects and their status" }
+      restApis: { schema: ./schemas/crs.v1.json, description: "RestApi objects and their status" }
+      workloads: { schema: ./schemas/workloads.v1.json, description: "Slurm workloads by role with replica counts and pods" }
+      counts: { schema: ./schemas/cluster-counts.v1.json, description: "Controllers, NodeSets, workloads short of replicas, worker pods and GPUs" }
+
+  - name: slurm-nodes
+    title: Slurm nodes and partitions
+    description: >-
+      Runs scontrol show node and scontrol show partition in the slurmctld container and reports
+      each Slurm node's state and flags (IDLE, ALLOCATED, MIXED, DOWN, DRAIN, RESERVED,
+      NOT_RESPONDING), the reason an operator or Slurm set, partitions, GPUs configured and
+      allocated, CPUs and memory allocated, slurmd version and start time, and the pod that runs
+      it (Slinky names Slurm nodes after their pods) with its Kubernetes node; and each
+      partition's state, nodes, CPUs and GPUs. Down, drained and not-responding nodes come first.
+      Needs pods/exec in the namespace.
+    script: scripts/slurm_nodes.py
+    tags: [slurm, slinky, nodes, partitions]
+    readOnly: true
+    permissions:
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/exec], verbs: [create, get] }
+    outputs:
+      nodes: { schema: ./schemas/slurm-nodes.v1.json, description: "Slurm nodes: state, reason, GPUs and the pod and Kubernetes node behind each" }
+      partitions: { schema: ./schemas/partitions.v1.json, description: "Partitions: state, nodes, CPUs, GPUs" }
+      counts: { schema: ./schemas/node-counts.v1.json, description: "Nodes by state, not responding, GPUs and GPUs allocated" }
+      controllerPod: { schema: ./schemas/controller-pod.v1.json, description: "The slurmctld pod scontrol ran in" }
+
+  - name: slurm-jobs
+    title: Slurm jobs
+    description: >-
+      Runs scontrol show job in the slurmctld container and reports every job slurmctld still
+      holds (running, pending, and recently finished ones until MinJobAge): id, name, user,
+      account, partition, state and reason (why a pending job waits), nodes, GPUs and CPUs, submit,
+      start and end time, how many hours until a running job's end time, run time, time limit,
+      reservation and exit code. Pending jobs first, then running, newest first. Needs pods/exec.
+    script: scripts/slurm_jobs.py
+    tags: [slurm, slinky, jobs, queue]
+    readOnly: true
+    permissions:
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/exec], verbs: [create, get] }
+    outputs:
+      jobs: { schema: ./schemas/jobs.v1.json, description: "Jobs with state, reason, nodes, GPUs, times and reservation" }
+      counts: { schema: ./schemas/job-counts.v1.json, description: "Jobs by state, GPUs held by running jobs, jobs in reservations" }
+      controllerPod: { schema: ./schemas/controller-pod.v1.json, description: "The slurmctld pod scontrol ran in" }
+
+  - name: reservations
+    title: Slurm reservations
+    description: >-
+      Runs scontrol show reservation (and scontrol show job) in the slurmctld container and
+      reports each reservation's state (ACTIVE, INACTIVE), start and end time, duration in hours
+      and whether it is at or above the reservationHoursThreshold setting, hours since it started
+      and until it ends, nodes, GPUs (TRES), users, accounts and flags, the jobs running in it,
+      and for each reserved Slurm node the pod and Kubernetes node it occupies and the GPUs that
+      pod holds: GPUs a reservation keeps from other Kubernetes workloads. Active reservations
+      come first. Needs pods/exec.
+    script: scripts/reservations.py
+    tags: [slurm, slinky, reservations, gpu, capacity]
+    readOnly: true
+    permissions:
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/exec], verbs: [create, get] }
+    outputs:
+      reservations: { schema: ./schemas/reservations.v1.json, description: "Reservations: window, duration, GPUs, running jobs and the pods and nodes they hold" }
+      counts: { schema: ./schemas/reservation-counts.v1.json, description: "Reservations, active ones, long ones, GPUs reserved, jobs running in them" }
+      controllerPod: { schema: ./schemas/controller-pod.v1.json, description: "The slurmctld pod scontrol ran in" }

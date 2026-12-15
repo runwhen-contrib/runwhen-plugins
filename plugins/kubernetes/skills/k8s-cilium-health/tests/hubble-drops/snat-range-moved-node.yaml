@@ -1,0 +1,639 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-215
+inputs:
+  node: osl1-r07-gpu01
+settings:
+  maxFlows: 60
+now: '2026-12-14T23:27:20.604Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - kube-system
+  - get
+  - daemonsets.apps
+  - cilium
+  - -o
+  - jsonpath={"@\n"}{"s:kind="}{.kind}{"\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.selector="}{.spec.selector}{"\n"}{"j:status="}{.status}{"\n"}{range
+    .spec.template.spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:kind=DaemonSet
+
+    s:metadata.name=cilium
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=7dd79e20-2ad3-56c0-4298-437b3de895df
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","k8s-app":"cilium"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=
+
+    j:spec.selector={"matchLabels":{"app":"cilium"}}
+
+    j:status={"currentNumberScheduled":13,"desiredNumberScheduled":13,"numberAvailable":13,"numberMisscheduled":0,"numberReady":13,"observedGeneration":1,"updatedNumberScheduled":13}
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - kube-system
+  - get
+  - pods
+  - -l
+  - app=cilium
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"s:metadata.creationTimestamp="}{.metadata.creationTimestamp}{"\n"}{"s:metadata.deletionTimestamp="}{.metadata.deletionTimestamp}{"\n"}{"s:spec.nodeName="}{.spec.nodeName}{"\n"}{"s:status.phase="}{.status.phase}{"\n"}{"s:status.reason="}{.status.reason}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:status.conditions="}{.status.conditions}{"\n"}{"j:status.containerStatuses="}{.status.containerStatuses}{"\n"}{range
+    .spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=cilium-8m2vh
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=8a42f619-2c26-db6a-d9e8-ee129fca4b64
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-cp03
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://8ce8998dd1321e1923affd38f6e7586b1fd3bb03a0535b295534689c70c4dc8a","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-b6gjk
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=6a7e6344-0597-b5b2-781e-f264fa3e8278
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu03
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://0d58ce95afb41b716095181f48c2f1c53100fb467ea70e2dadcd802fb5d41e39","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-brdgz
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=e8201a66-3dbe-3784-1317-ed08250129fe
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu01-bf3
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://81f33c147f9a981e70c3d51c7d932db5a8a1054e0e6f0646a6fc424b065d3746","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-fbm85
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=a26b5f15-717b-b191-8d24-4e1e06cbd51c
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-cp02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://2aad2a90b0623ddaec7aee3b5156d9b4e68612a8e90d766b3fd26f08e094f9a8","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-g48c8
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=19ef5c96-ea74-1b92-4548-d5235f1bfcf9
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu01
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://2dc52bd8d325328384842dfee241a83ae838d2bd833d26487ef1d6a879b2bb4b","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-jpp9q
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=59585c94-77ca-871c-db79-36b29c7bf959
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc01
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://2662780a16aabb8abce170a92a071f9b4be8779c034bf3aff933956e0c80d6e0","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-kk9ms
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=f2866147-fc1e-3a90-3cc2-74c428371dbd
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-cp01
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://214f487eaec49fc3120bc1d53fa419b1023a2425f188a305e9d3d00a5c58cbe5","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-mmxhb
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=dea8ca27-f658-b8dc-d666-2d248521614a
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu02-bf3
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://d0ce70882c652521bb2c7c376fcd8ac7a705b2e33f680f1a7ee391f4dd5b6c0e","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-q4gdp
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=0532efcf-7f90-00ce-642e-3b3839569ba7
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://aeec53329c4e0adc6e7757b9147ccda257e0ada6295ed5e716300ead9d261b07","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-qwwlh
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=7bc494ab-20ee-6885-3ecf-197638726010
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu03-bf3
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://6895e8af7f194616d3dd2786b8e45cf1b8fc124de9f96ea05cae70de2c465031","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-stp8b
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=b99fc75f-d187-f7de-b3a0-8e9887221e9a
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu04-bf3
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://7fb5d60e168d903cc691a18185ea17109a97b27a397e36ae757572c3e4197cb6","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-vzj96
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=d9a7dc7c-28f4-ddba-f1c6-1c650c6b5df1
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://834c99913d11fc42514fd7f52a562d80bbd0459ccbba316b0b22098651fca786","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-zrm7g
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=b6e07086-d15a-9b1f-a79f-6e4f61127872
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu04
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://da6d343170f09a8de6f25ad093734cf842457d2f319be6aaa8ace260938aff00","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - kube-system
+  - exec
+  - cilium-g48c8
+  - -c
+  - cilium-agent
+  - --
+  - hubble
+  - observe
+  - --verdict
+  - DROPPED
+  - -o
+  - json
+  - --since
+  - 1h
+  - --last
+  - '60'
+  rc: 0
+  stdout: '{"flow":{"time":"2026-12-14T23:27:19.279347Z","uuid":"8ed15587d887da5221b32068e1f85ea7","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.4","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":21930,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.279347Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.319820Z","uuid":"080723de3a1793a5121be8ef195b496b","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.5","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":37122,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.319820Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.341253Z","uuid":"97cfa56d23a2f7850312f8b618885f83","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.2","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":55969,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.341253Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.368546Z","uuid":"021041b80a8d4892a70a77ad56022aea","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.3","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":27027,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.368546Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.413520Z","uuid":"6a1a1a512a2504c2ec1e2c0daeaf53e5","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.4","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":7709,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.413520Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.433973Z","uuid":"e88b802ee64bec0317db6eb9a95bf196","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.5","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":54372,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.433973Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.477727Z","uuid":"a933672f954237e96a91b49203596f2b","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.2","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":47817,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.477727Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.512160Z","uuid":"11a215b3ab876c9404096f959bdcf471","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.3","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":55629,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.512160Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.535493Z","uuid":"8f597b3df69754fdcd1ef75d565e7c14","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.4","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":6201,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.535493Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.567747Z","uuid":"9b6834b588dbbfcd99ac2f978b206400","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.5","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":9184,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.567747Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.600420Z","uuid":"0efdf9936f9d7306f4ccaad77f6565d8","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.2","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":9446,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.600420Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.641733Z","uuid":"254d9da3304d8f142b75a51594a7b063","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.3","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":36014,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.641733Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.674707Z","uuid":"0d16470c0b8c8080911f429746ab7029","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.4","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":26239,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.674707Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.712880Z","uuid":"c4979770849e94f8f325ac8fb4eab401","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.5","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":50871,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.712880Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.741113Z","uuid":"1cfd56c58a0df250049f450ffc0ca79d","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.2","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":48929,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.741113Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.775367Z","uuid":"bc563689d7004818c6a10cdc80bdd1c9","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.3","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":20267,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.775367Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.802640Z","uuid":"f21888c2d7e802ec399749fe533ba866","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.4","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":38193,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.802640Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.835213Z","uuid":"fc00867d1594386a15e32808f3e6d3b1","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.5","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":45257,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.835213Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.872127Z","uuid":"fa51333673c0b8ec821c58efdae7e527","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.2","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":9214,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.872127Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.914340Z","uuid":"ed449cc6bc4d56cf697b7e1b71dce0fe","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.3","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":13478,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.914340Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.943954Z","uuid":"bc60b8b9f1ede42eae67eaa2f1848663","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.4","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":3034,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.943954Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:19.976667Z","uuid":"b557ad03d2d9585f80d76e99d19eda2c","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.5","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":47898,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:19.976667Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.001960Z","uuid":"c05023cfe8a00219a40a0919ffe39d97","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.2","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":2158,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.001960Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.041713Z","uuid":"a927064bf9e5821753380101056b16d6","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.3","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":20150,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.041713Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.086047Z","uuid":"6c65d6cf724fda021e51c2e2768376ac","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.4","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":42512,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.086047Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.116600Z","uuid":"a7fa7401c14ff4bacafaff3ead77ada5","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.5","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":45418,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.116600Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.147813Z","uuid":"7d5035c6c5f9611b143c2ed2a9665c33","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.2","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":46211,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.147813Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.172567Z","uuid":"0e9d3fd367bf8bef16eabccdbfa9b49a","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.3","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":31212,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.172567Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.219940Z","uuid":"f1c272a5d8cc29e9efd1975ecf3f7be9","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.4","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":51545,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.219940Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.239653Z","uuid":"9688988712e091932a4b8424983179cb","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.5","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":42108,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.239653Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.275967Z","uuid":"b9b77cdf1fb9b35a9ad9adeb695d6abc","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.2","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":4722,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.275967Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.308920Z","uuid":"25fe3f150552f498608fe51af2a41947","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.3","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":32032,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.308920Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.340393Z","uuid":"a3a7f7983f2463eec2cb22fdfcfd7b2d","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.4","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":47607,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.340393Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.383047Z","uuid":"4ba80cc6f8a196c001f8ecc6178e1549","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.5","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":19385,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.383047Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.402420Z","uuid":"9c29c8a8787ff41f80b79b36bf6be985","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.2","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":27022,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.402420Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.434733Z","uuid":"40404abbe2bfd9a85d3bb4b3d392bd4c","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.3","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":19455,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.434733Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.483647Z","uuid":"a1232d886f88701a7d0279a7bb39c562","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.4","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":48269,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.483647Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.518600Z","uuid":"f8cbb2344a850e51987652caee7f38cf","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.5","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":46715,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.518600Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.552593Z","uuid":"178d1289c1ee5672da76b583fa95415f","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.2","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":32854,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.552593Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.582147Z","uuid":"7e5c2ae5a1f8e2baad0cc4ddb8137282","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.3","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":42218,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.582147Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.608840Z","uuid":"8a57cff629e735445f2ec137c8e686ae","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.4","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":12026,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.608840Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.640353Z","uuid":"02afb17ceaa9bca472f649b72db82776","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.5","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":6140,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.640353Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.671347Z","uuid":"3122c52e079ba59a0d6a0cd2dcd2984d","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.2","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":43449,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.671347Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.706280Z","uuid":"5b2031e920225dd635d3a4c554e233f3","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.3","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":57248,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.706280Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.737213Z","uuid":"9964022b15ef6b2eb2940a8de81ff843","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.4","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":8098,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.737213Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.784527Z","uuid":"be8cc7126bf4e27f8808880940d1be42","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.5","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":17296,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.784527Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.808300Z","uuid":"6ce835ebf97990a5900b8fcf97952882","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.2","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":27963,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.808300Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.836373Z","uuid":"56e9646e6c88d4b4b3453a19eeb1199c","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.3","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":44994,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.836373Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.879867Z","uuid":"de640075391e1d9d35711cab382529a3","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.4","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":30488,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.879867Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.914100Z","uuid":"379d9969e0ee17ae17c4e60e83cf50a4","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.5","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":53503,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.914100Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.935233Z","uuid":"549447ebad5e356063e7d83f8184cace","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.2","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":38881,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.935233Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:20.967267Z","uuid":"c1e42767fbca6d9b9641ccff12ecf106","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.3","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":29260,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:20.967267Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:21.017280Z","uuid":"eb0f4bce46a16ba7a82b167536aa2817","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.4","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":60973,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:21.017280Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:21.035953Z","uuid":"c02e42fd40be77b9ac8c80eba752640a","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.5","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":52857,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:21.035953Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:21.074306Z","uuid":"7e7ab5d3a215065d8490132a19869180","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.2","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":22608,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:21.074306Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:21.119440Z","uuid":"cbe80ab2a65d1fdaf2683ceb67f0e4f7","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.3","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":24420,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:21.119440Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:21.148873Z","uuid":"937f415208738fc63054199f37d85594","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.4","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":56933,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:21.148873Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:21.179627Z","uuid":"defce365369b53c544f69fe7aad06c00","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.5","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":19466,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:21.179627Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:21.213720Z","uuid":"7da99d7f91bfd5640909e41b4dbdfdf1","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.2","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":47465,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:21.213720Z"}
+
+    {"flow":{"time":"2026-12-14T23:27:21.247013Z","uuid":"75ce768ea9f794534b24ba9ae3ce9027","verdict":"DROPPED","ethernet":{},"IP":{"source":"100.64.11.3","destination":"10.8.40.17","ipVersion":"IPv4"},"l4":{"TCP":{"source_port":14131,"destination_port":8000,"flags":{"SYN":true}}},"source":{"identity":2,"labels":["reserved:world"]},"destination":{"ID":3965,"identity":31170,"namespace":"tenant-halberd","labels":["k8s:app=halberd-claims-assistant","k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:pod-template-hash=lbdxpc7bzt","k8s:io.kubernetes.pod.namespace=tenant-halberd"],"pod_name":"halberd-claims-assistant-lbdxpc7bzt-9lxxm","workloads":[{"name":"halberd-claims-assistant","kind":"ReplicaSet"}]},"Type":"L3_L4","node_name":"osl1-r07-gpu01","event_type":{"type":1,"sub_type":133},"traffic_direction":"INGRESS","is_reply":false,"Summary":"TCP
+    Flags: SYN","drop_reason":133,"drop_reason_desc":"POLICY_DENIED"},"node_name":"osl1-r07-gpu01","time":"2026-12-14T23:27:21.247013Z"}
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    source:
+      mode: agent
+      node: osl1-r07-gpu01
+    drops:
+      groups:
+        $containsWhere:
+          reason: POLICY_DENIED
+          port: 8000

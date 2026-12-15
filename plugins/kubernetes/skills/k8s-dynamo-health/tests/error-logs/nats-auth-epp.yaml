@@ -1,0 +1,1361 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-215/namespaces/inference
+inputs:
+  workload: deployment/llama70b-epp
+now: '2026-12-14T23:37:35.259Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - get
+  - deployments.apps
+  - llama70b-epp
+  - -o
+  - jsonpath={"@\n"}{"s:kind="}{.kind}{"\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.selector="}{.spec.selector}{"\n"}{"j:status="}{.status}{"\n"}{range
+    .spec.template.spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:kind=Deployment
+
+    s:metadata.name=llama70b-epp
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=307f69f6-f782-2703-36ff-a55017f8bdca
+
+    j:metadata.labels={"app":"llama70b-epp"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=1
+
+    j:spec.selector={"matchLabels":{"app":"llama70b-epp"}}
+
+    j:status={"availableReplicas":1,"conditions":[{"lastTransitionTime":"2026-08-03T09:01:22Z","lastUpdateTime":"2026-08-03T09:01:22Z","message":"Deployment
+    has minimum availability.","reason":"MinimumReplicasAvailable","status":"True","type":"Available"},{"lastTransitionTime":"2026-08-03T09:01:22Z","lastUpdateTime":"2026-08-03T09:01:22Z","message":"ReplicaSet
+    \"llama70b-epp-s4gwgktftr\" has successfully progressed.","reason":"NewReplicaSetAvailable","status":"True","type":"Progressing"}],"observedGeneration":1,"readyReplicas":1,"replicas":1,"updatedReplicas":1}
+
+    c:epp|repo.f5.com/images/f5-epp:v15.1016.2-0.9.79|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - get
+  - pods
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"s:metadata.creationTimestamp="}{.metadata.creationTimestamp}{"\n"}{"s:metadata.deletionTimestamp="}{.metadata.deletionTimestamp}{"\n"}{"s:spec.nodeName="}{.spec.nodeName}{"\n"}{"s:status.phase="}{.status.phase}{"\n"}{"s:status.reason="}{.status.reason}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:status.conditions="}{.status.conditions}{"\n"}{"j:status.containerStatuses="}{.status.containerStatuses}{"\n"}{range
+    .spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=llama70b-disagg-frontend-rs9smgnxhd-69f9v
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=8f82cb83-f12f-6b30-b982-b8ceb62b5114
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:54Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc01
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-frontend","nvidia.com/dynamo-component-type":"frontend","nvidia.com/dynamo-graph-deployment-name":"llama70b-disagg","pod-template-hash":"rs9smgnxhd"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-frontend-rs9smgnxhd","uid":"427126e1-fe58-874f-5232-3a5885e492fb"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://96a4f9266a37be11284051abeaa3c116abfc62d1a9d8efbdc6881151345652c1","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:02Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|
+
+    @
+
+    s:metadata.name=llama70b-disagg-frontend-rs9smgnxhd-kr6nd
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=090dca80-9103-40c2-ac06-ea566d27bc46
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:54Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-frontend","nvidia.com/dynamo-component-type":"frontend","nvidia.com/dynamo-graph-deployment-name":"llama70b-disagg","pod-template-hash":"rs9smgnxhd"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-frontend-rs9smgnxhd","uid":"427126e1-fe58-874f-5232-3a5885e492fb"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://1b10b044c1093936f69e311c0e1af981601ecf698ff156d27fc2e0d9b618d146","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:02Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|
+
+    @
+
+    s:metadata.name=llama70b-disagg-planner-f5gr2fbq7n-zfbt7
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=b62f87c8-fe6a-8749-4c43-5356a61e36ed
+
+    s:metadata.creationTimestamp=2026-08-03T09:01:17Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-planner","nvidia.com/dynamo-component-type":"planner","pod-template-hash":"f5gr2fbq7n"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-planner-f5gr2fbq7n","uid":"9f1c07ba-fdb1-1510-8be8-265c49e036d7"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://3218b26eb831982b10129005a3114fbf33cf49512fee04b03d4061c08bb88ec9","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:25Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|
+
+    @
+
+    s:metadata.name=llama70b-disagg-vllmdecodeworker-b92c2crgzm-flc59
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=982acf05-b0fa-2e89-473c-3ea75304abd7
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:29Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmdecodeworker","nvidia.com/dynamo-component-type":"decode","pod-template-hash":"b92c2crgzm"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-vllmdecodeworker-b92c2crgzm","uid":"6e0f2b8d-9f6f-f1e6-250a-2edc639fa075"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://c1f479f95d2dbdfeba6a73d7d632f72a644dd236569debbbe07aa2ba3ce18326","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:37Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    @
+
+    s:metadata.name=llama70b-disagg-vllmdecodeworker-b92c2crgzm-wdbpf
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=84cb8928-1603-fc1f-0eb7-459ae4121533
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:29Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu03
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmdecodeworker","nvidia.com/dynamo-component-type":"decode","pod-template-hash":"b92c2crgzm"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-vllmdecodeworker-b92c2crgzm","uid":"6e0f2b8d-9f6f-f1e6-250a-2edc639fa075"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://b40c31b1b0035f3fb8325b2e4cf677a344d272ef7c9927207cc01dbc9ca895e2","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:37Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    @
+
+    s:metadata.name=llama70b-disagg-vllmprefillworker-mz7hgjbdpz-52pp7
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=d56078cf-4348-6b0e-0836-e39a1a242d88
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:21Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmprefillworker","nvidia.com/dynamo-component-type":"prefill","pod-template-hash":"mz7hgjbdpz"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-vllmprefillworker-mz7hgjbdpz","uid":"8185e4b7-d218-eb8e-d2c2-ea23b228ba31"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://fcda44aab5314bdd4a0054a6049ce8c55a7b78a8a168967af4292032cc3654ae","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:29Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    @
+
+    s:metadata.name=llama70b-epp-s4gwgktftr-m49m9
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=2e14b35b-9655-d419-2e5a-20f83ce57a12
+
+    s:metadata.creationTimestamp=2026-08-03T09:01:27Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-epp","app.kubernetes.io/managed-by":"f5-cne-controller","inference.k8s.f5.com/f5epp":"llama70b","pod-template-hash":"s4gwgktftr"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-epp-s4gwgktftr","uid":"8bcc926b-8639-2e84-d029-dff2c6a9f209"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://0f5fbbf7bee63b7c53d7ede2b998910473323c6031203efaccb3665391df318a","image":"repo.f5.com/images/f5-epp:v15.1016.2-0.9.79","imageID":"repo.f5.com/images/f5-epp@sha256:fde760053b49b684738c9065b7225533918a732fb8a342d2a6d0c678d56a4c53","lastState":{},"name":"epp","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:35Z"}}}]
+
+    c:epp|repo.f5.com/images/f5-epp:v15.1016.2-0.9.79|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - logs
+  - llama70b-epp-s4gwgktftr-m49m9
+  - -c
+  - epp
+  - --tail
+  - '500'
+  - --timestamps
+  rc: 0
+  stdout: '2026-12-14T22:59:45.817042000Z "ts"="2026-12-14 22:59:45.817"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T22:59:49.554980000Z "ts"="2026-12-14 22:59:49.554"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T22:59:53.778768000Z "ts"="2026-12-14 22:59:53.778"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T22:59:56.132195000Z "ts"="2026-12-14 22:59:56.132"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="928"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T22:59:57.012014000Z "ts"="2026-12-14 22:59:57.012"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T22:59:58.283475000Z "ts"="2026-12-14 22:59:58.283"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T22:59:59.070034000Z "ts"="2026-12-14 22:59:59.070"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:00.774676000Z "ts"="2026-12-14 23:00:00.774"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:04.453479000Z "ts"="2026-12-14 23:00:04.453"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:11.916579000Z "ts"="2026-12-14 23:00:11.916"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1041"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:12.509088000Z "ts"="2026-12-14 23:00:12.509"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:12.544253000Z "ts"="2026-12-14 23:00:12.544"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:14.941892000Z "ts"="2026-12-14 23:00:14.941"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:15.015525000Z "ts"="2026-12-14 23:00:15.015"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:16.174491000Z "ts"="2026-12-14 23:00:16.174"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:31.551552000Z "ts"="2026-12-14 23:00:31.551"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:31.934026000Z "ts"="2026-12-14 23:00:31.934"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:33.316163000Z "ts"="2026-12-14 23:00:33.316"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:38.256557000Z "ts"="2026-12-14 23:00:38.256"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:40.898423000Z "ts"="2026-12-14 23:00:40.898"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:41.679818000Z "ts"="2026-12-14 23:00:41.679"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:44.686116000Z "ts"="2026-12-14 23:00:44.686"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:45.086102000Z "ts"="2026-12-14 23:00:45.086"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:45.096122000Z "ts"="2026-12-14 23:00:45.096"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:49.502798000Z "ts"="2026-12-14 23:00:49.502"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:53.213911000Z "ts"="2026-12-14 23:00:53.213"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:00:58.144408000Z "ts"="2026-12-14 23:00:58.144"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:01:04.886552000Z "ts"="2026-12-14 23:01:04.886"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:01:05.108036000Z "ts"="2026-12-14 23:01:05.108"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:01:11.619153000Z "ts"="2026-12-14 23:01:11.619"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="812"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:01:22.548256000Z "ts"="2026-12-14 23:01:22.548"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:01:29.992456000Z "ts"="2026-12-14 23:01:29.992"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:01:30.162736000Z "ts"="2026-12-14 23:01:30.162"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:01:32.481856000Z "ts"="2026-12-14 23:01:32.481"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:01:40.831039000Z "ts"="2026-12-14 23:01:40.831"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:01:42.744273000Z "ts"="2026-12-14 23:01:42.744"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:01:44.526616000Z "ts"="2026-12-14 23:01:44.526"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:01:45.564700000Z "ts"="2026-12-14 23:01:45.564"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:01:49.775120000Z "ts"="2026-12-14 23:01:49.775"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2534"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:01:57.104172000Z "ts"="2026-12-14 23:01:57.104"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:01:57.784460000Z "ts"="2026-12-14 23:01:57.784"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:00.152856000Z "ts"="2026-12-14 23:02:00.152"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:02.075714000Z "ts"="2026-12-14 23:02:02.075"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="919"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:02.547312000Z "ts"="2026-12-14 23:02:02.547"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1336"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:10.860798000Z "ts"="2026-12-14 23:02:10.860"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1712"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:15.034953000Z "ts"="2026-12-14 23:02:15.034"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:16.397410000Z "ts"="2026-12-14 23:02:16.397"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2538"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:16.504804000Z "ts"="2026-12-14 23:02:16.504"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:16.803964000Z "ts"="2026-12-14 23:02:16.803"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:17.902823000Z "ts"="2026-12-14 23:02:17.902"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:20.380842000Z "ts"="2026-12-14 23:02:20.380"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:21.977747000Z "ts"="2026-12-14 23:02:21.977"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:24.584141000Z "ts"="2026-12-14 23:02:24.584"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:24.584196000Z "ts"="2026-12-14 23:02:24.584"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2188"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:29.550147000Z "ts"="2026-12-14 23:02:29.550"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:30.867496000Z "ts"="2026-12-14 23:02:30.867"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:37.467707000Z "ts"="2026-12-14 23:02:37.467"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:42.377151000Z "ts"="2026-12-14 23:02:42.377"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:42.994673000Z "ts"="2026-12-14 23:02:42.994"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:45.184386000Z "ts"="2026-12-14 23:02:45.184"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:55.316919000Z "ts"="2026-12-14 23:02:55.316"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:56.433758000Z "ts"="2026-12-14 23:02:56.433"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:02:59.973061000Z "ts"="2026-12-14 23:02:59.973"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:03:23.797443000Z "ts"="2026-12-14 23:03:23.797"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:03:35.450353000Z "ts"="2026-12-14 23:03:35.450"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:03:41.833909000Z "ts"="2026-12-14 23:03:41.833"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:03:48.192535000Z "ts"="2026-12-14 23:03:48.192"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:03:48.972660000Z "ts"="2026-12-14 23:03:48.972"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:03:52.627134000Z "ts"="2026-12-14 23:03:52.627"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:03:58.040161000Z "ts"="2026-12-14 23:03:58.040"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:04:02.712591000Z "ts"="2026-12-14 23:04:02.712"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:04:03.076404000Z "ts"="2026-12-14 23:04:03.076"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2145"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:04:04.189314000Z "ts"="2026-12-14 23:04:04.189"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:04:05.024701000Z "ts"="2026-12-14 23:04:05.024"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:04:18.308726000Z "ts"="2026-12-14 23:04:18.308"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:04:18.656036000Z "ts"="2026-12-14 23:04:18.656"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:04:19.824032000Z "ts"="2026-12-14 23:04:19.824"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:04:23.893856000Z "ts"="2026-12-14 23:04:23.893"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1409"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:04:25.309081000Z "ts"="2026-12-14 23:04:25.309"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:04:37.538615000Z "ts"="2026-12-14 23:04:37.538"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2305"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:04:45.541934000Z "ts"="2026-12-14 23:04:45.541"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:04:49.582142000Z "ts"="2026-12-14 23:04:49.582"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:04:50.148395000Z "ts"="2026-12-14 23:04:50.148"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:04:53.997758000Z "ts"="2026-12-14 23:04:53.997"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:05:03.439910000Z "ts"="2026-12-14 23:05:03.439"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:05:03.483256000Z "ts"="2026-12-14 23:05:03.483"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:05:08.773327000Z "ts"="2026-12-14 23:05:08.773"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:05:15.793051000Z "ts"="2026-12-14 23:05:15.793"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:05:17.213218000Z "ts"="2026-12-14 23:05:17.213"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2996"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:05:17.782898000Z "ts"="2026-12-14 23:05:17.782"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:05:19.149627000Z "ts"="2026-12-14 23:05:19.149"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1373"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:05:27.237054000Z "ts"="2026-12-14 23:05:27.237"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2996"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:05:32.788334000Z "ts"="2026-12-14 23:05:32.788"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:05:34.236844000Z "ts"="2026-12-14 23:05:34.236"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:05:34.960180000Z "ts"="2026-12-14 23:05:34.960"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:05:35.325020000Z "ts"="2026-12-14 23:05:35.325"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:05:37.091212000Z "ts"="2026-12-14 23:05:37.091"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:05:37.454566000Z "ts"="2026-12-14 23:05:37.454"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:05:46.341971000Z "ts"="2026-12-14 23:05:46.341"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1341"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:05:59.140379000Z "ts"="2026-12-14 23:05:59.140"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:06:06.673815000Z "ts"="2026-12-14 23:06:06.673"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:06:09.506395000Z "ts"="2026-12-14 23:06:09.506"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:06:09.849547000Z "ts"="2026-12-14 23:06:09.849"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:06:10.302432000Z "ts"="2026-12-14 23:06:10.302"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:06:14.403643000Z "ts"="2026-12-14 23:06:14.403"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:06:18.228306000Z "ts"="2026-12-14 23:06:18.228"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:06:19.916217000Z "ts"="2026-12-14 23:06:19.916"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:06:23.848470000Z "ts"="2026-12-14 23:06:23.848"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:06:26.257179000Z "ts"="2026-12-14 23:06:26.257"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:06:31.620514000Z "ts"="2026-12-14 23:06:31.620"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:06:34.411834000Z "ts"="2026-12-14 23:06:34.411"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:06:35.450750000Z "ts"="2026-12-14 23:06:35.450"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:06:42.455023000Z "ts"="2026-12-14 23:06:42.455"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:06:58.897919000Z "ts"="2026-12-14 23:06:58.897"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:00.724589000Z "ts"="2026-12-14 23:07:00.724"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:02.653616000Z "ts"="2026-12-14 23:07:02.653"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:05.224700000Z "ts"="2026-12-14 23:07:05.224"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:05.579251000Z "ts"="2026-12-14 23:07:05.579"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:08.161188000Z "ts"="2026-12-14 23:07:08.161"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:18.164877000Z "ts"="2026-12-14 23:07:18.164"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:21.125258000Z "ts"="2026-12-14 23:07:21.125"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:23.580495000Z "ts"="2026-12-14 23:07:23.580"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2579"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:25.224542000Z "ts"="2026-12-14 23:07:25.224"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:36.974543000Z "ts"="2026-12-14 23:07:36.974"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:37.327819000Z "ts"="2026-12-14 23:07:37.327"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:39.513937000Z "ts"="2026-12-14 23:07:39.513"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:48.623713000Z "ts"="2026-12-14 23:07:48.623"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:49.051446000Z "ts"="2026-12-14 23:07:49.051"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:50.520810000Z "ts"="2026-12-14 23:07:50.520"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:56.133742000Z "ts"="2026-12-14 23:07:56.133"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:07:56.512556000Z "ts"="2026-12-14 23:07:56.512"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:08:03.964228000Z "ts"="2026-12-14 23:08:03.964"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:08:12.357891000Z "ts"="2026-12-14 23:08:12.357"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:08:17.972000000Z "ts"="2026-12-14 23:08:17.972"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:08:21.008452000Z "ts"="2026-12-14 23:08:21.008"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:08:21.152411000Z "ts"="2026-12-14 23:08:21.152"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:08:21.846058000Z "ts"="2026-12-14 23:08:21.846"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:08:24.180160000Z "ts"="2026-12-14 23:08:24.180"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:08:29.636377000Z "ts"="2026-12-14 23:08:29.636"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2359"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:08:39.557542000Z "ts"="2026-12-14 23:08:39.557"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:08:52.245184000Z "ts"="2026-12-14 23:08:52.245"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:08:53.544707000Z "ts"="2026-12-14 23:08:53.544"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:08:55.054313000Z "ts"="2026-12-14 23:08:55.054"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:09:00.481340000Z "ts"="2026-12-14 23:09:00.481"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:09:03.181443000Z "ts"="2026-12-14 23:09:03.181"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:09:03.923267000Z "ts"="2026-12-14 23:09:03.923"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:09:12.209169000Z "ts"="2026-12-14 23:09:12.209"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:09:13.823622000Z "ts"="2026-12-14 23:09:13.823"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:09:22.215213000Z "ts"="2026-12-14 23:09:22.215"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:09:28.673075000Z "ts"="2026-12-14 23:09:28.673"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2782"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:09:51.603427000Z "ts"="2026-12-14 23:09:51.603"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:09:54.437747000Z "ts"="2026-12-14 23:09:54.437"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1740"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:09:56.338898000Z "ts"="2026-12-14 23:09:56.338"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:09:58.170996000Z "ts"="2026-12-14 23:09:58.170"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:10:00.040753000Z "ts"="2026-12-14 23:10:00.040"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2746"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:10:07.640451000Z "ts"="2026-12-14 23:10:07.640"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:10:25.572672000Z "ts"="2026-12-14 23:10:25.572"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:10:32.244554000Z "ts"="2026-12-14 23:10:32.244"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:10:35.140937000Z "ts"="2026-12-14 23:10:35.140"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:10:40.567514000Z "ts"="2026-12-14 23:10:40.567"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:10:41.384339000Z "ts"="2026-12-14 23:10:41.384"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:10:45.633958000Z "ts"="2026-12-14 23:10:45.633"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:10:48.913471000Z "ts"="2026-12-14 23:10:48.913"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:11:00.772842000Z "ts"="2026-12-14 23:11:00.772"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:11:04.508627000Z "ts"="2026-12-14 23:11:04.508"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:11:13.812202000Z "ts"="2026-12-14 23:11:13.812"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:11:26.900564000Z "ts"="2026-12-14 23:11:26.900"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:11:27.919966000Z "ts"="2026-12-14 23:11:27.919"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:11:31.066402000Z "ts"="2026-12-14 23:11:31.066"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1371"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:11:32.103361000Z "ts"="2026-12-14 23:11:32.103"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:11:35.027711000Z "ts"="2026-12-14 23:11:35.027"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:11:39.370127000Z "ts"="2026-12-14 23:11:39.370"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="908"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:11:50.955622000Z "ts"="2026-12-14 23:11:50.955"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1140"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:11:51.617588000Z "ts"="2026-12-14 23:11:51.617"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:11:51.954978000Z "ts"="2026-12-14 23:11:51.954"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:11:53.864813000Z "ts"="2026-12-14 23:11:53.864"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2462"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:11:59.226760000Z "ts"="2026-12-14 23:11:59.226"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:12:01.235919000Z "ts"="2026-12-14 23:12:01.235"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:12:01.739477000Z "ts"="2026-12-14 23:12:01.739"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:12:03.060325000Z "ts"="2026-12-14 23:12:03.060"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:12:04.739581000Z "ts"="2026-12-14 23:12:04.739"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:12:12.742369000Z "ts"="2026-12-14 23:12:12.742"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:12:31.714527000Z "ts"="2026-12-14 23:12:31.714"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:12:42.484664000Z "ts"="2026-12-14 23:12:42.484"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:12:48.797792000Z "ts"="2026-12-14 23:12:48.797"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:12:50.389166000Z "ts"="2026-12-14 23:12:50.389"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:12:51.591992000Z "ts"="2026-12-14 23:12:51.591"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:13:00.045240000Z "ts"="2026-12-14 23:13:00.045"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:13:00.456851000Z "ts"="2026-12-14 23:13:00.456"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:13:02.268496000Z "ts"="2026-12-14 23:13:02.268"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:13:05.541685000Z "ts"="2026-12-14 23:13:05.541"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:13:06.337603000Z "ts"="2026-12-14 23:13:06.337"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:13:13.618491000Z "ts"="2026-12-14 23:13:13.618"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2867"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:13:16.022669000Z "ts"="2026-12-14 23:13:16.022"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:13:20.242721000Z "ts"="2026-12-14 23:13:20.242"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:13:20.606678000Z "ts"="2026-12-14 23:13:20.606"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2483"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:13:31.489486000Z "ts"="2026-12-14 23:13:31.489"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:13:38.530746000Z "ts"="2026-12-14 23:13:38.530"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:13:41.376534000Z "ts"="2026-12-14 23:13:41.376"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:13:47.179170000Z "ts"="2026-12-14 23:13:47.179"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:13:53.159148000Z "ts"="2026-12-14 23:13:53.159"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="916"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:13:57.507649000Z "ts"="2026-12-14 23:13:57.507"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:13:57.676995000Z "ts"="2026-12-14 23:13:57.676"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:14:00.479484000Z "ts"="2026-12-14 23:14:00.479"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:14:03.464233000Z "ts"="2026-12-14 23:14:03.464"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:14:05.600608000Z "ts"="2026-12-14 23:14:05.600"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:14:13.422068000Z "ts"="2026-12-14 23:14:13.422"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:14:14.762843000Z "ts"="2026-12-14 23:14:14.762"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:14:39.964645000Z "ts"="2026-12-14 23:14:39.964"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2844"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:14:46.149274000Z "ts"="2026-12-14 23:14:46.149"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:14:49.300631000Z "ts"="2026-12-14 23:14:49.300"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:14:52.903901000Z "ts"="2026-12-14 23:14:52.903"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:14:55.145250000Z "ts"="2026-12-14 23:14:55.145"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:14:58.628555000Z "ts"="2026-12-14 23:14:58.628"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:15:20.401056000Z "ts"="2026-12-14 23:15:20.401"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:15:21.919101000Z "ts"="2026-12-14 23:15:21.919"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="672"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:15:22.915887000Z "ts"="2026-12-14 23:15:22.915"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1771"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:15:25.461988000Z "ts"="2026-12-14 23:15:25.461"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2006"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:15:33.729424000Z "ts"="2026-12-14 23:15:33.729"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="615"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:15:37.707554000Z "ts"="2026-12-14 23:15:37.707"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:15:56.403201000Z "ts"="2026-12-14 23:15:56.403"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:16:01.829697000Z "ts"="2026-12-14 23:16:01.829"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:16:15.227013000Z "ts"="2026-12-14 23:16:15.227"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:16:22.510742000Z "ts"="2026-12-14 23:16:22.510"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:16:26.738953000Z "ts"="2026-12-14 23:16:26.738"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:16:32.872756000Z "ts"="2026-12-14 23:16:32.872"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:16:45.931903000Z "ts"="2026-12-14 23:16:45.931"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:16:46.098621000Z "ts"="2026-12-14 23:16:46.098"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2934"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:16:50.444761000Z "ts"="2026-12-14 23:16:50.444"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2114"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:16:51.385652000Z "ts"="2026-12-14 23:16:51.385"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:16:55.079041000Z "ts"="2026-12-14 23:16:55.079"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:16:59.089119000Z "ts"="2026-12-14 23:16:59.089"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="796"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:17:06.611576000Z "ts"="2026-12-14 23:17:06.611"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:17:06.791720000Z "ts"="2026-12-14 23:17:06.791"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:17:17.710643000Z "ts"="2026-12-14 23:17:17.710"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:17:21.622917000Z "ts"="2026-12-14 23:17:21.622"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="790"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:17:28.505393000Z "ts"="2026-12-14 23:17:28.505"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:17:30.092934000Z "ts"="2026-12-14 23:17:30.092"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:17:32.882673000Z "ts"="2026-12-14 23:17:32.882"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:17:34.625904000Z "ts"="2026-12-14 23:17:34.625"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1369"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:17:38.409642000Z "ts"="2026-12-14 23:17:38.409"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2738"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:17:39.436496000Z "ts"="2026-12-14 23:17:39.436"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:17:40.003920000Z "ts"="2026-12-14 23:17:40.003"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1591"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:17:40.409804000Z "ts"="2026-12-14 23:17:40.409"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:17:47.251918000Z "ts"="2026-12-14 23:17:47.251"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:17:48.202973000Z "ts"="2026-12-14 23:17:48.202"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:18:00.604374000Z "ts"="2026-12-14 23:18:00.604"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:18:01.093158000Z "ts"="2026-12-14 23:18:01.093"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2959"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:18:01.709032000Z "ts"="2026-12-14 23:18:01.709"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:18:09.133154000Z "ts"="2026-12-14 23:18:09.133"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:18:15.000825000Z "ts"="2026-12-14 23:18:15.000"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:18:20.103728000Z "ts"="2026-12-14 23:18:20.103"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:18:26.589646000Z "ts"="2026-12-14 23:18:26.589"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:18:42.122556000Z "ts"="2026-12-14 23:18:42.122"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2371"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:18:47.908957000Z "ts"="2026-12-14 23:18:47.908"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2894"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:18:50.447951000Z "ts"="2026-12-14 23:18:50.447"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:18:52.455210000Z "ts"="2026-12-14 23:18:52.455"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:18:56.023911000Z "ts"="2026-12-14 23:18:56.023"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1819"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:18:57.628181000Z "ts"="2026-12-14 23:18:57.628"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:19:01.429242000Z "ts"="2026-12-14 23:19:01.429"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:19:01.617801000Z "ts"="2026-12-14 23:19:01.617"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:19:21.167492000Z "ts"="2026-12-14 23:19:21.167"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:19:26.465720000Z "ts"="2026-12-14 23:19:26.465"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:19:26.914852000Z "ts"="2026-12-14 23:19:26.914"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:19:28.875073000Z "ts"="2026-12-14 23:19:28.875"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:19:31.519271000Z "ts"="2026-12-14 23:19:31.519"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2991"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:19:33.719419000Z "ts"="2026-12-14 23:19:33.719"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:19:34.321743000Z "ts"="2026-12-14 23:19:34.321"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:19:38.550285000Z "ts"="2026-12-14 23:19:38.550"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2394"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:19:38.765154000Z "ts"="2026-12-14 23:19:38.765"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:19:54.234496000Z "ts"="2026-12-14 23:19:54.234"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:19:58.368446000Z "ts"="2026-12-14 23:19:58.368"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:20:06.718153000Z "ts"="2026-12-14 23:20:06.718"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:20:07.659284000Z "ts"="2026-12-14 23:20:07.659"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:20:10.781869000Z "ts"="2026-12-14 23:20:10.781"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:20:13.921465000Z "ts"="2026-12-14 23:20:13.921"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:20:19.649191000Z "ts"="2026-12-14 23:20:19.649"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:20:27.929966000Z "ts"="2026-12-14 23:20:27.929"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:20:30.841071000Z "ts"="2026-12-14 23:20:30.841"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:20:38.649752000Z "ts"="2026-12-14 23:20:38.649"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2410"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:20:44.225325000Z "ts"="2026-12-14 23:20:44.225"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:20:44.343165000Z "ts"="2026-12-14 23:20:44.343"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:20:48.310532000Z "ts"="2026-12-14 23:20:48.310"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2698"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:20:56.468711000Z "ts"="2026-12-14 23:20:56.468"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:20:56.788840000Z "ts"="2026-12-14 23:20:56.788"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:20:58.335896000Z "ts"="2026-12-14 23:20:58.335"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1255"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:21:00.107964000Z "ts"="2026-12-14 23:21:00.107"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1410"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:21:01.898596000Z "ts"="2026-12-14 23:21:01.898"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2983"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:21:11.109724000Z "ts"="2026-12-14 23:21:11.109"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:21:32.860910000Z "ts"="2026-12-14 23:21:32.860"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="604"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:21:37.172897000Z "ts"="2026-12-14 23:21:37.172"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:21:39.529165000Z "ts"="2026-12-14 23:21:39.529"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:21:39.789716000Z "ts"="2026-12-14 23:21:39.789"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:21:42.264437000Z "ts"="2026-12-14 23:21:42.264"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:21:43.356866000Z "ts"="2026-12-14 23:21:43.356"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:21:49.773558000Z "ts"="2026-12-14 23:21:49.773"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="966"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:21:52.909873000Z "ts"="2026-12-14 23:21:52.909"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:21:54.982311000Z "ts"="2026-12-14 23:21:54.982"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2522"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:22:00.753847000Z "ts"="2026-12-14 23:22:00.753"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:22:06.526504000Z "ts"="2026-12-14 23:22:06.526"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1182"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:22:07.650680000Z "ts"="2026-12-14 23:22:07.650"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:22:08.134854000Z "ts"="2026-12-14 23:22:08.134"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:22:12.508436000Z "ts"="2026-12-14 23:22:12.508"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:22:19.485672000Z "ts"="2026-12-14 23:22:19.485"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:22:23.203678000Z "ts"="2026-12-14 23:22:23.203"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="712"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:22:25.780469000Z "ts"="2026-12-14 23:22:25.780"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:22:27.986784000Z "ts"="2026-12-14 23:22:27.986"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:22:31.048230000Z "ts"="2026-12-14 23:22:31.048"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:22:33.399529000Z "ts"="2026-12-14 23:22:33.399"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:22:35.622051000Z "ts"="2026-12-14 23:22:35.622"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:22:38.633995000Z "ts"="2026-12-14 23:22:38.633"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:22:45.483250000Z "ts"="2026-12-14 23:22:45.483"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:23:06.796063000Z "ts"="2026-12-14 23:23:06.796"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:23:16.547906000Z "ts"="2026-12-14 23:23:16.547"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:23:18.320206000Z "ts"="2026-12-14 23:23:18.320"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1002"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:23:21.681183000Z "ts"="2026-12-14 23:23:21.681"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:23:37.113011000Z "ts"="2026-12-14 23:23:37.113"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2660"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:23:39.360733000Z "ts"="2026-12-14 23:23:39.360"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:23:39.385347000Z "ts"="2026-12-14 23:23:39.385"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:23:40.757767000Z "ts"="2026-12-14 23:23:40.757"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:23:56.009171000Z "ts"="2026-12-14 23:23:56.009"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:24:00.381270000Z "ts"="2026-12-14 23:24:00.381"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:24:10.775676000Z "ts"="2026-12-14 23:24:10.775"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:24:20.200810000Z "ts"="2026-12-14 23:24:20.200"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:24:20.537165000Z "ts"="2026-12-14 23:24:20.537"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:24:20.735959000Z "ts"="2026-12-14 23:24:20.735"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:24:24.302522000Z "ts"="2026-12-14 23:24:24.302"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:24:30.649567000Z "ts"="2026-12-14 23:24:30.649"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:24:40.987503000Z "ts"="2026-12-14 23:24:40.987"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:24:41.990527000Z "ts"="2026-12-14 23:24:41.990"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:24:45.484845000Z "ts"="2026-12-14 23:24:45.484"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:24:48.550192000Z "ts"="2026-12-14 23:24:48.550"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:24:53.480451000Z "ts"="2026-12-14 23:24:53.480"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:24:57.473990000Z "ts"="2026-12-14 23:24:57.473"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:25:02.727561000Z "ts"="2026-12-14 23:25:02.727"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2904"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:25:02.912714000Z "ts"="2026-12-14 23:25:02.912"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:25:06.022303000Z "ts"="2026-12-14 23:25:06.022"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:25:07.827788000Z "ts"="2026-12-14 23:25:07.827"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:25:08.699753000Z "ts"="2026-12-14 23:25:08.699"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:25:12.463726000Z "ts"="2026-12-14 23:25:12.463"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:25:16.790769000Z "ts"="2026-12-14 23:25:16.790"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:25:24.506572000Z "ts"="2026-12-14 23:25:24.506"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:25:31.752580000Z "ts"="2026-12-14 23:25:31.752"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:25:39.936374000Z "ts"="2026-12-14 23:25:39.936"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:25:43.325647000Z "ts"="2026-12-14 23:25:43.325"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:25:45.633708000Z "ts"="2026-12-14 23:25:45.633"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:25:48.419186000Z "ts"="2026-12-14 23:25:48.419"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:25:48.457409000Z "ts"="2026-12-14 23:25:48.457"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:25:49.470481000Z "ts"="2026-12-14 23:25:49.470"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1788"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:00.271045000Z "ts"="2026-12-14 23:26:00.271"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:04.993837000Z "ts"="2026-12-14 23:26:04.993"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:13.092871000Z "ts"="2026-12-14 23:26:13.092"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:21.346928000Z "ts"="2026-12-14 23:26:21.346"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1999"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:22.142296000Z "ts"="2026-12-14 23:26:22.142"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:25.653830000Z "ts"="2026-12-14 23:26:25.653"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:25.833520000Z "ts"="2026-12-14 23:26:25.833"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:27.004571000Z "ts"="2026-12-14 23:26:27.004"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:33.277744000Z "ts"="2026-12-14 23:26:33.277"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:34.784965000Z "ts"="2026-12-14 23:26:34.784"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:36.103709000Z "ts"="2026-12-14 23:26:36.103"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:39.282461000Z "ts"="2026-12-14 23:26:39.282"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:45.881305000Z "ts"="2026-12-14 23:26:45.881"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:50.361911000Z "ts"="2026-12-14 23:26:50.361"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:50.647636000Z "ts"="2026-12-14 23:26:50.647"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:55.612623000Z "ts"="2026-12-14 23:26:55.612"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:55.918309000Z "ts"="2026-12-14 23:26:55.918"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:55.944007000Z "ts"="2026-12-14 23:26:55.944"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:26:59.895226000Z "ts"="2026-12-14 23:26:59.895"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:27:00.190226000Z "ts"="2026-12-14 23:27:00.190"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:27:02.476621000Z "ts"="2026-12-14 23:27:02.476"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:27:14.901702000Z "ts"="2026-12-14 23:27:14.901"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:27:16.080275000Z "ts"="2026-12-14 23:27:16.080"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2950"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:27:22.998494000Z "ts"="2026-12-14 23:27:22.998"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:27:31.136801000Z "ts"="2026-12-14 23:27:31.136"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="997"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:27:33.611628000Z "ts"="2026-12-14 23:27:33.611"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:27:34.795434000Z "ts"="2026-12-14 23:27:34.795"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:27:46.145873000Z "ts"="2026-12-14 23:27:46.145"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:27:47.632530000Z "ts"="2026-12-14 23:27:47.632"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:27:47.970491000Z "ts"="2026-12-14 23:27:47.970"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:27:48.788752000Z "ts"="2026-12-14 23:27:48.788"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:28:07.859117000Z "ts"="2026-12-14 23:28:07.859"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:28:08.855661000Z "ts"="2026-12-14 23:28:08.855"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:28:26.659209000Z "ts"="2026-12-14 23:28:26.659"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:28:36.868820000Z "ts"="2026-12-14 23:28:36.868"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2064"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:28:40.512270000Z "ts"="2026-12-14 23:28:40.512"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2513"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:28:47.733620000Z "ts"="2026-12-14 23:28:47.733"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:28:56.352674000Z "ts"="2026-12-14 23:28:56.352"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:03.231482000Z "ts"="2026-12-14 23:29:03.231"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:04.339414000Z "ts"="2026-12-14 23:29:04.339"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:05.540945000Z "ts"="2026-12-14 23:29:05.540"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:05.975269000Z "ts"="2026-12-14 23:29:05.975"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:08.994785000Z "ts"="2026-12-14 23:29:08.994"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:09.659467000Z "ts"="2026-12-14 23:29:09.659"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:12.879245000Z "ts"="2026-12-14 23:29:12.879"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:15.220599000Z "ts"="2026-12-14 23:29:15.220"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:21.466330000Z "ts"="2026-12-14 23:29:21.466"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1109"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:22.049024000Z "ts"="2026-12-14 23:29:22.049"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:29.369529000Z "ts"="2026-12-14 23:29:29.369"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:32.265072000Z "ts"="2026-12-14 23:29:32.265"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2247"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:38.857186000Z "ts"="2026-12-14 23:29:38.857"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:40.419041000Z "ts"="2026-12-14 23:29:40.419"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:44.788825000Z "ts"="2026-12-14 23:29:44.788"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:47.241049000Z "ts"="2026-12-14 23:29:47.241"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:50.287835000Z "ts"="2026-12-14 23:29:50.287"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:50.990289000Z "ts"="2026-12-14 23:29:50.990"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:55.398129000Z "ts"="2026-12-14 23:29:55.398"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:29:59.751018000Z "ts"="2026-12-14 23:29:59.751"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:30:10.833323000Z "ts"="2026-12-14 23:30:10.833"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:30:39.272130000Z "ts"="2026-12-14 23:30:39.272"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2054"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:30:40.675504000Z "ts"="2026-12-14 23:30:40.675"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:30:42.343306000Z "ts"="2026-12-14 23:30:42.343"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:30:42.626982000Z "ts"="2026-12-14 23:30:42.626"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="646"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:30:45.235428000Z "ts"="2026-12-14 23:30:45.235"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:30:45.616691000Z "ts"="2026-12-14 23:30:45.616"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:30:45.711356000Z "ts"="2026-12-14 23:30:45.711"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:30:56.961574000Z "ts"="2026-12-14 23:30:56.961"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:30:57.743797000Z "ts"="2026-12-14 23:30:57.743"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2247"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:30:57.801420000Z "ts"="2026-12-14 23:30:57.801"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:31:19.612875000Z "ts"="2026-12-14 23:31:19.612"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:31:21.880255000Z "ts"="2026-12-14 23:31:21.880"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:31:23.700181000Z "ts"="2026-12-14 23:31:23.700"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1385"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:31:31.354778000Z "ts"="2026-12-14 23:31:31.354"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:31:37.192855000Z "ts"="2026-12-14 23:31:37.192"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:31:45.253486000Z "ts"="2026-12-14 23:31:45.253"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:31:48.997037000Z "ts"="2026-12-14 23:31:48.997"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:31:55.817051000Z "ts"="2026-12-14 23:31:55.817"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:31:56.847984000Z "ts"="2026-12-14 23:31:56.847"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:31:58.203138000Z "ts"="2026-12-14 23:31:58.203"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:31:59.826158000Z "ts"="2026-12-14 23:31:59.826"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2428"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:32:02.309682000Z "ts"="2026-12-14 23:32:02.309"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:32:05.945709000Z "ts"="2026-12-14 23:32:05.945"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1232"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:32:20.400355000Z "ts"="2026-12-14 23:32:20.400"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1525"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:32:22.771155000Z "ts"="2026-12-14 23:32:22.771"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:32:30.583551000Z "ts"="2026-12-14 23:32:30.583"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1575"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:32:32.995530000Z "ts"="2026-12-14 23:32:32.995"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:32:38.083440000Z "ts"="2026-12-14 23:32:38.083"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1619"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:32:40.051569000Z "ts"="2026-12-14 23:32:40.051"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:32:44.000212000Z "ts"="2026-12-14 23:32:44.000"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:32:45.661512000Z "ts"="2026-12-14 23:32:45.661"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:32:45.662413000Z "ts"="2026-12-14 23:32:45.662"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:32:56.905091000Z "ts"="2026-12-14 23:32:56.905"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:33:03.244359000Z "ts"="2026-12-14 23:33:03.244"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:33:06.219580000Z "ts"="2026-12-14 23:33:06.219"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:33:12.163997000Z "ts"="2026-12-14 23:33:12.163"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:33:13.915947000Z "ts"="2026-12-14 23:33:13.915"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:33:16.737037000Z "ts"="2026-12-14 23:33:16.737"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1210"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:33:21.957326000Z "ts"="2026-12-14 23:33:21.957"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="921"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:33:22.240287000Z "ts"="2026-12-14 23:33:22.240"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:33:23.279170000Z "ts"="2026-12-14 23:33:23.279"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:33:37.105653000Z "ts"="2026-12-14 23:33:37.105"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1682"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:33:48.809788000Z "ts"="2026-12-14 23:33:48.809"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:33:53.668659000Z "ts"="2026-12-14 23:33:53.668"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:33:56.997163000Z "ts"="2026-12-14 23:33:56.997"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:33:57.579332000Z "ts"="2026-12-14 23:33:57.579"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:34:08.419658000Z "ts"="2026-12-14 23:34:08.419"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:34:09.382730000Z "ts"="2026-12-14 23:34:09.382"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:34:13.066908000Z "ts"="2026-12-14 23:34:13.066"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:34:15.049572000Z "ts"="2026-12-14 23:34:15.049"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:34:16.288626000Z "ts"="2026-12-14 23:34:16.288"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="864"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:34:22.064124000Z "ts"="2026-12-14 23:34:22.064"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:34:27.037785000Z "ts"="2026-12-14 23:34:27.037"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:34:33.802211000Z "ts"="2026-12-14 23:34:33.802"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:34:36.566530000Z "ts"="2026-12-14 23:34:36.566"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:34:40.750030000Z "ts"="2026-12-14 23:34:40.750"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:34:43.307733000Z "ts"="2026-12-14 23:34:43.307"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:34:46.559427000Z "ts"="2026-12-14 23:34:46.559"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:34:46.651512000Z "ts"="2026-12-14 23:34:46.651"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:34:53.318609000Z "ts"="2026-12-14 23:34:53.318"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:34:56.966840000Z "ts"="2026-12-14 23:34:56.966"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:35:04.097014000Z "ts"="2026-12-14 23:35:04.097"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:35:14.992712000Z "ts"="2026-12-14 23:35:14.992"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:35:21.087494000Z "ts"="2026-12-14 23:35:21.087"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:35:27.087132000Z "ts"="2026-12-14 23:35:27.087"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:35:27.398114000Z "ts"="2026-12-14 23:35:27.398"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:35:27.468506000Z "ts"="2026-12-14 23:35:27.468"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:35:32.803491000Z "ts"="2026-12-14 23:35:32.803"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:35:34.358347000Z "ts"="2026-12-14 23:35:34.358"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:35:59.101507000Z "ts"="2026-12-14 23:35:59.101"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:36:02.911466000Z "ts"="2026-12-14 23:36:02.911"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:36:07.661096000Z "ts"="2026-12-14 23:36:07.661"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="1579"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:36:09.146235000Z "ts"="2026-12-14 23:36:09.146"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:36:10.231492000Z "ts"="2026-12-14 23:36:10.231"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:36:28.667782000Z "ts"="2026-12-14 23:36:28.667"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:36:29.147505000Z "ts"="2026-12-14 23:36:29.147"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2150"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:36:33.652501000Z "ts"="2026-12-14 23:36:33.652"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:36:35.564026000Z "ts"="2026-12-14 23:36:35.564"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:36:35.726278000Z "ts"="2026-12-14 23:36:35.726"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:36:38.295115000Z "ts"="2026-12-14 23:36:38.295"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:36:38.501256000Z "ts"="2026-12-14 23:36:38.501"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:36:42.416474000Z "ts"="2026-12-14 23:36:42.416"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:36:51.344099000Z "ts"="2026-12-14 23:36:51.344"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:36:51.715930000Z "ts"="2026-12-14 23:36:51.715"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:37:00.592623000Z "ts"="2026-12-14 23:37:00.592"|"l"="error"|"m"="nats: Authorization Violation"|"lt"="A"|"nats"="nats://dynamo-platform-nats.dynamo-system:4222"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:37:01.187559000Z "ts"="2026-12-14 23:37:01.187"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:37:10.609390000Z "ts"="2026-12-14 23:37:10.609"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:37:12.910626000Z "ts"="2026-12-14 23:37:12.910"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="2813"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:37:13.918245000Z "ts"="2026-12-14 23:37:13.918"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:37:16.238634000Z "ts"="2026-12-14 23:37:16.238"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-0"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:37:17.776469000Z "ts"="2026-12-14 23:37:17.776"|"l"="warn"|"m"="KV event stream disconnected; prefix index
+    is stale"|"lt"="A"|"lag_seconds"="681"|"ct"="epp"|"v"="1.0"
+
+    2026-12-14T23:37:26.725525000Z "ts"="2026-12-14 23:37:26.725"|"l"="info"|"m"="scheduled request"|"lt"="A"|"endpoint"="llama70b-disagg-vllmdecodeworker-1"|"pool"="llama70b"|"prefix_hit_blocks"="0"|"profile"="least-load"|"ct"="epp"|"v"="1.0"
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    matches:
+      $containsWhere:
+        category: kv_events
+        workload: llama70b-epp

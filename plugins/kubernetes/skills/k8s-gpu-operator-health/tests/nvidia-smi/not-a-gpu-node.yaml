@@ -1,0 +1,52 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-215/nodes/osl1-r07-cp01
+now: '2026-12-14T23:32:41.419Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - gpu-operator
+  - get
+  - daemonsets.apps
+  - nvidia-driver-daemonset
+  - -o
+  - jsonpath={"@\n"}{"s:kind="}{.kind}{"\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.selector="}{.spec.selector}{"\n"}{"j:status="}{.status}{"\n"}{range
+    .spec.template.spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}
+  rc: 0
+  stdout: |
+    @
+    s:kind=DaemonSet
+    s:metadata.name=nvidia-driver-daemonset
+    s:metadata.namespace=gpu-operator
+    s:metadata.uid=d0f3b2db-4da7-52dc-40d9-88017403d198
+    j:metadata.labels={"app":"nvidia-driver-daemonset"}
+    j:metadata.ownerReferences=
+    j:spec.replicas=
+    j:spec.selector={"matchLabels":{"app":"nvidia-driver-daemonset"}}
+    j:status={"currentNumberScheduled":4,"desiredNumberScheduled":4,"numberAvailable":4,"numberMisscheduled":0,"numberReady":4,"observedGeneration":1,"updatedNumberScheduled":4}
+    c:nvidia-driver-ctr|nvcr.io/nvidia/driver:595.91.07-ubuntu24.04|
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - gpu-operator
+  - get
+  - pods
+  - -l
+  - app=nvidia-driver-daemonset
+  - --field-selector
+  - spec.nodeName=osl1-r07-cp01
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"s:metadata.creationTimestamp="}{.metadata.creationTimestamp}{"\n"}{"s:metadata.deletionTimestamp="}{.metadata.deletionTimestamp}{"\n"}{"s:spec.nodeName="}{.spec.nodeName}{"\n"}{"s:status.phase="}{.status.phase}{"\n"}{"s:status.reason="}{.status.reason}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:status.conditions="}{.status.conditions}{"\n"}{"j:status.containerStatuses="}{.status.containerStatuses}{"\n"}{range
+    .spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}{end}
+  rc: 0
+  stdout: ''
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

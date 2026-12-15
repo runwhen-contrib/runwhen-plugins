@@ -1,0 +1,30 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-215/namespaces/inference
+inputs:
+  name: llama8b
+now: '2026-12-14T23:38:02.856Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - get
+  - dynamographdeployments.nvidia.com
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"s:spec.backendFramework="}{.spec.backendFramework}{"\n"}{"j:status="}{.status}{"\n"}{end}
+  rc: 0
+  stdout: |
+    @
+    s:metadata.name=llama70b-disagg
+    s:metadata.uid=13ce3509-47f6-b348-538a-2d0f091d0659
+    s:spec.backendFramework=vllm
+    j:status={"conditions":[{"lastTransitionTime":"2026-11-28T21:12:00Z","message":"All resources are ready","observedGeneration":1,"reason":"Ready","status":"True","type":"Ready"}],"state":"successful"}
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

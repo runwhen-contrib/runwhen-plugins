@@ -1,0 +1,223 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-215/namespaces/tenant-halberd
+now: '2026-12-14T23:37:58.373Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - tenant-halberd
+  - get
+  - nimservices.apps.nvidia.com
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"j:spec.image="}{.spec.image}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.resources="}{.spec.resources}{"\n"}{"j:spec.storage.nimCache="}{.spec.storage.nimCache}{"\n"}{"j:spec.nodeSelector="}{.spec.nodeSelector}{"\n"}{"j:status="}{.status}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=halberd-claims-assistant
+
+    s:metadata.uid=9f6f81c4-403e-b2aa-cce9-2759b04ae5f2
+
+    j:spec.image={"pullSecrets":["ngc-secret"],"repository":"nvcr.io/nim/meta/llama-3.3-70b-instruct","tag":"1.14.0"}
+
+    j:spec.replicas=1
+
+    j:spec.resources={"limits":{"nvidia.com/gpu":"8"}}
+
+    j:spec.storage.nimCache={"name":"halberd-claims-assistant"}
+
+    j:spec.nodeSelector={"nordlys.ai/tenant":"halberd-mutual"}
+
+    j:status={"availableReplicas":1,"conditions":[{"lastTransitionTime":"2026-11-28T21:10:00Z","message":"deployment successfully
+    rolled out","observedGeneration":1,"reason":"Ready","status":"True","type":"Ready"},{"lastTransitionTime":"2026-11-28T21:10:00Z","message":"","observedGeneration":1,"reason":"Ready","status":"False","type":"Failed"}],"model":{"clusterEndpoint":"halberd-claims-assistant.tenant-halberd.svc:8000","name":"llama-3.3-70b-instruct"},"state":"Ready"}
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - tenant-halberd
+  - get
+  - nimcaches.apps.nvidia.com
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"j:status="}{.status}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=halberd-claims-assistant
+
+    j:status={"conditions":[{"lastTransitionTime":"2026-08-21T09:24:00Z","message":"The Job to cache NIM is completed","observedGeneration":1,"reason":"JobCompleted","status":"True","type":"NIM_CACHE_JOB_COMPLETED"},{"lastTransitionTime":"2026-08-21T09:24:00Z","message":"The
+    NIM cache is ready","observedGeneration":1,"reason":"Ready","status":"True","type":"NIM_CACHE_READY"}],"profiles":[{"config":{"gpu":"B200","precision":"fp8"},"model":"llama-3.3-70b-instruct","name":"halberd-clai","release":"1.14.0"}],"pvc":"halberd-claims-assistant-pvc","state":"Ready"}
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - tenant-halberd
+  - get
+  - deployments.apps
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:kind="}{.kind}{"\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.selector="}{.spec.selector}{"\n"}{"j:status="}{.status}{"\n"}{range
+    .spec.template.spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}{end}
+  rc: 0
+  stdout: '@
+
+    s:kind=Deployment
+
+    s:metadata.name=claims-mcp-server
+
+    s:metadata.namespace=tenant-halberd
+
+    s:metadata.uid=2a69db6f-982f-a3cc-6e4a-579c209e1357
+
+    j:metadata.labels={"app":"claims-mcp-server"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=2
+
+    j:spec.selector={"matchLabels":{"app":"claims-mcp-server"}}
+
+    j:status={"availableReplicas":2,"conditions":[{"lastTransitionTime":"2026-08-03T09:01:06Z","lastUpdateTime":"2026-08-03T09:01:06Z","message":"Deployment
+    has minimum availability.","reason":"MinimumReplicasAvailable","status":"True","type":"Available"},{"lastTransitionTime":"2026-08-03T09:01:06Z","lastUpdateTime":"2026-08-03T09:01:06Z","message":"ReplicaSet
+    \"claims-mcp-server-p5bsh59tsw\" has successfully progressed.","reason":"NewReplicaSetAvailable","status":"True","type":"Progressing"}],"observedGeneration":1,"readyReplicas":2,"replicas":2,"updatedReplicas":2}
+
+    c:claims-mcp-server|registry.halberd-mutual.example/ai/claims-mcp-server:2.3.1|
+
+    @
+
+    s:kind=Deployment
+
+    s:metadata.name=halberd-claims-assistant
+
+    s:metadata.namespace=tenant-halberd
+
+    s:metadata.uid=0f0ef714-e7f0-0b03-3e9d-4ab15d7dc556
+
+    j:metadata.labels={"app":"halberd-claims-assistant"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=1
+
+    j:spec.selector={"matchLabels":{"app":"halberd-claims-assistant"}}
+
+    j:status={"availableReplicas":1,"conditions":[{"lastTransitionTime":"2026-08-03T09:01:02Z","lastUpdateTime":"2026-08-03T09:01:02Z","message":"Deployment
+    has minimum availability.","reason":"MinimumReplicasAvailable","status":"True","type":"Available"},{"lastTransitionTime":"2026-08-03T09:01:02Z","lastUpdateTime":"2026-08-03T09:01:02Z","message":"ReplicaSet
+    \"halberd-claims-assistant-lbdxpc7bzt\" has successfully progressed.","reason":"NewReplicaSetAvailable","status":"True","type":"Progressing"}],"observedGeneration":1,"readyReplicas":1,"replicas":1,"updatedReplicas":1}
+
+    c:halberd-claims-assistant|nvcr.io/nim/meta/llama-3.3-70b-instruct:1.14.0|{"nvidia.com/gpu":"8"}
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - tenant-halberd
+  - get
+  - pods
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"s:metadata.creationTimestamp="}{.metadata.creationTimestamp}{"\n"}{"s:metadata.deletionTimestamp="}{.metadata.deletionTimestamp}{"\n"}{"s:spec.nodeName="}{.spec.nodeName}{"\n"}{"s:status.phase="}{.status.phase}{"\n"}{"s:status.reason="}{.status.reason}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:status.conditions="}{.status.conditions}{"\n"}{"j:status.containerStatuses="}{.status.containerStatuses}{"\n"}{range
+    .spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=claims-mcp-server-p5bsh59tsw-8mr9s
+
+    s:metadata.namespace=tenant-halberd
+
+    s:metadata.uid=27591aa7-1abe-cb02-5af4-1f56330a889c
+
+    s:metadata.creationTimestamp=2026-08-03T09:01:11Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc01
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"claims-mcp-server","pod-template-hash":"p5bsh59tsw"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"claims-mcp-server-p5bsh59tsw","uid":"3657a9ac-d8b2-0611-cb75-9719ac82b799"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:11Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:11Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:11Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:11Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:11Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://ceba473b66d6ac4c048c7fab5859fdd86d540db5df80cb40b263898320f9b40c","image":"registry.halberd-mutual.example/ai/claims-mcp-server:2.3.1","imageID":"registry.halberd-mutual.example/ai/claims-mcp-server@sha256:0bccdfd375436578ee2971f8e81ea702413d02f0f5bfbd2bf84e23d2c911be4c","lastState":{},"name":"claims-mcp-server","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:19Z"}}}]
+
+    c:claims-mcp-server|registry.halberd-mutual.example/ai/claims-mcp-server:2.3.1|
+
+    @
+
+    s:metadata.name=claims-mcp-server-p5bsh59tsw-vb62c
+
+    s:metadata.namespace=tenant-halberd
+
+    s:metadata.uid=e6481e84-c82a-ecab-9fba-df5d41840f99
+
+    s:metadata.creationTimestamp=2026-08-03T09:01:11Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc01
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"claims-mcp-server","pod-template-hash":"p5bsh59tsw"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"claims-mcp-server-p5bsh59tsw","uid":"3657a9ac-d8b2-0611-cb75-9719ac82b799"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:11Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:11Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:11Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:11Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:11Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://8933df918bc44a69c7fe1caf02957a5439945326cd6644ef0aa272117cc4500e","image":"registry.halberd-mutual.example/ai/claims-mcp-server:2.3.1","imageID":"registry.halberd-mutual.example/ai/claims-mcp-server@sha256:0bccdfd375436578ee2971f8e81ea702413d02f0f5bfbd2bf84e23d2c911be4c","lastState":{},"name":"claims-mcp-server","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:19Z"}}}]
+
+    c:claims-mcp-server|registry.halberd-mutual.example/ai/claims-mcp-server:2.3.1|
+
+    @
+
+    s:metadata.name=halberd-claims-assistant-lbdxpc7bzt-9lxxm
+
+    s:metadata.namespace=tenant-halberd
+
+    s:metadata.uid=a4376501-3239-151f-ab38-d6df87d240b3
+
+    s:metadata.creationTimestamp=2026-08-03T09:01:07Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu01
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"halberd-claims-assistant","app.kubernetes.io/managed-by":"k8s-nim-operator","app.kubernetes.io/name":"halberd-claims-assistant","pod-template-hash":"lbdxpc7bzt"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"halberd-claims-assistant-lbdxpc7bzt","uid":"b867348f-dec0-704a-dd8c-cacff198be98"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:07Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:07Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:07Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:07Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:07Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://3734857b6f732e32b428eb3be0023033d7de826449015fca3d819fa51e00b491","image":"nvcr.io/nim/meta/llama-3.3-70b-instruct:1.14.0","imageID":"nvcr.io/nim/meta/llama-3.3-70b-instruct@sha256:51132987e1f9e1bc70f676733dec0b03b7649f5f9f95cc98271ece539437a7fb","lastState":{},"name":"halberd-claims-assistant","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:15Z"}}}]
+
+    c:halberd-claims-assistant|nvcr.io/nim/meta/llama-3.3-70b-instruct:1.14.0|{"nvidia.com/gpu":"8"}
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    counts:
+      services: 1
+      notReady: 0
+    services:
+      $containsWhere:
+        name: halberd-claims-assistant
+        ready: true

@@ -1,0 +1,1364 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-215/namespaces/inference
+inputs:
+  workload: deployment/llama70b-disagg-vllmdecodeworker
+now: '2026-12-14T23:37:21.135Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - get
+  - deployments.apps
+  - llama70b-disagg-vllmdecodeworker
+  - -o
+  - jsonpath={"@\n"}{"s:kind="}{.kind}{"\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.selector="}{.spec.selector}{"\n"}{"j:status="}{.status}{"\n"}{range
+    .spec.template.spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:kind=Deployment
+
+    s:metadata.name=llama70b-disagg-vllmdecodeworker
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=dcbe2531-d779-dfd2-67b7-d62ed5842b55
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmdecodeworker"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=3
+
+    j:spec.selector={"matchLabels":{"app":"llama70b-disagg-vllmdecodeworker"}}
+
+    j:status={"availableReplicas":1,"conditions":[{"lastTransitionTime":"2026-08-03T09:00:24Z","lastUpdateTime":"2026-08-03T09:00:24Z","message":"Deployment
+    does not have minimum availability.","reason":"MinimumReplicasUnavailable","status":"False","type":"Available"},{"lastTransitionTime":"2026-08-03T09:00:24Z","lastUpdateTime":"2026-08-03T09:00:24Z","message":"ReplicaSet
+    \"llama70b-disagg-vllmdecodeworker-b92c2crgzm\" has successfully progressed.","reason":"NewReplicaSetAvailable","status":"True","type":"Progressing"}],"observedGeneration":1,"readyReplicas":1,"replicas":3,"unavailableReplicas":2,"updatedReplicas":3}
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - get
+  - pods
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"s:metadata.creationTimestamp="}{.metadata.creationTimestamp}{"\n"}{"s:metadata.deletionTimestamp="}{.metadata.deletionTimestamp}{"\n"}{"s:spec.nodeName="}{.spec.nodeName}{"\n"}{"s:status.phase="}{.status.phase}{"\n"}{"s:status.reason="}{.status.reason}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:status.conditions="}{.status.conditions}{"\n"}{"j:status.containerStatuses="}{.status.containerStatuses}{"\n"}{range
+    .spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=llama70b-disagg-frontend-rs9smgnxhd-69f9v
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=8f82cb83-f12f-6b30-b982-b8ceb62b5114
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:54Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc01
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-frontend","nvidia.com/dynamo-component-type":"frontend","nvidia.com/dynamo-graph-deployment-name":"llama70b-disagg","pod-template-hash":"rs9smgnxhd"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-frontend-rs9smgnxhd","uid":"427126e1-fe58-874f-5232-3a5885e492fb"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://96a4f9266a37be11284051abeaa3c116abfc62d1a9d8efbdc6881151345652c1","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:02Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|
+
+    @
+
+    s:metadata.name=llama70b-disagg-frontend-rs9smgnxhd-kr6nd
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=090dca80-9103-40c2-ac06-ea566d27bc46
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:54Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-frontend","nvidia.com/dynamo-component-type":"frontend","nvidia.com/dynamo-graph-deployment-name":"llama70b-disagg","pod-template-hash":"rs9smgnxhd"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-frontend-rs9smgnxhd","uid":"427126e1-fe58-874f-5232-3a5885e492fb"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://1b10b044c1093936f69e311c0e1af981601ecf698ff156d27fc2e0d9b618d146","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:02Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|
+
+    @
+
+    s:metadata.name=llama70b-disagg-planner-f5gr2fbq7n-zfbt7
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=b62f87c8-fe6a-8749-4c43-5356a61e36ed
+
+    s:metadata.creationTimestamp=2026-08-03T09:01:17Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-planner","nvidia.com/dynamo-component-type":"planner","pod-template-hash":"f5gr2fbq7n"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-planner-f5gr2fbq7n","uid":"9f1c07ba-fdb1-1510-8be8-265c49e036d7"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://3218b26eb831982b10129005a3114fbf33cf49512fee04b03d4061c08bb88ec9","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:25Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|
+
+    @
+
+    s:metadata.name=llama70b-disagg-vllmdecodeworker-b92c2crgzm-flc59
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=982acf05-b0fa-2e89-473c-3ea75304abd7
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:29Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmdecodeworker","nvidia.com/dynamo-component-type":"decode","pod-template-hash":"b92c2crgzm"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-vllmdecodeworker-b92c2crgzm","uid":"6e0f2b8d-9f6f-f1e6-250a-2edc639fa075"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://c1f479f95d2dbdfeba6a73d7d632f72a644dd236569debbbe07aa2ba3ce18326","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:37Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    @
+
+    s:metadata.name=llama70b-disagg-vllmdecodeworker-b92c2crgzm-kglcv
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=3cefd9f5-dfd7-f5c8-5fd3-7cfed4935829
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:29Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=
+
+    s:status.phase=Pending
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmdecodeworker","nvidia.com/dynamo-component-type":"decode","pod-template-hash":"b92c2crgzm"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-vllmdecodeworker-b92c2crgzm","uid":"6e0f2b8d-9f6f-f1e6-250a-2edc639fa075"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","message":"0/13 nodes are available:
+    1 Insufficient nvidia.com/gpu, 1 node(s) had untolerated taint {nordlys.ai/pool: batch}, 1 node(s) had untolerated taint
+    {nordlys.ai/tenant: halberd-mutual}, 3 node(s) had untolerated taint {node-role.kubernetes.io/control-plane: }, 4 node(s)
+    had untolerated taint {dpu: true}, 2 node(s) didn''t match Pod''s node affinity/selector. preemption: 0/13 nodes are available:
+    1 No preemption victims found for incoming pod, 12 Preemption is not helpful for scheduling.","reason":"Unschedulable","status":"False","type":"PodScheduled"}]
+
+    j:status.containerStatuses=
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    @
+
+    s:metadata.name=llama70b-disagg-vllmdecodeworker-b92c2crgzm-wdbpf
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=84cb8928-1603-fc1f-0eb7-459ae4121533
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:29Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu03
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmdecodeworker","nvidia.com/dynamo-component-type":"decode","pod-template-hash":"b92c2crgzm"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-vllmdecodeworker-b92c2crgzm","uid":"6e0f2b8d-9f6f-f1e6-250a-2edc639fa075"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T23:03:01Z","message":"containers
+    with unready status: [main]","reason":"ContainersNotReady","status":"False","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-12-14T23:03:01Z","message":"containers
+    with unready status: [main]","reason":"ContainersNotReady","status":"False","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://a2f11cdf9cf2cb02b2fe928164d4a76b83f7a5d67a7e6cf30cf4dfa6c5a8f0e3","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{"terminated":{"containerID":"containerd://a2f11cdf9cf2cb02b2fe928164d4a76b83f7a5d67a7e6cf30cf4dfa6c5a8f0e3","exitCode":1,"finishedAt":"2026-12-14T23:34:51Z","reason":"Error","startedAt":"2026-12-14T23:34:11Z"}},"name":"main","ready":false,"restartCount":9,"started":false,"state":{"waiting":{"message":"back-off
+    5m0s restarting failed container=main pod=llama70b-disagg-vllmdecodeworker-b92c2crgzm-wdbpf_inference(84cb8928-1603-fc1f-0eb7-459ae4121533)","reason":"CrashLoopBackOff"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    @
+
+    s:metadata.name=llama70b-disagg-vllmprefillworker-mz7hgjbdpz-52pp7
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=d56078cf-4348-6b0e-0836-e39a1a242d88
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:21Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmprefillworker","nvidia.com/dynamo-component-type":"prefill","pod-template-hash":"mz7hgjbdpz"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-vllmprefillworker-mz7hgjbdpz","uid":"8185e4b7-d218-eb8e-d2c2-ea23b228ba31"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://fcda44aab5314bdd4a0054a6049ce8c55a7b78a8a168967af4292032cc3654ae","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:29Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    @
+
+    s:metadata.name=llama70b-epp-s4gwgktftr-m49m9
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=2e14b35b-9655-d419-2e5a-20f83ce57a12
+
+    s:metadata.creationTimestamp=2026-08-03T09:01:27Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-epp","app.kubernetes.io/managed-by":"f5-cne-controller","inference.k8s.f5.com/f5epp":"llama70b","pod-template-hash":"s4gwgktftr"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-epp-s4gwgktftr","uid":"8bcc926b-8639-2e84-d029-dff2c6a9f209"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://0f5fbbf7bee63b7c53d7ede2b998910473323c6031203efaccb3665391df318a","image":"repo.f5.com/images/f5-epp:v15.1016.2-0.9.79","imageID":"repo.f5.com/images/f5-epp@sha256:fde760053b49b684738c9065b7225533918a732fb8a342d2a6d0c678d56a4c53","lastState":{},"name":"epp","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:35Z"}}}]
+
+    c:epp|repo.f5.com/images/f5-epp:v15.1016.2-0.9.79|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - logs
+  - llama70b-disagg-vllmdecodeworker-b92c2crgzm-wdbpf
+  - -c
+  - main
+  - --tail
+  - '500'
+  - --timestamps
+  rc: 0
+  stdout: '2026-12-14T23:34:11.000000000Z 2026-12-14T23:34:11.000000Z  INFO dynamo.vllm: Starting vLLM decode worker (tensor_parallel_size=4)
+
+    2026-12-14T23:34:11.150000000Z 2026-12-14T23:34:11.150000Z ERROR vllm.worker: RuntimeError: CUDA error: unspecified launch
+    failure. CUDA kernel errors might be asynchronously reported at some other API call
+
+    2026-12-14T23:34:11.300000000Z 2026-12-14T23:34:11.300000Z ERROR vllm.distributed: NCCL WARN Cuda failure ''unknown error''
+    (rank 1 of 4, device 0000:43:00.0)
+
+    2026-12-14T23:34:11.450000000Z 2026-12-14T23:34:11.450000Z ERROR dynamo.vllm: worker exited: Engine core initialization
+    failed. See root cause above.
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - logs
+  - llama70b-disagg-vllmdecodeworker-b92c2crgzm-wdbpf
+  - -c
+  - main
+  - --tail
+  - '500'
+  - --timestamps
+  - --previous
+  rc: 0
+  stdout: '2026-12-14T23:28:31.000000000Z 2026-12-14T23:28:31.000000Z  INFO dynamo.vllm: Starting vLLM decode worker (tensor_parallel_size=4)
+
+    2026-12-14T23:28:31.150000000Z 2026-12-14T23:28:31.150000Z ERROR vllm.worker: RuntimeError: CUDA error: unspecified launch
+    failure. CUDA kernel errors might be asynchronously reported at some other API call
+
+    2026-12-14T23:28:31.300000000Z 2026-12-14T23:28:31.300000Z ERROR vllm.distributed: NCCL WARN Cuda failure ''unknown error''
+    (rank 1 of 4, device 0000:43:00.0)
+
+    2026-12-14T23:28:31.450000000Z 2026-12-14T23:28:31.450000Z ERROR dynamo.vllm: worker exited: Engine core initialization
+    failed. See root cause above.
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - logs
+  - llama70b-disagg-vllmdecodeworker-b92c2crgzm-flc59
+  - -c
+  - main
+  - --tail
+  - '500'
+  - --timestamps
+  rc: 0
+  stdout: '2026-12-14T23:17:20.394650000Z 2026-12-14T23:17:20.394650Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25
+    output_tokens=643
+
+    2026-12-14T23:17:20.596471000Z 2026-12-14T23:17:20.596471Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=333
+
+    2026-12-14T23:17:25.774515000Z 2026-12-14T23:17:25.774515Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=592
+
+    2026-12-14T23:17:25.947438000Z 2026-12-14T23:17:25.947438Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=458
+
+    2026-12-14T23:17:27.009317000Z 2026-12-14T23:17:27.009317Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=658
+
+    2026-12-14T23:17:28.561567000Z 2026-12-14T23:17:28.561567Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=256
+
+    2026-12-14T23:17:28.815140000Z 2026-12-14T23:17:28.815140Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=820
+
+    2026-12-14T23:17:31.469323000Z 2026-12-14T23:17:31.469323Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=363
+
+    2026-12-14T23:17:35.182135000Z 2026-12-14T23:17:35.182135Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=277
+
+    2026-12-14T23:17:36.041397000Z 2026-12-14T23:17:36.041397Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=870
+
+    2026-12-14T23:17:36.553997000Z 2026-12-14T23:17:36.553997Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=322
+
+    2026-12-14T23:17:38.770877000Z 2026-12-14T23:17:38.770877Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=870
+
+    2026-12-14T23:17:42.698747000Z 2026-12-14T23:17:42.698747Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=264
+
+    2026-12-14T23:17:45.694519000Z 2026-12-14T23:17:45.694519Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=407
+
+    2026-12-14T23:17:45.817308000Z 2026-12-14T23:17:45.817308Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=369
+
+    2026-12-14T23:17:48.242184000Z 2026-12-14T23:17:48.242184Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=276
+
+    2026-12-14T23:17:48.932284000Z 2026-12-14T23:17:48.932284Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=702
+
+    2026-12-14T23:17:50.632052000Z 2026-12-14T23:17:50.632052Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=734
+
+    2026-12-14T23:17:50.778844000Z 2026-12-14T23:17:50.778844Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=746
+
+    2026-12-14T23:17:55.758810000Z 2026-12-14T23:17:55.758810Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=832
+
+    2026-12-14T23:17:57.101020000Z 2026-12-14T23:17:57.101020Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=846
+
+    2026-12-14T23:18:01.447966000Z 2026-12-14T23:18:01.447966Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=697
+
+    2026-12-14T23:18:02.759164000Z 2026-12-14T23:18:02.759164Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=249
+
+    2026-12-14T23:18:05.160171000Z 2026-12-14T23:18:05.160171Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=444
+
+    2026-12-14T23:18:05.440989000Z 2026-12-14T23:18:05.440989Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=240
+
+    2026-12-14T23:18:06.959151000Z 2026-12-14T23:18:06.959151Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=650
+
+    2026-12-14T23:18:08.174307000Z 2026-12-14T23:18:08.174307Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=860
+
+    2026-12-14T23:18:09.788267000Z 2026-12-14T23:18:09.788267Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=188
+
+    2026-12-14T23:18:19.421007000Z 2026-12-14T23:18:19.421007Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=225
+
+    2026-12-14T23:18:23.018925000Z 2026-12-14T23:18:23.018925Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=289
+
+    2026-12-14T23:18:23.174197000Z 2026-12-14T23:18:23.174197Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=711
+
+    2026-12-14T23:18:24.913635000Z 2026-12-14T23:18:24.913635Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=267
+
+    2026-12-14T23:18:25.420734000Z 2026-12-14T23:18:25.420734Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=232
+
+    2026-12-14T23:18:28.057446000Z 2026-12-14T23:18:28.057446Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=260
+
+    2026-12-14T23:18:28.832416000Z 2026-12-14T23:18:28.832416Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=659
+
+    2026-12-14T23:18:29.135284000Z 2026-12-14T23:18:29.135284Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=524
+
+    2026-12-14T23:18:29.884925000Z 2026-12-14T23:18:29.884925Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=126
+
+    2026-12-14T23:18:30.565314000Z 2026-12-14T23:18:30.565314Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=281
+
+    2026-12-14T23:18:30.770471000Z 2026-12-14T23:18:30.770471Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=500
+
+    2026-12-14T23:18:30.795469000Z 2026-12-14T23:18:30.795469Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=504
+
+    2026-12-14T23:18:33.978529000Z 2026-12-14T23:18:33.978529Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=525
+
+    2026-12-14T23:18:35.736017000Z 2026-12-14T23:18:35.736017Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=878
+
+    2026-12-14T23:18:43.606136000Z 2026-12-14T23:18:43.606136Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=159
+
+    2026-12-14T23:18:43.903829000Z 2026-12-14T23:18:43.903829Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=513
+
+    2026-12-14T23:18:48.134620000Z 2026-12-14T23:18:48.134620Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=237
+
+    2026-12-14T23:18:49.586942000Z 2026-12-14T23:18:49.586942Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=421
+
+    2026-12-14T23:18:54.913228000Z 2026-12-14T23:18:54.913228Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=520
+
+    2026-12-14T23:19:01.724858000Z 2026-12-14T23:19:01.724858Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=844
+
+    2026-12-14T23:19:03.459644000Z 2026-12-14T23:19:03.459644Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=281
+
+    2026-12-14T23:19:04.659241000Z 2026-12-14T23:19:04.659241Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=516
+
+    2026-12-14T23:19:10.782210000Z 2026-12-14T23:19:10.782210Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=242
+
+    2026-12-14T23:19:17.963268000Z 2026-12-14T23:19:17.963268Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=535
+
+    2026-12-14T23:19:19.113108000Z 2026-12-14T23:19:19.113108Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=556
+
+    2026-12-14T23:19:19.415935000Z 2026-12-14T23:19:19.415935Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=363
+
+    2026-12-14T23:19:21.023523000Z 2026-12-14T23:19:21.023523Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=427
+
+    2026-12-14T23:19:25.002186000Z 2026-12-14T23:19:25.002186Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=542
+
+    2026-12-14T23:19:28.407000000Z 2026-12-14T23:19:28.407000Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=281
+
+    2026-12-14T23:19:29.332194000Z 2026-12-14T23:19:29.332194Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=377
+
+    2026-12-14T23:19:30.215150000Z 2026-12-14T23:19:30.215150Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=284
+
+    2026-12-14T23:19:33.000459000Z 2026-12-14T23:19:33.000459Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=886
+
+    2026-12-14T23:19:33.419382000Z 2026-12-14T23:19:33.419382Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=256
+
+    2026-12-14T23:19:35.700162000Z 2026-12-14T23:19:35.700162Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=748
+
+    2026-12-14T23:19:36.909757000Z 2026-12-14T23:19:36.909757Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=700
+
+    2026-12-14T23:19:38.728257000Z 2026-12-14T23:19:38.728257Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=453
+
+    2026-12-14T23:19:45.050309000Z 2026-12-14T23:19:45.050309Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=877
+
+    2026-12-14T23:19:45.554280000Z 2026-12-14T23:19:45.554280Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=807
+
+    2026-12-14T23:19:52.415999000Z 2026-12-14T23:19:52.415999Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=647
+
+    2026-12-14T23:19:54.418021000Z 2026-12-14T23:19:54.418021Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=413
+
+    2026-12-14T23:19:57.069458000Z 2026-12-14T23:19:57.069458Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=279
+
+    2026-12-14T23:19:59.893328000Z 2026-12-14T23:19:59.893328Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=502
+
+    2026-12-14T23:20:04.280560000Z 2026-12-14T23:20:04.280560Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=876
+
+    2026-12-14T23:20:07.447170000Z 2026-12-14T23:20:07.447170Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=116
+
+    2026-12-14T23:20:17.690938000Z 2026-12-14T23:20:17.690938Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=647
+
+    2026-12-14T23:20:18.229653000Z 2026-12-14T23:20:18.229653Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=667
+
+    2026-12-14T23:20:19.764168000Z 2026-12-14T23:20:19.764168Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=864
+
+    2026-12-14T23:20:31.671087000Z 2026-12-14T23:20:31.671087Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=776
+
+    2026-12-14T23:20:32.524764000Z 2026-12-14T23:20:32.524764Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=83
+
+    2026-12-14T23:20:32.701969000Z 2026-12-14T23:20:32.701969Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=786
+
+    2026-12-14T23:20:32.981134000Z 2026-12-14T23:20:32.981134Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=799
+
+    2026-12-14T23:20:32.983888000Z 2026-12-14T23:20:32.983888Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=97
+
+    2026-12-14T23:20:46.329842000Z 2026-12-14T23:20:46.329842Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=438
+
+    2026-12-14T23:20:46.807067000Z 2026-12-14T23:20:46.807067Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=835
+
+    2026-12-14T23:20:49.775184000Z 2026-12-14T23:20:49.775184Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=709
+
+    2026-12-14T23:20:50.908847000Z 2026-12-14T23:20:50.908847Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=138
+
+    2026-12-14T23:20:51.079222000Z 2026-12-14T23:20:51.079222Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=899
+
+    2026-12-14T23:20:51.136373000Z 2026-12-14T23:20:51.136373Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=883
+
+    2026-12-14T23:20:51.731109000Z 2026-12-14T23:20:51.731109Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=632
+
+    2026-12-14T23:20:54.612690000Z 2026-12-14T23:20:54.612690Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=781
+
+    2026-12-14T23:21:01.881617000Z 2026-12-14T23:21:01.881617Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=898
+
+    2026-12-14T23:21:02.323636000Z 2026-12-14T23:21:02.323636Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=133
+
+    2026-12-14T23:21:04.287201000Z 2026-12-14T23:21:04.287201Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=851
+
+    2026-12-14T23:21:07.312884000Z 2026-12-14T23:21:07.312884Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=663
+
+    2026-12-14T23:21:07.735657000Z 2026-12-14T23:21:07.735657Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=701
+
+    2026-12-14T23:21:08.139689000Z 2026-12-14T23:21:08.139689Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=248
+
+    2026-12-14T23:21:08.907683000Z 2026-12-14T23:21:08.907683Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=732
+
+    2026-12-14T23:21:09.751766000Z 2026-12-14T23:21:09.751766Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=855
+
+    2026-12-14T23:21:13.532892000Z 2026-12-14T23:21:13.532892Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=344
+
+    2026-12-14T23:21:19.637578000Z 2026-12-14T23:21:19.637578Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=316
+
+    2026-12-14T23:21:28.729886000Z 2026-12-14T23:21:28.729886Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=572
+
+    2026-12-14T23:21:30.745048000Z 2026-12-14T23:21:30.745048Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=87
+
+    2026-12-14T23:21:40.970490000Z 2026-12-14T23:21:40.970490Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=516
+
+    2026-12-14T23:21:43.954855000Z 2026-12-14T23:21:43.954855Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=791
+
+    2026-12-14T23:21:44.478329000Z 2026-12-14T23:21:44.478329Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=318
+
+    2026-12-14T23:21:48.003593000Z 2026-12-14T23:21:48.003593Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=828
+
+    2026-12-14T23:21:48.694481000Z 2026-12-14T23:21:48.694481Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=644
+
+    2026-12-14T23:21:49.584805000Z 2026-12-14T23:21:49.584805Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=615
+
+    2026-12-14T23:21:49.667065000Z 2026-12-14T23:21:49.667065Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=803
+
+    2026-12-14T23:21:49.881108000Z 2026-12-14T23:21:49.881108Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=736
+
+    2026-12-14T23:21:50.445175000Z 2026-12-14T23:21:50.445175Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=577
+
+    2026-12-14T23:21:51.873594000Z 2026-12-14T23:21:51.873594Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=288
+
+    2026-12-14T23:21:53.209749000Z 2026-12-14T23:21:53.209749Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=328
+
+    2026-12-14T23:21:54.284348000Z 2026-12-14T23:21:54.284348Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=515
+
+    2026-12-14T23:21:54.915966000Z 2026-12-14T23:21:54.915966Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=324
+
+    2026-12-14T23:21:55.916636000Z 2026-12-14T23:21:55.916636Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=621
+
+    2026-12-14T23:22:04.792970000Z 2026-12-14T23:22:04.792970Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=164
+
+    2026-12-14T23:22:06.753679000Z 2026-12-14T23:22:06.753679Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=794
+
+    2026-12-14T23:22:10.226920000Z 2026-12-14T23:22:10.226920Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=482
+
+    2026-12-14T23:22:13.976390000Z 2026-12-14T23:22:13.976390Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=737
+
+    2026-12-14T23:22:19.673404000Z 2026-12-14T23:22:19.673404Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=535
+
+    2026-12-14T23:22:22.461748000Z 2026-12-14T23:22:22.461748Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=329
+
+    2026-12-14T23:22:23.469761000Z 2026-12-14T23:22:23.469761Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=897
+
+    2026-12-14T23:22:26.929014000Z 2026-12-14T23:22:26.929014Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=355
+
+    2026-12-14T23:22:28.739258000Z 2026-12-14T23:22:28.739258Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=642
+
+    2026-12-14T23:22:34.909688000Z 2026-12-14T23:22:34.909688Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=311
+
+    2026-12-14T23:22:35.043632000Z 2026-12-14T23:22:35.043632Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=108
+
+    2026-12-14T23:22:35.277391000Z 2026-12-14T23:22:35.277391Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=320
+
+    2026-12-14T23:22:35.382065000Z 2026-12-14T23:22:35.382065Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=655
+
+    2026-12-14T23:22:36.698397000Z 2026-12-14T23:22:36.698397Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=251
+
+    2026-12-14T23:22:41.269176000Z 2026-12-14T23:22:41.269176Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=396
+
+    2026-12-14T23:22:41.786962000Z 2026-12-14T23:22:41.786962Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=671
+
+    2026-12-14T23:22:42.654105000Z 2026-12-14T23:22:42.654105Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=374
+
+    2026-12-14T23:22:43.053322000Z 2026-12-14T23:22:43.053322Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=471
+
+    2026-12-14T23:22:47.859868000Z 2026-12-14T23:22:47.859868Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=470
+
+    2026-12-14T23:22:49.106122000Z 2026-12-14T23:22:49.106122Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=176
+
+    2026-12-14T23:22:52.166147000Z 2026-12-14T23:22:52.166147Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=763
+
+    2026-12-14T23:22:54.989856000Z 2026-12-14T23:22:54.989856Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=562
+
+    2026-12-14T23:22:57.194727000Z 2026-12-14T23:22:57.194727Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=419
+
+    2026-12-14T23:22:59.263044000Z 2026-12-14T23:22:59.263044Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=468
+
+    2026-12-14T23:22:59.622361000Z 2026-12-14T23:22:59.622361Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=240
+
+    2026-12-14T23:23:02.322435000Z 2026-12-14T23:23:02.322435Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=307
+
+    2026-12-14T23:23:04.126427000Z 2026-12-14T23:23:04.126427Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=726
+
+    2026-12-14T23:23:06.261309000Z 2026-12-14T23:23:06.261309Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=896
+
+    2026-12-14T23:23:06.965383000Z 2026-12-14T23:23:06.965383Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=548
+
+    2026-12-14T23:23:10.082897000Z 2026-12-14T23:23:10.082897Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=244
+
+    2026-12-14T23:23:11.816726000Z 2026-12-14T23:23:11.816726Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=247
+
+    2026-12-14T23:23:16.863958000Z 2026-12-14T23:23:16.863958Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=139
+
+    2026-12-14T23:23:19.049144000Z 2026-12-14T23:23:19.049144Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=639
+
+    2026-12-14T23:23:19.182180000Z 2026-12-14T23:23:19.182180Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=732
+
+    2026-12-14T23:23:20.071802000Z 2026-12-14T23:23:20.071802Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=583
+
+    2026-12-14T23:23:22.639666000Z 2026-12-14T23:23:22.639666Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=481
+
+    2026-12-14T23:23:23.967151000Z 2026-12-14T23:23:23.967151Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=290
+
+    2026-12-14T23:23:24.868231000Z 2026-12-14T23:23:24.868231Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=844
+
+    2026-12-14T23:23:28.260906000Z 2026-12-14T23:23:28.260906Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=645
+
+    2026-12-14T23:23:29.214376000Z 2026-12-14T23:23:29.214376Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=324
+
+    2026-12-14T23:23:29.574399000Z 2026-12-14T23:23:29.574399Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=526
+
+    2026-12-14T23:23:31.258879000Z 2026-12-14T23:23:31.258879Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=424
+
+    2026-12-14T23:23:34.377751000Z 2026-12-14T23:23:34.377751Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=462
+
+    2026-12-14T23:23:34.475181000Z 2026-12-14T23:23:34.475181Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=639
+
+    2026-12-14T23:23:36.437423000Z 2026-12-14T23:23:36.437423Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=147
+
+    2026-12-14T23:23:39.346193000Z 2026-12-14T23:23:39.346193Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=436
+
+    2026-12-14T23:23:42.634105000Z 2026-12-14T23:23:42.634105Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=691
+
+    2026-12-14T23:23:43.222740000Z 2026-12-14T23:23:43.222740Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=841
+
+    2026-12-14T23:23:43.439582000Z 2026-12-14T23:23:43.439582Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=498
+
+    2026-12-14T23:23:49.698609000Z 2026-12-14T23:23:49.698609Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=734
+
+    2026-12-14T23:23:50.234702000Z 2026-12-14T23:23:50.234702Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=548
+
+    2026-12-14T23:23:50.588063000Z 2026-12-14T23:23:50.588063Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=172
+
+    2026-12-14T23:23:51.186943000Z 2026-12-14T23:23:51.186943Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=875
+
+    2026-12-14T23:23:58.818689000Z 2026-12-14T23:23:58.818689Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=670
+
+    2026-12-14T23:24:01.058115000Z 2026-12-14T23:24:01.058115Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=567
+
+    2026-12-14T23:24:05.173700000Z 2026-12-14T23:24:05.173700Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=461
+
+    2026-12-14T23:24:07.477042000Z 2026-12-14T23:24:07.477042Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=323
+
+    2026-12-14T23:24:07.902346000Z 2026-12-14T23:24:07.902346Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=784
+
+    2026-12-14T23:24:09.492590000Z 2026-12-14T23:24:09.492590Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=732
+
+    2026-12-14T23:24:16.967668000Z 2026-12-14T23:24:16.967668Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=770
+
+    2026-12-14T23:24:25.561916000Z 2026-12-14T23:24:25.561916Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=388
+
+    2026-12-14T23:24:28.463762000Z 2026-12-14T23:24:28.463762Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=736
+
+    2026-12-14T23:24:28.535720000Z 2026-12-14T23:24:28.535720Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=85
+
+    2026-12-14T23:24:31.576760000Z 2026-12-14T23:24:31.576760Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=664
+
+    2026-12-14T23:24:31.640300000Z 2026-12-14T23:24:31.640300Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=150
+
+    2026-12-14T23:24:32.073740000Z 2026-12-14T23:24:32.073740Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=88
+
+    2026-12-14T23:24:34.049069000Z 2026-12-14T23:24:34.049069Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=357
+
+    2026-12-14T23:24:35.622402000Z 2026-12-14T23:24:35.622402Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=264
+
+    2026-12-14T23:24:35.649901000Z 2026-12-14T23:24:35.649901Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=168
+
+    2026-12-14T23:24:35.961627000Z 2026-12-14T23:24:35.961627Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=562
+
+    2026-12-14T23:24:39.288767000Z 2026-12-14T23:24:39.288767Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=142
+
+    2026-12-14T23:24:40.107344000Z 2026-12-14T23:24:40.107344Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=244
+
+    2026-12-14T23:24:40.422813000Z 2026-12-14T23:24:40.422813Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=573
+
+    2026-12-14T23:24:54.697967000Z 2026-12-14T23:24:54.697967Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=660
+
+    2026-12-14T23:24:57.753654000Z 2026-12-14T23:24:57.753654Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=676
+
+    2026-12-14T23:25:04.262957000Z 2026-12-14T23:25:04.262957Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=862
+
+    2026-12-14T23:25:06.573975000Z 2026-12-14T23:25:06.573975Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=807
+
+    2026-12-14T23:25:18.571816000Z 2026-12-14T23:25:18.571816Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=614
+
+    2026-12-14T23:25:19.244910000Z 2026-12-14T23:25:19.244910Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=443
+
+    2026-12-14T23:25:19.635122000Z 2026-12-14T23:25:19.635122Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=773
+
+    2026-12-14T23:25:21.203969000Z 2026-12-14T23:25:21.203969Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=421
+
+    2026-12-14T23:25:21.694223000Z 2026-12-14T23:25:21.694223Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=196
+
+    2026-12-14T23:25:24.850244000Z 2026-12-14T23:25:24.850244Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=422
+
+    2026-12-14T23:25:25.446844000Z 2026-12-14T23:25:25.446844Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=500
+
+    2026-12-14T23:25:28.834184000Z 2026-12-14T23:25:28.834184Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=459
+
+    2026-12-14T23:25:29.568196000Z 2026-12-14T23:25:29.568196Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=362
+
+    2026-12-14T23:25:34.375770000Z 2026-12-14T23:25:34.375770Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=790
+
+    2026-12-14T23:25:35.307782000Z 2026-12-14T23:25:35.307782Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=326
+
+    2026-12-14T23:25:40.605776000Z 2026-12-14T23:25:40.605776Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=782
+
+    2026-12-14T23:25:42.001802000Z 2026-12-14T23:25:42.001802Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=154
+
+    2026-12-14T23:25:45.961164000Z 2026-12-14T23:25:45.961164Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=844
+
+    2026-12-14T23:25:47.775890000Z 2026-12-14T23:25:47.775890Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=736
+
+    2026-12-14T23:25:51.280902000Z 2026-12-14T23:25:51.280902Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=778
+
+    2026-12-14T23:25:51.568581000Z 2026-12-14T23:25:51.568581Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=618
+
+    2026-12-14T23:25:53.101948000Z 2026-12-14T23:25:53.101948Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=335
+
+    2026-12-14T23:25:56.956016000Z 2026-12-14T23:25:56.956016Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=899
+
+    2026-12-14T23:25:59.501765000Z 2026-12-14T23:25:59.501765Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=127
+
+    2026-12-14T23:25:59.968351000Z 2026-12-14T23:25:59.968351Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=721
+
+    2026-12-14T23:26:02.475665000Z 2026-12-14T23:26:02.475665Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=451
+
+    2026-12-14T23:26:04.230338000Z 2026-12-14T23:26:04.230338Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=184
+
+    2026-12-14T23:26:05.280849000Z 2026-12-14T23:26:05.280849Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=171
+
+    2026-12-14T23:26:06.645272000Z 2026-12-14T23:26:06.645272Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=363
+
+    2026-12-14T23:26:08.536608000Z 2026-12-14T23:26:08.536608Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=899
+
+    2026-12-14T23:26:09.978523000Z 2026-12-14T23:26:09.978523Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=711
+
+    2026-12-14T23:26:12.518784000Z 2026-12-14T23:26:12.518784Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=132
+
+    2026-12-14T23:26:13.415165000Z 2026-12-14T23:26:13.415165Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=209
+
+    2026-12-14T23:26:16.064313000Z 2026-12-14T23:26:16.064313Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=436
+
+    2026-12-14T23:26:16.953848000Z 2026-12-14T23:26:16.953848Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=265
+
+    2026-12-14T23:26:18.261425000Z 2026-12-14T23:26:18.261425Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=234
+
+    2026-12-14T23:26:18.330729000Z 2026-12-14T23:26:18.330729Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=293
+
+    2026-12-14T23:26:20.677640000Z 2026-12-14T23:26:20.677640Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=298
+
+    2026-12-14T23:26:23.083308000Z 2026-12-14T23:26:23.083308Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=658
+
+    2026-12-14T23:26:26.014578000Z 2026-12-14T23:26:26.014578Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=794
+
+    2026-12-14T23:26:26.557407000Z 2026-12-14T23:26:26.557407Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=265
+
+    2026-12-14T23:26:26.667820000Z 2026-12-14T23:26:26.667820Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=589
+
+    2026-12-14T23:26:27.283598000Z 2026-12-14T23:26:27.283598Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=656
+
+    2026-12-14T23:26:29.015975000Z 2026-12-14T23:26:29.015975Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=787
+
+    2026-12-14T23:26:41.612604000Z 2026-12-14T23:26:41.612604Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=107
+
+    2026-12-14T23:26:45.689136000Z 2026-12-14T23:26:45.689136Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=122
+
+    2026-12-14T23:26:47.323994000Z 2026-12-14T23:26:47.323994Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=813
+
+    2026-12-14T23:26:51.324040000Z 2026-12-14T23:26:51.324040Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=500
+
+    2026-12-14T23:26:56.952011000Z 2026-12-14T23:26:56.952011Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=177
+
+    2026-12-14T23:26:59.511022000Z 2026-12-14T23:26:59.511022Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=477
+
+    2026-12-14T23:27:01.646306000Z 2026-12-14T23:27:01.646306Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=114
+
+    2026-12-14T23:27:03.619641000Z 2026-12-14T23:27:03.619641Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=853
+
+    2026-12-14T23:27:03.753020000Z 2026-12-14T23:27:03.753020Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=337
+
+    2026-12-14T23:27:07.896078000Z 2026-12-14T23:27:07.896078Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=534
+
+    2026-12-14T23:27:09.147000000Z 2026-12-14T23:27:09.147000Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=755
+
+    2026-12-14T23:27:14.519976000Z 2026-12-14T23:27:14.519976Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=235
+
+    2026-12-14T23:27:19.047157000Z 2026-12-14T23:27:19.047157Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=181
+
+    2026-12-14T23:27:19.064862000Z 2026-12-14T23:27:19.064862Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=364
+
+    2026-12-14T23:27:19.812557000Z 2026-12-14T23:27:19.812557Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=581
+
+    2026-12-14T23:27:21.198455000Z 2026-12-14T23:27:21.198455Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=676
+
+    2026-12-14T23:27:21.445311000Z 2026-12-14T23:27:21.445311Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=705
+
+    2026-12-14T23:27:26.300389000Z 2026-12-14T23:27:26.300389Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=703
+
+    2026-12-14T23:27:37.149393000Z 2026-12-14T23:27:37.149393Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=245
+
+    2026-12-14T23:27:39.408260000Z 2026-12-14T23:27:39.408260Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=199
+
+    2026-12-14T23:27:43.523600000Z 2026-12-14T23:27:43.523600Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=867
+
+    2026-12-14T23:27:43.535259000Z 2026-12-14T23:27:43.535259Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=774
+
+    2026-12-14T23:27:46.768165000Z 2026-12-14T23:27:46.768165Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=407
+
+    2026-12-14T23:27:48.060426000Z 2026-12-14T23:27:48.060426Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=839
+
+    2026-12-14T23:27:48.808738000Z 2026-12-14T23:27:48.808738Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=738
+
+    2026-12-14T23:27:48.890783000Z 2026-12-14T23:27:48.890783Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=717
+
+    2026-12-14T23:27:51.897705000Z 2026-12-14T23:27:51.897705Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=675
+
+    2026-12-14T23:27:52.325561000Z 2026-12-14T23:27:52.325561Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=712
+
+    2026-12-14T23:27:52.347164000Z 2026-12-14T23:27:52.347164Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=774
+
+    2026-12-14T23:27:52.631868000Z 2026-12-14T23:27:52.631868Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=262
+
+    2026-12-14T23:27:54.064839000Z 2026-12-14T23:27:54.064839Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=190
+
+    2026-12-14T23:27:55.722298000Z 2026-12-14T23:27:55.722298Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=768
+
+    2026-12-14T23:27:57.228545000Z 2026-12-14T23:27:57.228545Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=356
+
+    2026-12-14T23:27:59.300985000Z 2026-12-14T23:27:59.300985Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=399
+
+    2026-12-14T23:28:00.971173000Z 2026-12-14T23:28:00.971173Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=308
+
+    2026-12-14T23:28:03.182496000Z 2026-12-14T23:28:03.182496Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=647
+
+    2026-12-14T23:28:03.252881000Z 2026-12-14T23:28:03.252881Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=592
+
+    2026-12-14T23:28:05.699868000Z 2026-12-14T23:28:05.699868Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=529
+
+    2026-12-14T23:28:06.679833000Z 2026-12-14T23:28:06.679833Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=546
+
+    2026-12-14T23:28:08.363695000Z 2026-12-14T23:28:08.363695Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=102
+
+    2026-12-14T23:28:08.495223000Z 2026-12-14T23:28:08.495223Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=669
+
+    2026-12-14T23:28:12.569060000Z 2026-12-14T23:28:12.569060Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=872
+
+    2026-12-14T23:28:12.879260000Z 2026-12-14T23:28:12.879260Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=169
+
+    2026-12-14T23:28:13.829524000Z 2026-12-14T23:28:13.829524Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=825
+
+    2026-12-14T23:28:18.155173000Z 2026-12-14T23:28:18.155173Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=286
+
+    2026-12-14T23:28:19.027316000Z 2026-12-14T23:28:19.027316Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=160
+
+    2026-12-14T23:28:22.843421000Z 2026-12-14T23:28:22.843421Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=516
+
+    2026-12-14T23:28:23.533900000Z 2026-12-14T23:28:23.533900Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=201
+
+    2026-12-14T23:28:27.538495000Z 2026-12-14T23:28:27.538495Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=199
+
+    2026-12-14T23:28:28.122465000Z 2026-12-14T23:28:28.122465Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=737
+
+    2026-12-14T23:28:28.293864000Z 2026-12-14T23:28:28.293864Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=717
+
+    2026-12-14T23:28:29.640404000Z 2026-12-14T23:28:29.640404Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=688
+
+    2026-12-14T23:28:31.233353000Z 2026-12-14T23:28:31.233353Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=682
+
+    2026-12-14T23:28:31.372480000Z 2026-12-14T23:28:31.372480Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=299
+
+    2026-12-14T23:28:31.416045000Z 2026-12-14T23:28:31.416045Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=214
+
+    2026-12-14T23:28:33.100505000Z 2026-12-14T23:28:33.100505Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=543
+
+    2026-12-14T23:28:33.754211000Z 2026-12-14T23:28:33.754211Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=666
+
+    2026-12-14T23:28:35.412950000Z 2026-12-14T23:28:35.412950Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=350
+
+    2026-12-14T23:28:41.756403000Z 2026-12-14T23:28:41.756403Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=182
+
+    2026-12-14T23:28:41.814443000Z 2026-12-14T23:28:41.814443Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=238
+
+    2026-12-14T23:28:44.204062000Z 2026-12-14T23:28:44.204062Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=371
+
+    2026-12-14T23:28:46.585220000Z 2026-12-14T23:28:46.585220Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=396
+
+    2026-12-14T23:28:46.783875000Z 2026-12-14T23:28:46.783875Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=697
+
+    2026-12-14T23:28:53.021981000Z 2026-12-14T23:28:53.021981Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=876
+
+    2026-12-14T23:28:56.484049000Z 2026-12-14T23:28:56.484049Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=614
+
+    2026-12-14T23:28:56.923139000Z 2026-12-14T23:28:56.923139Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=486
+
+    2026-12-14T23:28:59.190386000Z 2026-12-14T23:28:59.190386Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=669
+
+    2026-12-14T23:29:03.902787000Z 2026-12-14T23:29:03.902787Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=332
+
+    2026-12-14T23:29:05.024911000Z 2026-12-14T23:29:05.024911Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=741
+
+    2026-12-14T23:29:09.590094000Z 2026-12-14T23:29:09.590094Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=900
+
+    2026-12-14T23:29:10.736130000Z 2026-12-14T23:29:10.736130Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=639
+
+    2026-12-14T23:29:18.745346000Z 2026-12-14T23:29:18.745346Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=187
+
+    2026-12-14T23:29:21.962180000Z 2026-12-14T23:29:21.962180Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=369
+
+    2026-12-14T23:29:27.164775000Z 2026-12-14T23:29:27.164775Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=734
+
+    2026-12-14T23:29:27.982272000Z 2026-12-14T23:29:27.982272Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=717
+
+    2026-12-14T23:29:30.274099000Z 2026-12-14T23:29:30.274099Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=107
+
+    2026-12-14T23:29:40.249733000Z 2026-12-14T23:29:40.249733Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=178
+
+    2026-12-14T23:29:49.028836000Z 2026-12-14T23:29:49.028836Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=895
+
+    2026-12-14T23:29:50.385329000Z 2026-12-14T23:29:50.385329Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=808
+
+    2026-12-14T23:29:50.709527000Z 2026-12-14T23:29:50.709527Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=428
+
+    2026-12-14T23:29:51.491608000Z 2026-12-14T23:29:51.491608Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=490
+
+    2026-12-14T23:29:51.765392000Z 2026-12-14T23:29:51.765392Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=314
+
+    2026-12-14T23:29:52.664989000Z 2026-12-14T23:29:52.664989Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=676
+
+    2026-12-14T23:29:58.372080000Z 2026-12-14T23:29:58.372080Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=405
+
+    2026-12-14T23:29:59.371021000Z 2026-12-14T23:29:59.371021Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=842
+
+    2026-12-14T23:30:03.211983000Z 2026-12-14T23:30:03.211983Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=121
+
+    2026-12-14T23:30:03.830495000Z 2026-12-14T23:30:03.830495Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=363
+
+    2026-12-14T23:30:04.655943000Z 2026-12-14T23:30:04.655943Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=256
+
+    2026-12-14T23:30:05.102445000Z 2026-12-14T23:30:05.102445Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=567
+
+    2026-12-14T23:30:05.514061000Z 2026-12-14T23:30:05.514061Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=626
+
+    2026-12-14T23:30:05.550620000Z 2026-12-14T23:30:05.550620Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=693
+
+    2026-12-14T23:30:12.135242000Z 2026-12-14T23:30:12.135242Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=98
+
+    2026-12-14T23:30:13.571665000Z 2026-12-14T23:30:13.571665Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=166
+
+    2026-12-14T23:30:14.259766000Z 2026-12-14T23:30:14.259766Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=519
+
+    2026-12-14T23:30:19.992486000Z 2026-12-14T23:30:19.992486Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=297
+
+    2026-12-14T23:30:20.429585000Z 2026-12-14T23:30:20.429585Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=267
+
+    2026-12-14T23:30:24.186930000Z 2026-12-14T23:30:24.186930Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=690
+
+    2026-12-14T23:30:24.621825000Z 2026-12-14T23:30:24.621825Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=320
+
+    2026-12-14T23:30:28.174514000Z 2026-12-14T23:30:28.174514Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=756
+
+    2026-12-14T23:30:30.646592000Z 2026-12-14T23:30:30.646592Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=813
+
+    2026-12-14T23:30:36.571969000Z 2026-12-14T23:30:36.571969Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=480
+
+    2026-12-14T23:30:38.511838000Z 2026-12-14T23:30:38.511838Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=784
+
+    2026-12-14T23:30:39.057638000Z 2026-12-14T23:30:39.057638Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=785
+
+    2026-12-14T23:30:51.245579000Z 2026-12-14T23:30:51.245579Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=889
+
+    2026-12-14T23:30:52.110966000Z 2026-12-14T23:30:52.110966Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=800
+
+    2026-12-14T23:30:55.056989000Z 2026-12-14T23:30:55.056989Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=530
+
+    2026-12-14T23:30:56.843684000Z 2026-12-14T23:30:56.843684Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=817
+
+    2026-12-14T23:30:56.898380000Z 2026-12-14T23:30:56.898380Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=636
+
+    2026-12-14T23:30:56.996246000Z 2026-12-14T23:30:56.996246Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=412
+
+    2026-12-14T23:30:57.211859000Z 2026-12-14T23:30:57.211859Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=193
+
+    2026-12-14T23:30:57.811092000Z 2026-12-14T23:30:57.811092Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=724
+
+    2026-12-14T23:31:03.904849000Z 2026-12-14T23:31:03.904849Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=842
+
+    2026-12-14T23:31:05.992769000Z 2026-12-14T23:31:05.992769Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=410
+
+    2026-12-14T23:31:06.088802000Z 2026-12-14T23:31:06.088802Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=799
+
+    2026-12-14T23:31:06.986433000Z 2026-12-14T23:31:06.986433Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=893
+
+    2026-12-14T23:31:10.086016000Z 2026-12-14T23:31:10.086016Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=671
+
+    2026-12-14T23:31:14.940738000Z 2026-12-14T23:31:14.940738Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=723
+
+    2026-12-14T23:31:15.865460000Z 2026-12-14T23:31:15.865460Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=447
+
+    2026-12-14T23:31:20.783970000Z 2026-12-14T23:31:20.783970Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=99
+
+    2026-12-14T23:31:21.264510000Z 2026-12-14T23:31:21.264510Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=103
+
+    2026-12-14T23:31:22.383821000Z 2026-12-14T23:31:22.383821Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=364
+
+    2026-12-14T23:31:24.232355000Z 2026-12-14T23:31:24.232355Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=689
+
+    2026-12-14T23:31:25.919667000Z 2026-12-14T23:31:25.919667Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=810
+
+    2026-12-14T23:31:25.976070000Z 2026-12-14T23:31:25.976070Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=384
+
+    2026-12-14T23:31:28.118781000Z 2026-12-14T23:31:28.118781Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=771
+
+    2026-12-14T23:31:29.835686000Z 2026-12-14T23:31:29.835686Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=765
+
+    2026-12-14T23:31:32.890647000Z 2026-12-14T23:31:32.890647Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=755
+
+    2026-12-14T23:31:33.331353000Z 2026-12-14T23:31:33.331353Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=450
+
+    2026-12-14T23:31:35.342711000Z 2026-12-14T23:31:35.342711Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=221
+
+    2026-12-14T23:31:35.842283000Z 2026-12-14T23:31:35.842283Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=442
+
+    2026-12-14T23:31:36.251719000Z 2026-12-14T23:31:36.251719Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=236
+
+    2026-12-14T23:31:38.214863000Z 2026-12-14T23:31:38.214863Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=429
+
+    2026-12-14T23:31:40.608940000Z 2026-12-14T23:31:40.608940Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=260
+
+    2026-12-14T23:31:43.335437000Z 2026-12-14T23:31:43.335437Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=832
+
+    2026-12-14T23:31:46.068036000Z 2026-12-14T23:31:46.068036Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=370
+
+    2026-12-14T23:31:47.502344000Z 2026-12-14T23:31:47.502344Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=406
+
+    2026-12-14T23:31:47.960043000Z 2026-12-14T23:31:47.960043Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=284
+
+    2026-12-14T23:31:48.253880000Z 2026-12-14T23:31:48.253880Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=569
+
+    2026-12-14T23:31:49.008502000Z 2026-12-14T23:31:49.008502Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=200
+
+    2026-12-14T23:31:52.974976000Z 2026-12-14T23:31:52.974976Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=579
+
+    2026-12-14T23:31:55.257742000Z 2026-12-14T23:31:55.257742Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=614
+
+    2026-12-14T23:32:01.029863000Z 2026-12-14T23:32:01.029863Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=764
+
+    2026-12-14T23:32:02.992964000Z 2026-12-14T23:32:02.992964Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=896
+
+    2026-12-14T23:32:04.263854000Z 2026-12-14T23:32:04.263854Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=154
+
+    2026-12-14T23:32:07.291661000Z 2026-12-14T23:32:07.291661Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=339
+
+    2026-12-14T23:32:07.297152000Z 2026-12-14T23:32:07.297152Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=274
+
+    2026-12-14T23:32:08.793542000Z 2026-12-14T23:32:08.793542Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=240
+
+    2026-12-14T23:32:12.042004000Z 2026-12-14T23:32:12.042004Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=409
+
+    2026-12-14T23:32:12.200571000Z 2026-12-14T23:32:12.200571Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=746
+
+    2026-12-14T23:32:12.768868000Z 2026-12-14T23:32:12.768868Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=795
+
+    2026-12-14T23:32:14.221836000Z 2026-12-14T23:32:14.221836Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=450
+
+    2026-12-14T23:32:15.461047000Z 2026-12-14T23:32:15.461047Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=497
+
+    2026-12-14T23:32:26.410659000Z 2026-12-14T23:32:26.410659Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=628
+
+    2026-12-14T23:32:28.436660000Z 2026-12-14T23:32:28.436660Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=782
+
+    2026-12-14T23:32:28.470310000Z 2026-12-14T23:32:28.470310Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=417
+
+    2026-12-14T23:32:30.812979000Z 2026-12-14T23:32:30.812979Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=720
+
+    2026-12-14T23:32:34.771479000Z 2026-12-14T23:32:34.771479Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=384
+
+    2026-12-14T23:32:36.041245000Z 2026-12-14T23:32:36.041245Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=465
+
+    2026-12-14T23:32:36.103028000Z 2026-12-14T23:32:36.103028Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=839
+
+    2026-12-14T23:32:37.678384000Z 2026-12-14T23:32:37.678384Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=598
+
+    2026-12-14T23:32:38.299465000Z 2026-12-14T23:32:38.299465Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=690
+
+    2026-12-14T23:32:40.095966000Z 2026-12-14T23:32:40.095966Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=752
+
+    2026-12-14T23:32:40.182154000Z 2026-12-14T23:32:40.182154Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=403
+
+    2026-12-14T23:32:43.096384000Z 2026-12-14T23:32:43.096384Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=304
+
+    2026-12-14T23:32:43.903433000Z 2026-12-14T23:32:43.903433Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=242
+
+    2026-12-14T23:32:44.232161000Z 2026-12-14T23:32:44.232161Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=867
+
+    2026-12-14T23:32:51.369419000Z 2026-12-14T23:32:51.369419Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=457
+
+    2026-12-14T23:32:51.538081000Z 2026-12-14T23:32:51.538081Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=294
+
+    2026-12-14T23:32:52.509000000Z 2026-12-14T23:32:52.509000Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=875
+
+    2026-12-14T23:32:55.458119000Z 2026-12-14T23:32:55.458119Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=861
+
+    2026-12-14T23:32:55.584939000Z 2026-12-14T23:32:55.584939Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=855
+
+    2026-12-14T23:32:56.116794000Z 2026-12-14T23:32:56.116794Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=579
+
+    2026-12-14T23:32:58.357995000Z 2026-12-14T23:32:58.357995Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=586
+
+    2026-12-14T23:32:59.128664000Z 2026-12-14T23:32:59.128664Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=767
+
+    2026-12-14T23:33:03.234097000Z 2026-12-14T23:33:03.234097Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=520
+
+    2026-12-14T23:33:07.336123000Z 2026-12-14T23:33:07.336123Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=201
+
+    2026-12-14T23:33:11.299227000Z 2026-12-14T23:33:11.299227Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=619
+
+    2026-12-14T23:33:11.621239000Z 2026-12-14T23:33:11.621239Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=257
+
+    2026-12-14T23:33:16.159429000Z 2026-12-14T23:33:16.159429Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=273
+
+    2026-12-14T23:33:16.528736000Z 2026-12-14T23:33:16.528736Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=175
+
+    2026-12-14T23:33:22.121291000Z 2026-12-14T23:33:22.121291Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=251
+
+    2026-12-14T23:33:23.842998000Z 2026-12-14T23:33:23.842998Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=388
+
+    2026-12-14T23:33:24.759361000Z 2026-12-14T23:33:24.759361Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=714
+
+    2026-12-14T23:33:29.886681000Z 2026-12-14T23:33:29.886681Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=503
+
+    2026-12-14T23:33:31.945745000Z 2026-12-14T23:33:31.945745Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=682
+
+    2026-12-14T23:33:34.425759000Z 2026-12-14T23:33:34.425759Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=198
+
+    2026-12-14T23:33:34.895108000Z 2026-12-14T23:33:34.895108Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=220
+
+    2026-12-14T23:33:35.449578000Z 2026-12-14T23:33:35.449578Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=102
+
+    2026-12-14T23:33:36.710553000Z 2026-12-14T23:33:36.710553Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=557
+
+    2026-12-14T23:33:39.091708000Z 2026-12-14T23:33:39.091708Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=561
+
+    2026-12-14T23:33:51.297628000Z 2026-12-14T23:33:51.297628Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=92
+
+    2026-12-14T23:33:51.520982000Z 2026-12-14T23:33:51.520982Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=204
+
+    2026-12-14T23:33:53.088042000Z 2026-12-14T23:33:53.088042Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=866
+
+    2026-12-14T23:33:53.759039000Z 2026-12-14T23:33:53.759039Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=497
+
+    2026-12-14T23:34:01.336416000Z 2026-12-14T23:34:01.336416Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=582
+
+    2026-12-14T23:34:02.131233000Z 2026-12-14T23:34:02.131233Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=832
+
+    2026-12-14T23:34:02.425706000Z 2026-12-14T23:34:02.425706Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=87
+
+    2026-12-14T23:34:02.604186000Z 2026-12-14T23:34:02.604186Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=123
+
+    2026-12-14T23:34:10.711339000Z 2026-12-14T23:34:10.711339Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=240
+
+    2026-12-14T23:34:13.033108000Z 2026-12-14T23:34:13.033108Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=664
+
+    2026-12-14T23:34:14.105054000Z 2026-12-14T23:34:14.105054Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=825
+
+    2026-12-14T23:34:24.829954000Z 2026-12-14T23:34:24.829954Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=486
+
+    2026-12-14T23:34:29.854945000Z 2026-12-14T23:34:29.854945Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=490
+
+    2026-12-14T23:34:37.817269000Z 2026-12-14T23:34:37.817269Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=356
+
+    2026-12-14T23:34:37.982398000Z 2026-12-14T23:34:37.982398Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=838
+
+    2026-12-14T23:34:39.002507000Z 2026-12-14T23:34:39.002507Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=495
+
+    2026-12-14T23:34:41.757910000Z 2026-12-14T23:34:41.757910Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=241
+
+    2026-12-14T23:34:43.539193000Z 2026-12-14T23:34:43.539193Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=284
+
+    2026-12-14T23:34:43.758610000Z 2026-12-14T23:34:43.758610Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=578
+
+    2026-12-14T23:34:46.886396000Z 2026-12-14T23:34:46.886396Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=473
+
+    2026-12-14T23:34:47.435785000Z 2026-12-14T23:34:47.435785Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=135
+
+    2026-12-14T23:34:53.144230000Z 2026-12-14T23:34:53.144230Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=855
+
+    2026-12-14T23:34:53.756290000Z 2026-12-14T23:34:53.756290Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=617
+
+    2026-12-14T23:34:56.553984000Z 2026-12-14T23:34:56.553984Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=137
+
+    2026-12-14T23:34:59.310046000Z 2026-12-14T23:34:59.310046Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=422
+
+    2026-12-14T23:34:59.995125000Z 2026-12-14T23:34:59.995125Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=195
+
+    2026-12-14T23:35:06.344505000Z 2026-12-14T23:35:06.344505Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=182
+
+    2026-12-14T23:35:12.254157000Z 2026-12-14T23:35:12.254157Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=358
+
+    2026-12-14T23:35:14.708743000Z 2026-12-14T23:35:14.708743Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=435
+
+    2026-12-14T23:35:15.171141000Z 2026-12-14T23:35:15.171141Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=883
+
+    2026-12-14T23:35:19.008414000Z 2026-12-14T23:35:19.008414Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=301
+
+    2026-12-14T23:35:22.068661000Z 2026-12-14T23:35:22.068661Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=515
+
+    2026-12-14T23:35:23.314623000Z 2026-12-14T23:35:23.314623Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=628
+
+    2026-12-14T23:35:23.853702000Z 2026-12-14T23:35:23.853702Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=424
+
+    2026-12-14T23:35:26.887858000Z 2026-12-14T23:35:26.887858Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=355
+
+    2026-12-14T23:35:28.809583000Z 2026-12-14T23:35:28.809583Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=695
+
+    2026-12-14T23:35:29.757026000Z 2026-12-14T23:35:29.757026Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=300
+
+    2026-12-14T23:35:35.856623000Z 2026-12-14T23:35:35.856623Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=614
+
+    2026-12-14T23:35:38.465756000Z 2026-12-14T23:35:38.465756Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=463
+
+    2026-12-14T23:35:48.744226000Z 2026-12-14T23:35:48.744226Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=403
+
+    2026-12-14T23:35:51.610806000Z 2026-12-14T23:35:51.610806Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=575
+
+    2026-12-14T23:35:54.027564000Z 2026-12-14T23:35:54.027564Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=269
+
+    2026-12-14T23:35:54.385250000Z 2026-12-14T23:35:54.385250Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=421
+
+    2026-12-14T23:35:56.073196000Z 2026-12-14T23:35:56.073196Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=649
+
+    2026-12-14T23:35:56.573785000Z 2026-12-14T23:35:56.573785Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=357
+
+    2026-12-14T23:36:02.268731000Z 2026-12-14T23:36:02.268731Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=280
+
+    2026-12-14T23:36:09.487059000Z 2026-12-14T23:36:09.487059Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=698
+
+    2026-12-14T23:36:12.577791000Z 2026-12-14T23:36:12.577791Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=639
+
+    2026-12-14T23:36:14.459117000Z 2026-12-14T23:36:14.459117Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=81
+
+    2026-12-14T23:36:16.872601000Z 2026-12-14T23:36:16.872601Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=99
+
+    2026-12-14T23:36:19.321198000Z 2026-12-14T23:36:19.321198Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=840
+
+    2026-12-14T23:36:19.331813000Z 2026-12-14T23:36:19.331813Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=610
+
+    2026-12-14T23:36:22.042313000Z 2026-12-14T23:36:22.042313Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=137
+
+    2026-12-14T23:36:23.924865000Z 2026-12-14T23:36:23.924865Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=388
+
+    2026-12-14T23:36:24.559641000Z 2026-12-14T23:36:24.559641Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=156
+
+    2026-12-14T23:36:25.469920000Z 2026-12-14T23:36:25.469920Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=763
+
+    2026-12-14T23:36:32.320349000Z 2026-12-14T23:36:32.320349Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=388
+
+    2026-12-14T23:36:32.665342000Z 2026-12-14T23:36:32.665342Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=258
+
+    2026-12-14T23:36:34.689584000Z 2026-12-14T23:36:34.689584Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=422
+
+    2026-12-14T23:36:34.858165000Z 2026-12-14T23:36:34.858165Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=655
+
+    2026-12-14T23:36:36.296189000Z 2026-12-14T23:36:36.296189Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=497
+
+    2026-12-14T23:36:44.365875000Z 2026-12-14T23:36:44.365875Z  INFO dynamo.vllm.handlers: decode finished itl_ms=19 output_tokens=863
+
+    2026-12-14T23:36:46.668960000Z 2026-12-14T23:36:46.668960Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=296
+
+    2026-12-14T23:37:00.673751000Z 2026-12-14T23:37:00.673751Z  INFO dynamo.vllm.handlers: decode finished itl_ms=25 output_tokens=656
+
+    2026-12-14T23:37:05.499924000Z 2026-12-14T23:37:05.499924Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=787
+
+    2026-12-14T23:37:05.602420000Z 2026-12-14T23:37:05.602420Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=683
+
+    2026-12-14T23:37:06.096979000Z 2026-12-14T23:37:06.096979Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=878
+
+    2026-12-14T23:37:08.551141000Z 2026-12-14T23:37:08.551141Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=538
+
+    2026-12-14T23:37:09.917387000Z 2026-12-14T23:37:09.917387Z  INFO dynamo.vllm.handlers: decode finished itl_ms=24 output_tokens=484
+
+    2026-12-14T23:37:12.077229000Z 2026-12-14T23:37:12.077229Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=765
+
+    2026-12-14T23:37:12.113455000Z 2026-12-14T23:37:12.113455Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=150
+
+    2026-12-14T23:37:13.113557000Z 2026-12-14T23:37:13.113557Z  INFO dynamo.vllm.handlers: decode finished itl_ms=27 output_tokens=364
+
+    2026-12-14T23:37:14.563055000Z 2026-12-14T23:37:14.563055Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=540
+
+    2026-12-14T23:37:14.715713000Z 2026-12-14T23:37:14.715713Z  INFO dynamo.vllm.handlers: decode finished itl_ms=23 output_tokens=398
+
+    2026-12-14T23:37:16.461743000Z 2026-12-14T23:37:16.461743Z  INFO dynamo.vllm.handlers: decode finished itl_ms=21 output_tokens=432
+
+    2026-12-14T23:37:17.824983000Z 2026-12-14T23:37:17.824983Z  INFO dynamo.vllm.handlers: decode finished itl_ms=26 output_tokens=461
+
+    2026-12-14T23:37:18.429790000Z 2026-12-14T23:37:18.429790Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=125
+
+    2026-12-14T23:37:19.359271000Z 2026-12-14T23:37:19.359271Z  INFO dynamo.vllm.handlers: decode finished itl_ms=22 output_tokens=422
+
+    2026-12-14T23:37:21.232129000Z 2026-12-14T23:37:21.232129Z  INFO dynamo.vllm.handlers: decode finished itl_ms=20 output_tokens=742
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    matches:
+      $containsWhere:
+        category: cuda
+        workload: llama70b-disagg-vllmdecodeworker

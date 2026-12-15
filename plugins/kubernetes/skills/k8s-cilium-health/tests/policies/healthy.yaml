@@ -1,0 +1,164 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-215/namespaces/tenant-halberd
+inputs:
+  cidr: 100.64.10.5
+now: '2026-12-14T23:26:38.335Z'
+calls:
+- argv:
+  - kubectl
+  - get
+  - ciliumnetworkpolicies.cilium.io
+  - -n
+  - tenant-halberd
+  - -o
+  - json
+  rc: 0
+  stdout: "{\n    \"apiVersion\": \"v1\",\n    \"items\": [\n        {\n            \"apiVersion\": \"cilium.io/v2\",\n  \
+    \          \"kind\": \"CiliumNetworkPolicy\",\n            \"metadata\": {\n                \"creationTimestamp\": \"\
+    2026-08-12T09:30:00Z\",\n                \"name\": \"allow-bnk-snat\",\n                \"namespace\": \"tenant-halberd\"\
+    ,\n                \"resourceVersion\": \"6659674\",\n                \"uid\": \"8b1072cb-f077-bb1a-1443-c70f8da4e1a9\"\
+    \n            },\n            \"spec\": {\n                \"description\": \"Halberd's dedicated endpoint and MCP server,\
+    \ from Halberd's BNK SNAT pool only\",\n                \"endpointSelector\": {},\n                \"ingress\": [\n  \
+    \                  {\n                        \"fromCIDR\": [\n                            \"100.64.10.0/28\"\n      \
+    \                  ],\n                        \"toPorts\": [\n                            {\n                       \
+    \         \"ports\": [\n                                    {\n                                        \"port\": \"8000\"\
+    ,\n                                        \"protocol\": \"TCP\"\n                                    },\n           \
+    \                         {\n                                        \"port\": \"8080\",\n                           \
+    \             \"protocol\": \"TCP\"\n                                    }\n                                ]\n      \
+    \                      }\n                        ]\n                    }\n                ]\n            },\n      \
+    \      \"status\": {\n                \"conditions\": [\n                    {\n                        \"lastTransitionTime\"\
+    : \"2026-11-28T20:41:07Z\",\n                        \"message\": \"Policy validation succeeded\",\n                 \
+    \       \"observedGeneration\": 1,\n                        \"reason\": \"Valid\",\n                        \"status\"\
+    : \"True\",\n                        \"type\": \"Valid\"\n                    }\n                ]\n            }\n  \
+    \      }\n    ],\n    \"kind\": \"List\",\n    \"metadata\": {\n        \"resourceVersion\": \"\"\n    }\n}\n"
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - ciliumclusterwidenetworkpolicies.cilium.io
+  - -o
+  - json
+  rc: 0
+  stdout: "{\n    \"apiVersion\": \"v1\",\n    \"items\": [\n        {\n            \"apiVersion\": \"cilium.io/v2\",\n  \
+    \          \"kind\": \"CiliumClusterwideNetworkPolicy\",\n            \"metadata\": {\n                \"creationTimestamp\"\
+    : \"2026-08-04T15:00:00Z\",\n                \"name\": \"egress-fqdn-allowlist\",\n                \"resourceVersion\"\
+    : \"6907670\",\n                \"uid\": \"d2108cac-c3f1-d9d6-73ec-dd2362edc5eb\"\n            },\n            \"spec\"\
+    : {\n                \"description\": \"Platform namespaces may only reach these external names\",\n                \"\
+    egress\": [\n                    {\n                        \"toEndpoints\": [\n                            {\n      \
+    \                          \"matchLabels\": {\n                                    \"k8s-app\": \"kube-dns\",\n      \
+    \                              \"k8s:io.kubernetes.pod.namespace\": \"kube-system\"\n                                }\n\
+    \                            }\n                        ],\n                        \"toPorts\": [\n                 \
+    \           {\n                                \"ports\": [\n                                    {\n                 \
+    \                       \"port\": \"53\",\n                                        \"protocol\": \"ANY\"\n           \
+    \                         }\n                                ],\n                                \"rules\": {\n      \
+    \                              \"dns\": [\n                                        {\n                               \
+    \             \"matchPattern\": \"*\"\n                                        }\n                                   \
+    \ ]\n                                }\n                            }\n                        ]\n                   \
+    \ },\n                    {\n                        \"toFQDNs\": [\n                            {\n                 \
+    \               \"matchName\": \"product.apis.f5.com\"\n                            },\n                            {\n\
+    \                                \"matchName\": \"repo.f5.com\"\n                            },\n                    \
+    \        {\n                                \"matchName\": \"nvcr.io\"\n                            },\n             \
+    \               {\n                                \"matchPattern\": \"*.ngc.nvidia.com\"\n                          \
+    \  },\n                            {\n                                \"matchName\": \"huggingface.co\"\n            \
+    \                },\n                            {\n                                \"matchPattern\": \"*.hf.co\"\n  \
+    \                          }\n                        ],\n                        \"toPorts\": [\n                   \
+    \         {\n                                \"ports\": [\n                                    {\n                   \
+    \                     \"port\": \"443\",\n                                        \"protocol\": \"TCP\"\n            \
+    \                        }\n                                ]\n                            }\n                       \
+    \ ]\n                    },\n                    {\n                        \"toEntities\": [\n                      \
+    \      \"cluster\"\n                        ]\n                    }\n                ],\n                \"endpointSelector\"\
+    : {\n                    \"matchExpressions\": [\n                        {\n                            \"key\": \"k8s:io.kubernetes.pod.namespace\"\
+    ,\n                            \"operator\": \"In\",\n                            \"values\": [\n                    \
+    \            \"f5-cne-core\",\n                                \"f5-bnk\",\n                                \"gpu-operator\"\
+    ,\n                                \"nim-operator\",\n                                \"nim-shared\",\n              \
+    \                  \"dynamo-system\"\n                            ]\n                        }\n                    ]\n\
+    \                }\n            },\n            \"status\": {\n                \"conditions\": [\n                   \
+    \ {\n                        \"lastTransitionTime\": \"2026-11-28T20:41:07Z\",\n                        \"message\": \"\
+    Policy validation succeeded\",\n                        \"observedGeneration\": 1,\n                        \"reason\"\
+    : \"Valid\",\n                        \"status\": \"True\",\n                        \"type\": \"Valid\"\n           \
+    \         }\n                ]\n            }\n        }\n    ],\n    \"kind\": \"List\",\n    \"metadata\": {\n     \
+    \   \"resourceVersion\": \"\"\n    }\n}\n"
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - ciliumendpoints.cilium.io
+  - -n
+  - tenant-halberd
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:status.state="}{.status.state}{"\n"}{"j:status.identity="}{.status.identity}{"\n"}{"j:status.policy="}{.status.policy}{"\n"}{"j:status.networking.addressing="}{.status.networking.addressing}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=claims-mcp-server-p5bsh59tsw-8mr9s
+
+    s:metadata.namespace=tenant-halberd
+
+    s:status.state=ready
+
+    j:status.identity={"id":45973,"labels":["k8s:app=claims-mcp-server","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=claims-mcp-server","k8s:io.kubernetes.pod.namespace=tenant-halberd"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.196.174"}]
+
+    @
+
+    s:metadata.name=claims-mcp-server-p5bsh59tsw-vb62c
+
+    s:metadata.namespace=tenant-halberd
+
+    s:status.state=ready
+
+    j:status.identity={"id":45973,"labels":["k8s:app=claims-mcp-server","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=claims-mcp-server","k8s:io.kubernetes.pod.namespace=tenant-halberd"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.83.165"}]
+
+    @
+
+    s:metadata.name=halberd-claims-assistant-lbdxpc7bzt-9lxxm
+
+    s:metadata.namespace=tenant-halberd
+
+    s:status.state=ready
+
+    j:status.identity={"id":15692,"labels":["k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=halberd-claims-assistant","k8s:app=halberd-claims-assistant","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=halberd-claims-assistant","k8s:io.kubernetes.pod.namespace=tenant-halberd"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.40.17"}]
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - ciliumcidrgroups.cilium.io
+  - -o
+  - json
+  rc: 0
+  stdout: "{\n    \"apiVersion\": \"v1\",\n    \"items\": [],\n    \"kind\": \"List\",\n    \"metadata\": {\n        \"resourceVersion\"\
+    : \"\"\n    }\n}\n"
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    counts:
+      policies: 2
+      invalid: 0
+    policies:
+      $containsWhere:
+        name: allow-bnk-snat
+        valid: true
+        admitsCidrIngress: true
+        selectedEndpointCount: 3

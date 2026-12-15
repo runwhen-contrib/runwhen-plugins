@@ -1,0 +1,144 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: kubernetes/kubeconfig
+  timeout: 60s
+settings:
+  maxItems:
+    type: integer
+    default: 200
+    min: 1
+    max: 5000
+    description: Most entries any list output returns (most relevant first); counts are taken before the cut
+  operatorNamespace:
+    type: string
+    default: gpu-operator
+    description: Namespace of the GPU Operator and its operands (operator-status uses the ClusterPolicy's own status.namespace when it has one)
+  operatorDeployment:
+    type: string
+    default: gpu-operator
+    description: Name of the GPU Operator's Deployment
+  gpuResource:
+    type: string
+    default: nvidia.com/gpu
+    description: The extended resource the device plugin advertises (nvidia.com/gpu unless MIG or renaming is in use)
+  dcgmExporterDaemonSet:
+    type: string
+    default: nvidia-dcgm-exporter
+    description: The dcgm-exporter DaemonSet dcgm-metrics reads
+  dcgmExporterPort:
+    type: integer
+    default: 9400
+    min: 1
+    max: 65535
+    description: dcgm-exporter's metrics port in the pod
+  temperatureCelsius:
+    type: number
+    default: 85
+    description: A GPU at or above this temperature has atOrAboveTemperature true in dcgm-metrics
+  driverDaemonSet:
+    type: string
+    default: nvidia-driver-daemonset
+    description: The DaemonSet nvidia-smi runs in (the operator-managed driver)
+  nvidiaSmiContainer:
+    type: string
+    default: nvidia-driver-ctr
+    description: The container of driverDaemonSet's pods that has nvidia-smi
+  maxNodes:
+    type: integer
+    default: 50
+    min: 1
+    max: 1000
+    description: Most GPU nodes nvidia-smi asks in one run; the rest are listed and not asked
+tasks:
+  - name: operator-status
+    title: GPU Operator status
+    description: >-
+      The ClusterPolicy's state and Ready condition, which operands it enables and at which
+      version (driver, toolkit, device plugin, DCGM, DCGM exporter, GPU Feature Discovery, MIG
+      manager, validator, ...), any NVIDIADriver objects with their state, the gpu-operator
+      Deployment, and every DaemonSet in the operator namespace with its operand and desired,
+      ready, updated and unavailable counts, unavailable first. A node target also lists the
+      operand pods on that node (ready, restarts, waiting reason, last termination).
+    script: scripts/operator_status.py
+    tags: [gpu, nvidia, gpu-operator, clusterpolicy]
+    readOnly: true
+    permissions:
+      - { apiGroups: [nvidia.com], resources: [clusterpolicies, nvidiadrivers], verbs: [list] }
+      - { apiGroups: [apps], resources: [daemonsets], verbs: [list] }
+      - { apiGroups: [apps], resources: [deployments], verbs: [get] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+    outputs:
+      clusterPolicy: { schema: ./schemas/cluster-policy.v1.json, description: "State, Ready condition, operands enabled and versions; null when no ClusterPolicy exists" }
+      drivers: { schema: ./schemas/drivers.v1.json, description: "NVIDIADriver objects; applicable false without the CRD" }
+      operator: { schema: ./schemas/workload.v1.json, description: "The gpu-operator Deployment's replica counts; null when absent" }
+      operands: { schema: ./schemas/operands.v1.json, description: "Each operand DaemonSet with its counts, unavailable first" }
+      pods: { schema: ./schemas/pods.v1.json, description: "Operand pods on the target node; null for a cluster target" }
+      counts: { schema: ./schemas/operator-counts.v1.json, description: "ClusterPolicies, operands, operands not fully ready, the operator namespace" }
+
+  - name: gpu-nodes
+    title: GPU nodes, capacity and requests
+    description: >-
+      For every GPU node (labelled nvidia.com/gpu.present or with nvidia.com/gpu capacity), or the
+      target node: nvidia.com/gpu capacity against allocatable (allocatable below capacity is a GPU
+      the device plugin marked unhealthy), the GPU Feature Discovery labels (gpu.count, product,
+      family, memory, driver and CUDA versions, MIG config), Ready, cordon and taints, and the GPUs
+      the node's pods request with the pods that hold them and what is left free. pendingGpuPods
+      lists pods that ask for GPUs and are not scheduled, with the scheduler's reason (Insufficient
+      nvidia.com/gpu, an untolerated taint).
+    script: scripts/gpu_nodes.py
+    tags: [gpu, nodes, capacity, scheduling]
+    readOnly: true
+    permissions:
+      - { apiGroups: [""], resources: [nodes], verbs: [get, list] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+    outputs:
+      nodes: { schema: ./schemas/gpu-nodes.v1.json, description: "GPU nodes: capacity vs allocatable, GFD labels, requested and free GPUs, nodes below capacity first" }
+      pendingGpuPods: { schema: ./schemas/pending-gpu-pods.v1.json, description: "Unscheduled pods asking for GPUs and the scheduler's message" }
+      counts: { schema: ./schemas/node-counts.v1.json, description: "GPU totals before the cut" }
+
+  - name: dcgm-metrics
+    title: DCGM exporter metrics per GPU
+    description: >-
+      Reads /metrics from each dcgm-exporter pod (the target node's for a node target) through the
+      API server's pod proxy (no exec, no port-forward, no redirect followed) and reports per GPU
+      the last Xid error, GPU and memory temperature, power, utilisation, framebuffer used and
+      free, volatile ECC errors, remapped rows, PCIe replays and clocks as the exporter publishes
+      them, with the pod using the GPU when the exporter maps pods. Per node it compares the GPUs
+      reported with GPU Feature Discovery's nvidia.com/gpu.count: a GPU that fell off the bus stops
+      being exported. Fields an exporter does not publish (its counters CSV) are null.
+    script: scripts/dcgm_metrics.py
+    timeout: 120s
+    tags: [gpu, dcgm, xid, ecc, temperature, metrics]
+    readOnly: true
+    permissions:
+      - { apiGroups: [apps], resources: [daemonsets], verbs: [get] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/proxy], verbs: [get] }
+      - { apiGroups: [""], resources: [nodes], verbs: [get, list] }
+    outputs:
+      gpus: { schema: ./schemas/dcgm-gpus.v1.json, description: "Per GPU: Xid, temperatures, power, utilisation, memory, ECC and remap counters; Xid or uncorrectable errors first" }
+      nodes: { schema: ./schemas/dcgm-nodes.v1.json, description: "Per exporter: GPUs expected and reported, and the missing GPU indices" }
+      counts: { schema: ./schemas/dcgm-counts.v1.json, description: "Exporters, GPUs, missing GPUs, GPUs with an Xid, uncorrectable errors or high temperature" }
+
+  - name: nvidia-smi
+    title: nvidia-smi on each GPU node
+    description: >-
+      Runs nvidia-smi --query-gpu (index, PCI bus id, UUID, name, temperature, power, utilisation,
+      memory used and total, uncorrected volatile ECC errors) in the operator-managed driver pod of
+      each GPU node (the target node's for a node target, at most maxNodes) and reports the GPUs it
+      lists and the ones it could not reach (Unable to determine the device handle ...: a GPU the
+      driver lost, as after Xid 79), against GPU Feature Discovery's nvidia.com/gpu.count. Nodes
+      with an unreachable GPU come first. Needs pods/exec in the operator namespace.
+    script: scripts/nvidia_smi.py
+    timeout: 120s
+    tags: [gpu, nvidia-smi, xid, driver]
+    readOnly: true
+    permissions:
+      - { apiGroups: [apps], resources: [daemonsets], verbs: [get] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/exec], verbs: [create, get] }
+      - { apiGroups: [""], resources: [nodes], verbs: [get, list] }
+    outputs:
+      nodes: { schema: ./schemas/smi-nodes.v1.json, description: "Per GPU node: the GPUs nvidia-smi lists and the ones it cannot reach, unreachable first" }
+      counts: { schema: ./schemas/smi-counts.v1.json, description: "Pods, nodes asked, GPUs listed and unreachable" }
