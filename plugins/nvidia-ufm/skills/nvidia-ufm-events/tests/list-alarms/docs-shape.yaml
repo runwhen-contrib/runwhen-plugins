@@ -1,0 +1,58 @@
+# Hand-written from https://networking-docs.nvidia.com/ufmenterpriserestapi/6.26.1/alarms-rest-api (the documented answer: event_type, event_count, a counter name);
+# no live system was used. `rwtask test` replays this file.
+resource: nvidia-ufm/connections/acme-ufm
+inputs:
+  minSeverity: Warning
+now: '2026-12-14T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%UFM_API_URL'
+  - --variable
+  - '%UFM_AUTH'
+  - --expand-url
+  - '{{UFM_API_URL:trim}}/app/alarms'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{UFM_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    [{"id": 2, "type": "Switch", "name": "System Module Error", "description": "Module status FAULT", "event_type": 394, "duration": "0 s", "reason": "Module PS 1 on sw-ufm-qm01(10.209.224.32) status is fatal", "severity": "Critical", "timestamp": "2026-12-14 11:52:10", "counter": "N/A", "event_count": 459, "object_name": "0c42a1030079a66c", "object_path": "Switch: sw-ufm-qm01"}, {"id": 3, "type": "IBPort", "name": "Link HW Error", "description": "Link Downed", "event_type": 112, "duration": "0 s", "reason": "Link-Downed counter delta threshold exceeded. Threshold is 0, calculated delta is 2. Peer info: default / Switch: sw-ufm-qm01 / 35.", "severity": "Warning", "timestamp": "2026-12-14 11:58:51", "counter": "Infiniband_LinkDowned", "event_count": 2, "object_name": "b8599f03000a7768_1", "object_path": "Computer: r-ufm77 / mlx5_0"}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alarms:
+      total: 2
+      bySeverity:
+        Critical: 1
+        Warning: 1
+      items:
+        $contains:
+        - id: '2'
+          name: System Module Error
+          objectType: Switch
+          systemName: sw-ufm-qm01
+          eventType: '394'
+          eventCount: 459
+          counterName: null
+        - id: '3'
+          name: Link HW Error
+          objectType: IBPort
+          objectName: b8599f03000a7768_1
+          systemName: r-ufm77
+          eventType: '112'
+          eventCount: 2
+          counterName: Infiniband_LinkDowned
+          timestamp: '2026-12-14T11:58:51Z'

@@ -1,0 +1,18 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: nvidia-ufm/rest, timeout: 60s }
+tasks:
+  - name: poll-alarms
+    title: Poll alarms raised, recurring or cleared since the cursor
+    description: Reads UFM's open alarms (GET app/alarms, not paged) and diffs them against the cursor's alarm ids and event counts. Emits created for an alarm the last poll did not see (version its last occurrence and event count), updated for a known alarm whose event count grew, and closed for a known alarm that left the list, oldest first, at most 500. With no cursor it remembers the open alarms and emits nothing, so a new subscription starts from the present. self is always false (the plugin never writes). Read-only.
+    script: scripts/poll_alarms.py
+    tags: [alarm, event]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { route: /app/alarms, method: GET }
+    inputs:
+      cursor: { type: string, default: "", description: "The opaque cursor the previous run returned (the poll time and the open alarm ids with their event counts); empty on the first run" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope per alarm raised, recurring or cleared, oldest first" }
+      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor for the next run" }

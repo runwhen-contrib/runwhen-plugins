@@ -1,0 +1,91 @@
+# Hand-written from https://networking-docs.nvidia.com/ufmenterpriserestapi/6.26.1/systems-rest-api and https://networking-docs.nvidia.com/ufmenterpriserestapi/6.26.1/ports-rest-api: UFM documents Get System by Name as a
+# one-item list (rw-sut answers an object) and ports with N/A for missing values; no live system was used. `rwtask test` replays this file.
+resource: nvidia-ufm/connections/acme-ufm
+inputs:
+  system: '0x248A070300F88FE0'
+now: '2026-12-14T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%UFM_API_URL'
+  - --variable
+  - '%UFM_AUTH'
+  - --expand-url
+  - '{{UFM_API_URL:trim}}/resources/systems/248a070300f88fe0'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{UFM_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    [{"cpus_number": 0, "ip": "fcfc:fcfc:209:36:268a:7ff:fea0:5234", "ram": 0, "fw_version": "15.2000.2046", "mirroring_template": false, "cpu_speed": 0, "is_manual_ip": true, "technology": "EDR", "psid": "MT_2630110032", "guid": "248a070300f88fe0", "severity": "Critical", "script": "N/A", "capabilities": ["ssh", "sysinfo", "reboot", "mirroring", "sw_upgrade", "Provisioning"], "state": "active", "role": "tor", "type": "switch", "sm_mode": "noSM", "vendor": "Mellanox", "description": "MSB7800", "has_ufm_agent": false, "server_operation_mode": "Switch", "groups": ["1U_Switches", "Switches", "Alarmed_Devices"], "total_alarms": 1, "uptime": "11d 10h 8m 11s", "temperature": "45", "system_name": "switch-ec4034", "sw_version": "3.8.1991-02-X86_64", "system_guid": "248a070300f88fe0", "name": "248a070300f88fe0", "url": "", "modules": ["248a070300f88fe8"], "cpu_type": "any", "is_managed": true, "model": "MSB7800", "ports": ["248a070300f88fe0_31", "248a070300f88fe0_1"]}]
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%UFM_API_URL'
+  - --variable
+  - '%UFM_AUTH'
+  - --expand-url
+  - '{{UFM_API_URL:trim}}/resources/ports?system=248a070300f88fe0'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{UFM_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    [{"description": "Switch IB Port", "number": 1, "external_number": 1, "physical_state": "Link Up", "path": "default(5) / Switch: switch-ec4034 / 1", "tier": 3, "high_ber_severity": "Critical", "lid": 34, "mirror": "disable", "logical_state": "Active", "capabilities": ["reset", "healthy_operations", "disable", "get_cables_info"], "mtu": 4096, "peer_port_dname": "HCA-1/1", "severity": "Critical", "active_speed": "EDR", "enabled_speed": ["FDR", "EDR"], "supported_speed": ["FDR", "EDR"], "active_width": "4x", "enabled_width": ["1x", "4x"], "supported_width": ["1x", "4x"], "dname": "1", "peer_node_name": "r-dcs96", "peer": "1070fd030071aa4e_1", "peer_node_guid": "1070fd030071aa4e", "systemID": "248a070300f88fe0", "node_description": "switch-ec4034:1", "label": "N/A", "name": "248a070300f88fe0_1", "module": "N/A", "peer_lid": 4, "peer_guid": "1070fd030071aa4e", "peer_node_description": "N/A", "guid": "248a070300f88fe0", "system_name": "switch-ec4034", "system_ip": "10.209.37.10", "peer_ip": "N/A", "system_capabilities": ["ssh", "sysinfo"], "system_mirroring_template": false, "hw_technology": null}, {"description": "Switch IB Port", "number": 31, "external_number": 31, "physical_state": "Polling", "path": "default(5) / Switch: switch-ec4034 / 31", "tier": 3, "high_ber_severity": "N/A", "lid": 34, "mirror": "disable", "logical_state": "Down", "capabilities": ["reset", "healthy_operations", "disable", "get_cables_info"], "mtu": 4096, "peer_port_dname": "N/A", "severity": "Info", "active_speed": null, "enabled_speed": ["FDR", "EDR"], "supported_speed": ["FDR", "EDR"], "active_width": null, "enabled_width": ["1x", "4x"], "supported_width": ["1x", "4x"], "dname": "31", "peer_node_name": "N/A", "peer": "N/A", "peer_node_guid": "N/A", "systemID": "248a070300f88fe0", "node_description": "switch-ec4034:31", "label": "N/A", "name": "248a070300f88fe0_31", "module": "N/A", "peer_lid": "N/A", "peer_guid": "N/A", "peer_node_description": "N/A", "guid": "248a070300f88fe0", "system_name": "switch-ec4034", "system_ip": "10.209.37.10", "peer_ip": "N/A", "system_capabilities": ["ssh", "sysinfo"], "system_mirroring_template": false, "hw_technology": null}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    system:
+      name: 248a070300f88fe0
+      systemName: switch-ec4034
+      type: switch
+      severity: Critical
+      totalAlarms: 1
+      temperature: '45'
+      uptime: 11d 10h 8m 11s
+      portCount: 2
+      ports:
+        total: 2
+        omitted: 0
+        highBer: 1
+        byLogicalState:
+          Active: 1
+          Down: 1
+        bySeverity:
+          Critical: 1
+          Info: 1
+        items:
+          $contains:
+          - name: 248a070300f88fe0_1
+            highBerSeverity: Critical
+            peer: 1070fd030071aa4e_1
+            peerGuid: 1070fd030071aa4e
+          - name: 248a070300f88fe0_31
+            logicalState: Down
+            physicalState: Polling
+            activeSpeed: null
+            peer: null
+            peerGuid: ''
+            peerNodeName: null

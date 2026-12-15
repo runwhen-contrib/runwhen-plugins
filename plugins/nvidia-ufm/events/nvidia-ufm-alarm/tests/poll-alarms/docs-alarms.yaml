@@ -1,0 +1,89 @@
+# Hand-written from https://networking-docs.nvidia.com/ufmenterpriserestapi/6.26.1/alarms-rest-api (the documented answer: event_type, event_count, counter as a
+# counter name, object_path with Switch:/Computer:), so the poll is shown on UFM's documented shape as well as
+# rw-sut's. The cursor knew alarm 3 with one occurrence: 2 is created, 3 updated (event_count 2), 7 closed.
+# no live system was used. `rwtask test` replays this file.
+resource: nvidia-ufm/connections/acme-ufm
+inputs:
+  cursor: '{"v":1,"at":1797335940000,"open":{"3":1,"7":4}}'
+now: '2026-12-14T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%UFM_API_URL'
+  - --variable
+  - '%UFM_AUTH'
+  - --expand-url
+  - '{{UFM_API_URL:trim}}/app/alarms'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{UFM_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    [{"id": 2, "type": "Switch", "name": "System Module Error", "description": "Module status FAULT", "event_type": 394, "duration": "0 s", "reason": "Module PS 1 on sw-ufm-qm01(10.209.224.32) status is fatal", "severity": "Critical", "timestamp": "2026-12-14 11:52:10", "counter": "N/A", "event_count": 459, "object_name": "0c42a1030079a66c", "object_path": "Switch: sw-ufm-qm01"}, {"id": 3, "type": "IBPort", "name": "Link HW Error", "description": "Link Downed", "event_type": 112, "duration": "0 s", "reason": "Link-Downed counter delta threshold exceeded. Threshold is 0, calculated delta is 2. Peer info: default / Switch: sw-ufm-qm01 / 35.", "severity": "Warning", "timestamp": "2026-12-14 11:58:51", "counter": "Infiniband_LinkDowned", "event_count": 2, "object_name": "b8599f03000a7768_1", "object_path": "Computer: r-ufm77 / mlx5_0"}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - subject:
+          type: alarm
+          key: '2'
+          external_id: '2'
+          title: 'System Module Error: Switch: sw-ufm-qm01'
+          state: open
+        kind: created
+        self: false
+        version: 2026-12-14T11:52:10Z#000459
+        match:
+          severity: Critical
+          objectType: Switch
+          objectName: 0c42a1030079a66c
+          systemName: sw-ufm-qm01
+          alarmName: System Module Error
+          eventType: '394'
+      - subject:
+          type: alarm
+          key: '3'
+          external_id: '3'
+          title: 'Link HW Error: Computer: r-ufm77 / mlx5_0'
+          state: open
+        kind: updated
+        self: false
+        version: 2026-12-14T11:58:51Z#000002
+        match:
+          severity: Warning
+          objectType: IBPort
+          objectName: b8599f03000a7768_1
+          systemName: r-ufm77
+          alarmName: Link HW Error
+          eventType: '112'
+        payload:
+          counterName: Infiniband_LinkDowned
+          eventCount: 2
+      - subject:
+          type: alarm
+          key: '7'
+          external_id: '7'
+          title: alarm 7
+          state: cleared
+        kind: closed
+        self: false
+        version: 2026-12-14T12:00:00Z#cleared
+        match: {}
+        payload:
+          id: '7'
+          state: cleared
+          eventCount: 4
+    nextCursor: '{"v":1,"at":1797249600000,"open":{"3":2,"2":459}}'

@@ -1,0 +1,52 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: nvidia-ufm/rest, timeout: 60s }
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most alarms or events a list returns" }
+tasks:
+  - name: list-alarms
+    title: List open alarms
+    description: Lists the fabric's open alarms (GET app/alarms, optionally of one device), optionally at a severity or worse or of one object type, worst and newest first, with name, severity, object, system, reason, event count and time, and counts by severity and name. Use it for "what is UFM alarming on now". Read-only.
+    script: scripts/list_alarms.py
+    tags: [alarm]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { route: /app/alarms, method: GET }
+    inputs:
+      minSeverity: { type: string, default: "", description: "Only alarms at this severity or worse: Info, Warning, Minor, Major or Critical" }
+      device: { type: string, default: "", description: "Only this device's alarms: a system GUID (UFM's device_id filter)" }
+      objectType: { type: string, default: "", description: "Only this object type: IBPort, Port, Switch, Computer, Grid, ..." }
+    outputs:
+      alarms: { schema: ./schemas/alarms.v1.json, description: "total, omitted, bySeverity, byName and items: id, name, severity, object type, name and path, system, reason, event type and count, times" }
+  - name: get-alarm
+    title: Get an alarm
+    description: Reads one alarm by its id (GET app/alarms/<id>) with its object, system, reason, event count and times. Use it when an alarm.changed event or a person names an alarm id. Read-only.
+    script: scripts/get_alarm.py
+    tags: [alarm]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { route: /app/alarms/<alarm_id>, method: GET }
+    inputs:
+      alarm: { type: string, description: "UFM's alarm id, a number (an alarm.changed event's subject key)" }
+    outputs:
+      alarm: { schema: ./schemas/alarm.v1.json, description: "The alarm as in list-alarms" }
+  - name: list-events
+    title: List recent events
+    description: Lists UFM's event log (GET app/events, filtered on the server by severity, object name, object type and category), newest first, within since (default the last 24 hours) and optionally at a severity or worse, with name, severity, category, object, system, description and time, and counts by severity and name. Use it for "when did this port go down", "what did UFM log in the last hour". Read-only.
+    script: scripts/list_events.py
+    tags: [event]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { route: /app/events, method: GET }
+    inputs:
+      severity: { type: string, default: "", description: "Exactly this severity (filtered by UFM): Info, Warning, Minor, Major or Critical" }
+      minSeverity: { type: string, default: "", description: "This severity or worse (filtered here)" }
+      objectName: { type: string, default: "", description: "Only events on this object: a port name (<node GUID>_<port>) or a system GUID" }
+      objectType: { type: string, default: "", description: "Only this object type: Port, IBPort, Switch, Computer, Grid, Site, ..." }
+      category: { type: string, default: "", description: "Only this category: Fabric, Hardware, Fabric Notification, Communication Error, ..." }
+      since: { type: string, default: "24h", description: "How far back: a duration (2h, 30m, 7d) or an ISO time; empty for every event UFM keeps" }
+    outputs:
+      events: { schema: ./schemas/events.v1.json, description: "total, omitted, since, bySeverity, byName and items: id, name, severity, category, object type, name and path, system, event type, description, time" }

@@ -1,0 +1,59 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system ufm, scenario healthy), bound by hand with the access-token method., right after the
+# ib-rail scenario was switched off). The cursor knew both alarms open; UFM lists none, so both are closed.
+# `rwtask test` replays this file.
+resource: nvidia-ufm/connections/sut-215-ufm
+inputs:
+  cursor: '{"v":1,"at":1797292236000,"open":{"57860":3,"41903":1}}'
+now: '2026-12-14T23:51:04.664Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%UFM_API_URL'
+  - --variable
+  - '%UFM_AUTH'
+  - --expand-url
+  - '{{UFM_API_URL:trim}}/app/alarms'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{UFM_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    []
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - subject:
+          type: alarm
+          key: '41903'
+          state: cleared
+        kind: closed
+        self: false
+        payload:
+          id: '41903'
+          state: cleared
+          eventCount: 1
+      - subject:
+          type: alarm
+          key: '57860'
+          state: cleared
+        kind: closed
+        self: false
+        payload:
+          id: '57860'
+          state: cleared
+          eventCount: 3
+    nextCursor: '{"v":1,"at":1797292264664,"open":{}}'

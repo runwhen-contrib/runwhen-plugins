@@ -1,0 +1,58 @@
+# Hand-written from https://networking-docs.nvidia.com/ufmenterpriserestapi/6.26.1/telemetry-rest-api (the documented history answer: data by time, then class, then
+# member, with statistics); rw-sut answers per member instead (see SUT-GAPS.md). no live system was used. `rwtask test` replays this file.
+resource: nvidia-ufm/connections/acme-ufm
+inputs:
+  ports:
+  - ec0d9a03007d7f0a_1
+  attributes:
+  - SymbolErrorCounter
+  - LinkDownedCounter
+  start: -3min
+now: '2026-12-14T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%UFM_API_URL'
+  - --variable
+  - '%UFM_AUTH'
+  - --expand-url
+  - '{{UFM_API_URL:trim}}/telemetry?type=history&membersType=Ports&attributes=%5BSymbolErrorCounter%2CLinkDownedCounter%5D&members=%5Bec0d9a03007d7f0a_1%5D&start_time=-3min'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{UFM_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"data": {"2026-12-14 11:58:00": {"Port": {"ec0d9a03007d7f0a_1": {"statistics": {"SymbolErrorCounter": 120, "LinkDownedCounter": 1}, "guid": "ec0d9a03007d7f0a_1", "name": "ufm-host87 mlx5_0"}}}, "2026-12-14 11:59:00": {"Port": {"ec0d9a03007d7f0a_1": {"statistics": {"SymbolErrorCounter": 410, "LinkDownedCounter": 1}, "guid": "ec0d9a03007d7f0a_1", "name": "ufm-host87 mlx5_0"}}}, "2026-12-14 12:00:00": {"Port": {"ec0d9a03007d7f0a_1": {"statistics": {"SymbolErrorCounter": 980, "LinkDownedCounter": 2}, "guid": "ec0d9a03007d7f0a_1", "name": "ufm-host87 mlx5_0"}}}}, "members": [{"name": "ec0d9a03007d7f0a_1", "system_name": "ufm-host87"}]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    telemetry:
+      start: -3min
+      end: now
+      ports:
+        $contains:
+        - port: ec0d9a03007d7f0a_1
+          attributes:
+            SymbolErrorCounter:
+              first: 120
+              last: 980
+              delta: 860
+              samples: 3
+              firstAt: '2026-12-14T11:58:00Z'
+              lastAt: '2026-12-14T12:00:00Z'
+            LinkDownedCounter:
+              first: 1
+              last: 2
+              delta: 1

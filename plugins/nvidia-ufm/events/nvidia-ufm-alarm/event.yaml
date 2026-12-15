@@ -1,0 +1,19 @@
+apiVersion: runwhen.com/event/v1
+connector: nvidia-ufm
+name: alarm.changed
+title: UFM alarm raised, recurring or cleared
+description: "A UFM alarm was raised (created: a high BER on a port, a link that went down, a module or switch fault), the same event happened again on it (updated: its event count grew, e.g. another link flap), or UFM cleared it (closed). Subscribe by severity, object type, object name, system name, alarm name or event type."
+subject: alarm
+payloadSchema: ./schemas/alarm-event.v1.json
+matchFields:
+  severity: { path: severity, type: string }         # Info, Warning, Minor, Major, Critical
+  objectType: { path: objectType, type: string }     # IBPort (or Port), Switch, Computer, Grid, Site, ...
+  objectName: { path: objectName, type: string }     # a port name (<node GUID>_<port>) or a system GUID
+  systemName: { path: systemName, type: string }     # the switch or host the object belongs to (from object_path)
+  alarmName: { path: name, type: string }            # UFM's event name: "Link HW Error", "Port BER exceeds threshold", ...
+  eventType: { path: eventType, type: string }       # UFM's event id as text: "112", "916", ...
+sources:
+  poll:
+    task: poll-alarms
+    every: 1m
+followUps: false

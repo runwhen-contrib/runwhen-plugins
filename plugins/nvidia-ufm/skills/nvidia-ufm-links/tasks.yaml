@@ -1,0 +1,21 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: nvidia-ufm/rest, timeout: 60s }
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most links a list returns" }
+tasks:
+  - name: list-links
+    title: List links
+    description: Lists the fabric's links (GET resources/links), optionally of one system, only degraded ones (severity above Info or no width), and optionally with cable data, worst first, with both ends' port names, node descriptions and labels, the width and the severity, and counts by severity and width. Use it to see what a switch or server is cabled to and which cables are in trouble. Read-only.
+    script: scripts/list_links.py
+    tags: [link, topology]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { route: /resources/links, method: GET }
+    inputs:
+      system: { type: string, default: "", description: "Only this system's links: its GUID or system name; empty for the whole fabric" }
+      problemsOnly: { type: boolean, default: false, description: "Only links at a severity above Info or with no width (down)" }
+      includeCable: { type: boolean, default: false, description: "Add each link's cable or transceiver (part number, serial number, length, temperature)" }
+    outputs:
+      links: { schema: ./schemas/links.v1.json, description: "total, omitted, bySeverity, byWidth and items: name, source and destination port, GUID, label and node description, width, severity, cable" }
