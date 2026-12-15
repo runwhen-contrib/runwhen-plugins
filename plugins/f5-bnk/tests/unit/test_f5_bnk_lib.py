@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SKILLS = sorted(p for p in (ROOT / "skills").iterdir() if (p / "lib" / "f5_bnk").is_dir())
 sys.path.insert(0, str(ROOT / "skills" / "f5-bnk-install" / "lib"))
 
-from f5_bnk import ai, bgp, explore, install, kube, logs, network, security, tables  # noqa: E402
+from f5_bnk import ai, bgp, debugapi, explore, install, kube, logs, network, security, tables  # noqa: E402
 
 NOW = datetime(2026, 12, 14, 23, 0, 0, tzinfo=timezone.utc)
 
@@ -322,3 +322,33 @@ def test_cne_instance_components():
     v = install.cne_instance_view(obj)
     assert v["componentsNotAvailable"] == ["DSSM"] and v["envDiscovery"]["nodesFailed"] == ["dpu1"]
     assert v["features"] == {"intelligentLB": True} and v["staleGeneration"] is True
+
+
+# --- Debug API ------------------------------------------------------------------------------------
+
+def _tmm(name, cpu, conns, states, offload):
+    return {"metadata": {"namespace": "f5-bnk", "name": name}, "spec": {"nodeName": f"{name}-node", "deviceID": "DP-0"},
+            "status": {"cpuUtilization": cpu, "clientsideConnections": conns,
+                       "bgp": {"neighbors": [{"address": f"10.0.0.{i}", "remoteAS": 65101, "state": s} for i, s in enumerate(states)]},
+                       "dpuOffload": {"hwOffload": offload, "flowEntriesOffloaded": 0 if not offload else 100}}}
+
+
+def test_debug_api_tmm_facts():
+    views = [debugapi.tmm_view(_tmm("a", "60%", 700, ["Established", "Established"], True)),
+             debugapi.tmm_view(_tmm("b", "4%", 0, ["Active", "Active"], True)),
+             debugapi.tmm_view(_tmm("c", 92, 300, ["Established"], False)),
+             debugapi.tmm_view({"metadata": {"namespace": "f5-bnk", "name": "d"}})]
+    assert views[1]["bgpNotEstablished"] == ["10.0.0.0", "10.0.0.1"] and views[0]["cpuPercent"] == 60.0
+    assert views[3]["cpuPercent"] is None and views[3]["hwOffload"] is None  # missing fields stay null
+    f = debugapi.tmm_facts(views, cpu_high=85)
+    assert (f["tmmsWithBgpDown"], f["tmmsWithoutHwOffload"], f["tmmsCpuHigh"]) == (["b"], ["c"], ["c"])
+    assert f["tmmsWithoutClientConnections"] == ["b"] and f["cpuSpread"] == 88.0
+
+
+def test_loglevel_verbose_and_qkview():
+    ll = debugapi.loglevel_view({"metadata": {"namespace": "f5-bnk", "name": "f5-tmm-x"},
+                                 "spec": {"containers": [{"name": "f5-tmm", "level": "debug"}, {"name": "debug", "level": "INFO"}]}})
+    assert ll["verbose"] == ["f5-tmm"]
+    qk = debugapi.qkview_view({"metadata": {"name": "id1", "annotations": {"ops.f5net.com/requested-by": "noc"}},
+                               "spec": {"filename": "f"}, "status": {"phase": "Completed"}})
+    assert (qk["id"], qk["requestedBy"], qk["phase"]) == ("id1", "noc", "Completed")

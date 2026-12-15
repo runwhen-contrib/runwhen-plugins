@@ -9,7 +9,9 @@
   (routing CRs and `cmlsh -e "show bgp summary"` per TMM), `f5-bnk-gateway-api` (GatewayClass, Gateway,
   routes, ReferenceGrants), `f5-bnk-ai` (InferencePool + F5EPP, EPP logs, token counting, F5BigAnalyzer),
   `f5-bnk-security` (SecPolicy / NetPolicy attachments, AFM firewall, DDoS, log profiles, HSL), `f5-bnk-tmm`
-  (TMM pods, tmctl tables, TMM and f5-cne-controller logs) and `f5-bnk-explore` (allow-listed read-only TMM
+  (TMM pods, tmctl tables, TMM and f5-cne-controller logs, and from BNK's Debug API ops.f5net.com: TMMs with
+  CPU, connections, BGP and DPU offload, log levels, Qkviews) and `f5-bnk-explore` (allow-listed read-only TMM
   debug commands).
 - Permissions: list on the F5 and Gateway API CRDs the tasks read, `cilium.io` ciliumnetworkpolicies (SNAT
-  admission), `pods/log` get, and `pods/exec` create for the tmctl, cmlsh and explore tasks.
+  admission), `ops.f5net.com` tmms, loglevels and qkviews list, `pods/log` get, and `pods/exec` create for the
+  tmctl, cmlsh and explore tasks.

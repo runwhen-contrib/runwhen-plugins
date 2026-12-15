@@ -5,7 +5,8 @@ description: >-
   f5-tmm DaemonSet, DPU nodes), TMM statistics tables through tmctl (virtual_server_stat,
   pool_member_stat, rst_cause_stat, doca_flow_entries, tmm_stat, fw_rule_stat, dos_stat, ...), TMM
   logs (pool member monitor down, no members available, connection resets, audit errors) and the
-  f5-cne-controller log (CRs Failed or Waiting, license and gRPC endpoint messages). Use it when
+  f5-cne-controller log (CRs Failed or Waiting, license and gRPC endpoint messages), plus BNK's Debug
+  API (ops.f5net.com): TMMs with CPU, connections, BGP and DPU offload, log levels and Qkviews. Use it when
   tenants see 503s, resets or timeouts at a BNK Gateway, one DPU's TMM runs hot or idle, DOCA flow
   offload stops, or a CR change does not reach the TMMs.
 runwhen:
@@ -22,6 +23,10 @@ Gateway API and F5 CRs into TMM configuration over gRPC. Start with `tmm-pods`; 
 the table for the symptom, `tmm-logs` for what TMM says, `controller-logs` when configuration does not
 arrive.
 
+Without `pods/exec`, start with `debug-api-tmms`: BNK's Debug API (ops.f5net.com, what `kubectl f5ops
+get tmms` shows) reports each TMM's CPU, connections, BGP sessions and DPU offload in one read that F5's
+f5-ops-operator and f5-ops-tenant roles allow.
+
 ## What each task tells you
 
 - `tmm-pods`: per TMM pod its node, phase, ready, every container's ready, restarts, state and last
@@ -35,6 +40,13 @@ arrive.
 - `controller-logs`: counts by CrStatus, `crsNotSucceeding` (kind, namespace, name, Failed or
   Waiting, count), `watchedMessages` (license not activated, TMM pod not ready, gRPC endpoint
   update failures, VLAN evictions) and message groups.
+- `debug-api-tmms`: per TMM its node, device (DP-N), phase, ready, version, self IPs, `cpuPercent`,
+  `clientsideConnections`, BGP summary and neighbors with `bgpNotEstablished`, `hwOffload` and
+  `flowEntriesOffloaded`; across TMMs `tmmsWithBgpDown`, `tmmsWithoutHwOffload`, `tmmsCpuHigh`,
+  `tmmsWithoutClientConnections` and `cpuSpread`.
+- `log-levels`: per BNK pod each container's level and `verbose` (containers at DEBUG or TRACE).
+- `qkviews`: the Qkview support bundles, newest first, with requester, description, phase, size and
+  artifact.
 
 ## How to read the result
 
@@ -53,6 +65,13 @@ arrive.
 - TMM log groups "No members available for pool ..." and "monitor status down" name the pool and
   tenant; "Connection reset: TCP retransmit timeout (vs ...)" names the virtual server.
 - The controller's `AppNS`/`CrName` fields name the object each line is about.
+- Debug API: two TMMs with `bgpNotEstablished` and no client connections while the others carry
+  double load is the BGP picture (`f5-bnk:f5-bnk-bgp/bgp-summary` for the session detail);
+  `hwOffload: false` with `flowEntriesOffloaded: 0` and high CPU on one TMM is lost DOCA offload. F5's
+  docs show no output for these objects, so a field the server does not send is null.
+- A container at DEBUG (`verbose`) after a troubleshooting session costs TMM CPU and floods the logs.
+- A Completed Qkview whose description names the incident or problem is the bundle to attach before
+  collecting another; downloading it is outside this plugin.
 
 ## What to try next
 

@@ -14,6 +14,9 @@ cluster that runs BNK. The tasks declare the RBAC they need (lists of the F5 CRD
 `k8s.f5net.com`, `gateway.k8s.f5.com`, `fic.f5.com`, `inference.k8s.f5.com`, Gateway API and
 `cilium.io`; `pods/log` get; `pods/exec` create in the TMM namespace for the tmctl and cmlsh tasks);
 the kubernetes connection's check reports each rule granted, partial or denied. Secrets are never read.
+The Debug API tasks need list on `ops.f5net.com` tmms (F5's f5-ops-operator / f5-ops-tenant roles), loglevels
+and qkviews (f5-ops-admin). Running tmctl through the Debug API's `tmms/exec` (`kubectl f5ops debug`) needs the
+kubectl-f5ops plugin binary, which the universal runtime does not ship, so the tmctl tasks still use `pods/exec`.
 
 ## What it adds
 
@@ -25,7 +28,7 @@ the kubernetes connection's check reports each rule granted, partial or denied. 
 | `f5-bnk-gateway-api` | `gateway-classes`, `gateway-status`, `routes` (backends and ReferenceGrants) | connection, gateway, httproute |
 | `f5-bnk-ai` | `inference-pools` (InferencePool + F5EPP), `epp-logs` (NATS and KV-event errors), `token-counting`, `analyzers` | connection, gateway |
 | `f5-bnk-security` | `policy-attachments` (SecPolicy / NetPolicy, oldest-wins conflicts), `firewall-policies`, `ddos-logging` | connection |
-| `f5-bnk-tmm` | `tmm-pods`, `tmm-stats` (tmctl tables), `tmm-logs`, `controller-logs` | connection |
+| `f5-bnk-tmm` | `tmm-pods`, `tmm-stats` (tmctl tables), `tmm-logs`, `controller-logs`, and from BNK's Debug API (ops.f5net.com): `debug-api-tmms`, `log-levels`, `qkviews` | connection |
 | `f5-bnk-explore` | `tmm-cli`: one allow-listed read-only TMM debug command (explore task) | connection |
 
 Gateways and HTTPRoutes are the kubernetes plugin's discovered types; this plugin adds no discovery of
@@ -58,5 +61,7 @@ The SUT's BNK is doc-derived (F5's BNK 2.4 documentation); no real cluster was c
   show templates, not 2.4 output).
 - Whether BNK resolves F5BigCneAddresslist names across namespaces (reported apart, never as missing).
 - `pods/exec` being allowed by the cluster's admission policy for the TMM namespace.
+- The Debug API's TMM fields (CPU, connections, BGP, offload, self IPs): F5 documents the resource, not its
+  output; they follow the SUT's model.
 - A License's `spec.jwt` (the license key) passes through `kubectl get licenses -o json` into a recording's
   `calls`, never into outputs. The SUT serves it redacted; scrub it from any fixture recorded on a real cluster.
