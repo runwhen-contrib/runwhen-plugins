@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A PromQL range query's result",
+  "$defs": {
+    "num": { "type": ["number", "null"] }
+  },
+  "type": "object",
+  "properties": {
+    "query": { "type": "string" },
+    "start": { "type": "string" },
+    "end": { "type": "string" },
+    "step": { "type": "string" },
+    "resultType": { "type": "string" },
+    "total": { "type": "integer", "minimum": 0 },
+    "omitted": { "type": "integer", "minimum": 0 },
+    "series": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "labels": { "type": "object", "additionalProperties": { "type": "string" } },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "count": { "type": "integer", "minimum": 0 },
+              "first": { "$ref": "#/$defs/num" },
+              "last": { "$ref": "#/$defs/num" },
+              "min": { "$ref": "#/$defs/num" },
+              "max": { "$ref": "#/$defs/num" },
+              "avg": { "$ref": "#/$defs/num" }
+            },
+            "required": ["count", "first", "last", "min", "max", "avg"]
+          },
+          "points": {
+            "type": "array",
+            "description": "[UTC seconds, value] pairs; value null for NaN or Inf",
+            "items": { "type": "array", "minItems": 2, "maxItems": 2 }
+          }
+        },
+        "required": ["labels", "summary", "points"]
+      }
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["query", "start", "end", "step", "resultType", "total", "omitted", "series", "warnings"],
+  "additionalProperties": false
+}

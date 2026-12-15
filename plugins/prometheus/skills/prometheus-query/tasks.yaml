@@ -1,0 +1,55 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: prometheus/http, timeout: 90s }
+settings:
+  maxSeries: { type: integer, default: 200, min: 1, max: 5000, description: "Most series an instant query returns; the rest are counted in `omitted`" }
+  maxRangeSeries: { type: integer, default: 50, min: 1, max: 1000, description: "Most series a range query returns; the rest are counted in `omitted`" }
+  maxPoints: { type: integer, default: 120, min: 2, max: 11000, description: "Most points per series a range query returns; the step grows to fit" }
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most metric names list-metrics returns" }
+tasks:
+  - name: instant-query
+    title: Run an instant PromQL query
+    description: "Evaluates a PromQL expression at one moment (default now) and returns each series' labels and value (null for NaN or Inf, with Prometheus's text in raw), at most maxSeries, plus Prometheus's warnings. Use it for the current state of anything Prometheus scrapes: a gauge, a rate, a ratio, an aggregation, a comparison that filters (`> 85`). Read-only."
+    script: scripts/instant_query.py
+    tags: [metric, promql]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { api: query }
+    inputs:
+      query: { type: string, description: "A PromQL expression, e.g. sum by (job) (up) or rate(node_infiniband_symbol_error_total[10m]) > 0" }
+      time: { type: string, default: "", description: "When to evaluate: empty or now, now-30m, a duration like 2h (read as now-2h), an RFC 3339 timestamp or UTC seconds" }
+    outputs:
+      result: { schema: ./schemas/instant.v1.json, description: "query, time, resultType, total, omitted, series (labels, value) and warnings" }
+  - name: range-query
+    title: Run a PromQL range query
+    description: "Evaluates a PromQL expression over a time range (default the last hour) and returns per series its labels, a summary (first, last, min, max, avg) and its points as [UTC seconds, value], at most maxRangeSeries series of maxPoints points; the step grows to fit. Use it to see when something changed: before and after a deploy, a change window or an alert's start. Read-only."
+    script: scripts/range_query.py
+    tags: [metric, promql, timeseries]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { api: query }
+    inputs:
+      query: { type: string, description: "A PromQL expression, e.g. histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))" }
+      start: { type: string, default: "1h", description: "Start of the range: a duration like 6h (read as now-6h), now-6h, an RFC 3339 timestamp or UTC seconds" }
+      end: { type: string, default: "", description: "End of the range, same forms; empty for now" }
+      step: { type: string, default: "", description: "Time between points, e.g. 30s, 5m; empty picks one that fits maxPoints (a smaller one is raised to fit)" }
+    outputs:
+      result: { schema: ./schemas/range.v1.json, description: "query, start, end, step, total, omitted, series (labels, summary, points) and warnings" }
+  - name: list-metrics
+    title: Find metric names
+    description: "Lists the metric names with series in the lookback window (default 1h), optionally only those a series selector matches ({job=\"node-exporter\"}), filtered by a case-insensitive regex or substring (xid, infiniband, ttft), with each one's type, help and unit from the metadata API, at most maxItems. Use it to learn what to query before instant-query or range-query. Read-only."
+    script: scripts/list_metrics.py
+    tags: [metric]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { api: series }
+      - { api: metadata }
+    inputs:
+      search: { type: string, default: "", description: "A regex or substring the metric name must contain, case-insensitive, e.g. DCGM_FI_DEV or infiniband" }
+      match: { type: string, default: "", description: "A series selector the metrics must match, e.g. {job=\"nvidia-dcgm-exporter\"} or {namespace=\"inference\"}" }
+      lookback: { type: string, default: "1h", description: "How far back a metric must have series, e.g. 1h, 1d" }
+    outputs:
+      metrics: { schema: ./schemas/metrics.v1.json, description: "total, omitted and items: name, type, help, unit" }

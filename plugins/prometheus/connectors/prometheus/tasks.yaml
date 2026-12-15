@@ -1,0 +1,21 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable, --expand-url/-header import the credential from the environment)
+defaults: { credentials: prometheus/http, timeout: 60s }
+tasks:
+  - name: check
+    title: Check what the connection can read
+    description: "Proves each API family the rules name ({api: status|query|series|metadata|rules|alerts|targets}) with one cheap GET (status/buildinfo, a query of count(up), labels over 5 minutes, metadata, rules, alerts, active targets): 2xx granted; 401/403 denied, and 404/405 denied as not served, once another probe proved the credential; every probe refused fails with permission_denied. Any other rule is unverified. Returns the server's build info when status was probed. Read-only."
+    script: scripts/check.py
+    tags: [permission-check]
+    readOnly: true
+    timeout: 60s
+    inputs:
+      rules:
+        type: "object[]"
+        schema:   # any non-empty object: a rule that is not an API family gets its own `unverified` entry
+          type: object
+          minProperties: 1
+        description: "Permissions to test, in the connector's permission shape ({api: query}); at most 500. The report has one entry per rule, in this order"
+    outputs:
+      access: { kind: rw.access.v1, description: "One entry per rule, in input order: hash, the rule, granted | denied | unverified, and evidence" }
+      server: { schema: ./schemas/server.v1.json, description: "What the check learned about the server: build info (version, revision, goVersion) when status was probed, and each probed family's outcome" }

@@ -1,0 +1,40 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system prometheus, scenario
+# epp-lost-kv-events-nats-auth, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+# Only the SLO symptom fires (routed to GPU Platform): the decoy.
+resource: prometheus/connections/sut-215
+now: '2026-12-15T00:01:33.906Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"success","data":{"alerts":[{"labels":{"alertname":"InferenceTTFTSLOBreach","severity":"warning"},"annotations":{"description":"p95 time to first token 0.75s (SLO 0.5s)","runbook_url":"https://runbooks.nordlys.cloud/InferenceTTFTSLOBreach","summary":"p95 time to first token 0.75s (SLO 0.5s)"},"state":"firing","activeAt":"2026-12-14T23:36:31Z","value":"7.594804191899108e-01"}]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alerts:
+      total: 1
+      byAlertname:
+        InferenceTTFTSLOBreach: 1

@@ -1,0 +1,38 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system prometheus, scenario healthy, Basic
+# auth through the connector's own auth script). `rwtask test` replays this file.
+# A PromQL parse error is Prometheus's 400 bad_data: invalid_input.
+resource: prometheus/connections/sut-215
+inputs:
+  query: rate(up[5m
+now: '2026-12-14T23:51:03.286Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/query?query=rate%28up%5B5m&time=1797292263.286'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"error","errorType":"bad_data","error":"invalid parameter \"query\": 1:11: parse error: unexpected end of input, expected ]"}
+    400
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - invalid_input

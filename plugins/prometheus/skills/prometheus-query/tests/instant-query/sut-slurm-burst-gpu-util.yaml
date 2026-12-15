@@ -1,0 +1,40 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system prometheus, scenario
+# slurm-burst-outlives-window, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+# GPU utilization per host: gpu03 stays busy though serverless runs on one decode replica (the burst holds its GPUs).
+resource: prometheus/connections/sut-215
+inputs:
+  query: avg by (Hostname) (DCGM_FI_DEV_GPU_UTIL)
+now: '2026-12-15T00:02:14.355Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/query?query=avg%20by%20%28Hostname%29%20%28DCGM_FI_DEV_GPU_UTIL%29&time=1797292934.355'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"success","data":{"resultType":"vector","result":[{"metric":{"Hostname":"osl1-r07-gpu01"},"value":[1797292934.355,"64.8280625"]},{"metric":{"Hostname":"osl1-r07-gpu02"},"value":[1797292934.355,"61.5624375"]},{"metric":{"Hostname":"osl1-r07-gpu03"},"value":[1797292934.355,"65.6236625"]},{"metric":{"Hostname":"osl1-r07-gpu04"},"value":[1797292934.355,"71.1532875"]}]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    result:
+      total: 4

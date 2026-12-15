@@ -1,0 +1,20 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: prometheus/http, timeout: 60s }
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most targets list-targets returns; the rest are counted in `omitted`" }
+tasks:
+  - name: list-targets
+    title: List scrape targets and their health
+    description: "Lists the active scrape targets (GET /api/v1/targets?state=active): per job how many targets are up, down or unknown, their scrape pools and intervals and the slowest last scrape; then the targets themselves, down first, with the last scrape's error, time and duration, scrape URL and labels. Filter by job and health. Use it when a metric is missing or stale, or to find which exporters cannot be scraped. Read-only."
+    script: scripts/list_targets.py
+    tags: [target, scrape]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { api: targets }
+    inputs:
+      job: { type: string, default: "", description: "Comma-separated job names, e.g. nvidia-dcgm-exporter,node-exporter; empty for every job" }
+      health: { type: string, default: "", description: "up, down, unknown, or empty for all" }
+    outputs:
+      targets: { schema: ./schemas/targets.v1.json, description: "jobs (per-job summary), droppedTargets, total, omitted and items" }

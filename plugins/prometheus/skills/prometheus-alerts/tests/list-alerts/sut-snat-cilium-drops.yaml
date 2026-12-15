@@ -1,0 +1,40 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system prometheus, scenario
+# snat-range-moved-cilium-drops-halberd, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+resource: prometheus/connections/sut-215
+now: '2026-12-15T00:01:56.715Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"success","data":{"alerts":[{"labels":{"alertname":"BNKVirtualServer5xx","severity":"critical","target_namespace":"tenant-halberd"},"annotations":{"description":"Gateway in tenant-halberd returning 6.2 5xx/s","runbook_url":"https://runbooks.nordlys.cloud/BNKVirtualServer5xx","summary":"Gateway in tenant-halberd returning 6.2 5xx/s"},"state":"firing","activeAt":"2026-12-14T23:27:24Z","value":"6.199999999999999e+00"},{"labels":{"alertname":"CiliumPolicyDrops","node":"osl1-r07-gpu01","severity":"warning"},"annotations":{"description":"38 packets/s denied by policy on osl1-r07-gpu01","runbook_url":"https://runbooks.nordlys.cloud/CiliumPolicyDrops","summary":"38 packets/s denied by policy on osl1-r07-gpu01"},"state":"firing","activeAt":"2026-12-14T23:28:14Z","value":"3.799999999999999e+01"}]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alerts:
+      total: 2
+      byAlertname:
+        BNKVirtualServer5xx: 1
+        CiliumPolicyDrops: 1

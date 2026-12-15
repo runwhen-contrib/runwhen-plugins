@@ -1,0 +1,36 @@
+# Hand-written from Grafana Mimir's HTTP API reference (https://grafana.com/docs/mimir/latest/references/http-api/:
+# no /api/v1/targets); no live system was used. A querier that does not scrape has no targets: not_found.
+resource: prometheus/connections/mimir-prod
+inputs: {}
+now: '2026-12-14T23:48:39.391Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/targets?state=active'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    404 page not found
+    404
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

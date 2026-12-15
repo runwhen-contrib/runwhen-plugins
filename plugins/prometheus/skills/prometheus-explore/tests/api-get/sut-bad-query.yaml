@@ -1,0 +1,40 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system prometheus, scenario healthy, Basic
+# auth through the connector's own auth script). `rwtask test` replays this file.
+# Prometheus answers 400 bad_data for a parse error: invalid_input.
+resource: prometheus/connections/sut-215
+inputs:
+  path: query
+  params:
+    query: sum by (job (up)
+now: '2026-12-14T23:51:00.647Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/query?query=sum%20by%20%28job%20%28up%29'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"error","errorType":"bad_data","error":"invalid parameter \"query\": 1:13: parse error: unexpected '(' in grouping opts, expected label"}
+    400
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - invalid_input

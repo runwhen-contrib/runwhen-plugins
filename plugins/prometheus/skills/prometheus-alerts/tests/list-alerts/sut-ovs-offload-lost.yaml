@@ -1,0 +1,40 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system prometheus, scenario
+# ovs-hw-offload-lost-after-doca-pilot, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+resource: prometheus/connections/sut-215
+now: '2026-12-15T00:01:22.509Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"success","data":{"alerts":[{"labels":{"alertname":"BNKTMMHighCPU","severity":"warning","target_name":"f5-tmm on osl1-r07-gpu02-bf3"},"annotations":{"description":"TMM f5-tmm on osl1-r07-gpu02-bf3 CPU at 93%","runbook_url":"https://runbooks.nordlys.cloud/BNKTMMHighCPU","summary":"TMM f5-tmm on osl1-r07-gpu02-bf3 CPU at 93%"},"state":"firing","activeAt":"2026-12-14T23:16:19Z","value":"9.0961e+01"},{"labels":{"alertname":"BNKTMMDropsHigh","severity":"warning","target_name":"f5-tmm on osl1-r07-gpu02-bf3"},"annotations":{"description":"TMM f5-tmm on osl1-r07-gpu02-bf3 dropping 900 packets/s","runbook_url":"https://runbooks.nordlys.cloud/BNKTMMDropsHigh","summary":"TMM f5-tmm on osl1-r07-gpu02-bf3 dropping 900 packets/s"},"state":"firing","activeAt":"2026-12-14T23:36:19Z","value":"8.999999999999999e+02"}]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alerts:
+      total: 2
+      byAlertname:
+        BNKTMMDropsHigh: 1
+        BNKTMMHighCPU: 1

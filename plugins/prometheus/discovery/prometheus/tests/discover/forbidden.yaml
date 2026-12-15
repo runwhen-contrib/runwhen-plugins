@@ -1,0 +1,44 @@
+# Hand-written from kube-rbac-proxy's documented 403 (https://github.com/brancz/kube-rbac-proxy); no live
+# system was used. The SUT's credential may query, so it cannot answer 403: the job partition is reported
+# forbidden (nothing is swept) and the error recorded.
+resource: prometheus/connections/acme-prod
+inputs: {}
+now: '2026-12-14T23:48:39.391Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/query?query=count%20by%20%28job%29%20%28up%29&time=1797292119.391'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    Forbidden (user=system:serviceaccount:runwhen:runwhen-prod, verb=get, resource=, subresource=)
+    403
+  stderr: ''
+expect:
+  status: partial
+  errorCodes:
+  - permission_denied
+  outputs:
+    summary:
+      counts:
+        job: 0
+      partitions:
+        complete: 0
+        forbidden: 1

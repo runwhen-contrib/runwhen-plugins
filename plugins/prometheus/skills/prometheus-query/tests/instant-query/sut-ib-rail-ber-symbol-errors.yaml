@@ -1,0 +1,44 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system prometheus, scenario
+# ib-rail-ber-slows-kv-transfer, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+resource: prometheus/connections/sut-215
+inputs:
+  query: rate(node_infiniband_symbol_error_total[10m]) > 0
+now: '2026-12-15T00:01:44.926Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/query?query=rate%28node_infiniband_symbol_error_total%5B10m%5D%29%20%3E%200&time=1797292904.926'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"success","data":{"resultType":"vector","result":[{"metric":{"device":"mlx5_3","instance":"osl1-r07-gpu02:9100","job":"node-exporter","port":"1"},"value":[1797292904.926,"4.499999999999999"]}]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    result:
+      total: 1
+      series:
+        $contains:
+        - labels:
+            device: mlx5_3
+            instance: osl1-r07-gpu02:9100

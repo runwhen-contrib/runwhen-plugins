@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "An instant PromQL query's result",
+  "type": "object",
+  "properties": {
+    "query": { "type": "string" },
+    "time": { "type": "string", "description": "The evaluation time, RFC 3339" },
+    "resultType": { "type": "string", "description": "vector, scalar, string or matrix" },
+    "total": { "type": "integer", "minimum": 0 },
+    "omitted": { "type": "integer", "minimum": 0 },
+    "series": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "labels": { "type": "object", "additionalProperties": { "type": "string" } },
+          "value": { "type": ["number", "null"], "description": "null for NaN, +Inf, -Inf or a native histogram" },
+          "raw": { "type": "string", "description": "Prometheus's text for a value that is not a finite number" },
+          "histogram": { "type": ["object", "null"], "properties": { "count": { "type": ["number", "null"] }, "sum": { "type": ["number", "null"] } } },
+          "samples": { "type": "integer", "description": "For a range selector at the top level: how many samples the range held (value is the last)" }
+        },
+        "required": ["labels", "value"]
+      }
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["query", "time", "resultType", "total", "omitted", "series", "warnings"],
+  "additionalProperties": false
+}

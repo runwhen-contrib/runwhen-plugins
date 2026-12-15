@@ -1,0 +1,35 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: prometheus/http, timeout: 60s }
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most alerts or rules a list returns; the rest are counted in `omitted`" }
+tasks:
+  - name: list-alerts
+    title: List firing and pending alerts
+    description: "Lists the alerts Prometheus's alerting rules hold now (GET /api/v1/alerts): alert name, state (firing or pending), severity, labels, summary, description, runbook URL, when it became active and the expression's value, firing first and newest first, with counts by state and by alert name. Filter by state and alert names. This is Prometheus's view, before Alertmanager's silences and inhibitions. Read-only."
+    script: scripts/list_alerts.py
+    tags: [alert]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { api: alerts }
+    inputs:
+      state: { type: string, default: "", description: "firing, pending, or empty for both" }
+      alertname: { type: string, default: "", description: "Comma-separated alert names, e.g. GPUXidError,GPUFellOffTheBus; empty for all" }
+    outputs:
+      alerts: { schema: ./schemas/alerts.v1.json, description: "total, omitted, byState, byAlertname and items" }
+  - name: list-rules
+    title: List rule groups and rules with their health
+    description: "Lists the rule groups (file, interval, last evaluation, evaluation time, how many rules are unhealthy, firing or pending) and their rules (type, state, health, lastError, last evaluation, expression, for), unhealthy and firing rules first. Use it to see whether a rule exists, why an alert did not fire (an evaluation error, a slow group) or what an alert's expression is. Read-only."
+    script: scripts/list_rules.py
+    tags: [alert, rule]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { api: rules }
+    inputs:
+      ruleType: { type: string, default: "", description: "alert, record, or empty for both" }
+      group: { type: string, default: "", description: "Comma-separated rule group names; empty for every group" }
+      onlyProblems: { type: boolean, default: false, description: "Only rules that are unhealthy (an evaluation error), firing or pending" }
+    outputs:
+      rules: { schema: ./schemas/rules.v1.json, description: "groups (summaries), total, omitted and rules" }

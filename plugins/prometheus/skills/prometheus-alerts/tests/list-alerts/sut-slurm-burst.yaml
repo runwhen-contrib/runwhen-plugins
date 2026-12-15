@@ -1,0 +1,41 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system prometheus, scenario
+# slurm-burst-outlives-window, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+resource: prometheus/connections/sut-215
+now: '2026-12-15T00:02:13.256Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"success","data":{"alerts":[{"labels":{"alertname":"BNKVirtualServer5xx","severity":"critical","target_namespace":"tenant-quillon"},"annotations":{"description":"Gateway in tenant-quillon returning 4.2 5xx/s","runbook_url":"https://runbooks.nordlys.cloud/BNKVirtualServer5xx","summary":"Gateway in tenant-quillon returning 4.2 5xx/s"},"state":"firing","activeAt":"2026-12-14T23:32:10Z","value":"4.199999999999999e+00"},{"labels":{"alertname":"BNKVirtualServer5xx","severity":"critical","target_namespace":"tenant-ardent"},"annotations":{"description":"Gateway in tenant-ardent returning 1.1 5xx/s","runbook_url":"https://runbooks.nordlys.cloud/BNKVirtualServer5xx","summary":"Gateway in tenant-ardent returning 1.1 5xx/s"},"state":"firing","activeAt":"2026-12-14T23:35:10Z","value":"1.0999999999999999e+00"},{"labels":{"alertname":"InferenceTTFTSLOBreach","severity":"warning"},"annotations":{"description":"p95 time to first token 5.0s (SLO 0.5s)","runbook_url":"https://runbooks.nordlys.cloud/InferenceTTFTSLOBreach","summary":"p95 time to first token 5.0s (SLO 0.5s)"},"state":"firing","activeAt":"2026-12-14T23:24:10Z","value":"5.09730521142896e+00"},{"labels":{"alertname":"InferenceQueueBuilding","severity":"warning"},"annotations":{"description":"210 requests queued at the Dynamo frontends","runbook_url":"https://runbooks.nordlys.cloud/InferenceQueueBuilding","summary":"210 requests queued at the Dynamo frontends"},"state":"firing","activeAt":"2026-12-14T23:23:10Z","value":"2.072121e+02"}]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alerts:
+      total: 4
+      byAlertname:
+        BNKVirtualServer5xx: 2
+        InferenceQueueBuilding: 1
+        InferenceTTFTSLOBreach: 1
