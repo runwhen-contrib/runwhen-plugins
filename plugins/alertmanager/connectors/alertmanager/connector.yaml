@@ -1,0 +1,90 @@
+apiVersion: runwhen.com/connector/v1
+title: Alertmanager
+docs: https://prometheus.io/docs/alerting/latest/alertmanager/
+
+# --- what tools read (D38, D45) ---------------------------------------------
+#   ALERTMANAGER_URL          the server: scheme, host and any path prefix (https://am.example.com,
+#                             https://gw.example.com/alertmanager); tasks add /api/v2/... themselves
+#   ALERTMANAGER_AUTH_HEADER  the whole Authorization header line the server takes:
+#                             `Authorization: Basic <base64>`, `Authorization: Bearer <token>`, or
+#                             `Authorization:` for an open server (curl then sends no such header)
+# Every method produces the same type, so every task is method-agnostic. A task never puts
+# ALERTMANAGER_AUTH_HEADER in argv: curl reads it from the environment (alertmanager_base/client.py).
+credentialTypes:
+  alertmanager/http:
+    title: Alertmanager API v2 access
+    description: "The server URL (with any path prefix) in ALERTMANAGER_URL and the Authorization header line it takes in ALERTMANAGER_AUTH_HEADER."
+    materialize:
+      env: [ALERTMANAGER_URL, ALERTMANAGER_AUTH_HEADER]
+      nonSecret: [ALERTMANAGER_URL]
+
+# --- how a credential reference becomes that type (D67) -----------------------
+# papi holds one secret key per plugin connection, so Basic reads one key holding `<username>:<password>`.
+# Not in 0.1.0: mutual TLS and a private CA, Grafana Mimir's multi-tenant Alertmanager (X-Scope-OrgID).
+authMethods:
+  basic:
+    title: Username and password (Basic)
+    description: "A user from Alertmanager's web config (basic_auth_users) or the reverse proxy in front of it, as one secret key, `credentials`, holding `<username>:<password>` (a Secret, Vault or a file), plus the server URL and, when Alertmanager is served under a path, that path."
+    produces: alertmanager/http
+    accepts: [k8s-secret, vault, file]
+    script: auth/basic.py
+    inputs:
+      serverUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "Alertmanager's scheme and host only, e.g. https://alertmanager.example.com (http only for a test system or an in-cluster service); a path goes in contextPath" }
+      contextPath: { type: string, required: false, default: "", pattern: "^(/?[A-Za-z0-9._~!$&'()*+,;=:@%-]+)*/?$", description: "The path Alertmanager is served under when it is not at the root (its --web.route-prefix, or a proxy path such as /alertmanager); empty for a server at the root" }
+    setup:
+      steps:
+        - { id: server, type: input, inputs: [serverUrl, contextPath] }
+        - id: create-user
+          type: external-action
+          title: Create a user for RunWhen
+          actor: Alertmanager admin
+          instructions: >-
+            Add a user named `runwhen-{{connection.name}}` to the basic_auth_users of Alertmanager's web
+            configuration file (--web.config.file; the password is stored as a bcrypt hash), or to the reverse
+            proxy that guards Alertmanager, and reload. Alertmanager's API has no roles: this plugin only reads
+            (status, receivers, alerts, silences); to keep the identity read-only, let the proxy allow GET only.
+            Keep the plain password for the next step.
+          confirm: I created the user
+        - { id: credentials, type: secret, keys: [{ name: credentials, title: "Username:password" }] }
+        - { id: check, type: verify }
+  bearer-token:
+    title: Bearer token
+    description: "A token the proxy in front of Alertmanager accepts as `Authorization: Bearer <token>` (oauth2-proxy, kube-rbac-proxy, an API gateway), from a Secret, Vault or a file, plus the server URL and any path prefix."
+    produces: alertmanager/http
+    accepts: [k8s-secret, vault, file]
+    script: auth/bearer_token.py
+    inputs:
+      serverUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "Alertmanager's (or the proxy's) scheme and host only, e.g. https://alertmanager.example.com; a path goes in contextPath" }
+      contextPath: { type: string, required: false, default: "", pattern: "^(/?[A-Za-z0-9._~!$&'()*+,;=:@%-]+)*/?$", description: "The path Alertmanager is served under when it is not at the root, e.g. /alertmanager; empty for a server at the root" }
+    setup:
+      steps:
+        - { id: server, type: input, inputs: [serverUrl, contextPath] }
+        - id: create-token
+          type: external-action
+          title: Issue a read-only token for RunWhen
+          actor: Alertmanager or platform admin
+          instructions: >-
+            Issue a token for a service identity named `runwhen-{{connection.name}}` that the proxy in front of
+            Alertmanager accepts as a Bearer token and that may GET /api/v2 (status, receivers, alerts, alerts/groups,
+            silences). Copy the token.
+          confirm: I issued the token
+        - { id: token, type: secret, keys: [{ name: bearerToken, title: Bearer token }] }
+        - { id: check, type: verify }
+  none:
+    title: No authentication
+    description: "An open Alertmanager the runner reaches directly, such as the in-cluster service of kube-prometheus-stack (http://alertmanager-operated.monitoring:9093). No secret; needs the universal runtime 1.1.3 or later."
+    produces: alertmanager/http
+    accepts: [none]
+    script: auth/none.py
+    inputs:
+      serverUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "Alertmanager's scheme and host only, e.g. http://alertmanager-operated.monitoring.svc:9093; a path goes in contextPath" }
+      contextPath: { type: string, required: false, default: "", pattern: "^(/?[A-Za-z0-9._~!$&'()*+,;=:@%-]+)*/?$", description: "The path Alertmanager is served under when it is not at the root; empty for a server at the root" }
+    setup:
+      steps:
+        - { id: server, type: input, inputs: [serverUrl, contextPath] }
+        - { id: check, type: verify }
+
+# --- what a task may declare and a connection verifies (CD3) ----------------
+permissions:
+  schema: ./schemas/alertmanager-permission.json   # one permission = read access to one family of /api/v2 paths (D68)
+check: check

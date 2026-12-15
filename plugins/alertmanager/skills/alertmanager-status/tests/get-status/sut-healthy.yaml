@@ -1,0 +1,77 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system alertmanager, scenario healthy, Basic
+# auth through the connector's own auth script). `rwtask test` replays this file.
+resource: alertmanager/connections/sut-215
+now: '2026-12-14T23:59:26.253Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/status'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"cluster":{"name":"01J2MG0G4ECTYE404ERPR2GGGY","peers":[{"address":"10.8.76.55:9094","name":"01J2MG0G4ECTYE404ERPR2GGGY"}],"status":"ready"},"config":{"original":"global:\n  resolve_timeout: 5m\n  http_config:\n    follow_redirects: true\n    enable_http2: true\nroute:\n  receiver: \"null\"\n  group_by:\n  - alertname\n  continue: false\n  routes:\n  - receiver: servicenow-webhook\n    matchers:\n    - severity=~\"warning|critical\"\n    continue: false\n  group_wait: 30s\n  group_interval: 5m\n  repeat_interval: 12h\ninhibit_rules:\n- source_matchers:\n  - severity=\"critical\"\n  target_matchers:\n  - severity=~\"warning|info\"\n  equal:\n  - namespace\n  - alertname\nreceivers:\n- name: \"null\"\n- name: servicenow-webhook\n  webhook_configs:\n  - send_resolved: true\n    http_config:\n      follow_redirects: true\n      enable_http2: true\n    url: <secret>\n    url_file: \"\"\n    max_alerts: 0\n    timeout: 0s\ntemplates:\n- /etc/alertmanager/config/*.tmpl\n"},"uptime":"2026-08-03T09:00:31Z","versionInfo":{"branch":"HEAD","buildDate":"20250307-15:05:18","buildUser":"root@1e1ae6fc0b1a","goVersion":"go1.23.7","revision":"b2099eaa2c9ebc25edb26517cb9c732738e93910","version":"0.28.1"}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/receivers'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    [{"name":"null"},{"name":"servicenow-webhook"}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    server:
+      cluster:
+        status: ready
+        peers: 1
+      version:
+        version: 0.28.1
+      receivers:
+      - 'null'
+      - servicenow-webhook
+      configTruncated: false
+  artifacts:
+    config:
+      contains:
+      - 'receiver: servicenow-webhook'
+      - 'inhibit_rules:'
+      - 'url: <secret>'

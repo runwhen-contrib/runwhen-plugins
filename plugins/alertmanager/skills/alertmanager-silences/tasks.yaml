@@ -1,0 +1,33 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: alertmanager/http, timeout: 60s }
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most silences list-silences returns; the rest are counted in `omitted`" }
+tasks:
+  - name: list-silences
+    title: List silences
+    description: "Lists Alertmanager's silences (GET /api/v2/silences) in the given states (default active and pending), optionally only those whose matchers match a label filter: id, state, matchers, starts, ends, who created it and the comment, active first then by end time; with counts by state. Use it to see what is muted, by whom and until when. Read-only."
+    script: scripts/list_silences.py
+    tags: [silence]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { api: silences }
+    inputs:
+      state: { type: string, default: "active,pending", description: "Comma-separated states: active, pending, expired" }
+      filter: { type: string, default: "", description: "Label matchers a silence must match, e.g. alertname=\"GPUXidError\"; empty for all" }
+    outputs:
+      silences: { schema: ./schemas/silences.v1.json, description: "total, omitted, byState and items: id, state, matchers, startsAt, endsAt, updatedAt, createdBy, comment" }
+  - name: get-silence
+    title: Get a silence
+    description: "Reads one silence by its id (GET /api/v2/silence/{id}), as an alert's silencedBy names it: state, matchers, starts, ends, who created it and the comment. Read-only."
+    script: scripts/get_silence.py
+    tags: [silence]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { api: silences }
+    inputs:
+      silenceId: { type: string, description: "The silence's id (a UUID), e.g. from an alert's silencedBy" }
+    outputs:
+      silence: { schema: ./schemas/silence.v1.json, description: "id, state, matchers, startsAt, endsAt, updatedAt, createdBy, comment" }

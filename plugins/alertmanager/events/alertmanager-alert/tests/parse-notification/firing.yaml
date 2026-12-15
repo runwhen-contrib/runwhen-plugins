@@ -1,0 +1,83 @@
+# Hand-written from Alertmanager's webhook payload (https://prometheus.io/docs/alerting/latest/configuration/#webhook_config,
+# version 4) around the alert rw-sut topology 215 served in scenario gpu-fell-off-bus-decode-crashloop (labels,
+# annotations, startsAt and fingerprint copied from the recorded list-alerts fixture). The SUT's Alertmanager
+# does not post webhooks. No call is made.
+# A firing notification: one created envelope per alert, versioned by startsAt.
+resource: alertmanager/connections/sut-215
+inputs:
+  body:
+    version: '4'
+    groupKey: '{}/{severity=~"warning|critical"}:{alertname="GPUFellOffTheBus"}'
+    truncatedAlerts: 0
+    status: firing
+    receiver: runwhen-prod
+    groupLabels:
+      alertname: GPUFellOffTheBus
+    commonLabels:
+      Hostname: osl1-r07-gpu03
+      UUID: GPU-dd0714f0-205a-c3c9-cc2b-e221b174781f
+      alertname: GPUFellOffTheBus
+      gpu: '1'
+      modelName: NVIDIA B200
+      prometheus: monitoring/kube-prometheus-stack-prometheus
+      severity: critical
+    commonAnnotations: {}
+    externalURL: https://alertmanager.osl1.nordlys.cloud
+    alerts:
+    - status: firing
+      labels:
+        Hostname: osl1-r07-gpu03
+        UUID: GPU-dd0714f0-205a-c3c9-cc2b-e221b174781f
+        alertname: GPUFellOffTheBus
+        gpu: '1'
+        modelName: NVIDIA B200
+        prometheus: monitoring/kube-prometheus-stack-prometheus
+        severity: critical
+      annotations:
+        description: GPU 1 on osl1-r07-gpu03 fell off the bus (Xid 79)
+        runbook_url: https://runbooks.nordlys.cloud/GPUFellOffTheBus
+        summary: GPU 1 on osl1-r07-gpu03 fell off the bus (Xid 79)
+      startsAt: '2026-12-14T23:31:01.000Z'
+      endsAt: '0001-01-01T00:00:00Z'
+      generatorURL: https://prometheus.osl1.nordlys.cloud/graph?g0.expr=max%20by%20%28Hostname%2C%20gpu%29%20%28DCGM_FI_DEV_XID_ERROR%29%20%3D%3D%2079&g0.tab=1
+      fingerprint: 4828713c3cc7b54a
+  headers:
+    Content-Type: application/json
+    User-Agent: Alertmanager/0.28.1
+now: '2026-12-15T00:01:14.258Z'
+calls: []
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - subject:
+          type: alert
+          key: 4828713c3cc7b54a
+          external_id: 4828713c3cc7b54a
+          state: firing
+          title: 'GPUFellOffTheBus: GPU 1 on osl1-r07-gpu03 fell off the bus (Xid 79)'
+        kind: created
+        self: false
+        version: '2026-12-14T23:31:01.000Z'
+        match:
+          alertname: GPUFellOffTheBus
+          severity: critical
+          receiver:
+          - runwhen-prod
+          label:
+          - Hostname=osl1-r07-gpu03
+          - UUID=GPU-dd0714f0-205a-c3c9-cc2b-e221b174781f
+          - alertname=GPUFellOffTheBus
+          - gpu=1
+          - modelName=NVIDIA B200
+          - prometheus=monitoring/kube-prometheus-stack-prometheus
+          - severity=critical
+        payload:
+          fingerprint: 4828713c3cc7b54a
+          status: firing
+          state: active
+          endsAt: null
+          receivers:
+          - runwhen-prod

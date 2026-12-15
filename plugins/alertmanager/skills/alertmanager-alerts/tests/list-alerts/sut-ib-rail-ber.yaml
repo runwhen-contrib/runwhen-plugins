@@ -1,0 +1,50 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system alertmanager, scenario
+# ib-rail-ber-slows-kv-transfer, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+# filter device="mlx5_3": the two fabric alerts on osl1-r07-gpu02's rail 3.
+resource: alertmanager/connections/sut-215
+inputs:
+  filter: device="mlx5_3"
+now: '2026-12-15T00:01:45.997Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/alerts?filter=device%3D%22mlx5_3%22'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    [{"annotations":{"description":"mlx5_3 on osl1-r07-gpu02 accumulating symbol errors","runbook_url":"https://runbooks.nordlys.cloud/InfinibandSymbolErrors","summary":"mlx5_3 on osl1-r07-gpu02 accumulating symbol errors"},"endsAt":"2026-12-15T00:05:41.000Z","fingerprint":"2735045e208a7392","receivers":[{"name":"servicenow-webhook"}],"startsAt":"2026-12-14T23:31:41.000Z","status":{"inhibitedBy":[],"mutedBy":[],"silencedBy":[],"state":"active"},"updatedAt":"2026-12-15T00:01:41.000Z","generatorURL":"https://prometheus.osl1.nordlys.cloud/graph?g0.expr=rate%28node_infiniband_symbol_error_total%5B10m%5D%29%20%3E%200.1&g0.tab=1","labels":{"alertname":"InfinibandSymbolErrors","device":"mlx5_3","instance":"osl1-r07-gpu02:9100","prometheus":"monitoring/kube-prometheus-stack-prometheus","severity":"warning"}},{"annotations":{"description":"mlx5_3 on osl1-r07-gpu02 went down 3 times in 30m","runbook_url":"https://runbooks.nordlys.cloud/InfinibandLinkFlaps","summary":"mlx5_3 on osl1-r07-gpu02 went down 3 times in 30m"},"endsAt":"2026-12-15T00:05:41.000Z","fingerprint":"b5f7580805def404","receivers":[{"name":"servicenow-webhook"}],"startsAt":"2026-12-14T23:51:41.000Z","status":{"inhibitedBy":[],"mutedBy":[],"silencedBy":[],"state":"active"},"updatedAt":"2026-12-15T00:01:41.000Z","generatorURL":"https://prometheus.osl1.nordlys.cloud/graph?g0.expr=increase%28node_infiniband_link_downed_total%5B30m%5D%29%20%3E%202&g0.tab=1","labels":{"alertname":"InfinibandLinkFlaps","device":"mlx5_3","instance":"osl1-r07-gpu02:9100","prometheus":"monitoring/kube-prometheus-stack-prometheus","severity":"critical"}}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alerts:
+      total: 2
+      byAlertname:
+        InfinibandLinkFlaps: 1
+        InfinibandSymbolErrors: 1
+      items:
+        $contains:
+        - alertname: InfinibandLinkFlaps
+          severity: critical
+          labels:
+            device: mlx5_3
+            instance: osl1-r07-gpu02:9100

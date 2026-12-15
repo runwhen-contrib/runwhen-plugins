@@ -1,0 +1,42 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system alertmanager, scenario
+# slurm-burst-outlives-window, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+# filter severity="critical": the 5xx alerts for Quillon and Ardent.
+resource: alertmanager/connections/sut-215
+inputs:
+  filter: severity="critical"
+now: '2026-12-15T00:02:15.502Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/alerts?filter=severity%3D%22critical%22'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    [{"annotations":{"description":"Gateway in tenant-quillon returning 4.2 5xx/s","runbook_url":"https://runbooks.nordlys.cloud/BNKVirtualServer5xx","summary":"Gateway in tenant-quillon returning 4.2 5xx/s"},"endsAt":"2026-12-15T00:06:10.000Z","fingerprint":"6ab7dfc77f57940b","receivers":[{"name":"servicenow-webhook"}],"startsAt":"2026-12-14T23:37:10.000Z","status":{"inhibitedBy":[],"mutedBy":[],"silencedBy":[],"state":"active"},"updatedAt":"2026-12-15T00:02:10.000Z","generatorURL":"https://prometheus.osl1.nordlys.cloud/graph?g0.expr=sum%20by%20%28target_namespace%29%20%28rate%28f5_tmm_f5_profile_http_responses_5xx_total%5B5m%5D%29%29%20%3E%201&g0.tab=1","labels":{"alertname":"BNKVirtualServer5xx","prometheus":"monitoring/kube-prometheus-stack-prometheus","severity":"critical","target_namespace":"tenant-quillon"}},{"annotations":{"description":"Gateway in tenant-ardent returning 1.1 5xx/s","runbook_url":"https://runbooks.nordlys.cloud/BNKVirtualServer5xx","summary":"Gateway in tenant-ardent returning 1.1 5xx/s"},"endsAt":"2026-12-15T00:06:10.000Z","fingerprint":"ae9cf9f36c3e765d","receivers":[{"name":"servicenow-webhook"}],"startsAt":"2026-12-14T23:40:10.000Z","status":{"inhibitedBy":[],"mutedBy":[],"silencedBy":[],"state":"active"},"updatedAt":"2026-12-15T00:02:10.000Z","generatorURL":"https://prometheus.osl1.nordlys.cloud/graph?g0.expr=sum%20by%20%28target_namespace%29%20%28rate%28f5_tmm_f5_profile_http_responses_5xx_total%5B5m%5D%29%29%20%3E%201&g0.tab=1","labels":{"alertname":"BNKVirtualServer5xx","prometheus":"monitoring/kube-prometheus-stack-prometheus","severity":"critical","target_namespace":"tenant-ardent"}}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alerts:
+      total: 2
+      byAlertname:
+        BNKVirtualServer5xx: 2

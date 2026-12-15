@@ -1,0 +1,51 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system alertmanager, scenario
+# healthy, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+# The cursor holds the GPU scenario's five alerts; back in healthy they are gone, so each is closed
+# (version: the poll's time).
+resource: alertmanager/connections/sut-215
+inputs:
+  cursor: '{"v":1,"first":1797292767.409,"at":1797292849.877,"open":{"9f72ebc70d6d1aec":["InferenceQueueBuilding","2026-12-14T23:42:31.000Z"],"f532dd0027e8c8fc":["InferenceTTFTSLOBreach","2026-12-14T23:40:31.000Z"],"b49b7343f8baba74":["GPUAllocatableBelowCapacity","2026-12-14T23:36:01.000Z"],"7dbd7222e46792c8":["GPUXidError","2026-12-14T23:31:01.000Z"],"4828713c3cc7b54a":["GPUFellOffTheBus","2026-12-14T23:31:01.000Z"]}}'
+now: '2026-12-15T00:01:14.258Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    []
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - kind: closed
+        subject:
+          key: 4828713c3cc7b54a
+          state: resolved
+        payload:
+          alertname: GPUFellOffTheBus
+          status: resolved
+      - kind: closed
+        subject:
+          key: 9f72ebc70d6d1aec

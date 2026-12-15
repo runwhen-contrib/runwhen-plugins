@@ -1,0 +1,32 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: alertmanager/http, timeout: 120s }
+settings:
+  includeSuppressed: { type: boolean, default: false, description: "Also emit created for an alert first seen silenced or inhibited; by default an alert is created only when it is active (would be notified)" }
+tasks:
+  - name: poll-alerts
+    title: Poll alerts that started firing or resolved
+    description: "Lists Alertmanager's alerts (GET /api/v2/alerts) and compares them with the fingerprints the previous poll saw firing: created for an alert first seen active (version its startsAt), closed for a known alert no longer listed, because it resolved (version the poll's time), oldest first, at most 500. An alert silenced or inhibited after it fired stays open. With no cursor it reads the firing alerts, emits nothing and remembers them, so a new subscription starts from the present. self is always false (the plugin never writes). Read-only."
+    script: scripts/poll_alerts.py
+    tags: [alert]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { api: alerts }
+    inputs:
+      cursor: { type: string, default: "", description: "The opaque cursor the previous run returned (its time and the alerts it saw firing); empty on the first run" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope per alert that started firing or resolved, oldest first" }
+      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor for the next run" }
+  - name: parse-notification
+    title: Read an Alertmanager webhook notification
+    description: "Turns one Alertmanager webhook notification (payload version 4: receiver, status, alerts with labels, annotations, startsAt, endsAt, fingerprint) into envelopes: created for each firing alert (version its startsAt; a repeat notification repeats the version), closed for each resolved one (version its endsAt). Makes no call. For the webhook source once papi accepts a webhook without a ref (D143). Read-only."
+    script: scripts/parse_notification.py
+    tags: [alert]
+    readOnly: true
+    idempotent: true
+    inputs:
+      body: { type: object, schema: { type: object }, description: "The notification body: {\"version\": \"4\", \"receiver\", \"status\", \"groupLabels\", \"alerts\": [{\"status\", \"labels\", \"annotations\", \"startsAt\", \"endsAt\", \"fingerprint\", ...}]}" }
+      headers: { type: object, schema: { type: object }, default: {}, description: "The notification's HTTP headers (not used: the platform checked the bearer secret)" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope per alert in the notification, oldest first" }

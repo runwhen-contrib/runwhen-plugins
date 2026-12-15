@@ -1,0 +1,39 @@
+# Hand-written; no live system was used. curl cannot connect (exit 7): the check fails with unreachable.
+resource: alertmanager/connections/am-prod
+inputs:
+  rules:
+  - api: alerts
+now: '2026-12-15T00:01:14.258Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/alerts?filter=alertname%3D%22runwhen-check-none%22'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 7
+  stdout: |2-
+
+    000
+  stderr: 'curl: (7) Failed to connect to alertmanager.example.com port 443 after 2 ms: Couldn''t connect to server
+
+    '
+expect:
+  status: failed
+  errorCodes:
+  - unreachable

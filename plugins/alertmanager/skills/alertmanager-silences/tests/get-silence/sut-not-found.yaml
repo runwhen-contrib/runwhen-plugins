@@ -1,0 +1,38 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system alertmanager, scenario healthy, Basic
+# auth through the connector's own auth script). `rwtask test` replays this file.
+# An unknown silence id is Alertmanager's 404: not_found.
+resource: alertmanager/connections/sut-215
+inputs:
+  silenceId: 8d3d8c5e-7c2f-4a8e-9a43-3b1f0d0e2a11
+now: '2026-12-14T23:59:25.182Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/silence/8d3d8c5e-7c2f-4a8e-9a43-3b1f0d0e2a11'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    silence not found
+    404
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

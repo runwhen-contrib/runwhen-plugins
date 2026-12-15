@@ -1,0 +1,28 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: alertmanager/http, timeout: 60s }
+settings:
+  maxBytes: { type: integer, default: 200000, min: 1000, max: 2000000, description: "Largest answer api-get returns, in bytes of JSON; longer lists are cut from the end and the cut counted in `omitted`" }
+tasks:
+  - name: api-get
+    title: GET an Alertmanager API v2 read path
+    description: "Sends one GET to an allow-listed Alertmanager API v2 read path (status, receivers, alerts, alerts/groups, silences, silence/<id>) with any query parameters (filter, receiver, active, silenced, inhibited, unprocessed), and returns the JSON answer, cut to maxBytes. Never posts alerts or creates or expires silences. For exploration, and the fallback when no other Alertmanager task fits. Read-only."
+    script: scripts/api_get.py
+    tags: [explore]
+    readOnly: true
+    idempotent: true
+    explore: true
+    permissions:
+      - { api: status }
+      - { api: receivers }
+      - { api: alerts }
+      - { api: silences }
+    inputs:
+      path: { type: string, description: "The path under /api/v2, e.g. alerts, alerts/groups, silences, silence/<id>, status" }
+      params:
+        type: object
+        schema: { type: object, additionalProperties: { type: [string, number, boolean, "null", array] } }
+        default: {}
+        description: "Query parameters, e.g. {\"filter\": [\"alertname=\\\"GPUXidError\\\"\"], \"silenced\": false}; a list repeats the parameter"
+    outputs:
+      response: { schema: ./schemas/response.v1.json, description: "The path sent, whether the answer was cut, how many items each cut list lost, and the JSON body" }

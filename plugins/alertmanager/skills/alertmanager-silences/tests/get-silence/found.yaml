@@ -1,0 +1,45 @@
+# Hand-written from Alertmanager's API v2 (https://github.com/prometheus/alertmanager/blob/main/api/v2/openapi.yaml,
+# GettableSilence); no live system was used. rw-sut topology 215 configures no silences, so it can only
+# answer an empty list.
+resource: alertmanager/connections/am-prod
+inputs:
+  silenceId: 0b6f6a2e-1d4c-4f61-8f0e-9a3c7d2b5e10
+now: '2026-12-15T00:01:14.258Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/silence/0b6f6a2e-1d4c-4f61-8f0e-9a3c7d2b5e10'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"id": "0b6f6a2e-1d4c-4f61-8f0e-9a3c7d2b5e10", "status": {"state": "expired"}, "updatedAt": "2026-12-13T11:00:00.000Z", "comment": "CHG0004312 BFB reflash of osl1-r07-gpu03-bf3", "createdBy": "mhaugen", "startsAt": "2026-12-13T09:00:00.000Z", "endsAt": "2026-12-13T11:00:00.000Z", "matchers": [{"name": "node", "value": "osl1-r07-gpu03-bf3", "isRegex": false, "isEqual": true}, {"name": "severity", "value": "info", "isRegex": false, "isEqual": false}]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    silence:
+      id: 0b6f6a2e-1d4c-4f61-8f0e-9a3c7d2b5e10
+      state: expired
+      matchers:
+      - node="osl1-r07-gpu03-bf3"
+      - severity!="info"
+      comment: CHG0004312 BFB reflash of osl1-r07-gpu03-bf3
