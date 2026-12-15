@@ -1,0 +1,55 @@
+# Hand-written from NVIDIA's ibdiagnet user manual and libibumad: an account that is not root (and no sudo)
+# cannot open the UMAD port, so ibdiagnet stops before discovery; the private directory is still removed.
+# No live system was used: the SUT answers ibdiagnet for any account (SUT-GAPS.md). `rwtask test` replays it.
+resource: linux-ssh/connections/rack-r07/hosts/osl1-r07-gpu01
+settings:
+  fabricSweep: true
+now: '2026-12-14T10:00:00.000Z'
+calls:
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu01
+  - user
+  - '10'
+  - mktemp -d /tmp/runwhen-ibdiagnet.XXXXXXXXXX
+  rc: 0
+  stdout: '/tmp/runwhen-ibdiagnet.Qw7rT2yU9p
+
+    '
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:2uVwYbZ4Ccd8f1a3L0q9Xr5mTnK7pJ6hG2sE4dB1aYk
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu01
+  - root
+  - '10'
+  - ibdiagnet -o /tmp/runwhen-ibdiagnet.Qw7rT2yU9p -P symbol_error_counter=10 -P link_error_recovery_counter=0 -P
+    link_downed_counter=0 -P port_rcv_errors=10
+  rc: 1
+  stdout: ''
+  stderr: 'ibwarn: [8812] umad_open_port: can''t open UMAD port (mlx5_0:1)
+
+    -E- Failed to set port: mlx5_0 port 1
+
+    linux-ssh: host key not verified: ED25519 SHA256:2uVwYbZ4Ccd8f1a3L0q9Xr5mTnK7pJ6hG2sE4dB1aYk
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu01
+  - user
+  - '10'
+  - rm -rf -- /tmp/runwhen-ibdiagnet.Qw7rT2yU9p
+  rc: 0
+  stdout: ''
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:2uVwYbZ4Ccd8f1a3L0q9Xr5mTnK7pJ6hG2sE4dB1aYk
+
+    '
+expect:
+  status: failed
+  errorCodes:
+  - permission_denied

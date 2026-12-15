@@ -15,7 +15,14 @@
   distribution, kernel, architecture, role (gpu-server, dpu, server) and GPU count, every 30 minutes.
 - Read-only skills: `linux-ssh-gpu` (list-gpus, list-xid-events, check-dcgm-health, run-dcgm-diag),
   `linux-ssh-ovs` (get-ovs-config, list-ovs-interfaces, count-datapath-flows), `linux-ssh-infiniband`
-  (list-ib-ports, get-ib-port-counters) and the explore task `linux-ssh-explore/run-command`.
-- Required programs: id, uname, nvidia-smi, dcgmi, ibstat; as root: dmesg, journalctl, ovs-vsctl, ovs-appctl,
-  perfquery.
+  (list-ib-ports, get-ib-port-counters, get-ib-port-phy, run-ibdiagnet) and the explore task
+  `linux-ssh-explore/run-command`.
+- `get-ib-port-phy` reads each InfiniBand port's PHY with `mlxlink -c -m [-e]`: effective and raw BER, FEC, symbol
+  errors, link down and error recovery counters, the cable module's per-lane RX power, and the eye; settings
+  `maxEffectiveBer`, `maxRawBer`, `minRxPowerDbm`.
+- `run-ibdiagnet` (opt-in: setting `fabricSweep`, off by default) sweeps the fabric with ibdiagnet, its report
+  written to a private `mktemp -d` directory on the host that is removed afterwards; never `--pc`. Settings
+  `ibdiagnetTimeout` and `maxItems`; the counter thresholds are passed as `-P`.
+- Required programs: id, uname, nvidia-smi, dcgmi, ibstat, mktemp, rm; as root: dmesg, journalctl, ovs-vsctl,
+  ovs-appctl, perfquery, mlxlink, ibdiagnet.
 - Needs a runtime with the OpenSSH client (`ssh`); `universal@1` 1.1.4 has none (see README, "Runtime").

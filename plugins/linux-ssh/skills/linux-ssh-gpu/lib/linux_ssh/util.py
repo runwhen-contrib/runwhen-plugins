@@ -45,6 +45,22 @@ def int_setting(settings, name, default, low, high):
     return value
 
 
+def num_setting(settings, name, default, low, high):
+    value = setting(settings, name, default)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
+        camel = re.sub(r"_([a-z])", lambda m: m.group(1).upper(), name)
+        raise RwError("invalid_input", f"setting {camel} must be a number from {low} to {high}")
+    return float(value)
+
+
+def bool_setting(settings, name, default):
+    value = setting(settings, name, default)
+    if not isinstance(value, bool):
+        camel = re.sub(r"_([a-z])", lambda m: m.group(1).upper(), name)
+        raise RwError("invalid_input", f"setting {camel} must be true or false")
+    return value
+
+
 def timeouts(settings):
     """(connect seconds as an int for ssh, command seconds) from connectTimeout and commandTimeout."""
     connect = parse_duration(setting(settings, "connect_timeout", "10s"), "connectTimeout")

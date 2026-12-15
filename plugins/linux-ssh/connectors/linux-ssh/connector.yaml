@@ -40,7 +40,7 @@ authMethods:
       port: { type: integer, default: 22, min: 1, max: 65535, description: "The SSH port of an entry that names none" }
       username: { type: string, required: true, pattern: "^[A-Za-z0-9_][A-Za-z0-9_.@+-]{0,127}$", description: "The account every host is reached as, ideally a dedicated read-only service account" }
       knownHosts: { type: string, default: "", description: "Optional: the hosts' public keys as known_hosts lines (ssh-keyscan -p <port> <host> prints them), one per line. With them a host whose key differs is refused; without them each host's key is accepted unverified and the check reports its fingerprint" }
-      sudo: { type: boolean, default: false, description: "Run the commands that need root (dmesg, journalctl, ovs-vsctl, ovs-appctl, perfquery) with sudo -n: the account is not root and has a NOPASSWD sudoers entry for them" }
+      sudo: { type: boolean, default: false, description: "Run the commands that need root (dmesg, journalctl, ovs-vsctl, ovs-appctl, perfquery, mlxlink, ibdiagnet) with sudo -n: the account is not root and has a NOPASSWD sudoers entry for them" }
     setup:
       steps:
         - { id: hosts, type: input, inputs: [hosts, port, username] }
@@ -51,9 +51,10 @@ authMethods:
           instructions: >-
             On every host, create (or pick) a service account for RunWhen, e.g. `svc-runwhen`, that can log in
             over SSH with a password. RunWhen only reads: it runs nvidia-smi, dcgmi, ibstat, uname and cat as
-            that account, and dmesg, journalctl, ovs-vsctl, ovs-appctl and perfquery as root. For those, either
+            that account, and dmesg, journalctl, ovs-vsctl, ovs-appctl, perfquery and mlxlink as root (and
+            ibdiagnet, with mktemp and rm for its report directory, when an admin allows the fabric sweep). For those, either
             let the account log in as root, or add a sudoers entry such as
-            `svc-runwhen ALL=(root) NOPASSWD: /usr/bin/dmesg, /usr/bin/journalctl, /usr/bin/ovs-vsctl, /usr/bin/ovs-appctl, /usr/sbin/perfquery`
+            `svc-runwhen ALL=(root) NOPASSWD: /usr/bin/dmesg, /usr/bin/journalctl, /usr/bin/ovs-vsctl, /usr/bin/ovs-appctl, /usr/sbin/perfquery, /usr/bin/mlxlink`
             and turn on the connection's sudo input.
           confirm: The account can log in on every host
         - { id: host-keys, type: input, inputs: [knownHosts, sudo] }
@@ -70,7 +71,7 @@ authMethods:
       port: { type: integer, default: 22, min: 1, max: 65535, description: "The SSH port of an entry that names none" }
       username: { type: string, required: true, pattern: "^[A-Za-z0-9_][A-Za-z0-9_.@+-]{0,127}$", description: "The account every host is reached as, ideally a dedicated read-only service account" }
       knownHosts: { type: string, default: "", description: "Optional: the hosts' public keys as known_hosts lines (ssh-keyscan -p <port> <host> prints them), one per line. With them a host whose key differs is refused; without them each host's key is accepted unverified and the check reports its fingerprint" }
-      sudo: { type: boolean, default: false, description: "Run the commands that need root (dmesg, journalctl, ovs-vsctl, ovs-appctl, perfquery) with sudo -n: the account is not root and has a NOPASSWD sudoers entry for them" }
+      sudo: { type: boolean, default: false, description: "Run the commands that need root (dmesg, journalctl, ovs-vsctl, ovs-appctl, perfquery, mlxlink, ibdiagnet) with sudo -n: the account is not root and has a NOPASSWD sudoers entry for them" }
     setup:
       steps:
         - { id: hosts, type: input, inputs: [hosts, port, username] }
@@ -82,9 +83,10 @@ authMethods:
             Generate a key pair without a passphrase for RunWhen, e.g. `ssh-keygen -t ed25519 -N "" -C runwhen-{{connection.name}} -f runwhen`,
             and add `runwhen.pub` to `~/.ssh/authorized_keys` of a service account (e.g. `svc-runwhen`) on every
             host. RunWhen only reads: it runs nvidia-smi, dcgmi, ibstat, uname and cat as that account, and dmesg,
-            journalctl, ovs-vsctl, ovs-appctl and perfquery as root. For those, either use root's
+            journalctl, ovs-vsctl, ovs-appctl, perfquery and mlxlink as root (and ibdiagnet, with mktemp and rm
+            for its report directory, when an admin allows the fabric sweep). For those, either use root's
             authorized_keys, or add a sudoers entry such as
-            `svc-runwhen ALL=(root) NOPASSWD: /usr/bin/dmesg, /usr/bin/journalctl, /usr/bin/ovs-vsctl, /usr/bin/ovs-appctl, /usr/sbin/perfquery`
+            `svc-runwhen ALL=(root) NOPASSWD: /usr/bin/dmesg, /usr/bin/journalctl, /usr/bin/ovs-vsctl, /usr/bin/ovs-appctl, /usr/sbin/perfquery, /usr/bin/mlxlink`
             and turn on the connection's sudo input. Store the private key file `runwhen`.
           confirm: The key logs in on every host
         - { id: host-keys, type: input, inputs: [knownHosts, sudo] }

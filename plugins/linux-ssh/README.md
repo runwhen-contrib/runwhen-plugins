@@ -8,8 +8,8 @@ plugin changes a host.
 ## Connect
 
 1. Create a service account on every host (e.g. `svc-runwhen`) that can log in with a password or a key without
-   a passphrase. It runs nvidia-smi, dcgmi, ibstat, uname and cat as itself, and dmesg, journalctl, ovs-vsctl,
-   ovs-appctl and perfquery as root: log in as root, or give the account a NOPASSWD sudoers entry for those
+   a passphrase. It runs nvidia-smi, dcgmi, ibstat, uname, cat, mktemp and rm as itself, and dmesg, journalctl,
+   ovs-vsctl, ovs-appctl, perfquery, mlxlink and ibdiagnet as root: log in as root, or give the account a NOPASSWD sudoers entry for those
    programs and turn on the connection's `sudo` input.
 2. Store the secret under one key: `password` (method `password`) or `privateKey` (method `private-key`, the
    private key file) in a Kubernetes Secret, a Vault path or a file.
@@ -35,10 +35,15 @@ Not in 0.1.0: encrypted private keys, SSH certificates and agents, jump hosts, p
 | discovery | `linux-ssh` | One `host` resource per host, named by its name in the connection: hostname, OS, kernel, architecture, role (`gpu-server`, `dpu`, `server`) and GPU count |
 | skill | `linux-ssh-gpu` | `list-gpus` (nvidia-smi: identity, temperature, power, memory, ECC, PCIe link, remapped rows, lost GPUs), `list-xid-events` (NVRM Xid events mapped to GPUs, from dmesg or journalctl), `check-dcgm-health` (dcgmi discovery + health -c), `run-dcgm-diag` (dcgmi diag -r 1) |
 | skill | `linux-ssh-ovs` | `get-ovs-config` (hw-offload, doca-init, bridges), `list-ovs-interfaces` (MTU, mtu_request, link state, drops), `count-datapath-flows` (offloaded vs software) |
-| skill | `linux-ssh-infiniband` | `list-ib-ports` (ibstat), `get-ib-port-counters` (perfquery error counters against thresholds) |
+| skill | `linux-ssh-infiniband` | `list-ib-ports` (ibstat), `get-ib-port-counters` (perfquery error counters against thresholds), `get-ib-port-phy` (mlxlink: BER, FEC, cable module, eye), `run-ibdiagnet` (opt-in fabric sweep; see below) |
 | skill | `linux-ssh-explore` | `run-command`: one allow-listed read-only command (explore task) |
 
 Skills apply to a discovered host, and to the connection itself when it has exactly one host.
+
+`run-ibdiagnet` runs only when a workspace admin turns on the infiniband skill's `fabricSweep` setting: ibdiagnet
+queries every switch and HCA of the fabric from the host, and writes its report files on the host, in a directory
+the task creates with `mktemp -d /tmp/runwhen-ibdiagnet.XXXXXXXXXX` and removes with `rm -rf` when it is done.
+It never runs `--pc` (which clears every port's counters).
 
 ## Runtime
 
@@ -88,3 +93,6 @@ documentation, which each file's header says.
   `dmesg --time-format=iso` timestamps, `journalctl -k`, DCGM 4's table layouts, and `dcgmi health -c` with no
   health watches set.
 - Pinned host keys against a real host, IPv6 hosts, and hosts that need a jump host.
+- mlxlink and ibdiagnet against real hardware (MFT and ibdiagnet versions differ in wording and sections), and
+  `run-ibdiagnet` end to end: the test system does not run mktemp or rm, so its fixtures record the ibdiagnet
+  call and hand-write the calls around it.

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "An ibdiagnet sweep",
+  "type": "object",
+  "$defs": {
+    "issue": {
+      "type": "object",
+      "properties": {
+        "stage": { "type": ["string", "null"] },
+        "severity": { "enum": ["error", "warning"] },
+        "node": { "type": ["string", "null"], "description": "The node and port ibdiagnet names, e.g. osl1-r07-gpu02 mlx5_3/U1/P1 or osl1-r07-ibl01/P8" },
+        "lid": { "type": ["integer", "null"] },
+        "check": { "type": ["string", "null"], "description": "Value (the counter's value) or Diff (its growth during the run)" },
+        "counter": { "type": ["string", "null"] },
+        "value": { "type": ["integer", "null"] },
+        "threshold": { "type": ["integer", "null"] },
+        "effectiveBer": { "type": ["number", "null"] },
+        "rawBer": { "type": ["number", "null"] },
+        "message": { "type": "string" }
+      },
+      "required": ["stage", "severity", "node", "message"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "outputDir": { "type": "string", "description": "The private directory ibdiagnet wrote its report to on the host" },
+    "removed": { "type": "boolean", "description": "The directory was removed afterwards" },
+    "exitCode": { "type": "integer" },
+    "localPort": {
+      "type": ["object", "null"],
+      "properties": { "port": { "type": "integer" }, "guid": { "type": ["string", "null"] }, "node": { "type": ["string", "null"] } },
+      "additionalProperties": false
+    },
+    "nodes": {
+      "type": ["object", "null"],
+      "properties": { "total": { "type": "integer" }, "switches": { "type": "integer" }, "cas": { "type": "integer" } },
+      "additionalProperties": false
+    },
+    "masterSm": {
+      "type": ["object", "null"],
+      "properties": { "lid": { "type": "integer" }, "node": { "type": "string" }, "priority": { "type": ["integer", "null"] } },
+      "additionalProperties": false
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "warnings": { "type": "integer" },
+          "errors": { "type": "integer" },
+          "comment": { "type": ["string", "null"] }
+        },
+        "required": ["name", "warnings", "errors"],
+        "additionalProperties": false
+      }
+    },
+    "totals": {
+      "type": "object",
+      "properties": { "warnings": { "type": "integer" }, "errors": { "type": "integer" } },
+      "required": ["warnings", "errors"],
+      "additionalProperties": false
+    },
+    "issues": {
+      "type": "object",
+      "properties": {
+        "total": { "type": "integer" },
+        "omitted": { "type": "integer" },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/issue" } }
+      },
+      "required": ["total", "omitted", "items"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["outputDir", "removed", "exitCode", "stages", "totals", "issues"],
+  "additionalProperties": false
+}

@@ -5,12 +5,14 @@ allow-list below, and sent with every word quoted, so the remote shell runs exac
 program: no pipes, redirection, command substitution, globbing, variables or a second command.
 Each program has the flags, subcommands and arguments it may take; anything that writes,
 loops forever or follows (tail -f, journalctl -f, nvidia-smi -l, dmesg -w), resets counters
-(perfquery -R) or changes state (ovs-vsctl set, ip link set, ethtool -s, sysctl -w, dcgmi health
--s, dcgmi diag above level 1, systemctl restart) is refused. Files are read only under
+(perfquery -R, mlxlink --pc) or changes state (mlxlink -a, --speeds or --fec, ovs-vsctl set,
+ip link set, ethtool -s, sysctl -w, dcgmi health -s, dcgmi diag above level 1, systemctl restart)
+is refused. Files are read only under
 /proc, /sys, /var/log and a few /etc files, and never a path that looks like a secret (shadow,
 sudoers, SSH keys, *.pem, *.key, /proc/<pid>/environ or cmdline, home directories). Programs
 that print the environment (env, printenv, set) are not on the list, and neither is BSD-style
-`ps e`.
+`ps e`. ibdiagnet is not on the list: it writes report files on the host and sweeps the whole fabric,
+which the infiniband skill's run-ibdiagnet does in a private directory when an admin allows it.
 """
 
 import posixpath
@@ -123,6 +125,9 @@ PROGRAMS = {
     "iblinkinfo": Spec("-l -p -d --line --ports-only --down --switches-only --cas-only", "-C -P -S -G --Ca --Port"),
     "perfquery": Spec("-x -X -S -D -E -T -l -a --extended --xmtsl --rcvsl --xmtdisc --rcverr --extended_speeds "
                       "--loop_ports --all_ports", "-C -P --Ca --Port", positionals="words", max_positionals=3),
+    "mlxlink": Spec("-c -m -e --show_counters --show_module --show_eye --show_ber_monitor --show_fec --show_device "
+                    "--show_serdes_tx --show_external_phy --show_links --rx_fec_histogram --show_histogram --json",
+                    "-d --device -p --port --pcie_index --depth --pnat"),
     "ovs-vsctl": None,  # custom: see _ovs_vsctl
     "ovs-ofctl": Spec("--names --no-names --stats --no-stats --sort --rsort --version -V", "-O --protocols",
                       subcommands="show dump-flows dump-aggregate dump-ports dump-ports-desc dump-tables "

@@ -1,0 +1,189 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory): system gpu02, scenario ib-rail-ber-slows-kv-transfer,
+# bound by hand: the SUT credential's username and password through the `password` method, hosts
+# `osl1-r07-<system>=localhost:2216` (the SSH user name picks the SUT system).
+# `calls` are sshexec.py's own invocations (argv: linux-ssh <op> <host> <user|root> <connect s>
+# <remote command>); stdout/stderr are what the host printed. `rwtask test` replays this file.
+# The bad lane (2) also shows a closed eye: grade 2282 against about 5600 on the others.
+resource: linux-ssh/connections/sut-215-gpu02/hosts/osl1-r07-gpu02
+inputs:
+  ca: mlx5_3
+  eye: true
+now: '2026-12-15T00:18:25.647Z'
+calls:
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu02
+  - user
+  - '10'
+  - ibstat mlx5_3
+  rc: 0
+  stdout: "CA 'mlx5_3'\n\tCA type: MT4129\n\tNumber of ports: 1\n\tFirmware version: 28.47.1088\n\tHardware version:\
+    \ 0\n\tNode GUID: 0x0ae6ae50e87883c8\n\tSystem image GUID: 0x0ae6ae50e87883c8\n\tPort 1:\n\t\tState: Active\n\
+    \t\tPhysical state: LinkUp\n\t\tRate: 400\n\t\tBase lid: 21\n\t\tLMC: 0\n\t\tSM lid: 1\n\t\tCapability mask:\
+    \ 0xa751e848\n\t\tPort GUID: 0x49e5e16f8f47e96e\n\t\tLink layer: InfiniBand\n"
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu02
+  - root
+  - '10'
+  - mlxlink -d mlx5_3 -p 1 -c -m -e
+  rc: 0
+  stdout: 'Operational Info
+
+    ----------------
+
+    State                              : Active
+
+    Physical state                     : LinkUp
+
+    Speed                              : IB-NDR
+
+    Width                              : 4x
+
+    FEC                                : Standard_RS-FEC - (544,514)
+
+    Loopback Mode                      : No Loopback
+
+    Auto Negotiation                   : ON
+
+
+    Supported Info
+
+    --------------
+
+    Enabled Link Speed                 : 0x000000f1 (NDR,HDR,EDR,FDR,SDR)
+
+    Supported Cable Speed              : 0x000000f1 (NDR,HDR,EDR,FDR,SDR)
+
+
+    Troubleshooting Info
+
+    --------------------
+
+    Status Opcode                      : 0
+
+    Group Opcode                       : N/A
+
+    Recommendation                     : High BER detected - clean or reseat the module, check the module''s RX
+    power (-m) and replace the cable if the BER persists
+
+
+    Tool Information
+
+    ----------------
+
+    Firmware Version                   : 28.47.1088
+
+    amBER Version                      : 4.8
+
+    MFT Version                        : mft 4.33.0-75
+
+
+    Physical Counters and BER Info
+
+    ------------------------------
+
+    Time Since Last Clear [Min]        : 1440.0
+
+    Effective Physical Errors          : 10615
+
+    Effective Physical BER             : 4E-9
+
+    Raw Physical Errors Per Lane       : 853740,817019,85680661725,936360
+
+    Raw Physical BER                   : 6E-5
+
+    Link Down Counter                  : 3
+
+    Link Error Recovery Counter        : 3
+
+    Symbol Errors                      : 10615
+
+    Symbol BER                         : 4E-9
+
+
+    Module Info
+
+    -----------
+
+    Identifier                         : OSFP
+
+    Compliance                         : 400GBASE-SR4
+
+    Cable Technology                   : 850 nm VCSEL
+
+    Cable Type                         : Optical Module (separated)
+
+    OUI                                : Mellanox
+
+    Vendor Name                        : NVIDIA
+
+    Vendor Part Number                 : MMA4Z00-NS400
+
+    Vendor Serial Number               : MT2431FT85639
+
+    Rev                                : A2
+
+    Wavelength [nm]                    : 850
+
+    Transfer Distance [m]              : 50
+
+    FW Version                         : 49.100.0000
+
+    Digital Diagnostic Monitoring      : Yes
+
+    Power Class                        : 7.0 W max
+
+    CDR RX                             : ON,ON,ON,ON
+
+    CDR TX                             : ON,ON,ON,ON
+
+    LOS Alarm                          : N/A
+
+    Temperature [C]                    : 50 [-5..75]
+
+    Voltage [mV]                       : 3291.5 [3135..3465]
+
+    Bias Current [mA]                  : 7.120,7.220,7.270,7.280 [2..15]
+
+    Rx Power Current [dBm]             : 0.700,0.660,-6.562,0.570 [-9.9..4]
+
+    Tx Power Current [dBm]             : 1.250,1.220,1.290,1.220 [-6.4..4]
+
+
+    EYE Opening Info (PAM4)
+
+    -----------------------
+
+    Physical Grade                     : 5600,5600,2282,5595
+
+    Height Eye Opening [mV]            : 112,112,45,111
+
+    Phase Eye Opening [psec]           : 20,20,8,20
+
+
+    '
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    phy:
+      ports:
+        $contains:
+        - ca: mlx5_3
+          eye:
+            physicalGrade:
+            - 5600
+            - 5600
+            - 2282
+            - 5595
+          lowRxPowerLanes:
+          - 2

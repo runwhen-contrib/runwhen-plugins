@@ -1,0 +1,38 @@
+# Hand-written from NVIDIA MFT's mlxlink: without root it cannot open the device. No live system was used: the
+# SUT answers mlxlink for any account (SUT-GAPS.md). One HCA to keep it short. `rwtask test` replays this file.
+resource: linux-ssh/connections/rack-r07/hosts/osl1-r07-gpu01
+now: '2026-12-14T10:00:00.000Z'
+calls:
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu01
+  - user
+  - '10'
+  - ibstat
+  rc: 0
+  stdout: "CA 'mlx5_0'\n\tCA type: MT4129\n\tNumber of ports: 1\n\tFirmware version: 28.47.1088\n\tHardware version:\
+    \ 0\n\tNode GUID: 0xc75cac71df8fd351\n\tSystem image GUID: 0xc75cac71df8fd351\n\tPort 1:\n\t\tState: Active\n\
+    \t\tPhysical state: LinkUp\n\t\tRate: 400\n\t\tBase lid: 10\n\t\tLMC: 0\n\t\tSM lid: 1\n\t\tCapability mask:\
+    \ 0xa751e848\n\t\tPort GUID: 0x0145d19ce4a88383\n\t\tLink layer: InfiniBand\n"
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:2uVwYbZ4Ccd8f1a3L0q9Xr5mTnK7pJ6hG2sE4dB1aYk
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu01
+  - root
+  - '10'
+  - mlxlink -d mlx5_0 -p 1 -c -m
+  rc: 1
+  stdout: ''
+  stderr: '-E- Failed to open device: "mlx5_0", Permission denied
+
+    linux-ssh: host key not verified: ED25519 SHA256:2uVwYbZ4Ccd8f1a3L0q9Xr5mTnK7pJ6hG2sE4dB1aYk
+
+    '
+expect:
+  status: failed
+  errorCodes:
+  - permission_denied

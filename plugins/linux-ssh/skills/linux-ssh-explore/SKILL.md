@@ -42,7 +42,7 @@ list-dependencies), timedatectl, chronyc, ip (show/list forms of link, addr, rou
 ethtool (queries), ps (never BSD `e`), nvidia-smi (queries, topo -m, nvlink status; no -l, -r,
 -pm, -pl, -e, -c, mig), dcgmi (discovery, health -c, diag -r 1, group/fieldgroup -l, nvlink,
 topo), ibstat, ibstatus, ibv_devinfo, ibv_devices, ibdev2netdev, iblinkinfo, perfquery (no
-reset), ovs-vsctl (show, list-br, list-ports, list-ifaces, get, list, find, ...), ovs-ofctl
+reset), mlxlink (show flags only: -c, -m, -e, --show_*; never --pc, -a, --speeds, --fec), ovs-vsctl (show, list-br, list-ports, list-ifaces, get, list, find, ...), ovs-ofctl
 (show and dump-* commands), ovs-appctl (dpctl/dpif/coverage/memory/upcall/bond/lacp/fdb ...
 show commands, ofproto/trace), ovs-dpctl (show, dump-dps, dump-flows).
 
@@ -50,7 +50,9 @@ Refused: a second command, pipes, redirection, `$`, backquotes, globbing, `--`, 
 printenv and shells, any write or follow flag, files outside /proc, /sys, /var/log and a few /etc
 files (os-release, hosts, resolv.conf, mlnx-release, sysctl.d, modprobe.d, mellanox/), and any
 path that can hold a secret (shadow, sudoers, SSH keys, *.pem, *.key, /proc/<pid>/environ or
-cmdline, /root, /home). A refused command fails with `invalid_input` saying why.
+cmdline, /root, /home). ibdiagnet is refused too: it writes report files and sweeps the whole fabric
+(`linux-ssh:linux-ssh-infiniband/run-ibdiagnet` does that, when allowed). A refused command fails
+with `invalid_input` saying why.
 
 ## What to try next
 

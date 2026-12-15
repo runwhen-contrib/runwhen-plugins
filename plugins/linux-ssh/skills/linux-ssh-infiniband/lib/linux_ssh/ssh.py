@@ -101,10 +101,11 @@ _COMMAND_FAILURES = (
         "not_found",
         re.compile(
             r"No such file or directory|does not exist|no row \"|no bridge named|No such device|"
-            r"stat of IB device '.*' failed",
+            r"stat of IB device '.*' failed|Invalid port number",
             re.I,
         ),
     ),
+    ("unreachable", re.compile(r"Failed to find an active local port|No active (?:local )?port", re.I)),
 )
 
 
