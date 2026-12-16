@@ -1,9 +1,11 @@
 # Changelog
 
-## 0.8.0
+## 0.9.0
 
 - Permission checks fall back to discovered namespaces and the current namespace when namespace listing is refused. Scoped grants and evidence identify the namespaces checked and their source.
 - The optional `namespacesTruncated` check input preserves incomplete verdicts when the caller caps discovered namespaces.
+
+## 0.8.0
 
 - Four add-on skills for an AI-factory cluster (new skills and tasks, no new discovered types):
   - `k8s-cilium-health` (cluster or namespace): `policies` (CiliumNetworkPolicies and
