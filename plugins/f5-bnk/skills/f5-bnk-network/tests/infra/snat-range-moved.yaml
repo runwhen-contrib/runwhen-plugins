@@ -1,0 +1,415 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory),
+# scenario snat-range-moved-cilium-drops-halberd. calls hold what kubectl printed; expect.outputs asserts the facts
+# the task exists to find.
+resource: kubernetes/connections/sut-215
+inputs:
+  namespace: f5-bnk
+now: '2026-12-14T23:34:06.730Z'
+calls:
+- argv:
+  - kubectl
+  - get
+  - infras.gateway.k8s.f5.com
+  - -n
+  - f5-bnk
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.k8s.f5.com/v1alpha1",
+                "kind": "Infra",
+                "metadata": {
+                    "annotations": {
+                        "nordlys.ai/change": "CHG0004301"
+                    },
+                    "creationTimestamp": "2026-08-05T10:14:00Z",
+                    "name": "infra",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "5209804",
+                    "uid": "4e2906d5-b997-c9b6-8b32-2b00bafb0d18"
+                },
+                "spec": {
+                    "ipams": [
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "203.0.113.0/26"
+                                }
+                            ],
+                            "name": "listener-pool"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "10.200.0.0/16"
+                                }
+                            ],
+                            "name": "external-selfip"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "10.201.0.0/24"
+                                }
+                            ],
+                            "name": "internal-selfip"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "100.64.11.0/28"
+                                }
+                            ],
+                            "name": "halberd-snat-pool"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "100.64.20.0/28"
+                                }
+                            ],
+                            "name": "quillon-snat-pool"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "100.64.30.0/28"
+                                }
+                            ],
+                            "name": "corvex-snat-pool"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "100.64.40.0/28"
+                                }
+                            ],
+                            "name": "ardent-snat-pool"
+                        }
+                    ],
+                    "networkAttachments": [
+                        {
+                            "name": "external-attach",
+                            "networkAttachmentDefinitions": [
+                                {
+                                    "name": "sf-external"
+                                }
+                            ]
+                        },
+                        {
+                            "name": "internal-attach",
+                            "networkAttachmentDefinitions": [
+                                {
+                                    "name": "sf-internal"
+                                }
+                            ]
+                        }
+                    ],
+                    "networks": [
+                        {
+                            "name": "tmm-external",
+                            "type": "vlan",
+                            "vlan": {
+                                "ipamRefs": [
+                                    {
+                                        "name": "external-selfip"
+                                    }
+                                ],
+                                "mtu": 9000,
+                                "networkAttachmentRef": {
+                                    "name": "external-attach"
+                                },
+                                "tag": 0
+                            }
+                        },
+                        {
+                            "name": "tmm-internal",
+                            "type": "vlan",
+                            "vlan": {
+                                "ipamRefs": [
+                                    {
+                                        "name": "internal-selfip"
+                                    }
+                                ],
+                                "mtu": 9000,
+                                "networkAttachmentRef": {
+                                    "name": "internal-attach"
+                                },
+                                "tag": 0
+                            }
+                        },
+                        {
+                            "name": "halberd-evpn",
+                            "type": "vxlan",
+                            "vxlan": {
+                                "ipamRefs": [
+                                    {
+                                        "name": "halberd-snat-pool"
+                                    }
+                                ],
+                                "mtu": 8950,
+                                "networkRef": {
+                                    "name": "tmm-external"
+                                },
+                                "port": 4789,
+                                "vni": 10101,
+                                "vrfRef": {
+                                    "name": "vrf-halberd"
+                                }
+                            }
+                        }
+                    ],
+                    "staticRoutes": [
+                        {
+                            "destinations": [
+                                "10.128.9.0/24"
+                            ],
+                            "name": "oob-mgmt",
+                            "nextHop": "10.201.0.1"
+                        }
+                    ],
+                    "vrfs": [
+                        {
+                            "name": "vrf-halberd",
+                            "strictIsolation": true
+                        },
+                        {
+                            "name": "vrf-quillon",
+                            "strictIsolation": true
+                        },
+                        {
+                            "name": "vrf-corvex",
+                            "strictIsolation": true
+                        },
+                        {
+                            "name": "vrf-ardent",
+                            "strictIsolation": true
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "ResolvedRefs",
+                            "status": "True",
+                            "type": "ResolvedRefs"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Configuration successfully sent to TMM",
+                            "observedGeneration": 1,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - ipamranges.fic.f5.com
+  - -n
+  - f5-bnk
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "fic.f5.com/v1",
+                "kind": "IPAMRange",
+                "metadata": {
+                    "creationTimestamp": "2026-08-05T10:14:00Z",
+                    "labels": {
+                        "f5bnkcr": "true"
+                    },
+                    "name": "infra-f5-bnk-infra",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "3074738",
+                    "uid": "f57d97df-b8ab-5db1-8b0c-7b24c558e7c8"
+                },
+                "spec": {
+                    "ipRanges": [
+                        {
+                            "cidr": "203.0.113.0/26",
+                            "ipFamily": "ipv4",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "netview": "default"
+                        },
+                        {
+                            "cidr": "10.200.0.0/16",
+                            "ipFamily": "ipv4",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_external-selfip_0_ipv4",
+                            "netview": "default"
+                        },
+                        {
+                            "cidr": "10.201.0.0/24",
+                            "ipFamily": "ipv4",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_internal-selfip_0_ipv4",
+                            "netview": "default"
+                        },
+                        {
+                            "cidr": "100.64.11.0/28",
+                            "ipFamily": "ipv4",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_halberd-snat-pool_0_ipv4",
+                            "netview": "default"
+                        },
+                        {
+                            "cidr": "100.64.20.0/28",
+                            "ipFamily": "ipv4",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_quillon-snat-pool_0_ipv4",
+                            "netview": "default"
+                        },
+                        {
+                            "cidr": "100.64.30.0/28",
+                            "ipFamily": "ipv4",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_corvex-snat-pool_0_ipv4",
+                            "netview": "default"
+                        },
+                        {
+                            "cidr": "100.64.40.0/28",
+                            "ipFamily": "ipv4",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_ardent-snat-pool_0_ipv4",
+                            "netview": "default"
+                        }
+                    ],
+                    "provider": "f5-ip-provider"
+                },
+                "status": {
+                    "ipRangeStatus": [
+                        {
+                            "ipFamily": "ipv4",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "status": "Ok"
+                        },
+                        {
+                            "ipFamily": "ipv4",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_external-selfip_0_ipv4",
+                            "status": "Ok"
+                        },
+                        {
+                            "ipFamily": "ipv4",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_internal-selfip_0_ipv4",
+                            "status": "Ok"
+                        },
+                        {
+                            "ipFamily": "ipv4",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_halberd-snat-pool_0_ipv4",
+                            "status": "Ok"
+                        },
+                        {
+                            "ipFamily": "ipv4",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_quillon-snat-pool_0_ipv4",
+                            "status": "Ok"
+                        },
+                        {
+                            "ipFamily": "ipv4",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_corvex-snat-pool_0_ipv4",
+                            "status": "Ok"
+                        },
+                        {
+                            "ipFamily": "ipv4",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_ardent-snat-pool_0_ipv4",
+                            "status": "Ok"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - network-attachment-definitions.k8s.cni.cncf.io
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "k8s.cni.cncf.io/v1",
+                "kind": "NetworkAttachmentDefinition",
+                "metadata": {
+                    "annotations": {
+                        "k8s.v1.cni.cncf.io/resourceName": "nvidia.com/bf3_p0_sf"
+                    },
+                    "creationTimestamp": "2026-08-05T10:14:00Z",
+                    "name": "sf-external",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "6217176",
+                    "uid": "9fcd4878-e12b-5d18-7f2e-6daea9bd240e"
+                },
+                "spec": {
+                    "config": "{\"type\": \"sf\", \"cniVersion\": \"0.3.1\", \"name\": \"sf-external\"}"
+                }
+            },
+            {
+                "apiVersion": "k8s.cni.cncf.io/v1",
+                "kind": "NetworkAttachmentDefinition",
+                "metadata": {
+                    "annotations": {
+                        "k8s.v1.cni.cncf.io/resourceName": "nvidia.com/bf3_p1_sf"
+                    },
+                    "creationTimestamp": "2026-08-05T10:14:00Z",
+                    "name": "sf-internal",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "8911998",
+                    "uid": "1d98742c-d069-de3e-8c8f-427e6af4c17f"
+                },
+                "spec": {
+                    "config": "{\"type\": \"sf\", \"cniVersion\": \"0.3.1\", \"name\": \"sf-internal\"}"
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    infras:
+      items:
+        $containsWhere:
+          ipams:
+            $contains:
+            - name: halberd-snat-pool
+              cidrs:
+              - 100.64.11.0/28
+          ipamRangesOutOfSync: []

@@ -1,0 +1,534 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory),
+# scenario healthy. calls hold what kubectl printed; expect.outputs asserts the facts
+# the task exists to find.
+resource: kubernetes/connections/sut-215/namespaces/tenant-halberd
+now: '2026-12-14T23:31:51.565Z'
+calls:
+- argv:
+  - kubectl
+  - get
+  - gatewaysettings.gateway.k8s.f5.com
+  - -n
+  - tenant-halberd
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.k8s.f5.com/v1alpha1",
+                "kind": "GatewaySettings",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "halberd-gws",
+                    "namespace": "tenant-halberd",
+                    "resourceVersion": "6622501",
+                    "uid": "36166ef5-cc5f-e525-b231-b7069fc045c0"
+                },
+                "spec": {
+                    "ingressConfig": {
+                        "defaultListenerNetwork": {
+                            "ipamRefs": [
+                                {
+                                    "name": "listener-pool"
+                                }
+                            ],
+                            "sourceNATConfig": {
+                                "sourceNATPoolRef": {
+                                    "name": "halberd-snat"
+                                },
+                                "type": "Pool"
+                            }
+                        }
+                    },
+                    "sourceNATPools": [
+                        {
+                            "ipamRefs": [
+                                {
+                                    "name": "halberd-snat-pool"
+                                }
+                            ],
+                            "name": "halberd-snat",
+                            "shared": false,
+                            "vrfRef": {
+                                "name": "vrf-halberd"
+                            }
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "ResolvedRefs",
+                            "status": "True",
+                            "type": "ResolvedRefs"
+                        }
+                    ],
+                    "ingressConfig": {
+                        "allocatedListenerAddresses": [
+                            "203.0.113.14"
+                        ]
+                    },
+                    "sourceNATPools": [
+                        {
+                            "allocatedIPCount": 4,
+                            "name": "halberd-snat"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - infras.gateway.k8s.f5.com
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.k8s.f5.com/v1alpha1",
+                "kind": "Infra",
+                "metadata": {
+                    "creationTimestamp": "2026-08-05T10:14:00Z",
+                    "name": "infra",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "9049142",
+                    "uid": "4e2906d5-b997-c9b6-8b32-2b00bafb0d18"
+                },
+                "spec": {
+                    "ipams": [
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "203.0.113.0/26"
+                                }
+                            ],
+                            "name": "listener-pool"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "10.200.0.0/16"
+                                }
+                            ],
+                            "name": "external-selfip"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "10.201.0.0/24"
+                                }
+                            ],
+                            "name": "internal-selfip"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "100.64.10.0/28"
+                                }
+                            ],
+                            "name": "halberd-snat-pool"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "100.64.20.0/28"
+                                }
+                            ],
+                            "name": "quillon-snat-pool"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "100.64.30.0/28"
+                                }
+                            ],
+                            "name": "corvex-snat-pool"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "100.64.40.0/28"
+                                }
+                            ],
+                            "name": "ardent-snat-pool"
+                        }
+                    ],
+                    "networkAttachments": [
+                        {
+                            "name": "external-attach",
+                            "networkAttachmentDefinitions": [
+                                {
+                                    "name": "sf-external"
+                                }
+                            ]
+                        },
+                        {
+                            "name": "internal-attach",
+                            "networkAttachmentDefinitions": [
+                                {
+                                    "name": "sf-internal"
+                                }
+                            ]
+                        }
+                    ],
+                    "networks": [
+                        {
+                            "name": "tmm-external",
+                            "type": "vlan",
+                            "vlan": {
+                                "ipamRefs": [
+                                    {
+                                        "name": "external-selfip"
+                                    }
+                                ],
+                                "mtu": 9000,
+                                "networkAttachmentRef": {
+                                    "name": "external-attach"
+                                },
+                                "tag": 0
+                            }
+                        },
+                        {
+                            "name": "tmm-internal",
+                            "type": "vlan",
+                            "vlan": {
+                                "ipamRefs": [
+                                    {
+                                        "name": "internal-selfip"
+                                    }
+                                ],
+                                "mtu": 9000,
+                                "networkAttachmentRef": {
+                                    "name": "internal-attach"
+                                },
+                                "tag": 0
+                            }
+                        },
+                        {
+                            "name": "halberd-evpn",
+                            "type": "vxlan",
+                            "vxlan": {
+                                "ipamRefs": [
+                                    {
+                                        "name": "halberd-snat-pool"
+                                    }
+                                ],
+                                "mtu": 8950,
+                                "networkRef": {
+                                    "name": "tmm-external"
+                                },
+                                "port": 4789,
+                                "vni": 10101,
+                                "vrfRef": {
+                                    "name": "vrf-halberd"
+                                }
+                            }
+                        }
+                    ],
+                    "staticRoutes": [
+                        {
+                            "destinations": [
+                                "10.128.9.0/24"
+                            ],
+                            "name": "oob-mgmt",
+                            "nextHop": "10.201.0.1"
+                        }
+                    ],
+                    "vrfs": [
+                        {
+                            "name": "vrf-halberd",
+                            "strictIsolation": true
+                        },
+                        {
+                            "name": "vrf-quillon",
+                            "strictIsolation": true
+                        },
+                        {
+                            "name": "vrf-corvex",
+                            "strictIsolation": true
+                        },
+                        {
+                            "name": "vrf-ardent",
+                            "strictIsolation": true
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "ResolvedRefs",
+                            "status": "True",
+                            "type": "ResolvedRefs"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Configuration successfully sent to TMM",
+                            "observedGeneration": 1,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - gateways.gateway.networking.k8s.io
+  - -n
+  - tenant-halberd
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "Gateway",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "halberd-gw",
+                    "namespace": "tenant-halberd",
+                    "resourceVersion": "9669179",
+                    "uid": "c02e3cc7-3d9c-59fb-bf88-766033bbe7f2"
+                },
+                "spec": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.14"
+                        }
+                    ],
+                    "gatewayClassName": "f5-gateway-class",
+                    "infrastructure": {
+                        "parametersRef": {
+                            "group": "gateway.k8s.f5.com",
+                            "kind": "GatewaySettings",
+                            "name": "halberd-gws"
+                        }
+                    },
+                    "listeners": [
+                        {
+                            "allowedRoutes": {
+                                "kinds": [
+                                    {
+                                        "kind": "HTTPRoute"
+                                    }
+                                ],
+                                "namespaces": {
+                                    "from": "Same"
+                                }
+                            },
+                            "hostname": "claims.halberd.nordlys.cloud",
+                            "name": "halberd-https",
+                            "port": 443,
+                            "protocol": "HTTPS",
+                            "tls": {
+                                "certificateRefs": [
+                                    {
+                                        "kind": "Secret",
+                                        "name": "halberd-api-tls"
+                                    }
+                                ],
+                                "mode": "Terminate",
+                                "options": {
+                                    "f5.com/minTLSVersion": "1.2"
+                                }
+                            }
+                        },
+                        {
+                            "allowedRoutes": {
+                                "kinds": [
+                                    {
+                                        "kind": "HTTPRoute"
+                                    }
+                                ],
+                                "namespaces": {
+                                    "from": "Same"
+                                }
+                            },
+                            "hostname": "claims.halberd.nordlys.cloud",
+                            "name": "mcp-https",
+                            "port": 8443,
+                            "protocol": "HTTPS",
+                            "tls": {
+                                "certificateRefs": [
+                                    {
+                                        "kind": "Secret",
+                                        "name": "halberd-api-tls"
+                                    }
+                                ],
+                                "mode": "Terminate"
+                            }
+                        }
+                    ]
+                },
+                "status": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.14"
+                        }
+                    ],
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is accepted",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is programmed",
+                            "observedGeneration": 1,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ],
+                    "listeners": [
+                        {
+                            "attachedRoutes": 1,
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is programmed",
+                                    "observedGeneration": 1,
+                                    "reason": "Programmed",
+                                    "status": "True",
+                                    "type": "Programmed"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "All references are resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "name": "halberd-https",
+                            "supportedKinds": [
+                                {
+                                    "group": "gateway.networking.k8s.io",
+                                    "kind": "HTTPRoute"
+                                }
+                            ]
+                        },
+                        {
+                            "attachedRoutes": 1,
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is programmed",
+                                    "observedGeneration": 1,
+                                    "reason": "Programmed",
+                                    "status": "True",
+                                    "type": "Programmed"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "All references are resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "name": "mcp-https",
+                            "supportedKinds": [
+                                {
+                                    "group": "gateway.networking.k8s.io",
+                                    "kind": "HTTPRoute"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    gatewaySettings:
+      total: 1
+      namespace: tenant-halberd
+      items:
+        $containsWhere:
+          name: halberd-gws
+          accepted: true
+          ingressSnatCidrs:
+          - 100.64.10.0/28
+          usedByGateways:
+          - tenant-halberd/halberd-gw
+          unresolved: []

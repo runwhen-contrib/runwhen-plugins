@@ -1,0 +1,102 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: kubernetes/kubeconfig
+  timeout: 60s
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most pools, Gateways or analyzers a list output returns" }
+  maxPods: { type: integer, default: 4, min: 1, max: 16, description: "Most EPP pods epp-logs reads per F5EPP" }
+tasks:
+  - name: inference-pools
+    title: InferencePools and their F5 endpoint pickers
+    description: >-
+      Every InferencePool (inference.networking.k8s.io/v1) in the cluster or `namespace` with its
+      F5EPP (inference.k8s.f5.com/v1alpha1, plural f5-epps): the pool's selector, target ports and
+      the model-server pods it selects (ready and not ready), its endpointPickerRef (Service exists
+      and exposes the port, failureMode), per parent Gateway Accepted and ResolvedRefs, the HTTPRoutes
+      that send to it; the F5EPP's engine (vllm, dynamo, sglang), mode, NATS URL (without any
+      credentials; natsUrlHasCredentials says whether the spec embeds some), block size, tokenizer,
+      replicas ready, refs, Accepted/ResolvedRefs/Programmed/Available, and whether its namespace is
+      in the CNEInstance's eppNamespaces. Every CR saying Ready does not prove the picker gets KV
+      events: use epp-logs for that. Read-only.
+    script: scripts/inference_pools.py
+    tags: [ai, inferencepool, epp, dynamo, gateway-api-inference]
+    readOnly: true
+    permissions:
+      - { apiGroups: [inference.networking.k8s.io], resources: [inferencepools], verbs: [list] }
+      - { apiGroups: [inference.k8s.f5.com], resources: [f5-epps], verbs: [list] }
+      - { apiGroups: [k8s.f5.com], resources: [cneinstances], verbs: [list] }
+      - { apiGroups: [""], resources: [pods, services], verbs: [list] }
+      - { apiGroups: [gateway.networking.k8s.io], resources: [httproutes], verbs: [list] }
+    inputs:
+      namespace: { type: string, default: "", description: "Namespace of the InferencePools (e.g. inference); empty for every namespace" }
+    outputs:
+      inferencePools: { schema: ./schemas/inference-pools.v1.json, description: "total, omitted and items: per pool its endpoints, picker Service, parents, routes and F5EPP; F5EPPs without a pool" }
+
+  - name: epp-logs
+    title: F5 endpoint picker logs (NATS / KV events)
+    description: >-
+      Reads the logs of each F5EPP's picker pods (the Deployment in status.refs.deployment) since
+      `since` and summarises them by level and message, with counts of the events that explain a
+      picker that lost KV-cache awareness: NATS authorization or authentication errors ("nats:
+      Authorization Violation"), NATS disconnects, and KV event stream problems ("prefix index is
+      stale"). A picker without KV events schedules by load alone: requests stop landing where their
+      prefix is cached and time to first token rises while every CR stays Ready. Read-only.
+    script: scripts/epp_logs.py
+    timeout: 120s
+    tags: [ai, epp, nats, kv-cache, logs]
+    readOnly: true
+    permissions:
+      - { apiGroups: [inference.k8s.f5.com], resources: [f5-epps], verbs: [list] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/log], verbs: [get] }
+    inputs:
+      namespace: { type: string, default: "", description: "Namespace of the F5EPPs; empty for every namespace" }
+      epp: { type: string, default: "", description: "One F5EPP by name; empty for every F5EPP" }
+      since: { type: string, default: "1h", description: "How far back to read: a kubectl duration such as 30m, 6h or 1h30m" }
+      tail: { type: integer, default: 2000, min: 1, max: 20000, description: "Most log lines read per pod" }
+    outputs:
+      eppLogs: { schema: ./schemas/epp-logs.v1.json, description: "Per F5EPP: its pods, the log window, NATS and KV-event counts, and message groups" }
+
+  - name: token-counting
+    title: Token counting and rate limits on Gateways
+    description: >-
+      Parses the k8s.f5.com/ai-token-counting annotation on each Gateway's spec.infrastructure (the
+      target kubernetes/gateway, or every Gateway in `namespace` or the cluster): enabled, user id
+      source and header, fallback to IP, enforcement, rate-limit policy, per-model limits (model,
+      tokens, window), action (drop answers 429, log_only allows), concurrent session limit, token
+      source, and the HSL publisher with whether it resolves to an F5BigLogHslpub pool id
+      ({ns}-{name}-{syslog pool}-pool). Flags unknown keys, unparsable values and enforcement without
+      a policy. Also the semantic-cache (k8s.f5.com/ai) and LLM-router annotations. Use it when a
+      tenant gets 429s or 401 user_identity_missing, or usage records stop. Read-only.
+    script: scripts/token_counting.py
+    tags: [ai, token-counting, rate-limit, gateway, hsl]
+    readOnly: true
+    permissions:
+      - { apiGroups: [gateway.networking.k8s.io], resources: [gateways], verbs: [list] }
+      - { apiGroups: [k8s.f5net.com], resources: [f5-big-log-hslpubs], verbs: [list] }
+    inputs:
+      namespace: { type: string, default: "", description: "Namespace of the Gateways; empty for every namespace (ignored when the target is a Gateway)" }
+    outputs:
+      tokenCounting: { schema: ./schemas/token-counting.v1.json, description: "Per Gateway the parsed token-counting settings and limits, problems, and the other AI annotations" }
+
+  - name: analyzers
+    title: F5BigAnalyzer (intelligent AI load balancing)
+    description: >-
+      Every F5BigAnalyzer (k8s.f5net.com/v1alpha1): schedule, script (builtin LLMLoadMonitor or
+      custom), metrics sources (NIM, DCGM, vLLM), data sources (name and endpoint only; passwords are
+      never read), the routes it steers with whether each exists and the weights it last wrote
+      (the HTTPRoute annotation k8s.f5.com/service-settings: pool -> endpoint -> weight); whether each
+      CNEInstance has intelligentLB enabled and the f5-analyzer pods' readiness. Read-only.
+    script: scripts/analyzers.py
+    tags: [ai, analyzer, weights, load-balancing]
+    readOnly: true
+    permissions:
+      - { apiGroups: [k8s.f5net.com], resources: [f5-big-analyzers], verbs: [list] }
+      - { apiGroups: [gateway.networking.k8s.io], resources: [httproutes], verbs: [list] }
+      - { apiGroups: [k8s.f5.com], resources: [cneinstances], verbs: [list] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+    inputs:
+      namespace: { type: string, default: "", description: "Namespace of the analyzers; empty for every namespace" }
+    outputs:
+      analyzers: { schema: ./schemas/analyzers.v1.json, description: "Per analyzer its schedule, sources, routes and weights; intelligentLB per CNEInstance and the analyzer pods" }

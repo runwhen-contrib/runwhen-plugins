@@ -1,0 +1,1017 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory),
+# scenario healthy. calls hold what kubectl printed; expect.outputs asserts the facts
+# the task exists to find.
+resource: kubernetes/connections/sut-215
+now: '2026-12-14T23:32:01.843Z'
+calls:
+- argv:
+  - kubectl
+  - get
+  - gatewayclasses.gateway.networking.k8s.io
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "GatewayClass",
+                "metadata": {
+                    "creationTimestamp": "2026-08-05T10:14:00Z",
+                    "name": "f5-gateway-class",
+                    "resourceVersion": "4620151",
+                    "uid": "56327f12-b802-1bf7-f323-edda6da40939"
+                },
+                "spec": {
+                    "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                    "description": "F5 BIG-IP Kubernetes Gateway"
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-05T10:14:00Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        }
+                    ],
+                    "supportedFeatures": [
+                        {
+                            "name": "BackendTLSPolicy"
+                        },
+                        {
+                            "name": "Gateway"
+                        },
+                        {
+                            "name": "GatewayAddressEmpty"
+                        },
+                        {
+                            "name": "GatewayHTTPListenerIsolation"
+                        },
+                        {
+                            "name": "GatewayPort8080"
+                        },
+                        {
+                            "name": "GatewayStaticAddresses"
+                        },
+                        {
+                            "name": "GRPCRoute"
+                        },
+                        {
+                            "name": "GRPCRouteNamedRule"
+                        },
+                        {
+                            "name": "HTTPRoute"
+                        },
+                        {
+                            "name": "HTTPRouteBackendProtocolH2C"
+                        },
+                        {
+                            "name": "HTTPRouteBackendProtocolWebSocket"
+                        },
+                        {
+                            "name": "HTTPRouteHostRewrite"
+                        },
+                        {
+                            "name": "HTTPRouteMethodMatching"
+                        },
+                        {
+                            "name": "HTTPRouteNamedRouteRule"
+                        },
+                        {
+                            "name": "HTTPRoutePathRewrite"
+                        },
+                        {
+                            "name": "HTTPRouteQueryParamMatching"
+                        },
+                        {
+                            "name": "HTTPRouteResponseHeaderModification"
+                        },
+                        {
+                            "name": "HTTPRouteTimeoutBackendRequest"
+                        },
+                        {
+                            "name": "HTTPRouteTimeoutRequest"
+                        },
+                        {
+                            "name": "ReferenceGrant"
+                        },
+                        {
+                            "name": "TLSRoute"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - gateways.gateway.networking.k8s.io
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "Gateway",
+                "metadata": {
+                    "creationTimestamp": "2026-12-05T10:31:00Z",
+                    "name": "ardent-gw",
+                    "namespace": "tenant-ardent",
+                    "resourceVersion": "7301328",
+                    "uid": "17c7e36d-e813-9690-20f3-112f6ee13e54"
+                },
+                "spec": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.13"
+                        }
+                    ],
+                    "gatewayClassName": "f5-gateway-class",
+                    "infrastructure": {
+                        "annotations": {
+                            "k8s.f5.com/ai-token-counting": "token_counting=enabled,\nuser_id_source=api_key,\nuser_id_header=Authorization,\nfallback_to_ip=false,\nenforcement=enabled,\nrate_limit_policy=per_user,\nrate_limit_tokens=900000,\nrate_limit_window=60,\nrate_limit_action=drop,\nhsl_publisher=f5-bnk-hsl-publisher-siem-pool-pool\n"
+                        },
+                        "parametersRef": {
+                            "group": "gateway.k8s.f5.com",
+                            "kind": "GatewaySettings",
+                            "name": "ardent-gws"
+                        }
+                    },
+                    "listeners": [
+                        {
+                            "allowedRoutes": {
+                                "kinds": [
+                                    {
+                                        "kind": "HTTPRoute"
+                                    }
+                                ],
+                                "namespaces": {
+                                    "from": "Same"
+                                }
+                            },
+                            "hostname": "ardent.api.nordlys.cloud",
+                            "name": "ardent-https",
+                            "port": 443,
+                            "protocol": "HTTPS",
+                            "tls": {
+                                "certificateRefs": [
+                                    {
+                                        "kind": "Secret",
+                                        "name": "ardent-api-tls"
+                                    }
+                                ],
+                                "mode": "Terminate",
+                                "options": {
+                                    "f5.com/minTLSVersion": "1.2"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "status": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.13"
+                        }
+                    ],
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is accepted",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is programmed",
+                            "observedGeneration": 1,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ],
+                    "listeners": [
+                        {
+                            "attachedRoutes": 2,
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is programmed",
+                                    "observedGeneration": 1,
+                                    "reason": "Programmed",
+                                    "status": "True",
+                                    "type": "Programmed"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "All references are resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "name": "ardent-https",
+                            "supportedKinds": [
+                                {
+                                    "group": "gateway.networking.k8s.io",
+                                    "kind": "HTTPRoute"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "Gateway",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "corvex-gw",
+                    "namespace": "tenant-corvex",
+                    "resourceVersion": "5054695",
+                    "uid": "34fd0df2-dfdc-56e7-6dd4-4ed6fc11ea17"
+                },
+                "spec": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.12"
+                        }
+                    ],
+                    "gatewayClassName": "f5-gateway-class",
+                    "infrastructure": {
+                        "annotations": {
+                            "k8s.f5.com/ai-token-counting": "token_counting=enabled,\nuser_id_source=api_key,\nuser_id_header=Authorization,\nfallback_to_ip=false,\nenforcement=enabled,\nrate_limit_policy=per_user,\nrate_limit_tokens=600000,\nrate_limit_window=60,\nrate_limit_action=drop,\nhsl_publisher=f5-bnk-hsl-publisher-siem-pool-pool\n"
+                        },
+                        "parametersRef": {
+                            "group": "gateway.k8s.f5.com",
+                            "kind": "GatewaySettings",
+                            "name": "corvex-gws"
+                        }
+                    },
+                    "listeners": [
+                        {
+                            "allowedRoutes": {
+                                "kinds": [
+                                    {
+                                        "kind": "HTTPRoute"
+                                    }
+                                ],
+                                "namespaces": {
+                                    "from": "Same"
+                                }
+                            },
+                            "hostname": "corvex.api.nordlys.cloud",
+                            "name": "corvex-https",
+                            "port": 443,
+                            "protocol": "HTTPS",
+                            "tls": {
+                                "certificateRefs": [
+                                    {
+                                        "kind": "Secret",
+                                        "name": "corvex-api-tls"
+                                    }
+                                ],
+                                "mode": "Terminate",
+                                "options": {
+                                    "f5.com/minTLSVersion": "1.2"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "status": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.12"
+                        }
+                    ],
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is accepted",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is programmed",
+                            "observedGeneration": 1,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ],
+                    "listeners": [
+                        {
+                            "attachedRoutes": 2,
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is programmed",
+                                    "observedGeneration": 1,
+                                    "reason": "Programmed",
+                                    "status": "True",
+                                    "type": "Programmed"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "All references are resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "name": "corvex-https",
+                            "supportedKinds": [
+                                {
+                                    "group": "gateway.networking.k8s.io",
+                                    "kind": "HTTPRoute"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "Gateway",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "halberd-gw",
+                    "namespace": "tenant-halberd",
+                    "resourceVersion": "9669179",
+                    "uid": "c02e3cc7-3d9c-59fb-bf88-766033bbe7f2"
+                },
+                "spec": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.14"
+                        }
+                    ],
+                    "gatewayClassName": "f5-gateway-class",
+                    "infrastructure": {
+                        "parametersRef": {
+                            "group": "gateway.k8s.f5.com",
+                            "kind": "GatewaySettings",
+                            "name": "halberd-gws"
+                        }
+                    },
+                    "listeners": [
+                        {
+                            "allowedRoutes": {
+                                "kinds": [
+                                    {
+                                        "kind": "HTTPRoute"
+                                    }
+                                ],
+                                "namespaces": {
+                                    "from": "Same"
+                                }
+                            },
+                            "hostname": "claims.halberd.nordlys.cloud",
+                            "name": "halberd-https",
+                            "port": 443,
+                            "protocol": "HTTPS",
+                            "tls": {
+                                "certificateRefs": [
+                                    {
+                                        "kind": "Secret",
+                                        "name": "halberd-api-tls"
+                                    }
+                                ],
+                                "mode": "Terminate",
+                                "options": {
+                                    "f5.com/minTLSVersion": "1.2"
+                                }
+                            }
+                        },
+                        {
+                            "allowedRoutes": {
+                                "kinds": [
+                                    {
+                                        "kind": "HTTPRoute"
+                                    }
+                                ],
+                                "namespaces": {
+                                    "from": "Same"
+                                }
+                            },
+                            "hostname": "claims.halberd.nordlys.cloud",
+                            "name": "mcp-https",
+                            "port": 8443,
+                            "protocol": "HTTPS",
+                            "tls": {
+                                "certificateRefs": [
+                                    {
+                                        "kind": "Secret",
+                                        "name": "halberd-api-tls"
+                                    }
+                                ],
+                                "mode": "Terminate"
+                            }
+                        }
+                    ]
+                },
+                "status": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.14"
+                        }
+                    ],
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is accepted",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is programmed",
+                            "observedGeneration": 1,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ],
+                    "listeners": [
+                        {
+                            "attachedRoutes": 1,
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is programmed",
+                                    "observedGeneration": 1,
+                                    "reason": "Programmed",
+                                    "status": "True",
+                                    "type": "Programmed"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "All references are resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "name": "halberd-https",
+                            "supportedKinds": [
+                                {
+                                    "group": "gateway.networking.k8s.io",
+                                    "kind": "HTTPRoute"
+                                }
+                            ]
+                        },
+                        {
+                            "attachedRoutes": 1,
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is programmed",
+                                    "observedGeneration": 1,
+                                    "reason": "Programmed",
+                                    "status": "True",
+                                    "type": "Programmed"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "All references are resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "name": "mcp-https",
+                            "supportedKinds": [
+                                {
+                                    "group": "gateway.networking.k8s.io",
+                                    "kind": "HTTPRoute"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "Gateway",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "quillon-gw",
+                    "namespace": "tenant-quillon",
+                    "resourceVersion": "5355116",
+                    "uid": "bd8852a0-094d-9b6c-5049-ba6de6e62f0a"
+                },
+                "spec": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.11"
+                        }
+                    ],
+                    "gatewayClassName": "f5-gateway-class",
+                    "infrastructure": {
+                        "annotations": {
+                            "k8s.f5.com/ai-token-counting": "token_counting=enabled,\nuser_id_source=api_key,\nuser_id_header=Authorization,\nfallback_to_ip=false,\nenforcement=enabled,\nrate_limit_policy=per_user,\nrate_limit_tokens=4000000,\nrate_limit_window=60,\nrate_limit_action=drop,\nhsl_publisher=f5-bnk-hsl-publisher-siem-pool-pool\n"
+                        },
+                        "parametersRef": {
+                            "group": "gateway.k8s.f5.com",
+                            "kind": "GatewaySettings",
+                            "name": "quillon-gws"
+                        }
+                    },
+                    "listeners": [
+                        {
+                            "allowedRoutes": {
+                                "kinds": [
+                                    {
+                                        "kind": "HTTPRoute"
+                                    }
+                                ],
+                                "namespaces": {
+                                    "from": "Same"
+                                }
+                            },
+                            "hostname": "quillon.api.nordlys.cloud",
+                            "name": "quillon-https",
+                            "port": 443,
+                            "protocol": "HTTPS",
+                            "tls": {
+                                "certificateRefs": [
+                                    {
+                                        "kind": "Secret",
+                                        "name": "quillon-api-tls"
+                                    }
+                                ],
+                                "mode": "Terminate",
+                                "options": {
+                                    "f5.com/minTLSVersion": "1.2"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "status": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.11"
+                        }
+                    ],
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is accepted",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is programmed",
+                            "observedGeneration": 1,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ],
+                    "listeners": [
+                        {
+                            "attachedRoutes": 1,
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is programmed",
+                                    "observedGeneration": 1,
+                                    "reason": "Programmed",
+                                    "status": "True",
+                                    "type": "Programmed"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "All references are resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "name": "quillon-https",
+                            "supportedKinds": [
+                                {
+                                    "group": "gateway.networking.k8s.io",
+                                    "kind": "HTTPRoute"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - cneinstances.k8s.f5.com
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "k8s.f5.com/v1",
+                "kind": "CNEInstance",
+                "metadata": {
+                    "creationTimestamp": "2026-08-05T10:14:00Z",
+                    "name": "f5-bnk-instance",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "6727690",
+                    "uid": "53a30059-c49f-6e0a-331c-e18c5ba1e2d0"
+                },
+                "spec": {
+                    "advanced": {
+                        "cneController": {
+                            "env": [
+                                {
+                                    "name": "TMM_DEFAULT_MTU",
+                                    "value": "9000"
+                                },
+                                {
+                                    "name": "USE_GATEWAY_SETTINGS",
+                                    "value": "true"
+                                }
+                            ]
+                        },
+                        "demoMode": {
+                            "enabled": false
+                        },
+                        "maintenanceMode": {
+                            "enabled": false
+                        },
+                        "pseudoCNI": {
+                            "env": [
+                                {
+                                    "name": "EXCLUDE_CIDR",
+                                    "value": "10.8.0.0/16,10.12.0.0/16"
+                                }
+                            ]
+                        },
+                        "tmm": {
+                            "env": [
+                                {
+                                    "name": "TMM_DEFAULT_MTU",
+                                    "value": "9000"
+                                },
+                                {
+                                    "name": "ZEBOS_STATE",
+                                    "value": "legacy"
+                                },
+                                {
+                                    "name": "TMM_K8S_ROUTES",
+                                    "value": "10.8.0.0/16,10.12.0.0/16"
+                                }
+                            ]
+                        }
+                    },
+                    "certificate": {
+                        "clusterIssuer": "f5-cne-internal-ca"
+                    },
+                    "coreCollection": {
+                        "enabled": true
+                    },
+                    "deploymentSize": "Large",
+                    "dpu": {
+                        "enabled": true
+                    },
+                    "dynamicRouting": {
+                        "enabled": true
+                    },
+                    "eppNamespaces": [
+                        "inference"
+                    ],
+                    "firewallACL": {
+                        "enabled": true
+                    },
+                    "manifestVersion": "2.4.3",
+                    "networkAttachments": [
+                        "sf-external",
+                        "sf-internal"
+                    ],
+                    "product": {
+                        "gatewayAPI": true,
+                        "type": "BNK"
+                    },
+                    "pseudoCNI": {
+                        "enabled": true
+                    },
+                    "registry": {
+                        "imagePullPolicy": "IfNotPresent",
+                        "imagePullSecrets": [
+                            {
+                                "name": "far-pull-secret"
+                            }
+                        ],
+                        "uri": "repo.f5.com"
+                    },
+                    "storageClassName": "local-path",
+                    "telemetry": {
+                        "loggingSubsystem": {
+                            "enabled": true
+                        },
+                        "metricSubsystem": {
+                            "enabled": true,
+                            "exporter": "PrometheusScrape"
+                        }
+                    },
+                    "tmmReplicas": 1,
+                    "wholeCluster": true
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Environment Discovery completed successfully",
+                            "observedGeneration": 7,
+                            "reason": "EnvDiscoverySucceeded",
+                            "status": "True",
+                            "type": "EnvDiscoverySummary"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Environment Discovery completed successfully",
+                            "observedGeneration": 7,
+                            "reason": "EnvDiscoverySucceeded",
+                            "status": "True",
+                            "type": "EnvDiscovery-osl1-r07-gpu01-bf3"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Environment Discovery completed successfully",
+                            "observedGeneration": 7,
+                            "reason": "EnvDiscoverySucceeded",
+                            "status": "True",
+                            "type": "EnvDiscovery-osl1-r07-gpu02-bf3"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Environment Discovery completed successfully",
+                            "observedGeneration": 7,
+                            "reason": "EnvDiscoverySucceeded",
+                            "status": "True",
+                            "type": "EnvDiscovery-osl1-r07-gpu03-bf3"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Environment Discovery completed successfully",
+                            "observedGeneration": 7,
+                            "reason": "EnvDiscoverySucceeded",
+                            "status": "True",
+                            "type": "EnvDiscovery-osl1-r07-gpu04-bf3"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Initial processing performed",
+                            "observedGeneration": 7,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Reconciled",
+                            "status": "True",
+                            "type": "Reconciled"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "Available"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "CRDInstallerAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "F5IngressAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "F5TmmAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "NodeLabelerAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "ObserverAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "AfmAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "OtelCollectorAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "FluentdAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "RabbitmqAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "DSSMAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "CRDConversionAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "CwcAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "IPAMControllerAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "CoremondAvailable"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 7,
+                            "reason": "Available",
+                            "status": "True",
+                            "type": "CSRCAvailable"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    gatewayClasses:
+      total: 1
+      items:
+        $containsWhere:
+          name: f5-gateway-class
+          accepted: true
+          controllerNamespace: f5-bnk
+          controllerNamespaceHasCneInstance: true

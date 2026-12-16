@@ -1,0 +1,82 @@
+# Hand-written from F5 BNK 2.4 docs (Dynamic Log Level, qkview-for-kubernetes) and rw-sut topology 215's Debug API objects; no live system produced this case.
+# The Qkview dpu-mtu-reset-after-reflash declares 38 minutes after activation (a phase); kubectl can't send X-SUT-Now.
+resource: kubernetes/connections/sut-215
+now: '2026-12-15T00:15:23.017Z'
+calls:
+- argv:
+  - kubectl
+  - get
+  - qkviews.ops.f5net.com
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "ops.f5net.com/v1alpha1",
+                "kind": "Qkview",
+                "metadata": {
+                    "annotations": {
+                        "ops.f5net.com/requested-by": "noc.ekvale"
+                    },
+                    "creationTimestamp": "2026-12-14T22:38:00Z",
+                    "name": "6f1d0c2a-93b4-4e7e-a1d5-3c8f2b7e9a41"
+                },
+                "spec": {
+                    "coreFiles": {
+                        "filePatterns": [
+                            "core.*"
+                        ],
+                        "maxFiles": 2,
+                        "since": "3600s"
+                    },
+                    "description": "PRB0001877: 504s on large requests, Ardent and Corvex",
+                    "filename": "osl1-r07-504s-large-requests",
+                    "kubePodLogs": [
+                        {
+                            "containerPattern": "f5-tmm",
+                            "podPattern": "f5-tmm-*",
+                            "previous": false,
+                            "since": "3600s",
+                            "tail": 2000
+                        }
+                    ],
+                    "namespace": "f5-bnk",
+                    "podPatterns": [
+                        "f5-tmm-*"
+                    ],
+                    "preferIPv6": false,
+                    "skipDefault": false,
+                    "timeout": "120s"
+                },
+                "status": {
+                    "artifact": "osl1-r07-504s-large-requests.tar.gz",
+                    "message": "Qkview collection completed",
+                    "phase": "Completed",
+                    "progress": "4/4 pods collected",
+                    "size": "286Mi"
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    qkviews:
+      total: 1
+      notCompleted: []
+      items:
+        $containsWhere:
+          requestedBy: noc.ekvale
+          phase: Completed
+          artifact: osl1-r07-504s-large-requests.tar.gz
+          description: 'PRB0001877: 504s on large requests, Ardent and Corvex'

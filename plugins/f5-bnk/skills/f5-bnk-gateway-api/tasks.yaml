@@ -1,0 +1,75 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: kubernetes/kubeconfig
+  timeout: 60s
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most GatewayClasses or routes a list output returns" }
+tasks:
+  - name: gateway-classes
+    title: BNK GatewayClasses
+    description: >-
+      The GatewayClasses whose controllerName is F5's (f5.com/<namespace>-f5-cne-controller), or every
+      class with allClasses: Accepted and its conditions, the controller namespace the name encodes
+      and whether a CNEInstance lives there (a class naming another namespace is never accepted by
+      this install's controller), how many features the controller reports supporting, and the
+      Gateways that use each class. Read-only.
+    script: scripts/gateway_classes.py
+    tags: [gateway-api, gatewayclass]
+    readOnly: true
+    permissions:
+      - { apiGroups: [gateway.networking.k8s.io], resources: [gatewayclasses, gateways], verbs: [list] }
+      - { apiGroups: [k8s.f5.com], resources: [cneinstances], verbs: [list] }
+    inputs:
+      allClasses: { type: boolean, default: false, description: "Include GatewayClasses of other controllers" }
+    outputs:
+      gatewayClasses: { schema: ./schemas/gateway-classes.v1.json, description: "total, omitted and items: per class its controller, Accepted, controller namespace check and Gateways" }
+
+  - name: gateway-status
+    title: BNK Gateway status and listeners
+    description: >-
+      One Gateway (the target kubernetes/gateway, or `gateway` as namespace/name): Accepted and
+      Programmed with BNK's reasons (ListenersNotValid, UnsupportedAddress, AddressNotAssigned,
+      AddressNotUsable, ...), requested vs assigned addresses, its GatewayClass and whether it is
+      accepted, the GatewaySettings named by spec.infrastructure.parametersRef (exists, Accepted,
+      ResolvedRefs), which F5 infrastructure annotations it carries (token counting, AI semantic
+      cache, LLM router, SNAT type, external BIG-IP), each listener (protocol, port, hostname, allowed
+      route kinds and namespaces, TLS mode, certificate names and TLS options, attachedRoutes,
+      Accepted/Programmed/ResolvedRefs) and the listeners not ready, and the IPAM allocation of its
+      VIP on each TMM device. Read-only; certificate Secrets are never read.
+    script: scripts/gateway_status.py
+    tags: [gateway-api, gateway, listener, vip]
+    readOnly: true
+    permissions:
+      - { apiGroups: [gateway.networking.k8s.io], resources: [gateways], verbs: [get] }
+      - { apiGroups: [gateway.networking.k8s.io], resources: [gatewayclasses], verbs: [list] }
+      - { apiGroups: [gateway.k8s.f5.com], resources: [gatewaysettings], verbs: [list] }
+      - { apiGroups: [fic.f5.com], resources: [ipams], verbs: [list] }
+    inputs:
+      gateway: { type: string, default: "", description: "namespace/name of the Gateway when the target is not a kubernetes/gateway" }
+    outputs:
+      gateway: { schema: ./schemas/gateway.v1.json, description: "The Gateway's conditions, addresses, class, GatewaySettings, F5 annotations, listeners and VIP allocations" }
+
+  - name: routes
+    title: Routes attached to a BNK Gateway, with backends and ReferenceGrants
+    description: >-
+      The HTTPRoutes, GRPCRoutes and F5 L4Routes attached to the Gateway (the target kubernetes/gateway
+      or `gateway`), or one HTTPRoute when the target is a kubernetes/httproute: per route its
+      hostnames, listener sections, this parent's Accepted, ResolvedRefs and PartiallyInvalid (BNK
+      reasons NoMatchingParent, NotAllowedByListeners, NoMatchingListenerHostname, UnsupportedValue),
+      whether the controller wrote any parent status, and each backendRef: kind (Service or
+      InferencePool), namespace, whether it exists, whether the Service exposes the port, and for a
+      cross-namespace backend the ReferenceGrant that permits it (none: the route cannot use it).
+      Also the SSE and Analyzer-weight annotations. Read-only.
+    script: scripts/routes.py
+    tags: [gateway-api, httproute, referencegrant, backend]
+    readOnly: true
+    permissions:
+      - { apiGroups: [gateway.networking.k8s.io], resources: [httproutes, grpcroutes, referencegrants], verbs: [list] }
+      - { apiGroups: [gateway.k8s.f5.com], resources: [l4routes], verbs: [list] }
+      - { apiGroups: [""], resources: [services], verbs: [list] }
+      - { apiGroups: [inference.networking.k8s.io], resources: [inferencepools], verbs: [list] }
+    inputs:
+      gateway: { type: string, default: "", description: "namespace/name of the Gateway when the target is neither a kubernetes/gateway nor a kubernetes/httproute" }
+    outputs:
+      routes: { schema: ./schemas/routes.v1.json, description: "The attached routes with their parent status and resolved backends, the routes not accepted and the routes without parent status" }

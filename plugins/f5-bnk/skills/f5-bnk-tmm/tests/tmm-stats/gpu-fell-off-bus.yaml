@@ -1,0 +1,1406 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory),
+# scenario gpu-fell-off-bus-decode-crashloop. calls hold what kubectl printed; expect.outputs asserts the facts
+# the task exists to find.
+resource: kubernetes/connections/sut-215
+inputs:
+  table: pool_member_stat
+  namespace: f5-bnk
+  pod: f5-tmm-bwr2j
+now: '2026-12-14T23:36:17.432Z'
+calls:
+- argv:
+  - kubectl
+  - get
+  - pods
+  - -n
+  - f5-bnk
+  - -l
+  - app=f5-tmm
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "metadata": {
+                    "annotations": {
+                        "k8s.v1.cni.cncf.io/networks": "[{\"name\":\"sf-external\",\"namespace\":\"f5-bnk\"},{\"name\":\"sf-internal\",\"namespace\":\"f5-bnk\"}]"
+                    },
+                    "creationTimestamp": "2026-08-03T09:00:57Z",
+                    "generateName": "f5-tmm-",
+                    "labels": {
+                        "app": "f5-tmm",
+                        "controller-revision-hash": "5bgpkrbj2b",
+                        "pod-template-generation": "1"
+                    },
+                    "name": "f5-tmm-bwr2j",
+                    "namespace": "f5-bnk",
+                    "ownerReferences": [
+                        {
+                            "apiVersion": "apps/v1",
+                            "blockOwnerDeletion": true,
+                            "controller": true,
+                            "kind": "DaemonSet",
+                            "name": "f5-tmm",
+                            "uid": "c3a5ce3d-85af-d26c-681f-c0f3d70ce446"
+                        }
+                    ],
+                    "resourceVersion": "4292207",
+                    "uid": "2a88d5dc-cfea-2029-0f79-ec2391ea958d"
+                },
+                "spec": {
+                    "affinity": {
+                        "nodeAffinity": {
+                            "requiredDuringSchedulingIgnoredDuringExecution": {
+                                "nodeSelectorTerms": [
+                                    {
+                                        "matchFields": [
+                                            {
+                                                "key": "metadata.name",
+                                                "operator": "In",
+                                                "values": [
+                                                    "osl1-r07-gpu01-bf3"
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "containers": [
+                        {
+                            "env": [
+                                {
+                                    "name": "TMM_DEFAULT_MTU",
+                                    "value": "9000"
+                                },
+                                {
+                                    "name": "TMM_K8S_ROUTES",
+                                    "value": "10.8.0.0/16,10.12.0.0/16"
+                                },
+                                {
+                                    "name": "ZEBOS_STATE",
+                                    "value": "legacy"
+                                }
+                            ],
+                            "image": "repo.f5.com/images/tmm-img:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmm",
+                            "resources": {
+                                "limits": {
+                                    "cpu": "12",
+                                    "hugepages-2Mi": "16Gi",
+                                    "memory": "4Gi",
+                                    "nvidia.com/bf3_p0_sf": "1",
+                                    "nvidia.com/bf3_p1_sf": "1"
+                                },
+                                "requests": {
+                                    "cpu": "12",
+                                    "hugepages-2Mi": "16Gi",
+                                    "memory": "4Gi",
+                                    "nvidia.com/bf3_p0_sf": "1",
+                                    "nvidia.com/bf3_p1_sf": "1"
+                                }
+                            },
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-debug-sidecar:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "debug",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/ocnos-img:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmm-routing",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/tmrouted-img:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmrouted",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-blobd:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmm-blobd",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-toda-tmstatsd:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmm-scraper",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-fluentbit",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        }
+                    ],
+                    "dnsPolicy": "ClusterFirst",
+                    "enableServiceLinks": true,
+                    "nodeName": "osl1-r07-gpu01-bf3",
+                    "nodeSelector": {
+                        "app": "f5-tmm"
+                    },
+                    "priority": 0,
+                    "restartPolicy": "Always",
+                    "schedulerName": "default-scheduler",
+                    "securityContext": {
+                        "fsGroup": 1000,
+                        "runAsGroup": 1000,
+                        "runAsNonRoot": true,
+                        "runAsUser": 1000
+                    },
+                    "serviceAccount": "f5-tmm",
+                    "serviceAccountName": "f5-tmm",
+                    "terminationGracePeriodSeconds": 5,
+                    "tolerations": [
+                        {
+                            "effect": "NoExecute",
+                            "key": "node.kubernetes.io/not-ready",
+                            "operator": "Exists",
+                            "tolerationSeconds": 300
+                        },
+                        {
+                            "effect": "NoExecute",
+                            "key": "node.kubernetes.io/unreachable",
+                            "operator": "Exists",
+                            "tolerationSeconds": 300
+                        },
+                        {
+                            "effect": "NoSchedule",
+                            "key": "dpu",
+                            "operator": "Exists"
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "PodReadyToStartContainers"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "Initialized"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "Ready"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "ContainersReady"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "PodScheduled"
+                        }
+                    ],
+                    "containerStatuses": [
+                        {
+                            "containerID": "containerd://932099443d1d4e314c57b98885e51f1477978ae99a7a91130aee2e3212879c3b",
+                            "image": "repo.f5.com/images/tmm-img:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/tmm-img@sha256:8114b9589192c89cfdf19c5fe86347b854b0385935770ef0a9b04c3534b05deb",
+                            "lastState": {},
+                            "name": "f5-tmm",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:05Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://c37eaf5fdce0c0d56a98aefb01cf181dadb65ad136590a824f1094e87db808ed",
+                            "image": "repo.f5.com/images/f5-debug-sidecar:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/f5-debug-sidecar@sha256:096fe8b4e9deda3387d94abb19c64c58a63507e8a25094e4305c1b47525ba761",
+                            "lastState": {},
+                            "name": "debug",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://e14e83c9b6a5c124c08d8e25150abadc6cf160868192c99d6a72ba6747ee9137",
+                            "image": "repo.f5.com/images/ocnos-img:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/ocnos-img@sha256:ba3296c6b1b15c2d1eb521e83cbb17ec30a3ecc27634f15865ae5a00eda14951",
+                            "lastState": {},
+                            "name": "f5-tmm-routing",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://15790d1c4308865a2202f54ce08fe84343c94fa44149b494e1eed6552179c082",
+                            "image": "repo.f5.com/images/tmrouted-img:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/tmrouted-img@sha256:428fab7521bfe22833453984d5f78df4ad3976912403ac7b8d2f8409d60bf298",
+                            "lastState": {},
+                            "name": "f5-tmrouted",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://beb37a158aba7ef2b1a6af130751152ec74d4aeae37e7d4ba6e4c75e29e3efbc",
+                            "image": "repo.f5.com/images/f5-blobd:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/f5-blobd@sha256:6e45517cadb0a9f21c4fde7fffe8b94ba479d3c50955e406933a2d4fcb26be37",
+                            "lastState": {},
+                            "name": "f5-tmm-blobd",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://1fa3ed239c643d828ae0b510f0bc14bf57b86d5565a4f6fddbfeedaf75f66a0e",
+                            "image": "repo.f5.com/images/f5-toda-tmstatsd:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/f5-toda-tmstatsd@sha256:36450f521529141c780f636742da9144db36c398c7da65111d339306c1212f01",
+                            "lastState": {},
+                            "name": "f5-tmm-scraper",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://049e23dafa19a4b08b2ba75843ff8c30c0d4e13f5714a7c98a52fb937d23d4ea",
+                            "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                            "imageID": "repo.f5.com/images/f5-fluentbit@sha256:426b946827bc3a347ce6f34b03710a1fd361500e07b9d4fdba794b0614362143",
+                            "lastState": {},
+                            "name": "f5-fluentbit",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        }
+                    ],
+                    "hostIP": "10.128.212.9",
+                    "hostIPs": [
+                        {
+                            "ip": "10.128.212.9"
+                        }
+                    ],
+                    "phase": "Running",
+                    "podIP": "10.8.45.57",
+                    "podIPs": [
+                        {
+                            "ip": "10.8.45.57"
+                        }
+                    ],
+                    "qosClass": "Burstable",
+                    "startTime": "2026-08-03T09:00:57Z"
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "metadata": {
+                    "annotations": {
+                        "k8s.v1.cni.cncf.io/networks": "[{\"name\":\"sf-external\",\"namespace\":\"f5-bnk\"},{\"name\":\"sf-internal\",\"namespace\":\"f5-bnk\"}]"
+                    },
+                    "creationTimestamp": "2026-08-03T09:00:57Z",
+                    "generateName": "f5-tmm-",
+                    "labels": {
+                        "app": "f5-tmm",
+                        "controller-revision-hash": "5bgpkrbj2b",
+                        "pod-template-generation": "1"
+                    },
+                    "name": "f5-tmm-kh5d9",
+                    "namespace": "f5-bnk",
+                    "ownerReferences": [
+                        {
+                            "apiVersion": "apps/v1",
+                            "blockOwnerDeletion": true,
+                            "controller": true,
+                            "kind": "DaemonSet",
+                            "name": "f5-tmm",
+                            "uid": "c3a5ce3d-85af-d26c-681f-c0f3d70ce446"
+                        }
+                    ],
+                    "resourceVersion": "4401977",
+                    "uid": "53375e87-2748-a4fb-6f0e-27726bfada2d"
+                },
+                "spec": {
+                    "affinity": {
+                        "nodeAffinity": {
+                            "requiredDuringSchedulingIgnoredDuringExecution": {
+                                "nodeSelectorTerms": [
+                                    {
+                                        "matchFields": [
+                                            {
+                                                "key": "metadata.name",
+                                                "operator": "In",
+                                                "values": [
+                                                    "osl1-r07-gpu04-bf3"
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "containers": [
+                        {
+                            "env": [
+                                {
+                                    "name": "TMM_DEFAULT_MTU",
+                                    "value": "9000"
+                                },
+                                {
+                                    "name": "TMM_K8S_ROUTES",
+                                    "value": "10.8.0.0/16,10.12.0.0/16"
+                                },
+                                {
+                                    "name": "ZEBOS_STATE",
+                                    "value": "legacy"
+                                }
+                            ],
+                            "image": "repo.f5.com/images/tmm-img:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmm",
+                            "resources": {
+                                "limits": {
+                                    "cpu": "12",
+                                    "hugepages-2Mi": "16Gi",
+                                    "memory": "4Gi",
+                                    "nvidia.com/bf3_p0_sf": "1",
+                                    "nvidia.com/bf3_p1_sf": "1"
+                                },
+                                "requests": {
+                                    "cpu": "12",
+                                    "hugepages-2Mi": "16Gi",
+                                    "memory": "4Gi",
+                                    "nvidia.com/bf3_p0_sf": "1",
+                                    "nvidia.com/bf3_p1_sf": "1"
+                                }
+                            },
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-debug-sidecar:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "debug",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/ocnos-img:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmm-routing",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/tmrouted-img:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmrouted",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-blobd:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmm-blobd",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-toda-tmstatsd:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmm-scraper",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-fluentbit",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        }
+                    ],
+                    "dnsPolicy": "ClusterFirst",
+                    "enableServiceLinks": true,
+                    "nodeName": "osl1-r07-gpu04-bf3",
+                    "nodeSelector": {
+                        "app": "f5-tmm"
+                    },
+                    "priority": 0,
+                    "restartPolicy": "Always",
+                    "schedulerName": "default-scheduler",
+                    "securityContext": {
+                        "fsGroup": 1000,
+                        "runAsGroup": 1000,
+                        "runAsNonRoot": true,
+                        "runAsUser": 1000
+                    },
+                    "serviceAccount": "f5-tmm",
+                    "serviceAccountName": "f5-tmm",
+                    "terminationGracePeriodSeconds": 5,
+                    "tolerations": [
+                        {
+                            "effect": "NoExecute",
+                            "key": "node.kubernetes.io/not-ready",
+                            "operator": "Exists",
+                            "tolerationSeconds": 300
+                        },
+                        {
+                            "effect": "NoExecute",
+                            "key": "node.kubernetes.io/unreachable",
+                            "operator": "Exists",
+                            "tolerationSeconds": 300
+                        },
+                        {
+                            "effect": "NoSchedule",
+                            "key": "dpu",
+                            "operator": "Exists"
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "PodReadyToStartContainers"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "Initialized"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "Ready"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "ContainersReady"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "PodScheduled"
+                        }
+                    ],
+                    "containerStatuses": [
+                        {
+                            "containerID": "containerd://d088f872dfbb39fcc9cda056b51353ce52acb9694d3a710a360672467a0f31bd",
+                            "image": "repo.f5.com/images/tmm-img:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/tmm-img@sha256:8114b9589192c89cfdf19c5fe86347b854b0385935770ef0a9b04c3534b05deb",
+                            "lastState": {},
+                            "name": "f5-tmm",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:05Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://b4f5f9f917ebb7ecec92fa92981f014398c8c70dbac26f2a09f68cf1cbb62cd4",
+                            "image": "repo.f5.com/images/f5-debug-sidecar:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/f5-debug-sidecar@sha256:096fe8b4e9deda3387d94abb19c64c58a63507e8a25094e4305c1b47525ba761",
+                            "lastState": {},
+                            "name": "debug",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://7598ad6dc6dea9d65865c08f542f827294dc14023c0a7f25cc8093b50f47d533",
+                            "image": "repo.f5.com/images/ocnos-img:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/ocnos-img@sha256:ba3296c6b1b15c2d1eb521e83cbb17ec30a3ecc27634f15865ae5a00eda14951",
+                            "lastState": {},
+                            "name": "f5-tmm-routing",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://e5415653dd7be6624653a16510c95fcdfe6e73a722892309b620519bd0a8711c",
+                            "image": "repo.f5.com/images/tmrouted-img:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/tmrouted-img@sha256:428fab7521bfe22833453984d5f78df4ad3976912403ac7b8d2f8409d60bf298",
+                            "lastState": {},
+                            "name": "f5-tmrouted",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://46f267c1b543dca3ec6a288d3be1565538dd167da1997e7f929f6974eae1c17c",
+                            "image": "repo.f5.com/images/f5-blobd:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/f5-blobd@sha256:6e45517cadb0a9f21c4fde7fffe8b94ba479d3c50955e406933a2d4fcb26be37",
+                            "lastState": {},
+                            "name": "f5-tmm-blobd",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://a4fe441d828e24868be6a24a923fef795680f2cd64755bca442263700991b55b",
+                            "image": "repo.f5.com/images/f5-toda-tmstatsd:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/f5-toda-tmstatsd@sha256:36450f521529141c780f636742da9144db36c398c7da65111d339306c1212f01",
+                            "lastState": {},
+                            "name": "f5-tmm-scraper",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://d9e51512638ae6f55b5148125893dc943bd57e11d88824de944ac231c3481473",
+                            "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                            "imageID": "repo.f5.com/images/f5-fluentbit@sha256:426b946827bc3a347ce6f34b03710a1fd361500e07b9d4fdba794b0614362143",
+                            "lastState": {},
+                            "name": "f5-fluentbit",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        }
+                    ],
+                    "hostIP": "10.128.163.214",
+                    "hostIPs": [
+                        {
+                            "ip": "10.128.163.214"
+                        }
+                    ],
+                    "phase": "Running",
+                    "podIP": "10.8.113.175",
+                    "podIPs": [
+                        {
+                            "ip": "10.8.113.175"
+                        }
+                    ],
+                    "qosClass": "Burstable",
+                    "startTime": "2026-08-03T09:00:57Z"
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "metadata": {
+                    "annotations": {
+                        "k8s.v1.cni.cncf.io/networks": "[{\"name\":\"sf-external\",\"namespace\":\"f5-bnk\"},{\"name\":\"sf-internal\",\"namespace\":\"f5-bnk\"}]"
+                    },
+                    "creationTimestamp": "2026-08-03T09:00:57Z",
+                    "generateName": "f5-tmm-",
+                    "labels": {
+                        "app": "f5-tmm",
+                        "controller-revision-hash": "5bgpkrbj2b",
+                        "pod-template-generation": "1"
+                    },
+                    "name": "f5-tmm-pqbbb",
+                    "namespace": "f5-bnk",
+                    "ownerReferences": [
+                        {
+                            "apiVersion": "apps/v1",
+                            "blockOwnerDeletion": true,
+                            "controller": true,
+                            "kind": "DaemonSet",
+                            "name": "f5-tmm",
+                            "uid": "c3a5ce3d-85af-d26c-681f-c0f3d70ce446"
+                        }
+                    ],
+                    "resourceVersion": "6694135",
+                    "uid": "6a721c5e-2deb-e174-dc8d-ee2c068f06b5"
+                },
+                "spec": {
+                    "affinity": {
+                        "nodeAffinity": {
+                            "requiredDuringSchedulingIgnoredDuringExecution": {
+                                "nodeSelectorTerms": [
+                                    {
+                                        "matchFields": [
+                                            {
+                                                "key": "metadata.name",
+                                                "operator": "In",
+                                                "values": [
+                                                    "osl1-r07-gpu02-bf3"
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "containers": [
+                        {
+                            "env": [
+                                {
+                                    "name": "TMM_DEFAULT_MTU",
+                                    "value": "9000"
+                                },
+                                {
+                                    "name": "TMM_K8S_ROUTES",
+                                    "value": "10.8.0.0/16,10.12.0.0/16"
+                                },
+                                {
+                                    "name": "ZEBOS_STATE",
+                                    "value": "legacy"
+                                }
+                            ],
+                            "image": "repo.f5.com/images/tmm-img:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmm",
+                            "resources": {
+                                "limits": {
+                                    "cpu": "12",
+                                    "hugepages-2Mi": "16Gi",
+                                    "memory": "4Gi",
+                                    "nvidia.com/bf3_p0_sf": "1",
+                                    "nvidia.com/bf3_p1_sf": "1"
+                                },
+                                "requests": {
+                                    "cpu": "12",
+                                    "hugepages-2Mi": "16Gi",
+                                    "memory": "4Gi",
+                                    "nvidia.com/bf3_p0_sf": "1",
+                                    "nvidia.com/bf3_p1_sf": "1"
+                                }
+                            },
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-debug-sidecar:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "debug",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/ocnos-img:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmm-routing",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/tmrouted-img:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmrouted",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-blobd:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmm-blobd",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-toda-tmstatsd:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmm-scraper",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-fluentbit",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        }
+                    ],
+                    "dnsPolicy": "ClusterFirst",
+                    "enableServiceLinks": true,
+                    "nodeName": "osl1-r07-gpu02-bf3",
+                    "nodeSelector": {
+                        "app": "f5-tmm"
+                    },
+                    "priority": 0,
+                    "restartPolicy": "Always",
+                    "schedulerName": "default-scheduler",
+                    "securityContext": {
+                        "fsGroup": 1000,
+                        "runAsGroup": 1000,
+                        "runAsNonRoot": true,
+                        "runAsUser": 1000
+                    },
+                    "serviceAccount": "f5-tmm",
+                    "serviceAccountName": "f5-tmm",
+                    "terminationGracePeriodSeconds": 5,
+                    "tolerations": [
+                        {
+                            "effect": "NoExecute",
+                            "key": "node.kubernetes.io/not-ready",
+                            "operator": "Exists",
+                            "tolerationSeconds": 300
+                        },
+                        {
+                            "effect": "NoExecute",
+                            "key": "node.kubernetes.io/unreachable",
+                            "operator": "Exists",
+                            "tolerationSeconds": 300
+                        },
+                        {
+                            "effect": "NoSchedule",
+                            "key": "dpu",
+                            "operator": "Exists"
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "PodReadyToStartContainers"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "Initialized"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "Ready"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "ContainersReady"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "PodScheduled"
+                        }
+                    ],
+                    "containerStatuses": [
+                        {
+                            "containerID": "containerd://8182dbfa989195f32df460b79af364a83c9110ca8ae53fe4a0476cdeb959cfba",
+                            "image": "repo.f5.com/images/tmm-img:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/tmm-img@sha256:8114b9589192c89cfdf19c5fe86347b854b0385935770ef0a9b04c3534b05deb",
+                            "lastState": {},
+                            "name": "f5-tmm",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:05Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://864c2aeb1452349f708b51480b2bd97c34c31144a6ac45e7bf67c2fb5cc626f1",
+                            "image": "repo.f5.com/images/f5-debug-sidecar:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/f5-debug-sidecar@sha256:096fe8b4e9deda3387d94abb19c64c58a63507e8a25094e4305c1b47525ba761",
+                            "lastState": {},
+                            "name": "debug",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://0d518cf698e50590a68ee227fbe384d66fa0ef46c8d9ba6146c6293ed7ff7d5c",
+                            "image": "repo.f5.com/images/ocnos-img:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/ocnos-img@sha256:ba3296c6b1b15c2d1eb521e83cbb17ec30a3ecc27634f15865ae5a00eda14951",
+                            "lastState": {},
+                            "name": "f5-tmm-routing",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://ba653763d68785c8f28929d68b2d8df44da6d1a95653ad59fdf10686a86dcabc",
+                            "image": "repo.f5.com/images/tmrouted-img:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/tmrouted-img@sha256:428fab7521bfe22833453984d5f78df4ad3976912403ac7b8d2f8409d60bf298",
+                            "lastState": {},
+                            "name": "f5-tmrouted",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://2b257b88be95cac7ae7ee8a9ccbb8638d105ba0df852c24839c08fcbb629fb39",
+                            "image": "repo.f5.com/images/f5-blobd:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/f5-blobd@sha256:6e45517cadb0a9f21c4fde7fffe8b94ba479d3c50955e406933a2d4fcb26be37",
+                            "lastState": {},
+                            "name": "f5-tmm-blobd",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://4ea7c8be47f8d9d8e95f462b2ab080356bd789f7df7cb32ffd3347c8e0d8ef3c",
+                            "image": "repo.f5.com/images/f5-toda-tmstatsd:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/f5-toda-tmstatsd@sha256:36450f521529141c780f636742da9144db36c398c7da65111d339306c1212f01",
+                            "lastState": {},
+                            "name": "f5-tmm-scraper",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://54222cddfa1b5d6e9b35f4ddc64d6aa03e029cd1e09b81c6f83fea70c9faafba",
+                            "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                            "imageID": "repo.f5.com/images/f5-fluentbit@sha256:426b946827bc3a347ce6f34b03710a1fd361500e07b9d4fdba794b0614362143",
+                            "lastState": {},
+                            "name": "f5-fluentbit",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        }
+                    ],
+                    "hostIP": "10.128.123.2",
+                    "hostIPs": [
+                        {
+                            "ip": "10.128.123.2"
+                        }
+                    ],
+                    "phase": "Running",
+                    "podIP": "10.8.98.200",
+                    "podIPs": [
+                        {
+                            "ip": "10.8.98.200"
+                        }
+                    ],
+                    "qosClass": "Burstable",
+                    "startTime": "2026-08-03T09:00:57Z"
+                }
+            },
+            {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "metadata": {
+                    "annotations": {
+                        "k8s.v1.cni.cncf.io/networks": "[{\"name\":\"sf-external\",\"namespace\":\"f5-bnk\"},{\"name\":\"sf-internal\",\"namespace\":\"f5-bnk\"}]"
+                    },
+                    "creationTimestamp": "2026-08-03T09:00:57Z",
+                    "generateName": "f5-tmm-",
+                    "labels": {
+                        "app": "f5-tmm",
+                        "controller-revision-hash": "5bgpkrbj2b",
+                        "pod-template-generation": "1"
+                    },
+                    "name": "f5-tmm-z4hmw",
+                    "namespace": "f5-bnk",
+                    "ownerReferences": [
+                        {
+                            "apiVersion": "apps/v1",
+                            "blockOwnerDeletion": true,
+                            "controller": true,
+                            "kind": "DaemonSet",
+                            "name": "f5-tmm",
+                            "uid": "c3a5ce3d-85af-d26c-681f-c0f3d70ce446"
+                        }
+                    ],
+                    "resourceVersion": "9191356",
+                    "uid": "ed69fb77-8e84-d27d-fb2a-1469b84d3d94"
+                },
+                "spec": {
+                    "affinity": {
+                        "nodeAffinity": {
+                            "requiredDuringSchedulingIgnoredDuringExecution": {
+                                "nodeSelectorTerms": [
+                                    {
+                                        "matchFields": [
+                                            {
+                                                "key": "metadata.name",
+                                                "operator": "In",
+                                                "values": [
+                                                    "osl1-r07-gpu03-bf3"
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "containers": [
+                        {
+                            "env": [
+                                {
+                                    "name": "TMM_DEFAULT_MTU",
+                                    "value": "9000"
+                                },
+                                {
+                                    "name": "TMM_K8S_ROUTES",
+                                    "value": "10.8.0.0/16,10.12.0.0/16"
+                                },
+                                {
+                                    "name": "ZEBOS_STATE",
+                                    "value": "legacy"
+                                }
+                            ],
+                            "image": "repo.f5.com/images/tmm-img:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmm",
+                            "resources": {
+                                "limits": {
+                                    "cpu": "12",
+                                    "hugepages-2Mi": "16Gi",
+                                    "memory": "4Gi",
+                                    "nvidia.com/bf3_p0_sf": "1",
+                                    "nvidia.com/bf3_p1_sf": "1"
+                                },
+                                "requests": {
+                                    "cpu": "12",
+                                    "hugepages-2Mi": "16Gi",
+                                    "memory": "4Gi",
+                                    "nvidia.com/bf3_p0_sf": "1",
+                                    "nvidia.com/bf3_p1_sf": "1"
+                                }
+                            },
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-debug-sidecar:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "debug",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/ocnos-img:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmm-routing",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/tmrouted-img:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmrouted",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-blobd:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmm-blobd",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-toda-tmstatsd:v15.1016.2-0.9.79",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-tmm-scraper",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        },
+                        {
+                            "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                            "imagePullPolicy": "IfNotPresent",
+                            "name": "f5-fluentbit",
+                            "resources": {},
+                            "terminationMessagePath": "/dev/termination-log",
+                            "terminationMessagePolicy": "File"
+                        }
+                    ],
+                    "dnsPolicy": "ClusterFirst",
+                    "enableServiceLinks": true,
+                    "nodeName": "osl1-r07-gpu03-bf3",
+                    "nodeSelector": {
+                        "app": "f5-tmm"
+                    },
+                    "priority": 0,
+                    "restartPolicy": "Always",
+                    "schedulerName": "default-scheduler",
+                    "securityContext": {
+                        "fsGroup": 1000,
+                        "runAsGroup": 1000,
+                        "runAsNonRoot": true,
+                        "runAsUser": 1000
+                    },
+                    "serviceAccount": "f5-tmm",
+                    "serviceAccountName": "f5-tmm",
+                    "terminationGracePeriodSeconds": 5,
+                    "tolerations": [
+                        {
+                            "effect": "NoExecute",
+                            "key": "node.kubernetes.io/not-ready",
+                            "operator": "Exists",
+                            "tolerationSeconds": 300
+                        },
+                        {
+                            "effect": "NoExecute",
+                            "key": "node.kubernetes.io/unreachable",
+                            "operator": "Exists",
+                            "tolerationSeconds": 300
+                        },
+                        {
+                            "effect": "NoSchedule",
+                            "key": "dpu",
+                            "operator": "Exists"
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "PodReadyToStartContainers"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "Initialized"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "Ready"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "ContainersReady"
+                        },
+                        {
+                            "lastProbeTime": null,
+                            "lastTransitionTime": "2026-08-03T09:00:57Z",
+                            "status": "True",
+                            "type": "PodScheduled"
+                        }
+                    ],
+                    "containerStatuses": [
+                        {
+                            "containerID": "containerd://22cf5d558214df1f75ec657b44c3516f4da4428471d3c6fbed0b5dd14ba9de28",
+                            "image": "repo.f5.com/images/tmm-img:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/tmm-img@sha256:8114b9589192c89cfdf19c5fe86347b854b0385935770ef0a9b04c3534b05deb",
+                            "lastState": {},
+                            "name": "f5-tmm",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:05Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://d7f5f17476b42ad3cec0d6f7dd27e6d97d2bf32f20665063c479b6010dfb5ff9",
+                            "image": "repo.f5.com/images/f5-debug-sidecar:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/f5-debug-sidecar@sha256:096fe8b4e9deda3387d94abb19c64c58a63507e8a25094e4305c1b47525ba761",
+                            "lastState": {},
+                            "name": "debug",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://ccc09766b52a568fbb381f3bd80847aaad62a46044046634270fda6e7fc5ffca",
+                            "image": "repo.f5.com/images/ocnos-img:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/ocnos-img@sha256:ba3296c6b1b15c2d1eb521e83cbb17ec30a3ecc27634f15865ae5a00eda14951",
+                            "lastState": {},
+                            "name": "f5-tmm-routing",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://3bfe2a207ad82aabb79c42a4bec439b74bf261ba460bbb7fc1675bcd6d919625",
+                            "image": "repo.f5.com/images/tmrouted-img:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/tmrouted-img@sha256:428fab7521bfe22833453984d5f78df4ad3976912403ac7b8d2f8409d60bf298",
+                            "lastState": {},
+                            "name": "f5-tmrouted",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://71129b0f86956771f81c655e3914c3b25433c276c00d704b483292e126fe39aa",
+                            "image": "repo.f5.com/images/f5-blobd:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/f5-blobd@sha256:6e45517cadb0a9f21c4fde7fffe8b94ba479d3c50955e406933a2d4fcb26be37",
+                            "lastState": {},
+                            "name": "f5-tmm-blobd",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://f822bee0249302ff5f9835641e3e8bcb040f9939a5fbbc9a223ab69dfba0e00e",
+                            "image": "repo.f5.com/images/f5-toda-tmstatsd:v15.1016.2-0.9.79",
+                            "imageID": "repo.f5.com/images/f5-toda-tmstatsd@sha256:36450f521529141c780f636742da9144db36c398c7da65111d339306c1212f01",
+                            "lastState": {},
+                            "name": "f5-tmm-scraper",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        },
+                        {
+                            "containerID": "containerd://f59d55c6da114ba0dfe8d456c19ab99ecac1cde907feef9f22d4ece7c88a2619",
+                            "image": "repo.f5.com/images/f5-fluentbit:v4.1.1-0.0.3",
+                            "imageID": "repo.f5.com/images/f5-fluentbit@sha256:426b946827bc3a347ce6f34b03710a1fd361500e07b9d4fdba794b0614362143",
+                            "lastState": {},
+                            "name": "f5-fluentbit",
+                            "ready": true,
+                            "restartCount": 0,
+                            "started": true,
+                            "state": {
+                                "running": {
+                                    "startedAt": "2026-08-03T09:01:06Z"
+                                }
+                            }
+                        }
+                    ],
+                    "hostIP": "10.128.124.52",
+                    "hostIPs": [
+                        {
+                            "ip": "10.128.124.52"
+                        }
+                    ],
+                    "phase": "Running",
+                    "podIP": "10.8.67.23",
+                    "podIPs": [
+                        {
+                            "ip": "10.8.67.23"
+                        }
+                    ],
+                    "qosClass": "Burstable",
+                    "startTime": "2026-08-03T09:00:57Z"
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - f5-bnk
+  - f5-tmm-bwr2j
+  - -c
+  - debug
+  - --
+  - tmctl
+  - -d
+  - blade
+  - -w
+  - '999'
+  - pool_member_stat
+  rc: 0
+  stdout: |
+    pool_name                         addr         port serverside.cur_conns serverside.tot_conns status.availability_state
+    --------------------------------- ------------ ---- -------------------- -------------------- -------------------------
+    tenant-ardent-ardent-chat-r0      10.8.39.117  8000                   57              4174408 available
+    tenant-ardent-ardent-chat-r0      10.8.125.27  8000                    0              4174472 offline
+    tenant-ardent-ardent-chat-r1      10.8.235.100 8000                   52              4174243 available
+    tenant-ardent-ardent-chat-r1      10.8.138.122 8000                   25              4174494 available
+    tenant-ardent-ardent-retrieval-r0 10.8.54.149  8000                   37              8348458 available
+    tenant-ardent-ardent-retrieval-r1 10.8.208.200 8000                   55              8348661 available
+    tenant-corvex-corvex-chat-r0      10.8.39.117  8000                   10              4102862 available
+    tenant-corvex-corvex-chat-r0      10.8.125.27  8000                    0              4102803 offline
+    tenant-corvex-corvex-chat-r1      10.8.235.100 8000                   10              4102888 available
+    tenant-corvex-corvex-chat-r1      10.8.138.122 8000                   35              4102990 available
+    tenant-corvex-corvex-embed-r0     10.8.54.149  8000                   43              8205501 available
+    tenant-halberd-halberd-claims-r0  10.8.40.17   8000                   29              5295948 available
+    tenant-halberd-halberd-mcp-r0     10.8.196.174 8080                   15              2648029 available
+    tenant-halberd-halberd-mcp-r0     10.8.83.165  8080                    9              2648014 available
+    tenant-quillon-quillon-chat-r0    10.8.39.117  8000                   11             17459772 available
+    tenant-quillon-quillon-chat-r0    10.8.125.27  8000                    0             17459837 offline
+    tenant-quillon-quillon-chat-r1    10.8.235.100 8000                   54             17460036 available
+    tenant-quillon-quillon-chat-r1    10.8.138.122 8000                   24             17459971 available
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    stats:
+      table: pool_member_stat
+      tmms:
+        $containsWhere:
+          derived:
+            notAvailable:
+              $contains:
+              - tenant-quillon-quillon-chat-r0 10.8.125.27:8000 offline

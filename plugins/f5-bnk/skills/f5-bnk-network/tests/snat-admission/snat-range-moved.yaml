@@ -1,0 +1,1929 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory),
+# scenario snat-range-moved-cilium-drops-halberd. calls hold what kubectl printed; expect.outputs asserts the facts
+# the task exists to find.
+resource: kubernetes/connections/sut-215
+now: '2026-12-14T23:34:03.532Z'
+calls:
+- argv:
+  - kubectl
+  - get
+  - gatewaysettings.gateway.k8s.f5.com
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.k8s.f5.com/v1alpha1",
+                "kind": "GatewaySettings",
+                "metadata": {
+                    "creationTimestamp": "2026-12-05T10:31:00Z",
+                    "name": "ardent-gws",
+                    "namespace": "tenant-ardent",
+                    "resourceVersion": "8183085",
+                    "uid": "d09c2bd0-d1b2-38ed-25de-b21bc93663ba"
+                },
+                "spec": {
+                    "ingressConfig": {
+                        "defaultListenerNetwork": {
+                            "ipamRefs": [
+                                {
+                                    "name": "listener-pool"
+                                }
+                            ],
+                            "sourceNATConfig": {
+                                "sourceNATPoolRef": {
+                                    "name": "ardent-snat"
+                                },
+                                "type": "Pool"
+                            }
+                        }
+                    },
+                    "sourceNATPools": [
+                        {
+                            "ipamRefs": [
+                                {
+                                    "name": "ardent-snat-pool"
+                                }
+                            ],
+                            "name": "ardent-snat",
+                            "shared": false
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "ResolvedRefs",
+                            "status": "True",
+                            "type": "ResolvedRefs"
+                        }
+                    ],
+                    "ingressConfig": {
+                        "allocatedListenerAddresses": [
+                            "203.0.113.13"
+                        ]
+                    },
+                    "sourceNATPools": [
+                        {
+                            "allocatedIPCount": 4,
+                            "name": "ardent-snat"
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.k8s.f5.com/v1alpha1",
+                "kind": "GatewaySettings",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "corvex-gws",
+                    "namespace": "tenant-corvex",
+                    "resourceVersion": "8991768",
+                    "uid": "0bf1a75f-5ec2-3058-e10e-3644db58f9fb"
+                },
+                "spec": {
+                    "ingressConfig": {
+                        "defaultListenerNetwork": {
+                            "ipamRefs": [
+                                {
+                                    "name": "listener-pool"
+                                }
+                            ],
+                            "sourceNATConfig": {
+                                "sourceNATPoolRef": {
+                                    "name": "corvex-snat"
+                                },
+                                "type": "Pool"
+                            }
+                        }
+                    },
+                    "sourceNATPools": [
+                        {
+                            "ipamRefs": [
+                                {
+                                    "name": "corvex-snat-pool"
+                                }
+                            ],
+                            "name": "corvex-snat",
+                            "shared": false
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "ResolvedRefs",
+                            "status": "True",
+                            "type": "ResolvedRefs"
+                        }
+                    ],
+                    "ingressConfig": {
+                        "allocatedListenerAddresses": [
+                            "203.0.113.12"
+                        ]
+                    },
+                    "sourceNATPools": [
+                        {
+                            "allocatedIPCount": 4,
+                            "name": "corvex-snat"
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.k8s.f5.com/v1alpha1",
+                "kind": "GatewaySettings",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "halberd-gws",
+                    "namespace": "tenant-halberd",
+                    "resourceVersion": "6622501",
+                    "uid": "36166ef5-cc5f-e525-b231-b7069fc045c0"
+                },
+                "spec": {
+                    "ingressConfig": {
+                        "defaultListenerNetwork": {
+                            "ipamRefs": [
+                                {
+                                    "name": "listener-pool"
+                                }
+                            ],
+                            "sourceNATConfig": {
+                                "sourceNATPoolRef": {
+                                    "name": "halberd-snat"
+                                },
+                                "type": "Pool"
+                            }
+                        }
+                    },
+                    "sourceNATPools": [
+                        {
+                            "ipamRefs": [
+                                {
+                                    "name": "halberd-snat-pool"
+                                }
+                            ],
+                            "name": "halberd-snat",
+                            "shared": false,
+                            "vrfRef": {
+                                "name": "vrf-halberd"
+                            }
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "ResolvedRefs",
+                            "status": "True",
+                            "type": "ResolvedRefs"
+                        }
+                    ],
+                    "ingressConfig": {
+                        "allocatedListenerAddresses": [
+                            "203.0.113.14"
+                        ]
+                    },
+                    "sourceNATPools": [
+                        {
+                            "allocatedIPCount": 4,
+                            "name": "halberd-snat"
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.k8s.f5.com/v1alpha1",
+                "kind": "GatewaySettings",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "quillon-gws",
+                    "namespace": "tenant-quillon",
+                    "resourceVersion": "9556928",
+                    "uid": "277a349b-57be-5800-04a6-9e2bcc6c88b5"
+                },
+                "spec": {
+                    "ingressConfig": {
+                        "defaultListenerNetwork": {
+                            "ipamRefs": [
+                                {
+                                    "name": "listener-pool"
+                                }
+                            ],
+                            "sourceNATConfig": {
+                                "sourceNATPoolRef": {
+                                    "name": "quillon-snat"
+                                },
+                                "type": "Pool"
+                            }
+                        }
+                    },
+                    "sourceNATPools": [
+                        {
+                            "ipamRefs": [
+                                {
+                                    "name": "quillon-snat-pool"
+                                }
+                            ],
+                            "name": "quillon-snat",
+                            "shared": false
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "ResolvedRefs",
+                            "status": "True",
+                            "type": "ResolvedRefs"
+                        }
+                    ],
+                    "ingressConfig": {
+                        "allocatedListenerAddresses": [
+                            "203.0.113.11"
+                        ]
+                    },
+                    "sourceNATPools": [
+                        {
+                            "allocatedIPCount": 4,
+                            "name": "quillon-snat"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - infras.gateway.k8s.f5.com
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.k8s.f5.com/v1alpha1",
+                "kind": "Infra",
+                "metadata": {
+                    "annotations": {
+                        "nordlys.ai/change": "CHG0004301"
+                    },
+                    "creationTimestamp": "2026-08-05T10:14:00Z",
+                    "name": "infra",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "5209804",
+                    "uid": "4e2906d5-b997-c9b6-8b32-2b00bafb0d18"
+                },
+                "spec": {
+                    "ipams": [
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "203.0.113.0/26"
+                                }
+                            ],
+                            "name": "listener-pool"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "10.200.0.0/16"
+                                }
+                            ],
+                            "name": "external-selfip"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "10.201.0.0/24"
+                                }
+                            ],
+                            "name": "internal-selfip"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "100.64.11.0/28"
+                                }
+                            ],
+                            "name": "halberd-snat-pool"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "100.64.20.0/28"
+                                }
+                            ],
+                            "name": "quillon-snat-pool"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "100.64.30.0/28"
+                                }
+                            ],
+                            "name": "corvex-snat-pool"
+                        },
+                        {
+                            "ipPools": [
+                                {
+                                    "cidr": "100.64.40.0/28"
+                                }
+                            ],
+                            "name": "ardent-snat-pool"
+                        }
+                    ],
+                    "networkAttachments": [
+                        {
+                            "name": "external-attach",
+                            "networkAttachmentDefinitions": [
+                                {
+                                    "name": "sf-external"
+                                }
+                            ]
+                        },
+                        {
+                            "name": "internal-attach",
+                            "networkAttachmentDefinitions": [
+                                {
+                                    "name": "sf-internal"
+                                }
+                            ]
+                        }
+                    ],
+                    "networks": [
+                        {
+                            "name": "tmm-external",
+                            "type": "vlan",
+                            "vlan": {
+                                "ipamRefs": [
+                                    {
+                                        "name": "external-selfip"
+                                    }
+                                ],
+                                "mtu": 9000,
+                                "networkAttachmentRef": {
+                                    "name": "external-attach"
+                                },
+                                "tag": 0
+                            }
+                        },
+                        {
+                            "name": "tmm-internal",
+                            "type": "vlan",
+                            "vlan": {
+                                "ipamRefs": [
+                                    {
+                                        "name": "internal-selfip"
+                                    }
+                                ],
+                                "mtu": 9000,
+                                "networkAttachmentRef": {
+                                    "name": "internal-attach"
+                                },
+                                "tag": 0
+                            }
+                        },
+                        {
+                            "name": "halberd-evpn",
+                            "type": "vxlan",
+                            "vxlan": {
+                                "ipamRefs": [
+                                    {
+                                        "name": "halberd-snat-pool"
+                                    }
+                                ],
+                                "mtu": 8950,
+                                "networkRef": {
+                                    "name": "tmm-external"
+                                },
+                                "port": 4789,
+                                "vni": 10101,
+                                "vrfRef": {
+                                    "name": "vrf-halberd"
+                                }
+                            }
+                        }
+                    ],
+                    "staticRoutes": [
+                        {
+                            "destinations": [
+                                "10.128.9.0/24"
+                            ],
+                            "name": "oob-mgmt",
+                            "nextHop": "10.201.0.1"
+                        }
+                    ],
+                    "vrfs": [
+                        {
+                            "name": "vrf-halberd",
+                            "strictIsolation": true
+                        },
+                        {
+                            "name": "vrf-quillon",
+                            "strictIsolation": true
+                        },
+                        {
+                            "name": "vrf-corvex",
+                            "strictIsolation": true
+                        },
+                        {
+                            "name": "vrf-ardent",
+                            "strictIsolation": true
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "ResolvedRefs",
+                            "status": "True",
+                            "type": "ResolvedRefs"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Configuration successfully sent to TMM",
+                            "observedGeneration": 1,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - gateways.gateway.networking.k8s.io
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "Gateway",
+                "metadata": {
+                    "creationTimestamp": "2026-12-05T10:31:00Z",
+                    "name": "ardent-gw",
+                    "namespace": "tenant-ardent",
+                    "resourceVersion": "7301328",
+                    "uid": "17c7e36d-e813-9690-20f3-112f6ee13e54"
+                },
+                "spec": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.13"
+                        }
+                    ],
+                    "gatewayClassName": "f5-gateway-class",
+                    "infrastructure": {
+                        "annotations": {
+                            "k8s.f5.com/ai-token-counting": "token_counting=enabled,\nuser_id_source=api_key,\nuser_id_header=Authorization,\nfallback_to_ip=false,\nenforcement=enabled,\nrate_limit_policy=per_user,\nrate_limit_tokens=900000,\nrate_limit_window=60,\nrate_limit_action=drop,\nhsl_publisher=f5-bnk-hsl-publisher-siem-pool-pool\n"
+                        },
+                        "parametersRef": {
+                            "group": "gateway.k8s.f5.com",
+                            "kind": "GatewaySettings",
+                            "name": "ardent-gws"
+                        }
+                    },
+                    "listeners": [
+                        {
+                            "allowedRoutes": {
+                                "kinds": [
+                                    {
+                                        "kind": "HTTPRoute"
+                                    }
+                                ],
+                                "namespaces": {
+                                    "from": "Same"
+                                }
+                            },
+                            "hostname": "ardent.api.nordlys.cloud",
+                            "name": "ardent-https",
+                            "port": 443,
+                            "protocol": "HTTPS",
+                            "tls": {
+                                "certificateRefs": [
+                                    {
+                                        "kind": "Secret",
+                                        "name": "ardent-api-tls"
+                                    }
+                                ],
+                                "mode": "Terminate",
+                                "options": {
+                                    "f5.com/minTLSVersion": "1.2"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "status": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.13"
+                        }
+                    ],
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is accepted",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is programmed",
+                            "observedGeneration": 1,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ],
+                    "listeners": [
+                        {
+                            "attachedRoutes": 2,
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is programmed",
+                                    "observedGeneration": 1,
+                                    "reason": "Programmed",
+                                    "status": "True",
+                                    "type": "Programmed"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "All references are resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "name": "ardent-https",
+                            "supportedKinds": [
+                                {
+                                    "group": "gateway.networking.k8s.io",
+                                    "kind": "HTTPRoute"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "Gateway",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "corvex-gw",
+                    "namespace": "tenant-corvex",
+                    "resourceVersion": "5054695",
+                    "uid": "34fd0df2-dfdc-56e7-6dd4-4ed6fc11ea17"
+                },
+                "spec": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.12"
+                        }
+                    ],
+                    "gatewayClassName": "f5-gateway-class",
+                    "infrastructure": {
+                        "annotations": {
+                            "k8s.f5.com/ai-token-counting": "token_counting=enabled,\nuser_id_source=api_key,\nuser_id_header=Authorization,\nfallback_to_ip=false,\nenforcement=enabled,\nrate_limit_policy=per_user,\nrate_limit_tokens=600000,\nrate_limit_window=60,\nrate_limit_action=drop,\nhsl_publisher=f5-bnk-hsl-publisher-siem-pool-pool\n"
+                        },
+                        "parametersRef": {
+                            "group": "gateway.k8s.f5.com",
+                            "kind": "GatewaySettings",
+                            "name": "corvex-gws"
+                        }
+                    },
+                    "listeners": [
+                        {
+                            "allowedRoutes": {
+                                "kinds": [
+                                    {
+                                        "kind": "HTTPRoute"
+                                    }
+                                ],
+                                "namespaces": {
+                                    "from": "Same"
+                                }
+                            },
+                            "hostname": "corvex.api.nordlys.cloud",
+                            "name": "corvex-https",
+                            "port": 443,
+                            "protocol": "HTTPS",
+                            "tls": {
+                                "certificateRefs": [
+                                    {
+                                        "kind": "Secret",
+                                        "name": "corvex-api-tls"
+                                    }
+                                ],
+                                "mode": "Terminate",
+                                "options": {
+                                    "f5.com/minTLSVersion": "1.2"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "status": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.12"
+                        }
+                    ],
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is accepted",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is programmed",
+                            "observedGeneration": 1,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ],
+                    "listeners": [
+                        {
+                            "attachedRoutes": 2,
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is programmed",
+                                    "observedGeneration": 1,
+                                    "reason": "Programmed",
+                                    "status": "True",
+                                    "type": "Programmed"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "All references are resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "name": "corvex-https",
+                            "supportedKinds": [
+                                {
+                                    "group": "gateway.networking.k8s.io",
+                                    "kind": "HTTPRoute"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "Gateway",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "halberd-gw",
+                    "namespace": "tenant-halberd",
+                    "resourceVersion": "9669179",
+                    "uid": "c02e3cc7-3d9c-59fb-bf88-766033bbe7f2"
+                },
+                "spec": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.14"
+                        }
+                    ],
+                    "gatewayClassName": "f5-gateway-class",
+                    "infrastructure": {
+                        "parametersRef": {
+                            "group": "gateway.k8s.f5.com",
+                            "kind": "GatewaySettings",
+                            "name": "halberd-gws"
+                        }
+                    },
+                    "listeners": [
+                        {
+                            "allowedRoutes": {
+                                "kinds": [
+                                    {
+                                        "kind": "HTTPRoute"
+                                    }
+                                ],
+                                "namespaces": {
+                                    "from": "Same"
+                                }
+                            },
+                            "hostname": "claims.halberd.nordlys.cloud",
+                            "name": "halberd-https",
+                            "port": 443,
+                            "protocol": "HTTPS",
+                            "tls": {
+                                "certificateRefs": [
+                                    {
+                                        "kind": "Secret",
+                                        "name": "halberd-api-tls"
+                                    }
+                                ],
+                                "mode": "Terminate",
+                                "options": {
+                                    "f5.com/minTLSVersion": "1.2"
+                                }
+                            }
+                        },
+                        {
+                            "allowedRoutes": {
+                                "kinds": [
+                                    {
+                                        "kind": "HTTPRoute"
+                                    }
+                                ],
+                                "namespaces": {
+                                    "from": "Same"
+                                }
+                            },
+                            "hostname": "claims.halberd.nordlys.cloud",
+                            "name": "mcp-https",
+                            "port": 8443,
+                            "protocol": "HTTPS",
+                            "tls": {
+                                "certificateRefs": [
+                                    {
+                                        "kind": "Secret",
+                                        "name": "halberd-api-tls"
+                                    }
+                                ],
+                                "mode": "Terminate"
+                            }
+                        }
+                    ]
+                },
+                "status": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.14"
+                        }
+                    ],
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is accepted",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is programmed",
+                            "observedGeneration": 1,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ],
+                    "listeners": [
+                        {
+                            "attachedRoutes": 1,
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is programmed",
+                                    "observedGeneration": 1,
+                                    "reason": "Programmed",
+                                    "status": "True",
+                                    "type": "Programmed"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "All references are resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "name": "halberd-https",
+                            "supportedKinds": [
+                                {
+                                    "group": "gateway.networking.k8s.io",
+                                    "kind": "HTTPRoute"
+                                }
+                            ]
+                        },
+                        {
+                            "attachedRoutes": 1,
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is programmed",
+                                    "observedGeneration": 1,
+                                    "reason": "Programmed",
+                                    "status": "True",
+                                    "type": "Programmed"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "All references are resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "name": "mcp-https",
+                            "supportedKinds": [
+                                {
+                                    "group": "gateway.networking.k8s.io",
+                                    "kind": "HTTPRoute"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "Gateway",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "quillon-gw",
+                    "namespace": "tenant-quillon",
+                    "resourceVersion": "5355116",
+                    "uid": "bd8852a0-094d-9b6c-5049-ba6de6e62f0a"
+                },
+                "spec": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.11"
+                        }
+                    ],
+                    "gatewayClassName": "f5-gateway-class",
+                    "infrastructure": {
+                        "annotations": {
+                            "k8s.f5.com/ai-token-counting": "token_counting=enabled,\nuser_id_source=api_key,\nuser_id_header=Authorization,\nfallback_to_ip=false,\nenforcement=enabled,\nrate_limit_policy=per_user,\nrate_limit_tokens=4000000,\nrate_limit_window=60,\nrate_limit_action=drop,\nhsl_publisher=f5-bnk-hsl-publisher-siem-pool-pool\n"
+                        },
+                        "parametersRef": {
+                            "group": "gateway.k8s.f5.com",
+                            "kind": "GatewaySettings",
+                            "name": "quillon-gws"
+                        }
+                    },
+                    "listeners": [
+                        {
+                            "allowedRoutes": {
+                                "kinds": [
+                                    {
+                                        "kind": "HTTPRoute"
+                                    }
+                                ],
+                                "namespaces": {
+                                    "from": "Same"
+                                }
+                            },
+                            "hostname": "quillon.api.nordlys.cloud",
+                            "name": "quillon-https",
+                            "port": 443,
+                            "protocol": "HTTPS",
+                            "tls": {
+                                "certificateRefs": [
+                                    {
+                                        "kind": "Secret",
+                                        "name": "quillon-api-tls"
+                                    }
+                                ],
+                                "mode": "Terminate",
+                                "options": {
+                                    "f5.com/minTLSVersion": "1.2"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "status": {
+                    "addresses": [
+                        {
+                            "type": "IPAddress",
+                            "value": "203.0.113.11"
+                        }
+                    ],
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is accepted",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Gateway is programmed",
+                            "observedGeneration": 1,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ],
+                    "listeners": [
+                        {
+                            "attachedRoutes": 1,
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Listener is programmed",
+                                    "observedGeneration": 1,
+                                    "reason": "Programmed",
+                                    "status": "True",
+                                    "type": "Programmed"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "All references are resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "name": "quillon-https",
+                            "supportedKinds": [
+                                {
+                                    "group": "gateway.networking.k8s.io",
+                                    "kind": "HTTPRoute"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - httproutes.gateway.networking.k8s.io
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "annotations": {
+                        "k8s.f5.com/sse-enabled": "true"
+                    },
+                    "creationTimestamp": "2026-12-05T10:31:00Z",
+                    "name": "ardent-chat",
+                    "namespace": "tenant-ardent",
+                    "resourceVersion": "3035755",
+                    "uid": "ceccc1f6-3df9-f5ab-438d-209bbc9bc646"
+                },
+                "spec": {
+                    "hostnames": [
+                        "ardent.api.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "ardent-gw",
+                            "sectionName": "ardent-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "group": "inference.networking.k8s.io",
+                                    "kind": "InferencePool",
+                                    "name": "llama70b",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/chat/completions"
+                                    }
+                                }
+                            ],
+                            "timeouts": {
+                                "request": "600s"
+                            }
+                        },
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "llama70b-disagg-frontend",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/models"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "ardent-gw",
+                                "sectionName": "ardent-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "creationTimestamp": "2026-12-05T10:31:00Z",
+                    "name": "ardent-retrieval",
+                    "namespace": "tenant-ardent",
+                    "resourceVersion": "5674593",
+                    "uid": "aa6ed85c-1f99-a321-1bc1-811656dcb869"
+                },
+                "spec": {
+                    "hostnames": [
+                        "ardent.api.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "ardent-gw",
+                            "sectionName": "ardent-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "nv-embedqa-e5-v5",
+                                    "namespace": "nim-shared",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/embeddings"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "llama-3-2-nv-rerankqa-1b-v2",
+                                    "namespace": "nim-shared",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/ranking"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "ardent-gw",
+                                "sectionName": "ardent-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "annotations": {
+                        "k8s.f5.com/sse-enabled": "true"
+                    },
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "corvex-chat",
+                    "namespace": "tenant-corvex",
+                    "resourceVersion": "1687080",
+                    "uid": "706d303b-80b1-2528-de67-b38b06fd6c09"
+                },
+                "spec": {
+                    "hostnames": [
+                        "corvex.api.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "corvex-gw",
+                            "sectionName": "corvex-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "group": "inference.networking.k8s.io",
+                                    "kind": "InferencePool",
+                                    "name": "llama70b",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/chat/completions"
+                                    }
+                                }
+                            ],
+                            "timeouts": {
+                                "request": "600s"
+                            }
+                        },
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "llama70b-disagg-frontend",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/models"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "corvex-gw",
+                                "sectionName": "corvex-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "corvex-embed",
+                    "namespace": "tenant-corvex",
+                    "resourceVersion": "5832030",
+                    "uid": "93fb7bf6-1925-5ede-1899-0d65d48209c4"
+                },
+                "spec": {
+                    "hostnames": [
+                        "corvex.api.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "corvex-gw",
+                            "sectionName": "corvex-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "nv-embedqa-e5-v5",
+                                    "namespace": "nim-shared",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/embeddings"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "corvex-gw",
+                                "sectionName": "corvex-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "annotations": {
+                        "k8s.f5.com/sse-enabled": "true"
+                    },
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "halberd-claims",
+                    "namespace": "tenant-halberd",
+                    "resourceVersion": "5703173",
+                    "uid": "36f8d6e0-41c3-88c5-4eb3-aa8a6f408a2e"
+                },
+                "spec": {
+                    "hostnames": [
+                        "claims.halberd.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "halberd-gw",
+                            "sectionName": "halberd-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "halberd-claims-assistant",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1"
+                                    }
+                                }
+                            ],
+                            "timeouts": {
+                                "request": "600s"
+                            }
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "halberd-gw",
+                                "sectionName": "halberd-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "annotations": {
+                        "k8s.f5.com/sse-enabled": "true"
+                    },
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "halberd-mcp",
+                    "namespace": "tenant-halberd",
+                    "resourceVersion": "1696815",
+                    "uid": "4d2ae657-c12b-85af-79bc-ccef60032cbe"
+                },
+                "spec": {
+                    "hostnames": [
+                        "claims.halberd.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "halberd-gw",
+                            "sectionName": "mcp-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "claims-mcp-server",
+                                    "port": 8080
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/mcp"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "halberd-gw",
+                                "sectionName": "mcp-https"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "HTTPRoute",
+                "metadata": {
+                    "annotations": {
+                        "k8s.f5.com/sse-enabled": "true"
+                    },
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "quillon-chat",
+                    "namespace": "tenant-quillon",
+                    "resourceVersion": "9314715",
+                    "uid": "6ab82645-cecd-cd1b-6691-3495e90df198"
+                },
+                "spec": {
+                    "hostnames": [
+                        "quillon.api.nordlys.cloud"
+                    ],
+                    "parentRefs": [
+                        {
+                            "name": "quillon-gw",
+                            "sectionName": "quillon-https"
+                        }
+                    ],
+                    "rules": [
+                        {
+                            "backendRefs": [
+                                {
+                                    "group": "inference.networking.k8s.io",
+                                    "kind": "InferencePool",
+                                    "name": "llama70b",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/chat/completions"
+                                    }
+                                }
+                            ],
+                            "timeouts": {
+                                "request": "600s"
+                            }
+                        },
+                        {
+                            "backendRefs": [
+                                {
+                                    "name": "llama70b-disagg-frontend",
+                                    "namespace": "inference",
+                                    "port": 8000
+                                }
+                            ],
+                            "matches": [
+                                {
+                                    "path": {
+                                        "type": "PathPrefix",
+                                        "value": "/v1/models"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "parents": [
+                        {
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                },
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "References Resolved",
+                                    "observedGeneration": 1,
+                                    "reason": "ResolvedRefs",
+                                    "status": "True",
+                                    "type": "ResolvedRefs"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                            "parentRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "Gateway",
+                                "name": "quillon-gw",
+                                "sectionName": "quillon-https"
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - ciliumnetworkpolicies.cilium.io
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "cilium.io/v2",
+                "kind": "CiliumNetworkPolicy",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "allow-bnk-tenant-snat",
+                    "namespace": "inference",
+                    "resourceVersion": "5700073",
+                    "uid": "0cb87136-96b7-daa9-c3d0-4e0e19b12b40"
+                },
+                "spec": {
+                    "description": "Serverless tenants reach the Dynamo frontends and decode workers through BNK, from their SNAT pools (KB0010198)",
+                    "endpointSelector": {
+                        "matchExpressions": [
+                            {
+                                "key": "nvidia.com/dynamo-component-type",
+                                "operator": "In",
+                                "values": [
+                                    "frontend",
+                                    "decode"
+                                ]
+                            }
+                        ]
+                    },
+                    "ingress": [
+                        {
+                            "fromCIDR": [
+                                "100.64.20.0/28",
+                                "100.64.30.0/28",
+                                "100.64.40.0/28"
+                            ],
+                            "toPorts": [
+                                {
+                                    "ports": [
+                                        {
+                                            "port": "8000",
+                                            "protocol": "TCP"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "fromEndpoints": [
+                                {
+                                    "matchLabels": {
+                                        "k8s:io.kubernetes.pod.namespace": "inference"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Policy validation succeeded",
+                            "observedGeneration": 1,
+                            "reason": "Valid",
+                            "status": "True",
+                            "type": "Valid"
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "cilium.io/v2",
+                "kind": "CiliumNetworkPolicy",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "allow-bnk-tenant-snat",
+                    "namespace": "nim-shared",
+                    "resourceVersion": "9664968",
+                    "uid": "aa053748-d167-04c8-e8e3-30680f9cb55d"
+                },
+                "spec": {
+                    "description": "Serverless tenants reach the shared NIMs through BNK, from their SNAT pools (KB0010198)",
+                    "endpointSelector": {
+                        "matchLabels": {
+                            "app.kubernetes.io/managed-by": "k8s-nim-operator"
+                        }
+                    },
+                    "ingress": [
+                        {
+                            "fromCIDR": [
+                                "100.64.20.0/28",
+                                "100.64.30.0/28",
+                                "100.64.40.0/28"
+                            ],
+                            "toPorts": [
+                                {
+                                    "ports": [
+                                        {
+                                            "port": "8000",
+                                            "protocol": "TCP"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Policy validation succeeded",
+                            "observedGeneration": 1,
+                            "reason": "Valid",
+                            "status": "True",
+                            "type": "Valid"
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "cilium.io/v2",
+                "kind": "CiliumNetworkPolicy",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "allow-bnk-snat",
+                    "namespace": "tenant-halberd",
+                    "resourceVersion": "6659674",
+                    "uid": "8b1072cb-f077-bb1a-1443-c70f8da4e1a9"
+                },
+                "spec": {
+                    "description": "Halberd's dedicated endpoint and MCP server, from Halberd's BNK SNAT pool only",
+                    "endpointSelector": {},
+                    "ingress": [
+                        {
+                            "fromCIDR": [
+                                "100.64.10.0/28"
+                            ],
+                            "toPorts": [
+                                {
+                                    "ports": [
+                                        {
+                                            "port": "8000",
+                                            "protocol": "TCP"
+                                        },
+                                        {
+                                            "port": "8080",
+                                            "protocol": "TCP"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Policy validation succeeded",
+                            "observedGeneration": 1,
+                            "reason": "Valid",
+                            "status": "True",
+                            "type": "Valid"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    admission:
+      gatewaysWithBlockedSnat:
+      - tenant-halberd/halberd-gw
+      items:
+        $containsWhere:
+          gateway: tenant-halberd/halberd-gw
+          snatCidrs:
+          - 100.64.11.0/28
+          notAdmitted:
+          - 'tenant-halberd: 100.64.11.0/28'
+          namespaces:
+            $containsWhere:
+              namespace: tenant-halberd
+              allAdmitted: false
+              cidrPolicies:
+                $containsWhere:
+                  name: allow-bnk-snat
+                  fromCidrs:
+                  - 100.64.10.0/28

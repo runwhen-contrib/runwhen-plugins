@@ -1,0 +1,413 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory),
+# scenario healthy. calls hold what kubectl printed; expect.outputs asserts the facts
+# the task exists to find.
+resource: kubernetes/connections/sut-215
+now: '2026-12-14T23:32:20.847Z'
+calls:
+- argv:
+  - kubectl
+  - get
+  - f5-big-log-hslpubs.k8s.f5net.com
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "k8s.f5net.com/v2",
+                "kind": "F5BigLogHslpub",
+                "metadata": {
+                    "creationTimestamp": "2026-08-05T10:14:00Z",
+                    "name": "hsl-publisher",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "5659761",
+                    "uid": "b144d3fc-646d-17f1-cb9a-3a93a46e3f91"
+                },
+                "spec": {
+                    "pool": [
+                        {
+                            "endpoint": [
+                                "10.128.9.60:514"
+                            ],
+                            "name": "siem-pool"
+                        }
+                    ],
+                    "syslog": [
+                        {
+                            "format": "rfc5424",
+                            "name": "syslog",
+                            "pool": "siem-pool",
+                            "protocol": "tcp"
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "CR config sent to all grpc endpoints",
+                            "observedGeneration": 2,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - f5-big-ddos-globals.k8s.f5net.com
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "k8s.f5net.com/v1",
+                "kind": "F5BigDdosGlobal",
+                "metadata": {
+                    "creationTimestamp": "2026-08-05T10:14:00Z",
+                    "name": "gateway-global-ddos",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "6475481",
+                    "uid": "5eaa467b-64e1-bf99-620b-f010cfd3a3cf"
+                },
+                "spec": {
+                    "dosGlobalOptions": {
+                        "common": {
+                            "forceSwDos": false
+                        }
+                    },
+                    "hslPublisher": "hsl-publisher",
+                    "vectors": {
+                        "ipv4IcmpFlood": {
+                            "perSrcIpDetectionEps": 4000,
+                            "rateLimit": 5000,
+                            "state": "mitigation"
+                        },
+                        "synFlood": {
+                            "detectionThresholdEps": 200000,
+                            "rateLimit": 400000,
+                            "state": "mitigation"
+                        },
+                        "udpFlood": {
+                            "detectionThresholdEps": 150000,
+                            "rateLimit": 300000,
+                            "state": "mitigation"
+                        }
+                    }
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "CR config sent to all grpc endpoints",
+                            "observedGeneration": 2,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - f5-big-log-profiles.k8s.f5net.com
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "k8s.f5net.com/v2",
+                "kind": "F5BigLogProfile",
+                "metadata": {
+                    "creationTimestamp": "2026-08-05T10:14:00Z",
+                    "name": "logprofile",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "1566802",
+                    "uid": "5592de25-ef7a-7612-2f6a-977b630842af"
+                },
+                "spec": {
+                    "firewall": {
+                        "enabled": true,
+                        "network": {
+                            "events": {
+                                "aclMatchAccept": false,
+                                "aclMatchDrop": true,
+                                "aclMatchReject": true,
+                                "ipErrors": true
+                            }
+                        }
+                    },
+                    "publisher": "hsl-publisher"
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "CR config sent to all grpc endpoints",
+                            "observedGeneration": 2,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - secpolicies.gateway.k8s.f5.com
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.k8s.f5.com/v1alpha1",
+                "kind": "SecPolicy",
+                "metadata": {
+                    "creationTimestamp": "2026-08-05T10:14:00Z",
+                    "name": "global-ddos-and-logging",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "3845631",
+                    "uid": "ab10e7ec-09af-8d7f-8b00-9a1d04418475"
+                },
+                "spec": {
+                    "extensionRefs": [
+                        {
+                            "group": "k8s.f5net.com",
+                            "kind": "F5BigDdosGlobal",
+                            "name": "gateway-global-ddos"
+                        },
+                        {
+                            "group": "k8s.f5net.com",
+                            "kind": "F5BigLogProfile",
+                            "name": "logprofile"
+                        }
+                    ],
+                    "targetRefs": [
+                        {
+                            "group": "gateway.networking.k8s.io",
+                            "kind": "GatewayClass",
+                            "name": "f5-gateway-class"
+                        }
+                    ]
+                },
+                "status": {
+                    "ancestors": [
+                        {
+                            "ancestorRef": {
+                                "group": "gateway.networking.k8s.io",
+                                "kind": "GatewayClass",
+                                "name": "f5-gateway-class"
+                            },
+                            "conditions": [
+                                {
+                                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                                    "message": "Policy accepted",
+                                    "observedGeneration": 1,
+                                    "reason": "Accepted",
+                                    "status": "True",
+                                    "type": "Accepted"
+                                }
+                            ],
+                            "controllerName": "f5.com/f5-bnk-f5-cne-controller"
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.k8s.f5.com/v1alpha1",
+                "kind": "SecPolicy",
+                "metadata": {
+                    "creationTimestamp": "2026-12-05T10:31:00Z",
+                    "name": "ardent-firewall",
+                    "namespace": "tenant-ardent",
+                    "resourceVersion": "8950296",
+                    "uid": "31a255a0-f3f9-af58-2ee6-76240b665ca8"
+                },
+                "spec": {
+                    "extensionRefs": [
+                        {
+                            "group": "k8s.f5net.com",
+                            "kind": "F5BigFwPolicy",
+                            "name": "ardent-fwpolicy"
+                        }
+                    ],
+                    "targetRefs": [
+                        {
+                            "group": "gateway.networking.k8s.io",
+                            "kind": "Gateway",
+                            "name": "ardent-gw"
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.k8s.f5.com/v1alpha1",
+                "kind": "SecPolicy",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "corvex-firewall",
+                    "namespace": "tenant-corvex",
+                    "resourceVersion": "5497361",
+                    "uid": "61513254-e4e6-1091-69f3-01844a0372b7"
+                },
+                "spec": {
+                    "extensionRefs": [
+                        {
+                            "group": "k8s.f5net.com",
+                            "kind": "F5BigFwPolicy",
+                            "name": "corvex-fwpolicy"
+                        }
+                    ],
+                    "targetRefs": [
+                        {
+                            "group": "gateway.networking.k8s.io",
+                            "kind": "Gateway",
+                            "name": "corvex-gw"
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.k8s.f5.com/v1alpha1",
+                "kind": "SecPolicy",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "halberd-firewall",
+                    "namespace": "tenant-halberd",
+                    "resourceVersion": "8130086",
+                    "uid": "145ce531-f8bb-6d66-88ef-6855c9d57846"
+                },
+                "spec": {
+                    "extensionRefs": [
+                        {
+                            "group": "k8s.f5net.com",
+                            "kind": "F5BigFwPolicy",
+                            "name": "halberd-fwpolicy"
+                        }
+                    ],
+                    "targetRefs": [
+                        {
+                            "group": "gateway.networking.k8s.io",
+                            "kind": "Gateway",
+                            "name": "halberd-gw"
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "gateway.k8s.f5.com/v1alpha1",
+                "kind": "SecPolicy",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "quillon-firewall",
+                    "namespace": "tenant-quillon",
+                    "resourceVersion": "6325794",
+                    "uid": "5aeef7e8-2ce4-f3a2-126e-165dce81ab05"
+                },
+                "spec": {
+                    "extensionRefs": [
+                        {
+                            "group": "k8s.f5net.com",
+                            "kind": "F5BigFwPolicy",
+                            "name": "quillon-fwpolicy"
+                        }
+                    ],
+                    "targetRefs": [
+                        {
+                            "group": "gateway.networking.k8s.io",
+                            "kind": "Gateway",
+                            "name": "quillon-gw"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    ddosLogging:
+      ddosGlobals:
+        $containsWhere:
+          name: gateway-global-ddos
+          hslPublisherExists: true
+          hardwareOffload: true
+      logProfiles:
+        $containsWhere:
+          name: logprofile
+          publisherExists: true
+      hslPublishers:
+        $containsWhere:
+          name: hsl-publisher
+          tokenCountingIds:
+          - f5-bnk-hsl-publisher-siem-pool-pool

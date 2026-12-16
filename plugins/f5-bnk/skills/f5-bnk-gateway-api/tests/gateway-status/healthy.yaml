@@ -1,0 +1,688 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory),
+# scenario healthy. calls hold what kubectl printed; expect.outputs asserts the facts
+# the task exists to find.
+resource: kubernetes/connections/sut-215/namespaces/tenant-quillon/gateways/quillon-gw
+now: '2026-12-14T23:32:03.382Z'
+calls:
+- argv:
+  - kubectl
+  - get
+  - gateways.gateway.networking.k8s.io
+  - quillon-gw
+  - -n
+  - tenant-quillon
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "gateway.networking.k8s.io/v1",
+        "kind": "Gateway",
+        "metadata": {
+            "creationTimestamp": "2026-08-12T09:30:00Z",
+            "name": "quillon-gw",
+            "namespace": "tenant-quillon",
+            "resourceVersion": "5355116",
+            "uid": "bd8852a0-094d-9b6c-5049-ba6de6e62f0a"
+        },
+        "spec": {
+            "addresses": [
+                {
+                    "type": "IPAddress",
+                    "value": "203.0.113.11"
+                }
+            ],
+            "gatewayClassName": "f5-gateway-class",
+            "infrastructure": {
+                "annotations": {
+                    "k8s.f5.com/ai-token-counting": "token_counting=enabled,\nuser_id_source=api_key,\nuser_id_header=Authorization,\nfallback_to_ip=false,\nenforcement=enabled,\nrate_limit_policy=per_user,\nrate_limit_tokens=4000000,\nrate_limit_window=60,\nrate_limit_action=drop,\nhsl_publisher=f5-bnk-hsl-publisher-siem-pool-pool\n"
+                },
+                "parametersRef": {
+                    "group": "gateway.k8s.f5.com",
+                    "kind": "GatewaySettings",
+                    "name": "quillon-gws"
+                }
+            },
+            "listeners": [
+                {
+                    "allowedRoutes": {
+                        "kinds": [
+                            {
+                                "kind": "HTTPRoute"
+                            }
+                        ],
+                        "namespaces": {
+                            "from": "Same"
+                        }
+                    },
+                    "hostname": "quillon.api.nordlys.cloud",
+                    "name": "quillon-https",
+                    "port": 443,
+                    "protocol": "HTTPS",
+                    "tls": {
+                        "certificateRefs": [
+                            {
+                                "kind": "Secret",
+                                "name": "quillon-api-tls"
+                            }
+                        ],
+                        "mode": "Terminate",
+                        "options": {
+                            "f5.com/minTLSVersion": "1.2"
+                        }
+                    }
+                }
+            ]
+        },
+        "status": {
+            "addresses": [
+                {
+                    "type": "IPAddress",
+                    "value": "203.0.113.11"
+                }
+            ],
+            "conditions": [
+                {
+                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                    "message": "Gateway is accepted",
+                    "observedGeneration": 1,
+                    "reason": "Accepted",
+                    "status": "True",
+                    "type": "Accepted"
+                },
+                {
+                    "lastTransitionTime": "2026-11-28T20:41:07Z",
+                    "message": "Gateway is programmed",
+                    "observedGeneration": 1,
+                    "reason": "Programmed",
+                    "status": "True",
+                    "type": "Programmed"
+                }
+            ],
+            "listeners": [
+                {
+                    "attachedRoutes": 1,
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Listener is accepted",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "Listener is programmed",
+                            "observedGeneration": 1,
+                            "reason": "Programmed",
+                            "status": "True",
+                            "type": "Programmed"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "All references are resolved",
+                            "observedGeneration": 1,
+                            "reason": "ResolvedRefs",
+                            "status": "True",
+                            "type": "ResolvedRefs"
+                        }
+                    ],
+                    "name": "quillon-https",
+                    "supportedKinds": [
+                        {
+                            "group": "gateway.networking.k8s.io",
+                            "kind": "HTTPRoute"
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - gatewaysettings.gateway.k8s.f5.com
+  - -n
+  - tenant-quillon
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.k8s.f5.com/v1alpha1",
+                "kind": "GatewaySettings",
+                "metadata": {
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "name": "quillon-gws",
+                    "namespace": "tenant-quillon",
+                    "resourceVersion": "9556928",
+                    "uid": "277a349b-57be-5800-04a6-9e2bcc6c88b5"
+                },
+                "spec": {
+                    "ingressConfig": {
+                        "defaultListenerNetwork": {
+                            "ipamRefs": [
+                                {
+                                    "name": "listener-pool"
+                                }
+                            ],
+                            "sourceNATConfig": {
+                                "sourceNATPoolRef": {
+                                    "name": "quillon-snat"
+                                },
+                                "type": "Pool"
+                            }
+                        }
+                    },
+                    "sourceNATPools": [
+                        {
+                            "ipamRefs": [
+                                {
+                                    "name": "quillon-snat-pool"
+                                }
+                            ],
+                            "name": "quillon-snat",
+                            "shared": false
+                        }
+                    ]
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        },
+                        {
+                            "lastTransitionTime": "2026-11-28T20:41:07Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "ResolvedRefs",
+                            "status": "True",
+                            "type": "ResolvedRefs"
+                        }
+                    ],
+                    "ingressConfig": {
+                        "allocatedListenerAddresses": [
+                            "203.0.113.11"
+                        ]
+                    },
+                    "sourceNATPools": [
+                        {
+                            "allocatedIPCount": 4,
+                            "name": "quillon-snat"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - ipams.fic.f5.com
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "fic.f5.com/v1",
+                "kind": "IPAM",
+                "metadata": {
+                    "annotations": {
+                        "gateway-name": "ardent-gw",
+                        "gateway-namespace": "tenant-ardent"
+                    },
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "labels": {
+                        "f5bnkcr": "true"
+                    },
+                    "name": "gw-tenant-ardent-ardent-gw",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "4936223",
+                    "uid": "2c7325f0-90d6-e69f-33e7-1935340db44f"
+                },
+                "spec": {
+                    "hostSpecs": [
+                        {
+                            "deviceID": "DP-0",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp0-gw-tenant-ardent-ardent-gw-v4"
+                        },
+                        {
+                            "deviceID": "DP-1",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp1-gw-tenant-ardent-ardent-gw-v4"
+                        },
+                        {
+                            "deviceID": "DP-2",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp2-gw-tenant-ardent-ardent-gw-v4"
+                        },
+                        {
+                            "deviceID": "DP-3",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp3-gw-tenant-ardent-ardent-gw-v4"
+                        }
+                    ]
+                },
+                "status": {
+                    "IPStatus": [
+                        {
+                            "cidrBlock": "203.0.113.0/26",
+                            "deviceID": "DP-0",
+                            "ip": "203.0.113.13",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp0-gw-tenant-ardent-ardent-gw-v4",
+                            "status": "Ok"
+                        },
+                        {
+                            "cidrBlock": "203.0.113.0/26",
+                            "deviceID": "DP-1",
+                            "ip": "203.0.113.13",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp1-gw-tenant-ardent-ardent-gw-v4",
+                            "status": "Ok"
+                        },
+                        {
+                            "cidrBlock": "203.0.113.0/26",
+                            "deviceID": "DP-2",
+                            "ip": "203.0.113.13",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp2-gw-tenant-ardent-ardent-gw-v4",
+                            "status": "Ok"
+                        },
+                        {
+                            "cidrBlock": "203.0.113.0/26",
+                            "deviceID": "DP-3",
+                            "ip": "203.0.113.13",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp3-gw-tenant-ardent-ardent-gw-v4",
+                            "status": "Ok"
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "fic.f5.com/v1",
+                "kind": "IPAM",
+                "metadata": {
+                    "annotations": {
+                        "gateway-name": "corvex-gw",
+                        "gateway-namespace": "tenant-corvex"
+                    },
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "labels": {
+                        "f5bnkcr": "true"
+                    },
+                    "name": "gw-tenant-corvex-corvex-gw",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "3790826",
+                    "uid": "9a9ec2a3-635e-a5ea-f1bf-481631d5d2b8"
+                },
+                "spec": {
+                    "hostSpecs": [
+                        {
+                            "deviceID": "DP-0",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp0-gw-tenant-corvex-corvex-gw-v4"
+                        },
+                        {
+                            "deviceID": "DP-1",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp1-gw-tenant-corvex-corvex-gw-v4"
+                        },
+                        {
+                            "deviceID": "DP-2",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp2-gw-tenant-corvex-corvex-gw-v4"
+                        },
+                        {
+                            "deviceID": "DP-3",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp3-gw-tenant-corvex-corvex-gw-v4"
+                        }
+                    ]
+                },
+                "status": {
+                    "IPStatus": [
+                        {
+                            "cidrBlock": "203.0.113.0/26",
+                            "deviceID": "DP-0",
+                            "ip": "203.0.113.12",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp0-gw-tenant-corvex-corvex-gw-v4",
+                            "status": "Ok"
+                        },
+                        {
+                            "cidrBlock": "203.0.113.0/26",
+                            "deviceID": "DP-1",
+                            "ip": "203.0.113.12",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp1-gw-tenant-corvex-corvex-gw-v4",
+                            "status": "Ok"
+                        },
+                        {
+                            "cidrBlock": "203.0.113.0/26",
+                            "deviceID": "DP-2",
+                            "ip": "203.0.113.12",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp2-gw-tenant-corvex-corvex-gw-v4",
+                            "status": "Ok"
+                        },
+                        {
+                            "cidrBlock": "203.0.113.0/26",
+                            "deviceID": "DP-3",
+                            "ip": "203.0.113.12",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp3-gw-tenant-corvex-corvex-gw-v4",
+                            "status": "Ok"
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "fic.f5.com/v1",
+                "kind": "IPAM",
+                "metadata": {
+                    "annotations": {
+                        "gateway-name": "halberd-gw",
+                        "gateway-namespace": "tenant-halberd"
+                    },
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "labels": {
+                        "f5bnkcr": "true"
+                    },
+                    "name": "gw-tenant-halberd-halberd-gw",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "4068547",
+                    "uid": "1ea1ccd5-7056-7603-a5f6-e4f8d3b554f6"
+                },
+                "spec": {
+                    "hostSpecs": [
+                        {
+                            "deviceID": "DP-0",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp0-gw-tenant-halberd-halberd-gw-v4"
+                        },
+                        {
+                            "deviceID": "DP-1",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp1-gw-tenant-halberd-halberd-gw-v4"
+                        },
+                        {
+                            "deviceID": "DP-2",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp2-gw-tenant-halberd-halberd-gw-v4"
+                        },
+                        {
+                            "deviceID": "DP-3",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp3-gw-tenant-halberd-halberd-gw-v4"
+                        }
+                    ]
+                },
+                "status": {
+                    "IPStatus": [
+                        {
+                            "cidrBlock": "203.0.113.0/26",
+                            "deviceID": "DP-0",
+                            "ip": "203.0.113.14",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp0-gw-tenant-halberd-halberd-gw-v4",
+                            "status": "Ok"
+                        },
+                        {
+                            "cidrBlock": "203.0.113.0/26",
+                            "deviceID": "DP-1",
+                            "ip": "203.0.113.14",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp1-gw-tenant-halberd-halberd-gw-v4",
+                            "status": "Ok"
+                        },
+                        {
+                            "cidrBlock": "203.0.113.0/26",
+                            "deviceID": "DP-2",
+                            "ip": "203.0.113.14",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp2-gw-tenant-halberd-halberd-gw-v4",
+                            "status": "Ok"
+                        },
+                        {
+                            "cidrBlock": "203.0.113.0/26",
+                            "deviceID": "DP-3",
+                            "ip": "203.0.113.14",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp3-gw-tenant-halberd-halberd-gw-v4",
+                            "status": "Ok"
+                        }
+                    ]
+                }
+            },
+            {
+                "apiVersion": "fic.f5.com/v1",
+                "kind": "IPAM",
+                "metadata": {
+                    "annotations": {
+                        "gateway-name": "quillon-gw",
+                        "gateway-namespace": "tenant-quillon"
+                    },
+                    "creationTimestamp": "2026-08-12T09:30:00Z",
+                    "labels": {
+                        "f5bnkcr": "true"
+                    },
+                    "name": "gw-tenant-quillon-quillon-gw",
+                    "namespace": "f5-bnk",
+                    "resourceVersion": "9289038",
+                    "uid": "ccd4e68b-1cef-f70e-9ae3-34c814301fcd"
+                },
+                "spec": {
+                    "hostSpecs": [
+                        {
+                            "deviceID": "DP-0",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp0-gw-tenant-quillon-quillon-gw-v4"
+                        },
+                        {
+                            "deviceID": "DP-1",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp1-gw-tenant-quillon-quillon-gw-v4"
+                        },
+                        {
+                            "deviceID": "DP-2",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp2-gw-tenant-quillon-quillon-gw-v4"
+                        },
+                        {
+                            "deviceID": "DP-3",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp3-gw-tenant-quillon-quillon-gw-v4"
+                        }
+                    ]
+                },
+                "status": {
+                    "IPStatus": [
+                        {
+                            "cidrBlock": "203.0.113.0/26",
+                            "deviceID": "DP-0",
+                            "ip": "203.0.113.11",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp0-gw-tenant-quillon-quillon-gw-v4",
+                            "status": "Ok"
+                        },
+                        {
+                            "cidrBlock": "203.0.113.0/26",
+                            "deviceID": "DP-1",
+                            "ip": "203.0.113.11",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp1-gw-tenant-quillon-quillon-gw-v4",
+                            "status": "Ok"
+                        },
+                        {
+                            "cidrBlock": "203.0.113.0/26",
+                            "deviceID": "DP-2",
+                            "ip": "203.0.113.11",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp2-gw-tenant-quillon-quillon-gw-v4",
+                            "status": "Ok"
+                        },
+                        {
+                            "cidrBlock": "203.0.113.0/26",
+                            "deviceID": "DP-3",
+                            "ip": "203.0.113.11",
+                            "ipamLabel": "f5-bnk_infra_ipamConfig_listener-pool_0_ipv4",
+                            "key": "osl1-r07-dp3-gw-tenant-quillon-quillon-gw-v4",
+                            "status": "Ok"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - gatewayclasses.gateway.networking.k8s.io
+  - -A
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "v1",
+        "items": [
+            {
+                "apiVersion": "gateway.networking.k8s.io/v1",
+                "kind": "GatewayClass",
+                "metadata": {
+                    "creationTimestamp": "2026-08-05T10:14:00Z",
+                    "name": "f5-gateway-class",
+                    "resourceVersion": "4620151",
+                    "uid": "56327f12-b802-1bf7-f323-edda6da40939"
+                },
+                "spec": {
+                    "controllerName": "f5.com/f5-bnk-f5-cne-controller",
+                    "description": "F5 BIG-IP Kubernetes Gateway"
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "lastTransitionTime": "2026-08-05T10:14:00Z",
+                            "message": "",
+                            "observedGeneration": 1,
+                            "reason": "Accepted",
+                            "status": "True",
+                            "type": "Accepted"
+                        }
+                    ],
+                    "supportedFeatures": [
+                        {
+                            "name": "BackendTLSPolicy"
+                        },
+                        {
+                            "name": "Gateway"
+                        },
+                        {
+                            "name": "GatewayAddressEmpty"
+                        },
+                        {
+                            "name": "GatewayHTTPListenerIsolation"
+                        },
+                        {
+                            "name": "GatewayPort8080"
+                        },
+                        {
+                            "name": "GatewayStaticAddresses"
+                        },
+                        {
+                            "name": "GRPCRoute"
+                        },
+                        {
+                            "name": "GRPCRouteNamedRule"
+                        },
+                        {
+                            "name": "HTTPRoute"
+                        },
+                        {
+                            "name": "HTTPRouteBackendProtocolH2C"
+                        },
+                        {
+                            "name": "HTTPRouteBackendProtocolWebSocket"
+                        },
+                        {
+                            "name": "HTTPRouteHostRewrite"
+                        },
+                        {
+                            "name": "HTTPRouteMethodMatching"
+                        },
+                        {
+                            "name": "HTTPRouteNamedRouteRule"
+                        },
+                        {
+                            "name": "HTTPRoutePathRewrite"
+                        },
+                        {
+                            "name": "HTTPRouteQueryParamMatching"
+                        },
+                        {
+                            "name": "HTTPRouteResponseHeaderModification"
+                        },
+                        {
+                            "name": "HTTPRouteTimeoutBackendRequest"
+                        },
+                        {
+                            "name": "HTTPRouteTimeoutRequest"
+                        },
+                        {
+                            "name": "ReferenceGrant"
+                        },
+                        {
+                            "name": "TLSRoute"
+                        }
+                    ]
+                }
+            }
+        ],
+        "kind": "List",
+        "metadata": {
+            "resourceVersion": ""
+        }
+    }
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    gateway:
+      name: quillon-gw
+      accepted: true
+      programmed: true
+      requestedAddressesAssigned: true
+      gatewaySettings:
+        name: quillon-gws
+        exists: true
+      f5Annotations:
+      - k8s.f5.com/ai-token-counting
+      listenersNotReady: []
