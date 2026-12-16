@@ -41,10 +41,18 @@ credentialTypes:
 authMethods:
   access-key:
     title: Access key
-    description: "An IAM user's or a role session's keys from a Secret, Vault or a file; the reference supplies AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and optionally AWS_SESSION_TOKEN."
+    description: "An IAM user's or a role session's keys from a Kubernetes Secret or the RunWhen store; the reference supplies AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and optionally AWS_SESSION_TOKEN."
     produces: aws/sdk
     accepts: [aws-access-key]                # reference content token: matches on any storage kind (call F1)
     script: auth/access_key.py               # relative to this file: connectors/aws/auth/ (F7); reference keys are the standard variable names
+    setup:
+      steps:
+        - id: credentials
+          type: secret
+          keys:
+            - { name: AWS_ACCESS_KEY_ID, title: Access key ID }
+            - { name: AWS_SECRET_ACCESS_KEY, title: Secret access key }
+            - { name: AWS_SESSION_TOKEN, title: Session token, optional: true }
   cloud-identity:
     title: Ambient identity
     description: "The identity the executor already runs as: an IRSA web identity (AWS_WEB_IDENTITY_TOKEN_FILE and AWS_ROLE_ARN), EKS Pod Identity (AWS_CONTAINER_CREDENTIALS_FULL_URI) or, with allowInstanceProfile, an instance profile. Nothing is read from a reference; a missing identity fails the connection with invalid_input naming what is missing."
@@ -59,6 +67,14 @@ authMethods:
     produces: aws/sdk
     accepts: [aws-access-key, cloud-identity]
     script: auth/assume_role.py
+    setup:
+      steps:
+        - id: credentials
+          type: secret
+          keys:
+            - { name: AWS_ACCESS_KEY_ID, title: Access key ID }
+            - { name: AWS_SECRET_ACCESS_KEY, title: Secret access key }
+            - { name: AWS_SESSION_TOKEN, title: Session token, optional: true }
     inputs:
       roleArn: { type: string, required: true, description: "ARN of the role to assume, for example arn:aws:iam::123456789012:role/rw-read" }
       externalId: { type: string, description: "The role's ExternalId condition, when its trust policy has one" }

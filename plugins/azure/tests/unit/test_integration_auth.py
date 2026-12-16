@@ -537,7 +537,7 @@ def test_both_methods_are_script_methods_that_produce_azure_cli():
     for method in methods.values():
         assert "native" not in method and method["produces"] == "azure/cli"
         assert (INTEGRATION / method["script"]).is_file()
-    assert methods["service-principal"]["accepts"] == ["k8s-secret", "vault", "file"]
+    assert methods["service-principal"]["accepts"] == ["k8s-secret", "runwhen-store"]
     assert methods["managed-identity"]["accepts"] == ["cloud-identity"]
 
 
@@ -600,7 +600,10 @@ def test_a_compiled_auth_plan_for_each_method_fits_the_auth_plan_schema(method):
     doc = integration()
     m = doc["authMethods"][method]
     reference = (
-        {"kind": "k8s-secret", "ref": "runwhen/azure-sp"}
+        {
+            "kind": "secret",
+            "fieldRefs": {"value": {"store": "k8s-secret", "secret": "azure-sp", "field": "value"}},
+        }
         if method == "service-principal"
         else {"kind": "cloud-identity"}
     )
@@ -687,9 +690,15 @@ def plan_for(method):
         "connector": "azure@0.1.0",
         "authMethod": method,
         "credentialType": m["produces"],
-        "reference": {"kind": "k8s-secret", "ref": "runwhen/azure-sp"},
+        "reference": {
+            "kind": "secret",
+            "fieldRefs": {"value": {"store": "k8s-secret", "secret": "azure-sp", "field": "value"}},
+        },
         "method": {
-            "script": {"path": "connectors/azure/" + m["script"], "archive": {"sha256": "sha256:" + "0" * 64, "size": 1}}
+            "script": {
+                "path": "connectors/azure/" + m["script"],
+                "archive": {"sha256": "sha256:" + "0" * 64, "size": 1},
+            }
         },
         "inputs": inputs,
         "materialize": doc["credentialTypes"][m["produces"]]["materialize"],
@@ -720,7 +729,9 @@ def executor(tmp_path, fake_az, monkeypatch):
         monkeypatch.setenv("FAKE_AZ_MODE", mode)
         plan = plan_for(method)
         plan["inputs"].update(inputs or {})
-        script = plan["method"]["script"]["path"]  # plugin-root relative: connectors/azure/auth/<file>
+        script = plan["method"]["script"][
+            "path"
+        ]  # plugin-root relative: connectors/azure/auth/<file>
         files = {script: (PLUGIN / script).read_bytes()}
         work = tmp_path / f"auth-{next(counter)}"
         ref = [("clientSecret", SECRET.encode())] if method == "service-principal" else []

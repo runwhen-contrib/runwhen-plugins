@@ -349,7 +349,7 @@ def test_sa_key_is_a_script_method_matched_by_kind():
     assert method["script"] == "auth/sa-key.py" and "native" not in method
     assert (INTEGRATION / method["script"]).is_file()
     assert method["produces"] == "gcp/adc"
-    assert method["accepts"] == ["k8s-secret", "vault", "file"]
+    assert method["accepts"] == ["k8s-secret", "runwhen-store"]
     assert method["inputs"]["project"]["required"] is False
 
 
@@ -376,7 +376,10 @@ def test_compiled_auth_plans_for_both_methods_fit_the_auth_plan_schema():
     sa_key = {
         **PLAN,
         "authMethod": "sa-key",
-        "reference": {"kind": "k8s-secret", "ref": "shop/gcp-key"},
+        "reference": {
+            "kind": "secret",
+            "fieldRefs": {"value": {"store": "k8s-secret", "secret": "gcp-key", "field": "value"}},
+        },
         "method": {
             "script": {
                 "path": "auth/sa-key.py",
@@ -483,7 +486,11 @@ def test_the_script_runs_under_the_executors_auth_script_runner(tmp_path, metada
 # ---- the sa-key script --------------------------------------------------------------------------
 
 SA_SCRIPT = INTEGRATION / "auth" / "sa-key.py"
-KEY = {"type": "service_account", "project_id": "other-project-1", "private_key": "SECRET-KEY-MATERIAL"}
+KEY = {
+    "type": "service_account",
+    "project_id": "other-project-1",
+    "private_key": "SECRET-KEY-MATERIAL",
+}
 
 
 def run_sa_key(tmp_path, *, key=KEY, files=None, project="shop-prod-1234", as_process=False):
@@ -500,7 +507,11 @@ def run_sa_key(tmp_path, *, key=KEY, files=None, project="shop-prod-1234", as_pr
         env["RW_AUTH_INPUT_PROJECT"] = project
     if as_process:
         done = subprocess.run(
-            [sys.executable, str(SA_SCRIPT)], env=env, capture_output=True, text=True, cwd=INTEGRATION
+            [sys.executable, str(SA_SCRIPT)],
+            env=env,
+            capture_output=True,
+            text=True,
+            cwd=INTEGRATION,
         )
         code, shown = done.returncode, done.stdout + done.stderr
     else:
