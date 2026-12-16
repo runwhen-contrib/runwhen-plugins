@@ -1,0 +1,43 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system alertmanager, scenario
+# gpu-fell-off-bus-decode-crashloop, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+# filter {Hostname="osl1-r07-gpu03", severity="critical"}: the two GPU alerts.
+resource: alertmanager/connections/sut-215
+inputs:
+  filter: '{Hostname="osl1-r07-gpu03", severity="critical"}'
+now: '2026-12-15T00:00:48.715Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/alerts?filter=Hostname%3D%22osl1-r07-gpu03%22&filter=severity%3D%22critical%22'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    [{"annotations":{"description":"GPU 1 on osl1-r07-gpu03 fell off the bus (Xid 79)","runbook_url":"https://runbooks.nordlys.cloud/GPUFellOffTheBus","summary":"GPU 1 on osl1-r07-gpu03 fell off the bus (Xid 79)"},"endsAt":"2026-12-15T00:04:31.000Z","fingerprint":"4828713c3cc7b54a","receivers":[{"name":"servicenow-webhook"}],"startsAt":"2026-12-14T23:31:01.000Z","status":{"inhibitedBy":[],"mutedBy":[],"silencedBy":[],"state":"active"},"updatedAt":"2026-12-15T00:00:31.000Z","generatorURL":"https://prometheus.osl1.nordlys.cloud/graph?g0.expr=max%20by%20%28Hostname%2C%20gpu%29%20%28DCGM_FI_DEV_XID_ERROR%29%20%3D%3D%2079&g0.tab=1","labels":{"Hostname":"osl1-r07-gpu03","UUID":"GPU-dd0714f0-205a-c3c9-cc2b-e221b174781f","alertname":"GPUFellOffTheBus","gpu":"1","modelName":"NVIDIA B200","prometheus":"monitoring/kube-prometheus-stack-prometheus","severity":"critical"}},{"annotations":{"description":"GPU 1 on osl1-r07-gpu03 reported Xid 79","runbook_url":"https://runbooks.nordlys.cloud/GPUXidError","summary":"GPU 1 on osl1-r07-gpu03 reported Xid 79"},"endsAt":"2026-12-15T00:04:31.000Z","fingerprint":"7dbd7222e46792c8","receivers":[{"name":"servicenow-webhook"}],"startsAt":"2026-12-14T23:31:01.000Z","status":{"inhibitedBy":[],"mutedBy":[],"silencedBy":[],"state":"active"},"updatedAt":"2026-12-15T00:00:31.000Z","generatorURL":"https://prometheus.osl1.nordlys.cloud/graph?g0.expr=max%20by%20%28Hostname%2C%20gpu%2C%20UUID%29%20%28DCGM_FI_DEV_XID_ERROR%29%20%3E%200&g0.tab=1","labels":{"Hostname":"osl1-r07-gpu03","UUID":"GPU-dd0714f0-205a-c3c9-cc2b-e221b174781f","alertname":"GPUXidError","gpu":"1","modelName":"NVIDIA B200","prometheus":"monitoring/kube-prometheus-stack-prometheus","severity":"critical"}}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alerts:
+      total: 2
+      byAlertname:
+        GPUFellOffTheBus: 1
+        GPUXidError: 1

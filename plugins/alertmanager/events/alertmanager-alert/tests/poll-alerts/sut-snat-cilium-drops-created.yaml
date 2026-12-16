@@ -1,0 +1,52 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system alertmanager, scenario
+# snat-range-moved-cilium-drops-halberd, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+# Each envelope's match carries the labels as name=value (target_namespace, node).
+resource: alertmanager/connections/sut-215
+inputs:
+  cursor: '{"v":1,"first":1797292767.409,"at":1797292767.409,"open":{}}'
+now: '2026-12-15T00:01:58.993Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    [{"annotations":{"description":"Gateway in tenant-halberd returning 6.2 5xx/s","runbook_url":"https://runbooks.nordlys.cloud/BNKVirtualServer5xx","summary":"Gateway in tenant-halberd returning 6.2 5xx/s"},"endsAt":"2026-12-15T00:05:54.000Z","fingerprint":"a50effe91bf8e86d","receivers":[{"name":"servicenow-webhook"}],"startsAt":"2026-12-14T23:32:24.000Z","status":{"inhibitedBy":[],"mutedBy":[],"silencedBy":[],"state":"active"},"updatedAt":"2026-12-15T00:01:54.000Z","generatorURL":"https://prometheus.osl1.nordlys.cloud/graph?g0.expr=sum%20by%20%28target_namespace%29%20%28rate%28f5_tmm_f5_profile_http_responses_5xx_total%5B5m%5D%29%29%20%3E%201&g0.tab=1","labels":{"alertname":"BNKVirtualServer5xx","prometheus":"monitoring/kube-prometheus-stack-prometheus","severity":"critical","target_namespace":"tenant-halberd"}},{"annotations":{"description":"38 packets/s denied by policy on osl1-r07-gpu01","runbook_url":"https://runbooks.nordlys.cloud/CiliumPolicyDrops","summary":"38 packets/s denied by policy on osl1-r07-gpu01"},"endsAt":"2026-12-15T00:05:44.000Z","fingerprint":"9432876072bc66f2","receivers":[{"name":"servicenow-webhook"}],"startsAt":"2026-12-14T23:33:14.000Z","status":{"inhibitedBy":[],"mutedBy":[],"silencedBy":[],"state":"active"},"updatedAt":"2026-12-15T00:01:44.000Z","generatorURL":"https://prometheus.osl1.nordlys.cloud/graph?g0.expr=sum%20by%20%28node%29%20%28rate%28hubble_drop_total%7Breason%3D%22POLICY_DENIED%22%7D%5B5m%5D%29%29%20%3E%205&g0.tab=1","labels":{"alertname":"CiliumPolicyDrops","node":"osl1-r07-gpu01","prometheus":"monitoring/kube-prometheus-stack-prometheus","severity":"warning"}}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - kind: created
+        subject:
+          key: a50effe91bf8e86d
+        match:
+          alertname: BNKVirtualServer5xx
+          severity: critical
+      - kind: created
+        subject:
+          key: 9432876072bc66f2
+        match:
+          alertname: CiliumPolicyDrops
+          severity: warning

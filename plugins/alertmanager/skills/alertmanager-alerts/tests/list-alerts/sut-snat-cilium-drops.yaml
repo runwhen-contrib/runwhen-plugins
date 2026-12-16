@@ -1,0 +1,42 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system alertmanager, scenario
+# snat-range-moved-cilium-drops-halberd, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+# filter target_namespace="tenant-halberd": the tenant's 5xx alert.
+resource: alertmanager/connections/sut-215
+inputs:
+  filter: target_namespace="tenant-halberd"
+now: '2026-12-15T00:01:57.813Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/alerts?filter=target_namespace%3D%22tenant-halberd%22'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    [{"annotations":{"description":"Gateway in tenant-halberd returning 6.2 5xx/s","runbook_url":"https://runbooks.nordlys.cloud/BNKVirtualServer5xx","summary":"Gateway in tenant-halberd returning 6.2 5xx/s"},"endsAt":"2026-12-15T00:05:54.000Z","fingerprint":"a50effe91bf8e86d","receivers":[{"name":"servicenow-webhook"}],"startsAt":"2026-12-14T23:32:24.000Z","status":{"inhibitedBy":[],"mutedBy":[],"silencedBy":[],"state":"active"},"updatedAt":"2026-12-15T00:01:54.000Z","generatorURL":"https://prometheus.osl1.nordlys.cloud/graph?g0.expr=sum%20by%20%28target_namespace%29%20%28rate%28f5_tmm_f5_profile_http_responses_5xx_total%5B5m%5D%29%29%20%3E%201&g0.tab=1","labels":{"alertname":"BNKVirtualServer5xx","prometheus":"monitoring/kube-prometheus-stack-prometheus","severity":"critical","target_namespace":"tenant-halberd"}}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alerts:
+      total: 1
+      byAlertname:
+        BNKVirtualServer5xx: 1

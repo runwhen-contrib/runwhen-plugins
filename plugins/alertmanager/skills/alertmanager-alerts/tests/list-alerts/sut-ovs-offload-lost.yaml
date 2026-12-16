@@ -1,0 +1,45 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system alertmanager, scenario
+# ovs-hw-offload-lost-after-doca-pilot, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+resource: alertmanager/connections/sut-215
+now: '2026-12-15T00:01:25.103Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    [{"annotations":{"description":"TMM f5-tmm on osl1-r07-gpu02-bf3 CPU at 93%","runbook_url":"https://runbooks.nordlys.cloud/BNKTMMHighCPU","summary":"TMM f5-tmm on osl1-r07-gpu02-bf3 CPU at 93%"},"endsAt":"2026-12-15T00:05:19.000Z","fingerprint":"512dc73bad37028f","receivers":[{"name":"servicenow-webhook"}],"startsAt":"2026-12-14T23:26:19.000Z","status":{"inhibitedBy":[],"mutedBy":[],"silencedBy":[],"state":"active"},"updatedAt":"2026-12-15T00:01:19.000Z","generatorURL":"https://prometheus.osl1.nordlys.cloud/graph?g0.expr=f5_tmm_cpu_utilization%20%3E%2085&g0.tab=1","labels":{"alertname":"BNKTMMHighCPU","prometheus":"monitoring/kube-prometheus-stack-prometheus","severity":"warning","target_name":"f5-tmm on osl1-r07-gpu02-bf3"}},{"annotations":{"description":"TMM f5-tmm on osl1-r07-gpu02-bf3 dropping 900 packets/s","runbook_url":"https://runbooks.nordlys.cloud/BNKTMMDropsHigh","summary":"TMM f5-tmm on osl1-r07-gpu02-bf3 dropping 900 packets/s"},"endsAt":"2026-12-15T00:05:19.000Z","fingerprint":"6f80864e3a7517e3","receivers":[{"name":"servicenow-webhook"}],"startsAt":"2026-12-14T23:41:19.000Z","status":{"inhibitedBy":[],"mutedBy":[],"silencedBy":[],"state":"active"},"updatedAt":"2026-12-15T00:01:19.000Z","generatorURL":"https://prometheus.osl1.nordlys.cloud/graph?g0.expr=rate%28f5_tmm_dropped_total%5B5m%5D%29%20%3E%20500&g0.tab=1","labels":{"alertname":"BNKTMMDropsHigh","prometheus":"monitoring/kube-prometheus-stack-prometheus","severity":"warning","target_name":"f5-tmm on osl1-r07-gpu02-bf3"}}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alerts:
+      total: 2
+      byAlertname:
+        BNKTMMDropsHigh: 1
+        BNKTMMHighCPU: 1
+      items:
+        $contains:
+        - alertname: BNKTMMHighCPU
+          labels:
+            target_name: f5-tmm on osl1-r07-gpu02-bf3

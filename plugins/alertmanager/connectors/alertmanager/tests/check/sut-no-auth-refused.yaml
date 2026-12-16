@@ -1,0 +1,69 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system alertmanager, scenario healthy, SUT mock
+# auth on) with the `none` method's environment (ALERTMANAGER_AUTH_HEADER="Authorization:", so no header was
+# sent): the web config answers 401 to every probe, so the check fails with permission_denied.
+# `rwtask test` replays this file.
+resource: alertmanager/connections/sut-215
+inputs:
+  rules:
+  - api: status
+  - api: alerts
+now: '2026-12-14T23:59:51.503Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/status'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    Unauthorized
+
+    401
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/alerts?filter=alertname%3D%22runwhen-check-none%22'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    Unauthorized
+
+    401
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - permission_denied

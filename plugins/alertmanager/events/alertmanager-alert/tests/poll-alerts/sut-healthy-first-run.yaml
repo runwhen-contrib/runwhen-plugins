@@ -1,0 +1,37 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system alertmanager, scenario healthy, Basic
+# auth through the connector's own auth script). `rwtask test` replays this file.
+# First run (empty cursor): reads the firing alerts (none in healthy), emits nothing, returns a cursor.
+resource: alertmanager/connections/sut-215
+now: '2026-12-14T23:59:27.409Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    []
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events: []

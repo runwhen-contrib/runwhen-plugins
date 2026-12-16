@@ -1,0 +1,112 @@
+# Hand-written from kube-rbac-proxy's documented 403 (https://github.com/brancz/kube-rbac-proxy) and
+# Alertmanager's API v2; no live system was used. The SUT's credential reads every path, so it cannot
+# answer a per-path 403: here the proxy allows status and alerts and refuses silences.
+resource: alertmanager/connections/am-prod
+inputs:
+  rules:
+  - api: status
+  - api: alerts
+  - api: silences
+now: '2026-12-15T00:01:14.258Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/status'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"cluster": {"name": "01J", "peers": [{"address": "10.0.0.1:9094", "name": "01J"}, {"address": "10.0.0.2:9094", "name": "01K"}], "status": "ready"}, "config": {"original": "route:\n  receiver: \"null\"\n"}, "uptime": "2026-12-01T08:00:00.000Z", "versionInfo": {"version": "0.28.1", "revision": "b2099eaa", "branch": "HEAD", "goVersion": "go1.23.7"}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/alerts?filter=alertname%3D%22runwhen-check-none%22'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    []
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/silences?filter=alertname%3D%22runwhen-check-none%22'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    Forbidden (user=system:serviceaccount:runwhen:runwhen-prod, verb=get, resource=, subresource=)
+    403
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    server:
+      source: status
+      clusterPeers: 2
+      families:
+        status: ok
+        alerts: ok
+        silences: refused
+    access:
+      rules:
+        $contains:
+        - rule:
+            api: status
+          verdict: granted
+        - rule:
+            api: alerts
+          verdict: granted
+        - rule:
+            api: silences
+          verdict: denied

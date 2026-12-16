@@ -1,0 +1,32 @@
+apiVersion: runwhen.com/event/v1
+connector: alertmanager
+name: alert.firing
+title: Alert started firing or resolved
+description: "An Alertmanager alert started firing unsilenced and uninhibited (created) or resolved (closed). One subject per alert, keyed by its fingerprint. Subscribe by alert name, severity, namespace, service, team, receiver, or any label as name=value."
+subject: alert
+payloadSchema: ./schemas/alert-event.v1.json
+matchFields:
+  alertname: { path: alertname, type: string }
+  severity: { path: severity, type: string }            # critical, warning, info, ... (the severity label)
+  namespace: { path: namespace, type: string }          # the namespace label, when the alert has one
+  service: { path: service, type: string }              # the service label, when the alert has one
+  team: { path: team, type: string }                    # the team label, when the alert has one
+  receiver: { path: receivers, type: string }           # list: the receivers Alertmanager routed the alert to
+  label: { path: labelPairs, type: string }             # list: every label as name=value, e.g. node=osl1-r07-gpu03
+sources:
+  poll:
+    task: poll-alerts
+    every: 1m
+    # No filter pushdown: this is a state-diff poll, and a narrowed query would make every alert
+    # outside it look resolved.
+  # Alertmanager's webhook (webhook_config) posts the alerts in full, so its source has no `ref`
+  # (task parse-notification, kept with its fixtures). papi refuses a webhook source without a ref
+  # until D143, so it is left out; when D143 lands, add:
+  #   webhook:
+  #     auth: { type: bearer, secret: generated }
+  #     task: parse-notification
+  #     setup: { steps: [ external-action: in alertmanager.yml add a receiver `runwhen-{{connection.name}}`
+  #       with webhook_configs: [{url: {{event.webhook.url}}, send_resolved: true,
+  #       http_config: {authorization: {type: Bearer, credentials: <the secret shown>}}}], and a route with
+  #       continue: true that sends the alerts RunWhen should see to it ] }
+followUps: false

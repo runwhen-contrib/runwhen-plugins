@@ -1,0 +1,51 @@
+# Hand-written from Alertmanager's API v2 (https://github.com/prometheus/alertmanager/blob/main/api/v2/openapi.yaml,
+# GettableSilence); no live system was used. rw-sut topology 215 configures no silences, so it can only
+# answer an empty list.
+resource: alertmanager/connections/am-prod
+inputs: {}
+now: '2026-12-15T00:01:14.258Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/silences'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    [{"id": "0b6f6a2e-1d4c-4f61-8f0e-9a3c7d2b5e10", "status": {"state": "expired"}, "updatedAt": "2026-12-13T11:00:00.000Z", "comment": "CHG0004312 BFB reflash of osl1-r07-gpu03-bf3", "createdBy": "mhaugen", "startsAt": "2026-12-13T09:00:00.000Z", "endsAt": "2026-12-13T11:00:00.000Z", "matchers": [{"name": "node", "value": "osl1-r07-gpu03-bf3", "isRegex": false, "isEqual": true}, {"name": "severity", "value": "info", "isRegex": false, "isEqual": false}]}, {"id": "8d3d8c5e-7c2f-4a8e-9a43-3b1f0d0e2a11", "status": {"state": "active"}, "updatedAt": "2026-12-14T22:58:03.412Z", "comment": "CHG0004340 Corvex ESM3 burst on osl1-r07-gpu03: decode capacity reduced by design until 06:00", "createdBy": "jlarsen", "startsAt": "2026-12-14T22:00:00.000Z", "endsAt": "2026-12-15T06:00:00.000Z", "matchers": [{"name": "alertname", "value": "InferenceQueueBuilding", "isRegex": false, "isEqual": true}, {"name": "namespace", "value": "inference|tenant-.*", "isRegex": true, "isEqual": true}]}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    silences:
+      total: 1
+      byState:
+        active: 1
+        expired: 1
+      items:
+        $contains:
+        - id: 8d3d8c5e-7c2f-4a8e-9a43-3b1f0d0e2a11
+          state: active
+          createdBy: jlarsen
+          matchers:
+          - alertname="InferenceQueueBuilding"
+          - namespace=~"inference|tenant-.*"
+          endsAt: '2026-12-15T06:00:00.000Z'

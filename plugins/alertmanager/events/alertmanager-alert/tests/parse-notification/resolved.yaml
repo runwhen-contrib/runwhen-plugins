@@ -1,0 +1,78 @@
+# Hand-written from Alertmanager's webhook payload (https://prometheus.io/docs/alerting/latest/configuration/#webhook_config,
+# version 4) around the alert rw-sut topology 215 served in scenario gpu-fell-off-bus-decode-crashloop (labels,
+# annotations, startsAt and fingerprint copied from the recorded list-alerts fixture). The SUT's Alertmanager
+# does not post webhooks. No call is made.
+# A resolved notification (send_resolved: true): one closed envelope per alert, versioned by endsAt.
+resource: alertmanager/connections/sut-215
+inputs:
+  body:
+    version: '4'
+    groupKey: '{}/{severity=~"warning|critical"}:{alertname="GPUFellOffTheBus"}'
+    truncatedAlerts: 0
+    status: resolved
+    receiver: runwhen-prod
+    groupLabels:
+      alertname: GPUFellOffTheBus
+    commonLabels:
+      Hostname: osl1-r07-gpu03
+      UUID: GPU-dd0714f0-205a-c3c9-cc2b-e221b174781f
+      gpu: '1'
+      modelName: NVIDIA B200
+      prometheus: monitoring/kube-prometheus-stack-prometheus
+      severity: critical
+    commonAnnotations: {}
+    externalURL: https://alertmanager.osl1.nordlys.cloud
+    alerts:
+    - status: resolved
+      labels:
+        Hostname: osl1-r07-gpu03
+        UUID: GPU-dd0714f0-205a-c3c9-cc2b-e221b174781f
+        alertname: GPUFellOffTheBus
+        gpu: '1'
+        modelName: NVIDIA B200
+        prometheus: monitoring/kube-prometheus-stack-prometheus
+        severity: critical
+      annotations:
+        description: GPU 1 on osl1-r07-gpu03 fell off the bus (Xid 79)
+        runbook_url: https://runbooks.nordlys.cloud/GPUFellOffTheBus
+        summary: GPU 1 on osl1-r07-gpu03 fell off the bus (Xid 79)
+      startsAt: '2026-12-14T23:31:01.000Z'
+      endsAt: '2026-12-15T00:21:01.000Z'
+      generatorURL: https://prometheus.osl1.nordlys.cloud/graph?g0.expr=max%20by%20%28Hostname%2C%20gpu%29%20%28DCGM_FI_DEV_XID_ERROR%29%20%3D%3D%2079&g0.tab=1
+      fingerprint: 4828713c3cc7b54a
+    - status: resolved
+      labels:
+        Hostname: osl1-r07-gpu03
+        UUID: GPU-dd0714f0-205a-c3c9-cc2b-e221b174781f
+        alertname: GPUXidError
+        gpu: '1'
+        modelName: NVIDIA B200
+        prometheus: monitoring/kube-prometheus-stack-prometheus
+        severity: critical
+      annotations:
+        description: GPU 1 on osl1-r07-gpu03 reported Xid 79
+        runbook_url: https://runbooks.nordlys.cloud/GPUXidError
+        summary: GPU 1 on osl1-r07-gpu03 reported Xid 79
+      startsAt: '2026-12-14T23:31:01.000Z'
+      endsAt: '2026-12-15T00:21:01.000Z'
+      generatorURL: https://prometheus.osl1.nordlys.cloud/graph?g0.expr=max%20by%20%28Hostname%2C%20gpu%2C%20UUID%29%20%28DCGM_FI_DEV_XID_ERROR%29%20%3E%200&g0.tab=1
+      fingerprint: 7dbd7222e46792c8
+  headers: {}
+now: '2026-12-15T00:01:14.258Z'
+calls: []
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      $contains:
+      - kind: closed
+        version: '2026-12-15T00:21:01.000Z'
+        subject:
+          key: 4828713c3cc7b54a
+          state: resolved
+      - kind: closed
+        version: '2026-12-15T00:21:01.000Z'
+        subject:
+          key: 7dbd7222e46792c8
+          state: resolved

@@ -1,0 +1,40 @@
+# Hand-written from Alertmanager's API v2 (getAlerts answers 400 with the parse error as a JSON string); no
+# live system was used: the SUT does not validate matchers. api-get passes params through unchecked.
+resource: alertmanager/connections/sut-215
+inputs:
+  path: alerts
+  params:
+    filter:
+    - alertname
+now: '2026-12-15T00:01:14.258Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/alerts?filter=alertname'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    "bad matcher format: alertname"
+    400
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - invalid_input

@@ -1,0 +1,40 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system alertmanager, scenario
+# epp-lost-kv-events-nats-auth, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+# Only the SLO symptom is routed (to GPU Platform): the decoy.
+resource: alertmanager/connections/sut-215
+now: '2026-12-15T00:01:36.065Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%ALERTMANAGER_URL'
+  - --variable
+  - '%ALERTMANAGER_AUTH_HEADER'
+  - --expand-url
+  - '{{ALERTMANAGER_URL:trim}}/api/v2/alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{ALERTMANAGER_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    [{"annotations":{"description":"p95 time to first token 0.75s (SLO 0.5s)","runbook_url":"https://runbooks.nordlys.cloud/InferenceTTFTSLOBreach","summary":"p95 time to first token 0.75s (SLO 0.5s)"},"endsAt":"2026-12-15T00:05:31.000Z","fingerprint":"f532dd0027e8c8fc","receivers":[{"name":"servicenow-webhook"}],"startsAt":"2026-12-14T23:46:31.000Z","status":{"inhibitedBy":[],"mutedBy":[],"silencedBy":[],"state":"active"},"updatedAt":"2026-12-15T00:01:31.000Z","generatorURL":"https://prometheus.osl1.nordlys.cloud/graph?g0.expr=histogram_quantile%280.95%2C%20sum%20by%20%28le%29%20%28rate%28dynamo_frontend_time_to_first_token_seconds_bucket%5B5m%5D%29%29%29%20%3E%200.5&g0.tab=1","labels":{"alertname":"InferenceTTFTSLOBreach","prometheus":"monitoring/kube-prometheus-stack-prometheus","severity":"warning"}}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alerts:
+      total: 1
+      byAlertname:
+        InferenceTTFTSLOBreach: 1

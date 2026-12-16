@@ -1,0 +1,42 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: alertmanager/http, timeout: 60s }
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most alerts (list-alerts) or groups (list-groups) a list returns; the rest are counted in `omitted`" }
+  maxPerGroup: { type: integer, default: 20, min: 0, max: 1000, description: "Most alerts list-groups shows inside one group" }
+tasks:
+  - name: list-alerts
+    title: List alerts
+    description: "Lists the alerts Alertmanager holds (not resolved; GET /api/v2/alerts), filtered by label matchers (alertname=\"X\", severity=~\"critical|warning\"), state (active, silenced, inhibited, unprocessed) and a receiver regex: fingerprint, alert name, state, severity, starts, labels, summary, description, runbook URL, receivers, and the silences or alerts that suppress it, active first then by severity and newest; with counts by state, severity and alert name. Read-only."
+    script: scripts/list_alerts.py
+    tags: [alert]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { api: alerts }
+    inputs:
+      filter: { type: string, default: "", description: "Label matchers ANDed, as Prometheus writes them: alertname=\"GPUXidError\", node=\"osl1-r07-gpu03\" or {severity=~\"critical|warning\"}; empty for all" }
+      receiver: { type: string, default: "", description: "A regex the alert's receiver name must match, e.g. servicenow-.*" }
+      active: { type: boolean, default: true, description: "Include active alerts (would be notified)" }
+      silenced: { type: boolean, default: true, description: "Include silenced alerts" }
+      inhibited: { type: boolean, default: true, description: "Include inhibited alerts" }
+      unprocessed: { type: boolean, default: true, description: "Include alerts not yet processed by the routing tree" }
+    outputs:
+      alerts: { schema: ./schemas/alerts.v1.json, description: "total, omitted, byState, bySeverity, byAlertname and items" }
+  - name: list-groups
+    title: List alert groups
+    description: "Lists the alert groups Alertmanager's routing tree made (GET /api/v2/alerts/groups): each group's labels (its group_by values), receiver, alert count by state, alert names and its alerts (at most maxPerGroup), groups with active alerts first. Use it to see what was notified together and to whom. Filter like list-alerts. Read-only."
+    script: scripts/list_groups.py
+    tags: [alert]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { api: alerts }
+    inputs:
+      filter: { type: string, default: "", description: "Label matchers ANDed, e.g. severity=\"critical\"; empty for all" }
+      receiver: { type: string, default: "", description: "A regex the group's receiver name must match" }
+      active: { type: boolean, default: true, description: "Include active alerts" }
+      silenced: { type: boolean, default: true, description: "Include silenced alerts" }
+      inhibited: { type: boolean, default: true, description: "Include inhibited alerts" }
+    outputs:
+      groups: { schema: ./schemas/groups.v1.json, description: "total, omitted and groups: labels, receiver, alerts, byState, alertnames, items" }

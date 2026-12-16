@@ -1,0 +1,17 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: alertmanager/http, timeout: 60s }
+tasks:
+  - name: get-status
+    title: Get Alertmanager's status and configuration
+    description: "Reads GET /api/v2/status and /api/v2/receivers: the cluster (name, status ready/settling/disabled, peers and their addresses), the version, when it started (uptime), the running configuration's SHA-256 and size, and the receiver names; the configuration itself (Alertmanager prints its secrets as <secret>) goes to the `config` artifact. Use it to see the routes, group_by, inhibit rules and receivers in force, whether the configuration changed, or whether the cluster is healthy. Read-only."
+    script: scripts/get_status.py
+    tags: [status, config]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { api: status }
+      - { api: receivers }
+    outputs:
+      server: { schema: ./schemas/status.v1.json, description: "cluster, version, uptime, configSha256, configBytes, configTruncated, receivers" }
+      config: { artifact: { contentType: text/yaml, maxSize: 1Mi }, description: "The running alertmanager.yml as Alertmanager prints it (secrets shown as <secret>), cut at 1 MiB" }
