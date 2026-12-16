@@ -35,6 +35,30 @@ porting/                     classic-bundle inventory and parity tracking
 
 The **generic connector** supplies `generic/env`, `generic/bearer` and `generic/basic` credential types for tasks that use an existing connection without a vendor-specific connector.
 
+## How a plugin gets onto a ring
+
+Organization admins can make plugin versions available in three ways:
+
+- **Release snapshot:** the release snapshot image contains only the exact plugin tags in
+  [`snapshot.yaml`](snapshot.yaml). The platform imports it at deployment time, without
+  fetching plugin repositories. See [Release plugin snapshots](RELEASE-SNAPSHOTS.md) for
+  the build and manifest. A disconnected installation must receive the snapshot image
+  and the runtime images its tasks need; publishing a snapshot does not itself deliver
+  those images to that installation.
+- **Git source:** add an organization git connection, then a plugin source for the repository
+  using that connection, and sync it to register tagged plugin versions. Public repositories
+  use the `public` auth method without a credential; private repositories use the token
+  auth method with a read-only HTTPS token stored in the RunWhen store. The organization's
+  `trustedSources` policy must allow the repository URL before its plugins can be installed. See
+  [plugin-tools](plugins/plugin-tools/README.md) for sync behavior and runtime prerequisites.
+- **Upload:** upload a plugin archive to the organization catalog. The platform validates
+  and compiles it before registering its version, without a git source.
+
+Registration makes a version available in the catalog. Install that version into a
+workspace before running its tasks. Organization policy also governs installation:
+snapshots are trusted automatically, while uploads require `upload://papi` in
+`trustedSources`; plugin allow and block rules still apply.
+
 ## Linear issue conversations
 
 Linear 0.5.0 lets an agent answer on the issue that started its run. An output can also open a
