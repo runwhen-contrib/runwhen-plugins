@@ -1,0 +1,21 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable, --expand-url/-header import the credential from the environment)
+defaults: { credentials: nvidia-ufm/rest, timeout: 60s }
+tasks:
+  - name: check
+    title: Check what the UFM identity may read
+    description: Proves the credential with GET app/ufm_version (HTTP 401 fails the check), then probes each GET route a rule names with one cheap read (a filter that matches nothing, or a name that does not exist), since UFM's user and role reads are System_Admin only. An answer is granted, HTTP 403 denied; a write is never sent and is reported unverified, as is a GET route the check has no cheap probe for. Returns UFM's version. Read-only.
+    script: scripts/check.py
+    tags: [permission-check]
+    readOnly: true
+    timeout: 120s
+    inputs:
+      rules:
+        type: "object[]"
+        schema:   # any non-empty object: a rule that is not a UFM route rule gets its own `unverified` entry
+          type: object
+          minProperties: 1
+        description: "Permissions to test, in the connector's permission shape ({route: /resources/ports, method: GET}); at most 500. The report has one entry per rule, in this order"
+    outputs:
+      access: { kind: rw.access.v1, description: "One entry per rule, in input order: hash, the rule, granted | denied | unverified, and evidence" }
+      server: { schema: ./schemas/server.v1.json, description: "UFM's release version and component versions (opensm, sharp, telemetry, ...)" }

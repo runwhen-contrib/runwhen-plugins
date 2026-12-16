@@ -1,0 +1,49 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: nvidia-ufm/rest, timeout: 60s }
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most ports a list returns" }
+  counterWindowMinutes: { type: integer, default: 15, min: 1, max: 1440, description: "How far back get-port reads the port's counters and BER" }
+tasks:
+  - name: list-ports
+    title: List ports
+    description: Lists ports (GET resources/ports), optionally of one system, only active or only down, only those UFM rates high BER, or only those in trouble (not Active, high BER, or severity above Info), with logical and physical state, speed, width, BER severity, peer and optionally cable, sorted by system and port, with counts by state and severity. Use it for "which ports are down or erroring", "is this server's every rail up". Read-only.
+    script: scripts/list_ports.py
+    tags: [port, health]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { route: /resources/ports, method: GET }
+    inputs:
+      system: { type: string, default: "", description: "Only this system's ports: its GUID or system name; empty for the whole fabric" }
+      active: { type: string, default: "", description: "true for active ports only, false for ports that are not active, empty for both" }
+      highBerOnly: { type: boolean, default: false, description: "Only ports UFM rates high BER (Warning or Critical)" }
+      problemsOnly: { type: boolean, default: false, description: "Only ports not Active, with a high-BER severity, or at a severity above Info" }
+      includeCable: { type: boolean, default: false, description: "Add each port's cable or transceiver (part number, serial number, length, temperature)" }
+    outputs:
+      ports: { schema: ./schemas/ports.v1.json, description: "total, omitted, byLogicalState, bySeverity, highBer and items: name, system, number, dname, states, severity, speed, width, BER severity, peer, cable" }
+  - name: get-port
+    title: Get a port with its cable and counters
+    description: Reads one port by UFM port name (GET resources/ports/<name> with cable_info) and its telemetry over the last counterWindowMinutes (GET telemetry, type history) for SymbolErrorCounter, LinkDownedCounter, LinkErrorRecoveryCounter, PortRcvErrors and Effective_BER, each with first, last, min, max and delta. Use it to see whether a port's cable is failing (symbol errors, rising BER) or flapping (link downs). Read-only.
+    script: scripts/get_port.py
+    tags: [port, ber, cable]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { route: /resources/ports/<port_name>, method: GET }
+      - { route: /telemetry, method: GET }
+    inputs:
+      port: { type: string, description: "UFM's port name, <node GUID>_<port number>, e.g. 72b68d41e11c7048_8 (from list-ports, an alarm's objectName or a link)" }
+    outputs:
+      port: { schema: ./schemas/port.v1.json, description: "The port as in list-ports, its cable, and counters (window and, per attribute, first, last, min, max, delta, samples), or counters null when telemetry did not answer" }
+  - name: list-unhealthy-ports
+    title: List ports OpenSM holds as unhealthy
+    description: Lists the ports marked unhealthy in OpenSM (GET app/unhealthy_ports), by UFM's port-health policy or by an operator, with the node, the peer, the state, the condition and when it was set. Use it to see whether UFM isolated a port or whether a port is out of routing on purpose. Read-only.
+    script: scripts/list_unhealthy_ports.py
+    tags: [port, health]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { route: /app/unhealthy_ports, method: GET }
+    outputs:
+      unhealthyPorts: { schema: ./schemas/unhealthy-ports.v1.json, description: "total, omitted and items: port, node, dname, peer node and port, state, condition, status time" }

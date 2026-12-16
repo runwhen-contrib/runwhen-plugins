@@ -1,0 +1,88 @@
+apiVersion: runwhen.com/connector/v1
+title: NVIDIA UFM Enterprise
+docs: https://networking-docs.nvidia.com/ufmenterpriserestapi/6.26.1/
+
+# --- what tools read (D38, D45) ---------------------------------------------
+#   UFM_URL         the UFM server, scheme + host (https://ufm.example.com)
+#   UFM_API_URL     UFM_URL plus the REST prefix the auth method uses: /ufmRestV3 for an access token,
+#                   /ufmRest for Basic; tasks add resources/..., app/..., telemetry themselves
+#   UFM_AUTH        the Authorization header value: `Basic <access token>` (UFM's token scheme on
+#                   /ufmRestV3) or `Basic <base64 of user:password>`
+#   UFM_VERIFY_TLS  true, or false to skip certificate verification (a UFM still on its self-signed certificate)
+# A task never puts UFM_AUTH in argv: curl reads it from the environment (nvidia_ufm_base/client.py).
+credentialTypes:
+  nvidia-ufm/rest:
+    title: NVIDIA UFM REST access
+    description: "The UFM server in UFM_URL, the REST root for the auth method in UFM_API_URL, the Authorization header value in UFM_AUTH and whether to verify TLS in UFM_VERIFY_TLS."
+    materialize:
+      env: [UFM_URL, UFM_API_URL, UFM_AUTH, UFM_VERIFY_TLS]
+      nonSecret: [UFM_URL, UFM_API_URL, UFM_VERIFY_TLS]
+
+# --- how a credential reference becomes that type (D67) -----------------------
+# UFM has three ways into the same routes: /ufmRest with Basic, /ufmRestV2 with a session cookie from
+# POST /dologin, /ufmRestV3 with an access token. The token comes first: it is UFM's documented way
+# for automation, needs no password at rest and can be revoked alone. Basic is for UFMs where tokens
+# are not used. Sessions are not offered: they need a login per run and expire on a UFM restart.
+# papi holds one key of a plugin connection's credential, so Basic's user and password are one key.
+authMethods:
+  access-token:
+    title: Access token
+    description: "An access token of a dedicated UFM user in the Monitoring Only group (Settings › Access Tokens), from a Secret, Vault or a file, plus the UFM server URL. Sent as `Authorization: Basic <token>` on /ufmRestV3."
+    produces: nvidia-ufm/rest
+    accepts: [k8s-secret, vault, file]
+    script: auth/access_token.py
+    inputs:
+      ufmUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The UFM server, scheme and host only: https://ufm.example.com (http only for a test system). For a UFM HA pair, the virtual IP's name" }
+      verifyTls: { type: boolean, default: true, description: "Verify the server's TLS certificate against the runner's CA store; false only for a UFM still on the self-signed certificate it installs with" }
+    setup:
+      steps:
+        - { id: server, type: input, inputs: [ufmUrl, verifyTls] }
+        - id: create-user
+          type: external-action
+          title: Create a read-only UFM user
+          actor: UFM System Admin
+          instructions: >-
+            In the UFM web UI, open Settings › User Management › New. Name the user `runwhen-{{connection.name}}`
+            (4 to 30 letters, digits, `_` or `-`), give it a strong password and the group Monitoring Only. RunWhen
+            only reads: it needs no Fabric Operator, Fabric Admin or System Admin rights. A custom role from
+            Settings › REST Roles Access Control works too if it allows GET on the routes the check lists.
+          confirm: I created the Monitoring Only user
+        - id: create-token
+          type: external-action
+          title: Create an access token for that user
+          actor: The new UFM user
+          instructions: >-
+            Sign in to the UFM web UI as that user and open Settings › Access Tokens › Create (or, from a shell,
+            POST /ufmRest/app/tokens with the user's own credentials). Copy the access_token value. A token is
+            tied to the user that created it and keeps that user's group; revoke it there to cut RunWhen off.
+          confirm: I copied the access token
+        - { id: token, type: secret, keys: [{ name: accessToken, title: Access token }] }
+        - { id: check, type: verify }
+  basic:
+    title: Username and password
+    description: "A dedicated UFM user in the Monitoring Only group (local or LDAP) as one secret key, `credentials`, holding `<username>:<password>` (a Secret, Vault or a file), plus the UFM server URL. Sent as Basic authentication on /ufmRest."
+    produces: nvidia-ufm/rest
+    accepts: [k8s-secret, vault, file]
+    script: auth/basic.py
+    inputs:
+      ufmUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The UFM server, scheme and host only: https://ufm.example.com (http only for a test system). For a UFM HA pair, the virtual IP's name" }
+      verifyTls: { type: boolean, default: true, description: "Verify the server's TLS certificate against the runner's CA store; false only for a UFM still on the self-signed certificate it installs with" }
+    setup:
+      steps:
+        - { id: server, type: input, inputs: [ufmUrl, verifyTls] }
+        - id: create-user
+          type: external-action
+          title: Create a read-only UFM user
+          actor: UFM System Admin
+          instructions: >-
+            In the UFM web UI, open Settings › User Management › New. Name the user `runwhen-{{connection.name}}`
+            (4 to 30 letters, digits, `_` or `-`), give it a strong password and the group Monitoring Only. With
+            LDAP authentication, use an LDAP account whose group maps to Monitoring Only instead.
+          confirm: I created the Monitoring Only user
+        - { id: credentials, type: secret, keys: [{ name: credentials, title: "Username:password" }] }
+        - { id: check, type: verify }
+
+# --- what a task may declare and a connection verifies (CD3) ----------------
+permissions:
+  schema: ./schemas/ufm-permission.json   # one permission = one REST route and method, as UFM's role access control lists them (D68)
+check: check

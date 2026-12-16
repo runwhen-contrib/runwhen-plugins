@@ -1,0 +1,49 @@
+# Hand-written from https://networking-docs.nvidia.com/ufmenterpriserestapi/6.26.1/unhealthy-ports-rest-api (the documented answer); no live system was used.
+# rw-sut serves its own shape for this route (see SUT-GAPS.md). `rwtask test` replays this file.
+resource: nvidia-ufm/connections/acme-ufm
+inputs: {}
+now: '2026-12-14T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%UFM_API_URL'
+  - --variable
+  - '%UFM_AUTH'
+  - --expand-url
+  - '{{UFM_API_URL:trim}}/app/unhealthy_ports'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{UFM_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    [{"PeerLID": "18", "PeerPortNumber": 6, "UnhealthyPortNumber": 1, "PeerGUID": "248a070300f88fe0", "PeerPort": "switch-ec4034/6", "UnhealthyNode": "r-dmz-ufm135", "UnhealthyPort": "r-dmz-ufm135/HCA-1/1", "State": "Info", "PeerPortDname": "6", "Condition": "MANUAL", "PeerNode": "switch-ec4034", "StatusTime": "Wed Apr 29 00:05:32 2026", "UnhealthyPortDname": "HCA-1/1", "UnhealthyGUID": "248a0703002e628e"}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    unhealthyPorts:
+      total: 1
+      omitted: 0
+      items:
+        $contains:
+        - port: 248a0703002e628e_1
+          dname: HCA-1/1
+          node: r-dmz-ufm135
+          guid: 248a0703002e628e
+          peerNode: switch-ec4034
+          peerPort: switch-ec4034/6
+          state: Info
+          condition:
+          - MANUAL
+          statusTime: Wed Apr 29 00:05:32 2026

@@ -1,0 +1,73 @@
+# Hand-written from https://networking-docs.nvidia.com/ufmenterpriserestapi/6.26.1/telemetry-rest-api (a custom role without GET /telemetry); the port answer is the
+# one recorded from rw-sut topology 215 (healthy) in sut-healthy.yaml. The SUT enforces no roles, so it cannot
+# answer 403. The port comes back with counters null and a task error. `rwtask test` replays this file.
+resource: nvidia-ufm/connections/acme-ufm
+inputs:
+  port: 72b68d41e11c7048_8
+now: '2026-12-14T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%UFM_API_URL'
+  - --variable
+  - '%UFM_AUTH'
+  - --expand-url
+  - '{{UFM_API_URL:trim}}/resources/ports/72b68d41e11c7048_8?cable_info=true'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{UFM_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"name":"72b68d41e11c7048_8","guid":"72b68d41e11c7048","system_name":"osl1-r07-ibl01","systemID":"72b68d41e11c7048","number":8,"external_number":8,"dname":"8","node_description":"osl1-r07-ibl01","lid":8,"peer":"0ae6ae50e87883c8_1","peer_guid":"0ae6ae50e87883c8","peer_node_name":"osl1-r07-gpu02","peer_port_dname":"HCA-4/1","peer_lid":21,"tier":3,"port_type":"physical","physical_state":"Link Up","logical_state":"Active","severity":"Info","active_speed":"NDR","enabled_speed":["NDR","HDR","EDR"],"supported_speed":["NDR","HDR","EDR","FDR"],"active_width":"4x","enabled_width":["4x","2x","1x"],"supported_width":["4x","2x","1x"],"mtu":4096,"high_ber_severity":"N/A","mirror":"disable","module":"","description":"","capabilities":["reset","healthy_operations","disable","get_cables_info"],"cable_info":{"identifier":"OSFP","vendor":"NVIDIA","pn":"MCP4Y10-N002","sn":"MT2562071875","rev":"A3","length":"2 m","technology":"Copper cable- unequalized","type":"Passive copper cable","temperature":"45C","power_class":"Power Class 1","fw_version":"N/A"}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%UFM_API_URL'
+  - --variable
+  - '%UFM_AUTH'
+  - --expand-url
+  - '{{UFM_API_URL:trim}}/telemetry?type=history&membersType=Ports&attributes=%5BSymbolErrorCounter%2CLinkDownedCounter%2CLinkErrorRecoveryCounter%2CPortRcvErrors%2CEffective_BER%5D&members=%5B72b68d41e11c7048_8%5D&start_time=-15min'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{UFM_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+    <html><head>
+    <title>403 Forbidden</title>
+    </head><body>
+    <h1>Forbidden</h1>
+    <p>You don't have permission to access this resource.</p>
+    </body></html>
+    403
+  stderr: ''
+expect:
+  status: partial
+  errorCodes:
+  - permission_denied
+  outputs:
+    port:
+      name: 72b68d41e11c7048_8
+      logicalState: Active
+      counters: null
+      cable:
+        partNumber: MCP4Y10-N002

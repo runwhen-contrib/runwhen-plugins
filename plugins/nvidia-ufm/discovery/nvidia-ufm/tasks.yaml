@@ -1,0 +1,21 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: nvidia-ufm/rest, timeout: 60s }
+settings:
+  maxItems: { type: integer, default: 5000, min: 1, max: 50000, description: "Most systems of one type a run syncs; a type with more is synced but not marked complete, so nothing of it is swept" }
+tasks:
+  - name: discover
+    title: Discover switches and hosts
+    description: Lists the fabric's systems (GET resources/systems) and links (GET resources/links) and syncs every switch and host as a resource named by its system GUID, with its model, firmware, state and port count, and a connects_to edge to each switch it has a link to. Read-only.
+    script: scripts/discover.py
+    tags: [discovery, inventory]
+    readOnly: true
+    timeout: 300s
+    credentials: [nvidia-ufm/rest, runwhen/sync]    # runwhen/sync is platform-minted per run by the lease, not a connection
+    permissions:
+      - { route: /resources/systems, method: GET }
+      - { route: /resources/links, method: GET }
+    outputs:
+      summary: { kind: rw.discovery.summary.v1, description: "Counts per type, partitions, and per-type errors" }
+      systems: { schema: ./schemas/systems.v1.json, description: "The discovered systems (type, GUID, system name, model, severity), at most 200 listed" }
+      sync: { artifact: { contentType: application/json, maxSize: 20Mi }, description: "The whole rw.discovery.v1 sync (open, item batches, commit)" }

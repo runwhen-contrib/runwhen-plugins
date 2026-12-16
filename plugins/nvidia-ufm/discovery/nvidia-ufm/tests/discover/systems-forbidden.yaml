@@ -1,0 +1,40 @@
+# Hand-written from https://networking-docs.nvidia.com/ufmenterpriserestapi/6.26.1/systems-rest-api (a custom role without GET /resources/systems); no live system was used.
+# The SUT enforces no roles, so it cannot answer 403. `rwtask test` replays this file.
+resource: nvidia-ufm/connections/acme-ufm
+inputs: {}
+now: '2026-12-14T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%UFM_API_URL'
+  - --variable
+  - '%UFM_AUTH'
+  - --expand-url
+  - '{{UFM_API_URL:trim}}/resources/systems'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{UFM_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+    <html><head>
+    <title>403 Forbidden</title>
+    </head><body>
+    <h1>Forbidden</h1>
+    <p>You don't have permission to access this resource.</p>
+    </body></html>
+    403
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - permission_denied

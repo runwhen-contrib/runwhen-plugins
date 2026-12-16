@@ -1,0 +1,30 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: nvidia-ufm/rest, timeout: 60s }
+settings:
+  maxBytes: { type: integer, default: 200000, min: 1000, max: 2000000, description: "Largest answer api-get returns, in bytes of JSON; longer lists are cut from the end and the cut counted in `omitted`" }
+tasks:
+  - name: api-get
+    title: GET a UFM REST read path
+    description: Sends one GET to an allow-listed UFM read path (resources/systems, ports, links, modules; app/events, alarms, unhealthy_ports, unhealthy_devices, non_optimal_ports, ufm_version, ufm_config; periodic_health; system_monitoring; telemetry; monitoring/attributes, inventory, congestion) with any query parameters, under the connection's API prefix, and returns the JSON answer cut to maxBytes. Never reaches access tokens, users, roles, credentials, certificates or backups, and never writes. For exploration, and the fallback when no other UFM task fits. Read-only.
+    script: scripts/api_get.py
+    tags: [explore]
+    readOnly: true
+    idempotent: true
+    explore: true
+    permissions:
+      - { route: /resources/systems, method: GET }
+      - { route: /resources/ports, method: GET }
+      - { route: /resources/links, method: GET }
+      - { route: /app/events, method: GET }
+      - { route: /app/alarms, method: GET }
+      - { route: /telemetry, method: GET }
+    inputs:
+      path: { type: string, description: "A read path, e.g. resources/modules, app/non_optimal_ports, monitoring/inventory, /ufmRest/resources/systems/<guid> (any of the /ufmRest, /ufmRestV2, /ufmRestV3 prefixes, or none)" }
+      params:
+        type: object
+        schema: { type: object, additionalProperties: { type: [string, number, boolean, "null", array] } }
+        default: {}
+        description: "Query parameters, e.g. {\"type\": \"switch\"} or {\"system\": \"72b68d41e11c7048\", \"active\": \"true\"}; a list becomes UFM's [a,b] form"
+    outputs:
+      response: { schema: ./schemas/response.v1.json, description: "The path sent, whether the answer was cut, how many items each cut list lost, and the JSON body" }

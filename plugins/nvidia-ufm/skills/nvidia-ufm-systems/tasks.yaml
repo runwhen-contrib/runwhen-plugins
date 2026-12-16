@@ -1,0 +1,37 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: nvidia-ufm/rest, timeout: 60s }
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most systems (list-systems) or ports (get-system) a task returns" }
+tasks:
+  - name: list-systems
+    title: List switches and hosts
+    description: Lists the fabric's systems (GET resources/systems), optionally only switches or hosts, one model or role, or those at a severity or worse, worst severity first, with model, firmware, software, state, severity, open alarm count and port count, and counts by severity and type. Use it for "is the fabric healthy", "which switch is degraded", "what firmware runs where". Read-only.
+    script: scripts/list_systems.py
+    tags: [inventory, health]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { route: /resources/systems, method: GET }
+    inputs:
+      systemType: { type: string, default: "", description: "switch, host, gateway or router; empty for all" }
+      model: { type: string, default: "", description: "Only this model, e.g. MQM9790-NS2F" }
+      role: { type: string, default: "", description: "core (switch to switch), tor (leaf with hosts) or endpoint (host); empty for all" }
+      minSeverity: { type: string, default: "", description: "Only systems at this severity or worse: Info, Warning, Minor, Major or Critical" }
+    outputs:
+      systems: { schema: ./schemas/systems.v1.json, description: "total, omitted, bySeverity, byType and items: GUID, system name, type, role, model, firmware, software, IP, state, severity, open alarms, port count" }
+  - name: get-system
+    title: Get a switch or host with its ports
+    description: Reads one system by its GUID (GET resources/systems/<guid>) or its name (matched in the system list when UFM does not answer for it), plus its ports (GET resources/ports?system=<guid>) with logical and physical state, speed, width, BER severity and peer, and counts by state and severity. Use it once you know which switch or server, to see which of its ports or cables is in trouble. Read-only.
+    script: scripts/get_system.py
+    tags: [inventory, health]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { route: /resources/systems/<system_name>, method: GET }
+      - { route: /resources/systems, method: GET }
+      - { route: /resources/ports, method: GET }
+    inputs:
+      system: { type: string, description: "The system GUID (72b68d41e11c7048, a discovered switch or host's resource name) or its system name (osl1-r07-ibl01, a hostname)" }
+    outputs:
+      system: { schema: ./schemas/system.v1.json, description: "The system as in list-systems plus its port names and its ports (total, omitted, counts, items), or ports null when they could not be read" }

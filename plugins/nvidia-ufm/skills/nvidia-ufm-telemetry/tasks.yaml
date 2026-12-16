@@ -1,0 +1,22 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: nvidia-ufm/rest, timeout: 60s }
+settings:
+  maxPoints: { type: integer, default: 30, min: 0, max: 2000, description: "Most samples returned per port and attribute (the latest ones); 0 returns only the summary" }
+tasks:
+  - name: port-telemetry
+    title: Port counters over a window
+    description: Reads UFM telemetry history (GET telemetry, type history, members type Ports) for up to 20 ports and up to 20 attributes (default SymbolErrorCounter, LinkDownedCounter, LinkErrorRecoveryCounter, PortRcvErrors, Effective_BER) between start (default -1h) and end (default now), and returns per port and attribute the first, last, min, max, delta and sample count, with the latest samples. Use it to see when a link began erroring and how fast. Read-only.
+    script: scripts/port_telemetry.py
+    tags: [telemetry, counters, ber]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { route: /telemetry, method: GET }
+    inputs:
+      ports: { type: "string[]", description: "UFM port names, <node GUID>_<port number> (from list-ports, an alarm's objectName or a link); at most 20" }
+      attributes: { type: "string[]", default: [], description: "UFM telemetry attributes; empty for SymbolErrorCounter, LinkDownedCounter, LinkErrorRecoveryCounter, PortRcvErrors and Effective_BER" }
+      start: { type: string, default: "-1h", description: "Start of the window: -1h, -30min, -2d, a duration like 6h, or an ISO time" }
+      end: { type: string, default: "", description: "End of the window, same forms; empty for now" }
+    outputs:
+      telemetry: { schema: ./schemas/telemetry.v1.json, description: "start, end, attributes and per port, per attribute: first, last, min, max, delta, samples, first and last sample time, latest points" }

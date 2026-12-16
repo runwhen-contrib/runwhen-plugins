@@ -1,0 +1,37 @@
+# Hand-written from https://networking-docs.nvidia.com/ufmenterpriserestapi/6.26.1/ufm-version-rest-api; no live system was used.
+# curl cannot connect to the UFM server (exit 7). `rwtask test` replays this file.
+resource: nvidia-ufm/connections/acme-ufm
+inputs:
+  rules:
+  - route: /resources/systems
+    method: GET
+now: '2026-12-14T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%UFM_API_URL'
+  - --variable
+  - '%UFM_AUTH'
+  - --expand-url
+  - '{{UFM_API_URL:trim}}/app/ufm_version'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{UFM_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 7
+  stdout: ''
+  stderr: 'curl: (7) Failed to connect to ufm.example.com port 443 after 2 ms: Couldn''t connect to server
+
+    '
+expect:
+  status: failed
+  errorCodes:
+  - unreachable

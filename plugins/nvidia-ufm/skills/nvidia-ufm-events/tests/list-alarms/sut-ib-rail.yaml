@@ -1,0 +1,53 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system ufm, scenario ib-rail-ber-slows-kv-transfer: osl1-r07-gpu02 mlx5_3 <-> osl1-r07-ibl01 port 8 fails), bound by hand with the access-token method.
+# Two alarms on leaf port 8: the link-down alarm (three flaps so far) and the BER alarm.
+# `rwtask test` replays this file.
+resource: nvidia-ufm/connections/sut-215-ufm
+now: '2026-12-14T23:50:50.920Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%UFM_API_URL'
+  - --variable
+  - '%UFM_AUTH'
+  - --expand-url
+  - '{{UFM_API_URL:trim}}/app/alarms'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{UFM_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    [{"id":41903,"name":"Port BER exceeds threshold","event_type_id":916,"severity":"Major","type":"Port","object_name":"72b68d41e11c7048_8","object_path":"osl1-r07-ibl01 / 8","description":"Effective BER exceeded 1e-12 on link osl1-r07-gpu02 mlx5_3/1 - osl1-r07-ibl01/8","reason":"Effective BER exceeded 1e-12 on link osl1-r07-gpu02 mlx5_3/1 - osl1-r07-ibl01/8","timestamp":"2026-12-14 23:00:06","counter":1,"last_timestamp":"2026-12-14 23:00:06"},{"id":57860,"name":"Link went down","event_type_id":913,"severity":"Critical","type":"Port","object_name":"72b68d41e11c7048_8","object_path":"osl1-r07-ibl01 / 8","description":"Link between osl1-r07-gpu02 mlx5_3/1 and osl1-r07-ibl01/8 went down","reason":"Link between osl1-r07-gpu02 mlx5_3/1 and osl1-r07-ibl01/8 went down","timestamp":"2026-12-14 23:24:06","counter":3,"last_timestamp":"2026-12-14 23:44:06"}]
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alarms:
+      total: 2
+      bySeverity:
+        Critical: 1
+        Major: 1
+      items:
+        $contains:
+        - id: '57860'
+          name: Link went down
+          severity: Critical
+          objectName: 72b68d41e11c7048_8
+          systemName: osl1-r07-ibl01
+          eventType: '913'
+          eventCount: 3
+        - id: '41903'
+          name: Port BER exceeds threshold
+          severity: Major
+          eventType: '916'
+          eventCount: 1

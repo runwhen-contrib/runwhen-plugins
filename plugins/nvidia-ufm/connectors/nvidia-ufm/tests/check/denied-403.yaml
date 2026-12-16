@@ -1,0 +1,153 @@
+# Hand-written from https://networking-docs.nvidia.com/ufmenterpriserestapi/6.26.1/roles-access-control and the UFM user manual's REST Roles Access Control
+# (a custom role allows only some routes; UFM's Apache answers 403 for the others); no live system was used.
+# The SUT's only user is Monitoring Only and the SUT enforces no roles, so it cannot answer 403. `rwtask test` replays this file.
+resource: nvidia-ufm/connections/acme-ufm
+inputs:
+  rules:
+  - route: /resources/systems
+    method: GET
+  - route: /app/alarms
+    method: GET
+  - route: /telemetry
+    method: GET
+  - route: /app/alarms
+    method: DELETE
+  - table: alerts.status
+now: '2026-12-14T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%UFM_API_URL'
+  - --variable
+  - '%UFM_AUTH'
+  - --expand-url
+  - '{{UFM_API_URL:trim}}/app/ufm_version'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{UFM_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"opensm": "5.24.0", "sharp": "3.12.0", "ibdiagnet": "2.24.0", "telemetry": "1.22.0", "mft": "4.33.0", "ufm_webui": "6.26.1-3", "ufm_release_version": "6.26.1-3", "plugins": {}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%UFM_API_URL'
+  - --variable
+  - '%UFM_AUTH'
+  - --expand-url
+  - '{{UFM_API_URL:trim}}/resources/systems?type=switch&brief=true'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{UFM_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    []
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%UFM_API_URL'
+  - --variable
+  - '%UFM_AUTH'
+  - --expand-url
+  - '{{UFM_API_URL:trim}}/app/alarms?device_id=0000000000000000'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{UFM_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+    <html><head>
+    <title>403 Forbidden</title>
+    </head><body>
+    <h1>Forbidden</h1>
+    <p>You don't have permission to access this resource.</p>
+    </body></html>
+    403
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%UFM_API_URL'
+  - --variable
+  - '%UFM_AUTH'
+  - --expand-url
+  - '{{UFM_API_URL:trim}}/telemetry?type=history&membersType=Ports&attributes=%5BSymbolErrorCounter%5D&members=%5B0000000000000000_0%5D&start_time=-1min'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{UFM_AUTH:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+    <html><head>
+    <title>403 Forbidden</title>
+    </head><body>
+    <h1>Forbidden</h1>
+    <p>You don't have permission to access this resource.</p>
+    </body></html>
+    403
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    access:
+      rules:
+        $contains:
+        - rule:
+            route: /resources/systems
+            method: GET
+          verdict: granted
+        - rule:
+            route: /app/alarms
+            method: GET
+          verdict: denied
+        - rule:
+            route: /telemetry
+            method: GET
+          verdict: denied
+        - rule:
+            route: /app/alarms
+            method: DELETE
+          verdict: unverified
+        - rule:
+            table: alerts.status
+          verdict: unverified
+    server:
+      ufmReleaseVersion: 6.26.1-3
