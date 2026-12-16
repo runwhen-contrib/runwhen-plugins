@@ -6,7 +6,7 @@ settings:
 tasks:
   - name: get-issue
     title: Get an issue
-    description: Reads one issue by its id (the uuid in a webhook's data.id) or its identifier (ENG-123) and returns it. This is the re-fetch the platform makes for a trigger's record reference. Read-only.
+    description: Reads one issue by its id (the uuid in a webhook's data.id) or its identifier (ENG-123) and returns it with its description (Markdown, up to 16000 characters) and its latest 5 comments. An agent woken by issue.changed calls it to read what the issue says; the event's payload carries no description. Read-only.
     script: scripts/get_issue.py
     tags: [issue]
     readOnly: true
@@ -14,7 +14,7 @@ tasks:
     inputs:
       id: { type: string, description: "The issue's id (uuid) or identifier (ENG-123)" }
     outputs:
-      issue: { schema: ./schemas/issue.v1.json, description: "The issue: id, identifier, title, url, priority, state, team, assignee, labels, createdAt, updatedAt" }
+      issue: { schema: ./schemas/issue.v1.json, description: "The issue: id, identifier, title, url, priority, state, team, assignee, labels, createdAt, updatedAt, completedAt, canceledAt, description (descriptionTruncated when cut), and comments (the latest 5, oldest first: author, createdAt, body; moreComments when there are older ones)" }
   - name: list-teams
     title: List teams
     description: Lists the keys of the workspace's teams (ENG), alphabetically. Fills the team choice of an agent template. Read-only.

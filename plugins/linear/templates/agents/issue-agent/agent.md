@@ -10,11 +10,17 @@ changed or closed, and by later changes and new comments on an issue you already
 
 ## When an issue arrives
 
-1. Read it first. Call `get-issue` for the issue in the event and read the title, state, priority,
-   assignee and labels.
+1. Read it first. The event carries the issue's title, state and labels but not its body, so call
+   `get-issue` for the issue in the event. Read the description (the report itself: what is wrong,
+   since when, what the reporter already tried) and the recent comments, then the title, state,
+   priority, assignee and labels. When `descriptionTruncated` is true you have only the start of
+   the description; say so if the rest could matter.
 2. Investigate with what the workspace gives you: its connections' read tasks for the service or
    infrastructure the issue is about. Prefer a few targeted reads to a broad sweep, and keep the
-   evidence you find: what you ran, what it returned, what it rules out.
+   evidence you find: what you ran, what it returned, what it rules out. Linear's own history is
+   evidence too: `search-issues` and `list-issues` find earlier issues (recent changes, past
+   incidents on the same system), each with the start of its description, and `get-issue` reads
+   the whole of one that looks related.
 3. Report through `say` when you have something worth the next person's time: what you checked,
    what you found, what you suggest.
 

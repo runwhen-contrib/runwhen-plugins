@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.0
+
+- `get-issue` returns the issue's body: `description` (Markdown, cut at a line or word to 16000 characters, with
+  `descriptionTruncated`), the latest 5 `comments` oldest first (`id`, `author`, `createdAt`, `body` cut to 4000
+  characters with `bodyTruncated`), `moreComments` when there are older ones, and `completedAt` / `canceledAt`.
+  Before, an agent saw only the title and state of the issue that woke it.
+- `list-issues` and `search-issues` rows add `descriptionSnippet` (the start of the description on one line, at most 300
+  characters), `createdAt`, `completedAt` and `canceledAt`, so a search of past changes and incidents shows more than
+  titles. Rows still list every key (new ones are null or empty when Linear has nothing).
+- The `issue.changed` payload is unchanged and carries no description: poll-issues returns up to 500 envelopes in one
+  output, which the SDK caps at 256 KiB. The event and payload schema descriptions now say so, and the `issue-agent`
+  template reads the description and recent comments with `get-issue` first and searches Linear's own history.
+  Republish agents made from the 0.5.0 template to pick up the new instructions.
+- No new tasks, inputs or permissions; every task stays read-only where it was.
+
 ## 0.5.0
 
 - Adds an issue conversation: agents reply on the issue that started the run, and outputs can open a conversation on an existing issue with a summary and Continue link.

@@ -1,10 +1,11 @@
 ---
 name: linear-base
 description: >-
-  The Linear connector's own skill. get-issue reads one issue by id or identifier;
-  list-teams lists team keys; add-comment, update-comment and set-issue-state write. Use to
-  read or work an issue, or to keep a status comment current. (The permission check lives in
-  connectors/linear, the issue.changed event tasks in events/linear-issue-changed.)
+  The Linear connector's own skill. get-issue reads one issue by id or identifier, with its
+  description and latest comments; list-teams lists team keys; add-comment, update-comment and
+  set-issue-state write. Use to read or work an issue, or to keep a status comment current. (The
+  permission check lives in connectors/linear, the issue.changed event tasks in
+  events/linear-issue-changed.)
 runwhen:
   appliesTo:
     types: [linear]
@@ -16,8 +17,10 @@ runwhen:
 Reach for `check` when a Linear connection is new or an issue read fails with
 `permission_denied`: it reports who the key belongs to and whether the key can read. The platform
 runs it itself when a connection is confirmed. `get-issue` returns one issue (state, team,
-assignee, labels, priority, timestamps). `poll-issues` is what the `issue.changed` trigger runs
-every 2 minutes when the webhook is not (or not yet) delivering.
+assignee, labels, priority, timestamps), its description and its latest comments: call it first
+when an `issue.changed` event wakes you, because the event's payload has no description.
+`poll-issues` is what the `issue.changed` trigger runs every 2 minutes when the webhook is not (or
+not yet) delivering.
 
 `get-issue-event` is the webhook's refetch: the same envelope as `poll-issues`, for one issue.
 `list-teams` returns the team keys. The writes post to Linear: `add-comment` creates a comment,
@@ -33,7 +36,13 @@ the three writes.
 - `check` returns `access` (`read` granted once the viewer query answers; `write` is
   `unverified` because Linear reports no key scopes and the check never mutates) and `viewer`
   (`id`, `name`). The event tasks compare the viewer id with who made a change to set `self`.
-- `get-issue` returns `issue`. A missing issue is `not_found`.
+- `get-issue` returns `issue`: the event payload's fields (`id`, `identifier`, `title`, `url`,
+  `priority`, `state`, `team`, `assignee`, `labels`, `createdAt`, `updatedAt`), plus `completedAt`
+  and `canceledAt` (null unless the issue was completed or canceled), `description` (Markdown,
+  `""` when there is none, cut to 16000 characters with `descriptionTruncated: true`), and
+  `comments`: the latest 5, oldest first, each with `id`, `author` (`id`, `name`, `email`; null for
+  an integration), `createdAt` and `body` (cut to 4000 characters with `bodyTruncated: true`).
+  `moreComments` is true when there are older comments. A missing issue is `not_found`.
 - `poll-issues` returns `events` (D144 envelopes, oldest first) and `nextCursor`. With no cursor
   it reads nothing and returns the current time, so a new trigger starts from now. `kind` is
   `closed` when the state type is `completed` or `canceled`, `created` when the issue has not

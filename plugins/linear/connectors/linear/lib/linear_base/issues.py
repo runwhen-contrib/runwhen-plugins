@@ -10,6 +10,22 @@ ISSUE_FIELDS = """
   labels { nodes { name } }
 """
 
+# What the reads an agent makes (get-issue, list-issues, search-issues) add to ISSUE_FIELDS: the
+# body (Markdown) and when the issue was completed or canceled; get-issue also reads the latest
+# comments. issue.changed envelopes keep ISSUE_FIELDS only: poll-issues emits up to 500 of them in
+# one output, and the agent reads the body with get-issue when it is woken.
+DETAIL_FIELDS = " description completedAt canceledAt"
+COMMENT_COUNT = 5
+COMMENTS_FIELDS = (
+    " comments(first: "
+    + str(COMMENT_COUNT)
+    + ", orderBy: createdAt) { nodes { id body createdAt user { id name email } }"
+    " pageInfo { hasNextPage } }"
+)
+DESCRIPTION_LIMIT = 16000  # characters of the description get-issue returns
+COMMENT_LIMIT = 4000  # characters of each comment body get-issue returns
+SNIPPET_LIMIT = 300  # characters of a list or search row's descriptionSnippet
+
 CLOSED_STATES = ("completed", "canceled")
 # An issue whose createdAt and updatedAt are this close is the creation itself, not a later edit.
 CREATED_WINDOW_SECONDS = 2.0
@@ -20,7 +36,7 @@ def _time(text):
 
 
 def issue_from_node(node):
-    """The issue as get-issue returns it and poll-issues carries it as payload."""
+    """The issue as issue.changed carries it as payload; get-issue and the list rows add to it."""
     labels = ((node.get("labels") or {}).get("nodes")) or []
     return {
         "id": node["id"],
@@ -35,6 +51,63 @@ def issue_from_node(node):
         "assignee": node.get("assignee"),
         "labels": [label["name"] for label in labels if label.get("name")],
     }
+
+
+def clip(text, limit):
+    """(text, truncated): `text` (None is "") cut to at most `limit` characters. A cut ends at the
+    last line break or space in the final fifth when there is one, so it does not split a word."""
+    text = text or ""
+    if len(text) <= limit:
+        return text, False
+    cut = text[:limit]
+    edge = max(cut.rfind("\n"), cut.rfind(" "))
+    if edge >= limit * 4 // 5:
+        cut = cut[:edge]
+    return cut.rstrip(), True
+
+
+def snippet(text, limit=SNIPPET_LIMIT):
+    """The start of a description on one line: whitespace collapsed, at most `limit` characters,
+    cut at a word and ended with an ellipsis when there is more."""
+    flat = " ".join((text or "").split())
+    if len(flat) <= limit:
+        return flat
+    cut = flat[: limit - 1]
+    space = cut.rfind(" ")
+    if space >= limit // 2:
+        cut = cut[:space]
+    return cut.rstrip() + "…"
+
+
+def issue_detail_from_node(node):
+    """The issue as get-issue returns it: issue_from_node, plus the description (Markdown, cut to
+    DESCRIPTION_LIMIT), completedAt, canceledAt and the latest COMMENT_COUNT comments, oldest
+    first. moreComments says older comments exist beyond these."""
+    issue = issue_from_node(node)
+    description, cut = clip(node.get("description"), DESCRIPTION_LIMIT)
+    page = node.get("comments") or {}
+    comments = []
+    for comment in page.get("nodes") or []:
+        body, body_cut = clip(comment.get("body"), COMMENT_LIMIT)
+        comments.append(
+            {
+                "id": comment.get("id"),
+                "author": comment.get("user"),
+                "createdAt": comment.get("createdAt"),
+                "body": body,
+                "bodyTruncated": body_cut,
+            }
+        )
+    comments.sort(key=lambda c: c["createdAt"] or "")
+    issue.update(
+        description=description,
+        descriptionTruncated=cut,
+        completedAt=node.get("completedAt"),
+        canceledAt=node.get("canceledAt"),
+        comments=comments,
+        moreComments=bool((page.get("pageInfo") or {}).get("hasNextPage")),
+    )
+    return issue
 
 
 def kind_of(issue):
