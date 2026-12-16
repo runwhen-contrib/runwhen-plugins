@@ -1,0 +1,43 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system prometheus, scenario
+# gpu-fell-off-bus-decode-crashloop, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+resource: prometheus/connections/sut-215
+now: '2026-12-15T00:00:39.978Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"success","data":{"alerts":[{"labels":{"Hostname":"osl1-r07-gpu03","UUID":"GPU-dd0714f0-205a-c3c9-cc2b-e221b174781f","alertname":"GPUXidError","gpu":"1","modelName":"NVIDIA B200","severity":"critical"},"annotations":{"description":"GPU 1 on osl1-r07-gpu03 reported Xid 79","runbook_url":"https://runbooks.nordlys.cloud/GPUXidError","summary":"GPU 1 on osl1-r07-gpu03 reported Xid 79"},"state":"firing","activeAt":"2026-12-14T23:31:01Z","value":"7.9e+01"},{"labels":{"Hostname":"osl1-r07-gpu03","UUID":"GPU-dd0714f0-205a-c3c9-cc2b-e221b174781f","alertname":"GPUFellOffTheBus","gpu":"1","modelName":"NVIDIA B200","severity":"critical"},"annotations":{"description":"GPU 1 on osl1-r07-gpu03 fell off the bus (Xid 79)","runbook_url":"https://runbooks.nordlys.cloud/GPUFellOffTheBus","summary":"GPU 1 on osl1-r07-gpu03 fell off the bus (Xid 79)"},"state":"firing","activeAt":"2026-12-14T23:31:01Z","value":"7.9e+01"},{"labels":{"alertname":"GPUAllocatableBelowCapacity","node":"osl1-r07-gpu03","severity":"warning"},"annotations":{"description":"osl1-r07-gpu03 advertises fewer GPUs than it has","runbook_url":"https://runbooks.nordlys.cloud/GPUAllocatableBelowCapacity","summary":"osl1-r07-gpu03 advertises fewer GPUs than it has"},"state":"firing","activeAt":"2026-12-14T23:31:01Z","value":"7e+00"},{"labels":{"alertname":"InferenceTTFTSLOBreach","severity":"warning"},"annotations":{"description":"p95 time to first token 1.9s (SLO 0.5s)","runbook_url":"https://runbooks.nordlys.cloud/InferenceTTFTSLOBreach","summary":"p95 time to first token 1.9s (SLO 0.5s)"},"state":"firing","activeAt":"2026-12-14T23:30:31Z","value":"1.9967455878023668e+00"},{"labels":{"alertname":"InferenceQueueBuilding","severity":"warning"},"annotations":{"description":"140 requests queued at the Dynamo frontends","runbook_url":"https://runbooks.nordlys.cloud/InferenceQueueBuilding","summary":"140 requests queued at the Dynamo frontends"},"state":"firing","activeAt":"2026-12-14T23:37:31Z","value":"1.452858e+02"}]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alerts:
+      total: 5
+      byAlertname:
+        GPUAllocatableBelowCapacity: 1
+        GPUFellOffTheBus: 1
+        GPUXidError: 1
+        InferenceQueueBuilding: 1
+        InferenceTTFTSLOBreach: 1

@@ -1,0 +1,77 @@
+# Hand-written from Grafana Mimir's HTTP API reference (https://grafana.com/docs/mimir/latest/references/http-api/:
+# the Prometheus-compatible query paths are served under a prefix, /api/v1/targets is not) and Prometheus's
+# API; no live system was used. The SUT serves every path, so it cannot show a querier that lacks one. A 404
+# after a granted probe is `denied` with evidence that the server does not serve the path.
+resource: prometheus/connections/mimir-prod
+inputs:
+  rules:
+  - api: query
+  - api: targets
+now: '2026-12-14T23:48:39.391Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/query?query=count%28up%29&time=1797292119.391'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1797292119.391,"9150"]}]}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/targets?state=active&scrapePool=runwhen-check-none'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    404 page not found
+    404
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    access:
+      rules:
+        $contains:
+        - rule:
+            api: query
+          verdict: granted
+        - rule:
+            api: targets
+          verdict: denied
+          evidence: this server does not serve GET /api/v1/targets (HTTP 404)

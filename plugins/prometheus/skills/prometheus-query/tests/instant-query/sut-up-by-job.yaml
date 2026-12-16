@@ -1,0 +1,49 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system prometheus, scenario healthy, Basic
+# auth through the connector's own auth script). `rwtask test` replays this file.
+resource: prometheus/connections/sut-215
+inputs:
+  query: sum by (job) (up)
+now: '2026-12-14T23:51:01.890Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/query?query=sum%20by%20%28job%29%20%28up%29&time=1797292261.890'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"success","data":{"resultType":"vector","result":[{"metric":{"job":"bnk-otel"},"value":[1797292261.89,"1"]},{"metric":{"job":"cilium-agent"},"value":[1797292261.89,"13"]},{"metric":{"job":"dynamo-frontend"},"value":[1797292261.89,"2"]},{"metric":{"job":"dynamo-worker"},"value":[1797292261.89,"3"]},{"metric":{"job":"f5-epp"},"value":[1797292261.89,"1"]},{"metric":{"job":"hubble"},"value":[1797292261.89,"13"]},{"metric":{"job":"kube-prometheus-stack-alertmanager"},"value":[1797292261.89,"1"]},{"metric":{"job":"kube-prometheus-stack-prometheus"},"value":[1797292261.89,"1"]},{"metric":{"job":"kube-state-metrics"},"value":[1797292261.89,"1"]},{"metric":{"job":"nim-shared"},"value":[1797292261.89,"4"]},{"metric":{"job":"node-exporter"},"value":[1797292261.89,"13"]},{"metric":{"job":"nvidia-dcgm-exporter"},"value":[1797292261.89,"4"]}]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    result:
+      resultType: vector
+      total: 12
+      omitted: 0
+      series:
+        $contains:
+        - labels:
+            job: node-exporter
+          value: 13.0
+        - labels:
+            job: nvidia-dcgm-exporter
+          value: 4.0

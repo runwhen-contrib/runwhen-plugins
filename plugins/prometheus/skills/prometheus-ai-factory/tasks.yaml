@@ -1,0 +1,29 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: prometheus/http, timeout: 120s }
+settings:
+  maxSeries: { type: integer, default: 50, min: 1, max: 1000, description: "Most series one signal returns, breaching series first" }
+  tmmCpuPercent: { type: number, default: 85, min: 0, max: 100, description: "tmmCpu breaches above this TMM CPU utilization (percent)" }
+  tmmIdleShare: { type: number, default: 0.1, min: 0, max: 1, description: "tmmClientConnections breaches for a TMM carrying less than this share of the busiest TMM's client connections" }
+  tmmDropsPerSecond: { type: number, default: 500, min: 0, description: "tmmDrops breaches above this many dropped packets per second" }
+  virtualServer5xxPerSecond: { type: number, default: 1, min: 0, description: "virtualServer5xx breaches above this many 5xx answers per second per tenant namespace" }
+  eppHitRatioMin: { type: number, default: 0.5, min: 0, max: 1, description: "eppPrefixHitRatio breaches below this prefix-index hit ratio" }
+  ttftP95Seconds: { type: number, default: 0.5, min: 0, description: "ttftP95 breaches above this p95 time to first token (seconds)" }
+  queuedRequests: { type: number, default: 50, min: 0, description: "queuedRequests breaches above this many requests queued at the Dynamo frontends" }
+  policyDropsPerSecond: { type: number, default: 5, min: 0, description: "policyDrops breaches above this many policy-denied packets per second on a node" }
+  ibSymbolErrorsPerSecond: { type: number, default: 0.1, min: 0, description: "ibSymbolErrors breaches above this many InfiniBand symbol errors per second on a port" }
+tasks:
+  - name: health-signals
+    title: Read the AI-factory health signals
+    description: "Runs one instant PromQL query per health signal of a GPU inference stack and compares each series with a threshold setting: GPU XID errors and GPUs missing from a node's allocatable (DCGM, kube-state-metrics); BNK TMM CPU, client connections (a TMM far below the busiest), drops and per-tenant 5xx (F5 BIG-IP Next for Kubernetes); the F5 endpoint picker's prefix-index hit ratio; Dynamo's p95 time to first token and queued requests; Cilium policy drops per node (Hubble); InfiniBand symbol errors and link-downs per HCA port (node-exporter). Returns each signal's series with value and a breach boolean, and the names of the signals that breach. Use it as a first look when an AI factory is slow or failing, especially when no alert fired. Read-only."
+    script: scripts/health_signals.py
+    tags: [metric, gpu, network, inference]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { api: query }
+    inputs:
+      signals: { type: string, default: "", description: "Comma-separated signal names to run (gpuXidErrors, gpusNotAllocatable, tmmCpu, tmmClientConnections, tmmDrops, virtualServer5xx, eppPrefixHitRatio, ttftP95, queuedRequests, policyDrops, ibSymbolErrors, ibLinkDowned); empty for all" }
+      time: { type: string, default: "", description: "When to evaluate: empty or now, now-30m, a duration like 2h (read as now-2h), an RFC 3339 timestamp or UTC seconds" }
+    outputs:
+      health: { schema: ./schemas/signals.v1.json, description: "time, breaching (signal names) and signals: name, title, query, comparison, threshold, unit, total, breaches, series (labels, value, breach)" }

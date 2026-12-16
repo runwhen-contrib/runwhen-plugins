@@ -1,0 +1,69 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system prometheus, scenario healthy, SUT mock
+# auth on) with the `none` method's environment (PROMETHEUS_AUTH_HEADER="Authorization:", so no header was sent):
+# Prometheus's web config answers 401 to every probe, so the check fails with permission_denied instead of
+# reporting denied rules. `rwtask test` replays this file.
+resource: prometheus/connections/sut-215
+inputs:
+  rules:
+  - api: status
+  - api: query
+now: '2026-12-14T23:49:08.496Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/status/buildinfo'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    Unauthorized
+
+    401
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/query?query=count%28up%29&time=1797292148.496'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    Unauthorized
+
+    401
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - permission_denied

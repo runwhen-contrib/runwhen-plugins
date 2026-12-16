@@ -1,0 +1,20 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: prometheus/http, timeout: 60s }
+settings:
+  maxItems: { type: integer, default: 2000, min: 1, max: 20000, description: "Most scrape jobs a run syncs; with more, the partition is synced but not marked complete, so nothing is swept" }
+tasks:
+  - name: discover
+    title: Discover scrape jobs
+    description: "Lists the server's scrape jobs with two instant queries over up (count by (job) (up), sum by (job) (up)) and syncs each as a job resource named by the job, with how many targets it has and how many are up or down. Needs only the query API, so it works against Prometheus, Thanos, Mimir and managed services alike. Read-only."
+    script: scripts/discover.py
+    tags: [discovery, inventory]
+    readOnly: true
+    timeout: 300s
+    credentials: [prometheus/http, runwhen/sync]    # runwhen/sync is platform-minted per run by the lease, not a connection
+    permissions:
+      - { api: query }
+    outputs:
+      summary: { kind: rw.discovery.summary.v1, description: "Counts per type, partitions, and per-type errors" }
+      jobs: { schema: ./schemas/jobs.v1.json, description: "The discovered jobs (job, targets, up, down), at most 200 listed" }
+      sync: { artifact: { contentType: application/json, maxSize: 20Mi }, description: "The whole rw.discovery.v1 sync (open, item batches, commit)" }

@@ -1,0 +1,47 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system prometheus, scenario
+# bgp-peers-wrong-two-tmms-idle, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+resource: prometheus/connections/sut-215
+inputs:
+  query: sum by (target_name) (f5_tmm_clientside_connections_current)
+now: '2026-12-15T00:02:03.148Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/query?query=sum%20by%20%28target_name%29%20%28f5_tmm_clientside_connections_current%29&time=1797292923.148'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"success","data":{"resultType":"vector","result":[{"metric":{"target_name":"f5-tmm on osl1-r07-gpu01-bf3"},"value":[1797292923.148,"736.227"]},{"metric":{"target_name":"f5-tmm on osl1-r07-gpu02-bf3"},"value":[1797292923.148,"720.2121"]},{"metric":{"target_name":"f5-tmm on osl1-r07-gpu03-bf3"},"value":[1797292923.148,"0"]},{"metric":{"target_name":"f5-tmm on osl1-r07-gpu04-bf3"},"value":[1797292923.148,"0"]}]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    result:
+      total: 4
+      series:
+        $contains:
+        - labels:
+            target_name: f5-tmm on osl1-r07-gpu03-bf3
+          value: 0.0
+        - labels:
+            target_name: f5-tmm on osl1-r07-gpu04-bf3
+          value: 0.0

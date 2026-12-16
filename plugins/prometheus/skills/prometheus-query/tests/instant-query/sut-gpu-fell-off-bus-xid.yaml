@@ -1,0 +1,45 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system prometheus, scenario
+# gpu-fell-off-bus-decode-crashloop, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+resource: prometheus/connections/sut-215
+inputs:
+  query: DCGM_FI_DEV_XID_ERROR > 0
+now: '2026-12-15T00:00:43.353Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/query?query=DCGM_FI_DEV_XID_ERROR%20%3E%200&time=1797292843.353'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"success","data":{"resultType":"vector","result":[{"metric":{"DCGM_FI_DRIVER_VERSION":"595.91.07","Hostname":"osl1-r07-gpu03","UUID":"GPU-dd0714f0-205a-c3c9-cc2b-e221b174781f","__name__":"DCGM_FI_DEV_XID_ERROR","container":"main","device":"nvidia1","gpu":"1","instance":"osl1-r07-gpu03:9400","job":"nvidia-dcgm-exporter","modelName":"NVIDIA B200","namespace":"inference","pci_bus_id":"00000000:43:00.0","pod":"llama70b-disagg-vllmdecodeworker-b92c2crgzm-wdbpf"},"value":[1797292843.353,"79"]}]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    result:
+      total: 1
+      series:
+        $contains:
+        - labels:
+            Hostname: osl1-r07-gpu03
+            gpu: '1'
+          value: 79.0

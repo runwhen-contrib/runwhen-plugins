@@ -1,0 +1,42 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system prometheus, scenario healthy, Basic
+# auth through the connector's own auth script). `rwtask test` replays this file.
+# A leading /api/v1/ in `path` is accepted.
+resource: prometheus/connections/sut-215
+inputs:
+  path: /api/v1/status/flags
+now: '2026-12-14T23:50:59.335Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/status/flags'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"success","data":{"storage.tsdb.retention.time":"15d","web.external-url":"https://prometheus.osl1.nordlys.cloud","query.lookback-delta":"5m","query.max-samples":"50000000","web.enable-lifecycle":"true"}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    response:
+      path: /api/v1/status/flags
+      data:
+        storage.tsdb.retention.time: 15d

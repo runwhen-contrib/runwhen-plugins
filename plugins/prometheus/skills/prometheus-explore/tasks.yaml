@@ -1,0 +1,31 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: prometheus/http, timeout: 60s }
+settings:
+  maxBytes: { type: integer, default: 200000, min: 1000, max: 2000000, description: "Largest answer api-get returns, in bytes of JSON; longer lists are cut from the end and the cut counted in `omitted`" }
+tasks:
+  - name: api-get
+    title: GET a Prometheus API v1 read path
+    description: "Sends one GET to an allow-listed Prometheus HTTP API v1 read path (query, query_range, query_exemplars, format_query, parse_query, series, labels, label/<name>/values, metadata, targets, targets/metadata, scrape_pools, rules, alerts, alertmanagers, notifications, status/{buildinfo,runtimeinfo,flags,config,tsdb,walreplay}) with any query parameters, and returns the `data` of the answer, cut to maxBytes. Never reaches the admin or TSDB APIs, remote write, /federate or the lifecycle endpoints, and never writes. For exploration, and the fallback when no other Prometheus task fits. Read-only."
+    script: scripts/api_get.py
+    tags: [explore]
+    readOnly: true
+    idempotent: true
+    explore: true
+    permissions:
+      - { api: status }
+      - { api: query }
+      - { api: series }
+      - { api: metadata }
+      - { api: rules }
+      - { api: alerts }
+      - { api: targets }
+    inputs:
+      path: { type: string, description: "The path under /api/v1, e.g. series, label/job/values, status/tsdb, targets/metadata" }
+      params:
+        type: object
+        schema: { type: object, additionalProperties: { type: [string, number, boolean, "null", array] } }
+        default: {}
+        description: "Query parameters, e.g. {\"match[]\": [\"up{job=\\\"node-exporter\\\"}\"], \"start\": \"1797290000\"}; a list repeats the parameter"
+    outputs:
+      response: { schema: ./schemas/response.v1.json, description: "The path sent, whether the answer was cut, how many items each cut list lost, Prometheus's warnings and the answer's data" }

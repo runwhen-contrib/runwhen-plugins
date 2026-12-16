@@ -1,0 +1,40 @@
+# Hand-written; no live system was used. curl cannot connect (exit 7), as when the runner has no route to
+# the server: the check fails with unreachable rather than reporting rules.
+resource: prometheus/connections/acme-prod
+inputs:
+  rules:
+  - api: query
+now: '2026-12-14T23:48:39.391Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/query?query=count%28up%29&time=1797292119.391'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 7
+  stdout: |2-
+
+    000
+  stderr: 'curl: (7) Failed to connect to prometheus.example.com port 443 after 3 ms: Couldn''t connect to server
+
+    '
+expect:
+  status: failed
+  errorCodes:
+  - unreachable

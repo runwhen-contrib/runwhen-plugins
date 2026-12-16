@@ -1,0 +1,144 @@
+# Hand-written from kube-rbac-proxy's documented behaviour (https://github.com/brancz/kube-rbac-proxy: a
+# non-resource-URL SubjectAccessReview per path, 403 "Forbidden (user=..., verb=get, ...)" when refused) and
+# Prometheus's API (https://prometheus.io/docs/prometheus/latest/querying/api/); no live system was used.
+# The SUT's only credential reads every path, so it cannot answer a per-path 403: here the proxy lets the
+# identity query and read labels, and refuses status and targets.
+resource: prometheus/connections/acme-prod
+inputs:
+  rules:
+  - api: status
+  - api: query
+  - api: series
+  - api: targets
+now: '2026-12-14T23:48:39.391Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/status/buildinfo'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    Forbidden (user=system:serviceaccount:runwhen:runwhen-prod, verb=get, resource=, subresource=)
+    403
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/query?query=count%28up%29&time=1797292119.391'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1797292119.391,"412"]}]}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/labels?start=1797291819.391&end=1797292119.391&limit=1'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    {"status":"success","data":["__name__"]}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/targets?state=active&scrapePool=runwhen-check-none'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: |-
+    Forbidden (user=system:serviceaccount:runwhen:runwhen-prod, verb=get, resource=, subresource=)
+    403
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    server:
+      source: none
+      families:
+        status: refused
+        query: ok
+        series: ok
+        targets: refused
+    access:
+      rules:
+        $contains:
+        - rule:
+            api: status
+          verdict: denied
+        - rule:
+            api: query
+          verdict: granted
+        - rule:
+            api: series
+          verdict: granted
+        - rule:
+            api: targets
+          verdict: denied

@@ -1,0 +1,41 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (system prometheus, scenario
+# ib-rail-ber-slows-kv-transfer, Basic auth through the connector's own auth script). `rwtask test` replays this file.
+resource: prometheus/connections/sut-215
+now: '2026-12-15T00:01:43.824Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --max-filesize
+  - '52428800'
+  - --variable
+  - '%PROMETHEUS_URL'
+  - --variable
+  - '%PROMETHEUS_AUTH_HEADER'
+  - --expand-url
+  - '{{PROMETHEUS_URL:trim}}/api/v1/alerts'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - '{{PROMETHEUS_AUTH_HEADER:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"status":"success","data":{"alerts":[{"labels":{"alertname":"InfinibandSymbolErrors","device":"mlx5_3","instance":"osl1-r07-gpu02:9100","severity":"warning"},"annotations":{"description":"mlx5_3 on osl1-r07-gpu02 accumulating symbol errors","runbook_url":"https://runbooks.nordlys.cloud/InfinibandSymbolErrors","summary":"mlx5_3 on osl1-r07-gpu02 accumulating symbol errors"},"state":"firing","activeAt":"2026-12-14T23:21:41Z","value":"4.499999999999999e+00"},{"labels":{"alertname":"InfinibandLinkFlaps","device":"mlx5_3","instance":"osl1-r07-gpu02:9100","severity":"critical"},"annotations":{"description":"mlx5_3 on osl1-r07-gpu02 went down 3 times in 30m","runbook_url":"https://runbooks.nordlys.cloud/InfinibandLinkFlaps","summary":"mlx5_3 on osl1-r07-gpu02 went down 3 times in 30m"},"state":"firing","activeAt":"2026-12-14T23:51:41Z","value":"3.019649444588894e+00"},{"labels":{"alertname":"InferenceTTFTSLOBreach","severity":"warning"},"annotations":{"description":"p95 time to first token 0.63s (SLO 0.5s)","runbook_url":"https://runbooks.nordlys.cloud/InferenceTTFTSLOBreach","summary":"p95 time to first token 0.63s (SLO 0.5s)"},"state":"firing","activeAt":"2026-12-14T23:31:41Z","value":"6.823621319619695e-01"}]}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    alerts:
+      total: 3
+      byAlertname:
+        InferenceTTFTSLOBreach: 1
+        InfinibandLinkFlaps: 1
+        InfinibandSymbolErrors: 1
