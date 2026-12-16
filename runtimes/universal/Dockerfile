@@ -13,11 +13,12 @@
 ARG BASE_IMAGE=ghcr.io/runwhen-contrib/rw-tasks-codecollection@sha256:3e757f95b195595b4a6770ed6d37b934c55522c8ca2a28c86f205878faba67ed
 FROM ${BASE_IMAGE}
 
-# Install the immutable SDK commit required by credential-free auth plans and conversation review messages. Several unreleased SDK
+# Install the immutable SDK commit required by file-based task inputs, credential-free auth plans
+# and conversation review messages. Several unreleased SDK
 # commits report 0.7.0, so the package version alone cannot identify the compiler contract.
 # Keep the inherited toolbox base pinned and replace only its SDK without resolving dependencies.
 ARG SDK_VERSION=0.7.0
-ARG SDK_REF=8b8be8618125669c537d0d26f886cd6b9c2f4d02
+ARG SDK_REF=0729f8d525879997faca296316fba781555598d9
 ARG TARGETARCH
 
 # The base is Debian (trixie) with apt, so git, tzdata and openssh-client (ssh, for the linux-ssh

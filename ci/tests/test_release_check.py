@@ -64,9 +64,9 @@ def test_plugin_tools_release_and_pr_checks_use_approved_immutable_sdks():
     assert release_pin, "plugin-tools releases must select their SDK before any repository override"
     sdk_commit = release_pin.group(1)
     assert sdk_commit == "9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674"
-    # PR checks use the merged SDK containing the release pin's dependency support
-    # together with connector contracts. Other release tags keep their own pins.
-    assert checks["env"]["SDK_REF"] == "8b8be8618125669c537d0d26f886cd6b9c2f4d02"
+    # PR checks include the file-input transport exercised by the runtime smoke regression.
+    # Other release tags keep their own pins.
+    assert checks["env"]["SDK_REF"] == "0729f8d525879997faca296316fba781555598d9"
     assert "SDK_REF" not in checks["jobs"]["plugin"].get("env", {})
     assert "SDK_REF" not in checks["jobs"]["ci"].get("env", {})
     install = checks["jobs"]["ci"]["steps"][2]["run"]
