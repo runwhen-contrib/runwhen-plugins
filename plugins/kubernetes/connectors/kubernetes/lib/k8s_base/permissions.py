@@ -168,7 +168,9 @@ def cluster_scoped(ctx):
     return ax.parse_cluster_scoped(stdout), None
 
 
-def check(ctx, rules, namespaces, max_reviews, max_namespaces, scratch=None):
+def check(
+    ctx, rules, namespaces, max_reviews, max_namespaces, scratch=None, namespaces_truncated=False
+):
     """The rw.access.v1 report for the rules (see CONTRACTS.md): one entry per rule, in order."""
     if not isinstance(rules, list) or len(rules) > ax.MAX_RULES:
         raise RwError("invalid_input", f"rules must be a list of at most {ax.MAX_RULES} rules")
@@ -178,13 +180,15 @@ def check(ctx, rules, namespaces, max_reviews, max_namespaces, scratch=None):
     wanted = ax.valid_namespaces(ax.plain(namespaces))
     if wanted is None:
         raise RwError("invalid_input", "namespaces must be a list of namespace names")
+    if not isinstance(namespaces_truncated, bool):
+        raise RwError("invalid_input", "namespacesTruncated must be a boolean")
     try:
         entries = [(permission_hash(r), r, *ax.expand_rule(r)) for r in rules]
     except ValueError as exc:
         raise RwError("invalid_input", f"a rule cannot be hashed: {exc}") from None
     with tempfile.TemporaryDirectory() as fallback:
         reviewer = Reviewer(ctx, scratch or os.environ.get("RW_OUT") or fallback, max_reviews)
-        report = _report(ctx, entries, wanted, reviewer, max_namespaces)
+        report = _report(ctx, entries, wanted, reviewer, max_namespaces, namespaces_truncated)
     report["checkedAt"] = ctx.now().strftime("%Y-%m-%dT%H:%M:%SZ")
     return report
 
@@ -212,7 +216,7 @@ def _answer(status, why):
     return False, status.get("reason") or ""
 
 
-def _report(ctx, entries, wanted, reviewer, max_namespaces):
+def _report(ctx, entries, wanted, reviewer, max_namespaces, namespaces_truncated=False):
     named_namespace = ax.is_named_namespace_get
     cluster = _cluster_wide(reviewer, entries)
     live = [(i, e[2]) for i, e in enumerate(entries) if e[2] is not None]
@@ -244,6 +248,12 @@ def _report(ctx, entries, wanted, reviewer, max_namespaces):
     source, limited = "", False
     if probing:
         targets, complete, why_incomplete, source, limited = _targets(ctx, wanted, max_namespaces)
+        if namespaces_truncated:
+            complete = False
+            why_incomplete = (
+                "the discovered namespace list was truncated; omitted namespaces were not checked"
+            )
+            ctx.error("invalid_input", why_incomplete, scope="namespaces")
         for c in set(probing):
             if named_namespace(c):
                 # a namespace named in the rule is its own scope, if it is one we look in

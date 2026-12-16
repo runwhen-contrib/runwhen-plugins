@@ -451,9 +451,9 @@ class FakeCtx:
         self.errors.append({"code": code, "scope": scope, "message": message})
 
 
-def run(cluster, rules, namespaces=(), **settings):
+def run(cluster, rules, namespaces=(), namespaces_truncated=False, **settings):
     ctx = FakeCtx(cluster, **settings)
-    out = SCRIPT.main(ctx, rules=rules, namespaces=namespaces)
+    out = SCRIPT.main(ctx, rules=rules, namespaces=namespaces, namespaces_truncated=namespaces_truncated)
     return ctx, out["access"]
 
 
@@ -523,6 +523,29 @@ def test_refused_listing_cap_keeps_own_namespace_first(monkeypatch):
     assert "checked 2 namespaces" in access["rules"][0]["evidence"]
     assert {i["spec"]["namespace"] for i in cluster.reviews
             if i["kind"] == "SelfSubjectRulesReview"} == {"runner", "a"}
+
+
+@pytest.mark.parametrize("allowed, truncated, expected", [
+    (["a", "b"], True, "partial"),
+    ([], True, "unverified"),
+    (["a", "b", "c"], False, "granted"),
+])
+def test_upstream_namespace_cap_preserves_incomplete_verdicts(allowed, truncated, expected):
+    rule = res("", "pods", ["get"])
+    cluster = Cluster([(n, rule) for n in allowed], namespaces=["a", "b", "c"], list_namespaces=False)
+    names = ["a", "b"] if truncated else ["a", "b", "c"]
+    _, access = run(cluster, [rule], names, namespaces_truncated=truncated, max_namespaces=2 if truncated else 3)
+    out = access["rules"][0]
+    assert out["verdict"] == expected
+    assert out.get("scope", []) == [n for n in names if n in allowed]
+    if truncated and not allowed:
+        assert "truncated" in out["evidence"]
+
+
+@pytest.mark.parametrize("value", [None, "true", 1])
+def test_namespace_truncation_flag_must_be_boolean(value):
+    with pytest.raises(RwError, match="namespacesTruncated must be a boolean"):
+        run(Cluster([]), [res("", "pods", ["get"])], ["a"], namespaces_truncated=value)
 
 
 @pytest.mark.parametrize("namespace", ["team-a", "", "invalid/name"])

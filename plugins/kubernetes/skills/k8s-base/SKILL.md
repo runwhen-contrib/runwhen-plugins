@@ -110,6 +110,8 @@ call it yourself; call it to answer "can this connection do X, and where?".
 - Inputs: `rules` (required, at most 500 RBAC rules as skills declare them: `apiGroups`,
   `resources` (`pods/log` for a subresource), `resourceNames`, `verbs`, or `nonResourceURLs`
   and `verbs`) and `namespaces` (default empty: every namespace the identity can list).
+  Set `namespacesTruncated` when the caller capped that discovered list: grants in the probed
+  names stay `partial`, and refusal in every probed name stays `unverified`.
 - Output `access` (`rw.access.v1`): one entry per rule, in input order, with `hash`, the `rule`,
   a `verdict` and short `evidence`. `granted`: every (group, resource, verb, name) the rule
   names is allowed cluster-wide, or in every namespace of a known list (with `scope`).
