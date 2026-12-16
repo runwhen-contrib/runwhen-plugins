@@ -100,7 +100,7 @@ from runwhen_capability.plugin import compile_entries, validate_entries
 from runwhen_capability.serve import resolve_concurrency  # noqa: F401  (0.6.0: parallel runs per pod)
 
 # A version-string check also passed with the older 0.7.0 compiler inherited from the base.
-sdk_ref = "8b8be8618125669c537d0d26f886cd6b9c2f4d02"
+sdk_ref = "0729f8d525879997faca296316fba781555598d9"
 provenance = json.loads(md.distribution("runwhen-capability").read_text("direct_url.json"))
 if provenance.get("vcs_info", {}).get("commit_id") != sdk_ref:
     raise SystemExit(f"runwhen-capability: expected SDK commit {sdk_ref}")
@@ -208,6 +208,53 @@ with tempfile.TemporaryDirectory() as scratch:
 assert result["status"] == "ok", result
 assert result["outputs"] == {"root_ts": started_at, "state": message}, result
 print("conversation lease ok: directory, root_ts, datetime, summary, links and review metadata")
+PY
+
+# Large Python task inputs must use the file transport.
+python3 - <<'PY'
+import tempfile
+from pathlib import Path
+
+from runwhen_capability.contracts import TreeEntry, archive, archive_sha256, validate
+from runwhen_capability.plugin.lease import run_lease
+
+script = "skills/file-inputs/scripts/check.py"
+source = (
+    "def main(ctx, payload):\n"
+    "    return {'size': len(payload), 'tail': payload[-16:]}\n"
+)
+code_sha = archive_sha256(archive.build([TreeEntry(script, source.encode(), False)]))
+payload = "x" * (1024 * 1024 + 17) + "file-input-tail!"
+lease = {
+    "apiVersion": "runwhen.com/lease/v1",
+    "leaseId": "synthetic-lease",
+    "taskRun": "synthetic-run",
+    "task": {
+        "ref": "synthetic:file-inputs/check",
+        "plugin": "synthetic",
+        "version": "1.0.0",
+        "skill": "file-inputs",
+        "name": "check",
+        "hash": "sha256:" + "a" * 64,
+        "script": script,
+        "dir": "skills/file-inputs",
+        "readOnly": True,
+        "dryRun": False,
+    },
+    "inputs": {"payload": payload},
+    "settings": {},
+    "runtime": {"name": "universal", "major": 1, "image": "synthetic/runtime", "digest": "sha256:" + "b" * 64},
+    "code": {"inline": {"sha256": code_sha, "files": [{"path": script, "content": source, "executable": False}]}},
+    "credentials": [],
+    "limits": {"timeout": "10s"},
+    "outputs": {"size": {"jsonSchema": {"type": "integer"}}, "tail": {"jsonSchema": {"type": "string"}}},
+}
+assert validate("lease", lease) == [], validate("lease", lease)
+with tempfile.TemporaryDirectory() as scratch:
+    result = run_lease(lease, scope_dir=Path(scratch) / "run")
+assert result["status"] == "ok", result
+assert result["outputs"] == {"size": len(payload), "tail": payload[-16:]}, result
+print("large Python inputs lease ok: full size and tail preserved")
 PY
 
 # The task host the runner starts must still be on PATH.

@@ -31,9 +31,10 @@ and az telemetry are off.
 lock never moves them. One exception: `python-dateutil` is `2.9.0.post0` (the base has 4.0.0)
 because `botocore` requires `< 3`; `pip check` passes for the whole venv. `SDK_VERSION` in the
 Dockerfile checks the package version in `runtime.yaml` `tools.runwhen-capability`. `SDK_REF`
-pins the installed SDK to `8b8be8618125669c537d0d26f886cd6b9c2f4d02`, replacing the base's SDK
+pins the installed SDK to `0729f8d525879997faca296316fba781555598d9`, replacing the base's SDK
 without resolving its dependencies. Build and smoke checks verify pip's recorded git commit;
-smoke also verifies the dependency-aware validate/compile APIs. A package version of `0.7.0`
+smoke also verifies the dependency-aware validate/compile APIs and executes a Python task with
+more than 1 MiB of inputs through the private file transport. A package version of `0.7.0`
 alone cannot distinguish these unreleased SDK changes.
 
 ## Public git access, conversation tasks and publication

@@ -7,7 +7,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 DIR = ROOT / "runtimes" / "universal"
-SDK_REF = "8b8be8618125669c537d0d26f886cd6b9c2f4d02"
+SDK_REF = "0729f8d525879997faca296316fba781555598d9"
 
 
 def test_runtime_installs_the_credential_free_sdk_at_an_immutable_commit():
@@ -52,6 +52,17 @@ def test_runtime_smoke_executes_review_metadata_abi_and_child_runner():
     smoke = (DIR / "smoke.sh").read_text()
     block = (
         smoke.split("# The conversation ABI must work", 1)[1]
+        .split("python3 - <<'PY'\n", 1)[1]
+        .split("\nPY", 1)[0]
+    )
+    exec(compile(block, str(DIR / "smoke.sh"), "exec"), {"__name__": "__main__"})  # noqa: S102 -- execute only the repository-owned smoke block
+
+
+def test_runtime_smoke_executes_large_python_inputs_without_truncation():
+    pytest.importorskip("runwhen_capability", reason="metadata-only runtime job has no SDK")
+    smoke = (DIR / "smoke.sh").read_text()
+    block = (
+        smoke.split("# Large Python task inputs must use the file transport.", 1)[1]
         .split("python3 - <<'PY'\n", 1)[1]
         .split("\nPY", 1)[0]
     )
