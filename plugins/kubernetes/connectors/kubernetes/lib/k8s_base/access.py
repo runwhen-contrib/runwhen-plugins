@@ -211,7 +211,14 @@ def is_named_namespace_get(check):
 
 
 def verdict_for(
-    checks, cluster, per_namespace, namespaces, complete, why_incomplete="", scopes=None
+    checks,
+    cluster,
+    per_namespace,
+    namespaces,
+    complete,
+    why_incomplete="",
+    scopes=None,
+    known_list=False,
 ):
     """(verdict, scope, evidence) for a rule from its expansions.
 
@@ -220,7 +227,8 @@ def verdict_for(
     {ns: {check: True|False|None}}. namespaces: the namespaces to look in. complete: whether every
     one was probed; a rule not granted anywhere is `denied` only then, else `unverified`.
     scopes: {check: CLUSTER | NAMESPACED | None}; a cluster-scoped expansion refused cluster-wide
-    makes the rule denied (no namespace can grant it), an unknown one cannot be `partial`."""
+    makes the rule denied (no namespace can grant it), an unknown one cannot be `partial`.
+    known_list: all grants in a complete known list are `granted`, with namespace scope."""
     scopes = scopes or {}
     if all(cluster[c][0] is True for c in checks):
         return "granted", None, _trim(f"allowed cluster-wide: {cluster[checks[0]][1]}")
@@ -276,7 +284,12 @@ def verdict_for(
         if len(scope) > MAX_SCOPE:
             evidence += f"; scope cut to the first {MAX_SCOPE} of {len(scope)}"
             scope = scope[:MAX_SCOPE]
-        return "partial", scope, _trim(evidence)
+        verdict = (
+            "granted"
+            if known_list and complete and not unknown and len(scope) == len(namespaces)
+            else "partial"
+        )
+        return verdict, scope, _trim(evidence)
     if unknown or not complete:
         return (
             "unverified",

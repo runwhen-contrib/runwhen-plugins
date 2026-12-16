@@ -16,9 +16,12 @@ def _bounded(settings, name, low, high):
     return value
 
 
-def main(ctx, rules, namespaces=()):
+def main(ctx, rules, namespaces=(), namespaces_truncated=False):
     max_reviews = _bounded(ctx.settings, "max_reviews", 1, 20000)
     max_namespaces = _bounded(ctx.settings, "max_namespaces", 1, 5000)
     return {
-        "access": check(ctx, list(rules), list(namespaces), max_reviews, max_namespaces),
+        "access": check(
+            ctx, list(rules), list(namespaces), max_reviews, max_namespaces,
+            namespaces_truncated=namespaces_truncated,
+        ),
     }
