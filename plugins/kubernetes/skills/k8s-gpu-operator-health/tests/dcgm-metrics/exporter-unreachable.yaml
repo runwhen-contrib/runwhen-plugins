@@ -1,0 +1,134 @@
+# Hand-written from the Kubernetes API's documented error responses (kubernetes.io/docs/reference/
+# access-authn-authz/rbac and kubectl's error output); no live system produced this failure.
+# The API server cannot reach the exporter pod (the SUT serves no pod proxy at all).
+# The calls before the failing one are copied from the recorded fixture dcgm-metrics/healthy.yaml, so argv matches.
+resource: kubernetes/connections/sut-215/nodes/osl1-r07-gpu03
+now: '2026-12-14T23:33:00.543Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - gpu-operator
+  - get
+  - daemonsets.apps
+  - nvidia-dcgm-exporter
+  - -o
+  - jsonpath={"@\n"}{"s:kind="}{.kind}{"\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.selector="}{.spec.selector}{"\n"}{"j:status="}{.status}{"\n"}{range
+    .spec.template.spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:kind=DaemonSet
+
+    s:metadata.name=nvidia-dcgm-exporter
+
+    s:metadata.namespace=gpu-operator
+
+    s:metadata.uid=c4f2d9b4-bf62-042a-c13d-74a2c1632ee2
+
+    j:metadata.labels={"app":"nvidia-dcgm-exporter"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=
+
+    j:spec.selector={"matchLabels":{"app":"nvidia-dcgm-exporter"}}
+
+    j:status={"currentNumberScheduled":4,"desiredNumberScheduled":4,"numberAvailable":4,"numberMisscheduled":0,"numberReady":4,"observedGeneration":1,"updatedNumberScheduled":4}
+
+    c:nvidia-dcgm-exporter|nvcr.io/nvidia/k8s/dcgm-exporter:4.9.0-4.7.0-ubuntu24.04|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - gpu-operator
+  - get
+  - pods
+  - -l
+  - app=nvidia-dcgm-exporter
+  - --field-selector
+  - spec.nodeName=osl1-r07-gpu03
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"s:metadata.creationTimestamp="}{.metadata.creationTimestamp}{"\n"}{"s:metadata.deletionTimestamp="}{.metadata.deletionTimestamp}{"\n"}{"s:spec.nodeName="}{.spec.nodeName}{"\n"}{"s:status.phase="}{.status.phase}{"\n"}{"s:status.reason="}{.status.reason}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:status.conditions="}{.status.conditions}{"\n"}{"j:status.containerStatuses="}{.status.containerStatuses}{"\n"}{range
+    .spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=nvidia-dcgm-exporter-nbg4t
+
+    s:metadata.namespace=gpu-operator
+
+    s:metadata.uid=a1c1ea07-1ec9-13bb-3b04-7422ea2bc068
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:07Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu03
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"nvidia-dcgm-exporter","controller-revision-hash":"5bkls8px77","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"nvidia-dcgm-exporter","uid":"c4f2d9b4-bf62-042a-c13d-74a2c1632ee2"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:07Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:07Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:07Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:07Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:07Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://210fb8e44023c23b313195e6803b93679c75c0f25693c43641d0504bb6aac6f0","image":"nvcr.io/nvidia/k8s/dcgm-exporter:4.9.0-4.7.0-ubuntu24.04","imageID":"nvcr.io/nvidia/k8s/dcgm-exporter@sha256:e2877b8947e4b4772f1085eb697d2e9f12029d88e39e5a21e2295f36270bcfac","lastState":{},"name":"nvidia-dcgm-exporter","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:15Z"}}}]
+
+    c:nvidia-dcgm-exporter|nvcr.io/nvidia/k8s/dcgm-exporter:4.9.0-4.7.0-ubuntu24.04|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - nodes
+  - osl1-r07-gpu03
+  - -o
+  - jsonpath={"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:spec.taints="}{.spec.taints}{"\n"}{"j:spec.unschedulable="}{.spec.unschedulable}{"\n"}{"j:status.capacity="}{.status.capacity}{"\n"}{"j:status.allocatable="}{.status.allocatable}{"\n"}{"j:status.conditions="}{.status.conditions}{"\n"}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=osl1-r07-gpu03
+
+    j:metadata.labels={"feature.node.kubernetes.io/pci-10de.present":"true","feature.node.kubernetes.io/pci-15b3.present":"true","kubernetes.io/arch":"amd64","kubernetes.io/hostname":"osl1-r07-gpu03","kubernetes.io/os":"linux","network.nvidia.com/operator.mofed.wait":"false","node-role.kubernetes.io/worker":"","node.kubernetes.io/instance-type":"Supermicro
+    SYS-A21GE-NBRT (HGX B200 8-GPU)","nordlys.ai/dpu":"osl1-r07-gpu03-bf3","nordlys.ai/pool":"serverless","nordlys.ai/rack":"osl1-r07","nvidia.com/cuda.driver.major":"595","nvidia.com/cuda.driver.minor":"91","nvidia.com/cuda.driver.rev":"07","nvidia.com/cuda.runtime.major":"13","nvidia.com/cuda.runtime.minor":"1","nvidia.com/gpu.count":"8","nvidia.com/gpu.deploy.dcgm-exporter":"true","nvidia.com/gpu.deploy.driver":"true","nvidia.com/gpu.family":"blackwell","nvidia.com/gpu.machine":"SYS-A21GE-NBRT","nvidia.com/gpu.memory":"183359","nvidia.com/gpu.present":"true","nvidia.com/gpu.product":"NVIDIA-B200","nvidia.com/mig.capable":"true","nvidia.com/mig.config":"all-disabled","topology.kubernetes.io/region":"osl1","topology.kubernetes.io/zone":"osl1-r07"}
+
+    j:spec.taints=
+
+    j:spec.unschedulable=
+
+    j:status.capacity={"cpu":"224","ephemeral-storage":"98831908Ki","hugepages-1Gi":"0","hugepages-2Mi":"0","memory":"2113626472Ki","nvidia.com/gpu":"8","pods":"110","rdma/rdma_shared_device_ib":"63"}
+
+    j:status.allocatable={"cpu":"223930m","ephemeral-storage":"47060071478","hugepages-1Gi":"0","hugepages-2Mi":"0","memory":"2113626472Ki","nvidia.com/gpu":"8","pods":"110","rdma/rdma_shared_device_ib":"63"}
+
+    j:status.conditions=[{"lastHeartbeatTime":"2026-12-14T23:32:30Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient memory available","reason":"KubeletHasSufficientMemory","status":"False","type":"MemoryPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:52Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has no disk pressure","reason":"KubeletHasNoDiskPressure","status":"False","type":"DiskPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:25Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient PID available","reason":"KubeletHasSufficientPID","status":"False","type":"PIDPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:29Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    is posting ready status","reason":"KubeletReady","status":"True","type":"Ready"}]
+
+    '
+  stderr: ''
+- type: k8s-proxy-get
+  request:
+    namespace: gpu-operator
+    kind: pods
+    name: nvidia-dcgm-exporter-nbg4t
+    port: 9400
+    path: /metrics
+    scheme: http
+  error:
+    code: unreachable
+    message: 'the API server could not reach the backend: error trying to reach service: dial tcp 10.8.216.229:9400: connect:
+      connection refused'
+    scope: gpu-operator/pods/nvidia-dcgm-exporter-nbg4t:9400
+expect:
+  status: failed
+  errorCodes:
+  - unreachable

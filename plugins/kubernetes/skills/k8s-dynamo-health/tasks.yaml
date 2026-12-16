@@ -1,0 +1,117 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: kubernetes/kubeconfig
+  timeout: 60s
+settings:
+  maxItems:
+    type: integer
+    default: 200
+    min: 1
+    max: 5000
+    description: Most entries any list output returns (most relevant first); counts are taken before the cut
+  gpuResource:
+    type: string
+    default: nvidia.com/gpu
+    description: The extended resource GPUs are requested as
+  natsStatefulSet:
+    type: string
+    default: dynamo-system/dynamo-platform-nats
+    description: "<namespace>/<name> of the Dynamo platform's NATS StatefulSet that graph-status reports (its Service has the same name); empty: not reported"
+  maxPods:
+    type: integer
+    default: 20
+    min: 1
+    max: 200
+    description: Most pods error-logs reads (not ready and most restarted first); the rest are counted, not read
+  patterns:
+    type: object
+    schema: { type: object, additionalProperties: { type: string, maxLength: 200 }, maxProperties: 20 }
+    default:
+      nats_auth: 'authorization violation|authentication error|nats: .*(auth|permissions violation)'
+      nats_connection: 'nats: (no servers available|connection closed|timeout|stale connection)|nats.*(disconnected|reconnect)'
+      kv_events: 'kv event stream disconnected|prefix index is stale|kv[ _-]?events?.*(lag|stale|missed)'
+      cuda: 'cuda error|cudaerror|unspecified launch failure|cuda out of memory|\bxid\b'
+      nccl: '\bnccl (warn|error)|ncclsystemerror|ncclunhandledcudaerror|ncclinternalerror'
+      nixl: 'nixl.*(slow|error|fail|timeout)|\bucx\b.*(error|retr)|ucx_retries'
+      engine: 'engine core initialization failed|worker exited|enginedeaderror|failed to (load|initialize) (the )?model'
+      overload: 'busy threshold exceeded|rejecting request|too many requests|status[=:" ]+503\b|\b503 service unavailable'
+      oom: 'out ?of ?memory|oomkilled|outofmemoryerror'
+    description: Category name to regular expression (snake_case names; at most 20 of 200 characters; case-insensitive, first 8192 characters of a line) that error-logs counts per workload
+tasks:
+  - name: graph-status
+    title: Dynamo graph status
+    description: >-
+      Every DynamoGraphDeployment in the namespace (or the one named): its state and Ready
+      condition, backend, and per component (frontend, planner, prefill and decode workers) the
+      DynamoComponentDeployment's desired replicas, GPUs per replica and Available condition, its
+      Deployment's ready and unavailable counts, and each pod's node, readiness, restarts, waiting
+      reason (CrashLoopBackOff), last termination (reason, exit code) and why it is not scheduled
+      (Insufficient nvidia.com/gpu). Also the Dynamo platform's NATS StatefulSet (the
+      natsStatefulSet setting): replicas, pods and the Service's ready endpoints. Components with
+      a problem come first. Reads no env, no Secrets.
+    script: scripts/graph_status.py
+    tags: [dynamo, inference, llm, gpu, nats]
+    readOnly: true
+    permissions:
+      - { apiGroups: [nvidia.com], resources: [dynamographdeployments, dynamocomponentdeployments], verbs: [list] }
+      - { apiGroups: [apps], resources: [deployments], verbs: [list] }
+      - { apiGroups: [apps], resources: [statefulsets], verbs: [get] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [discovery.k8s.io], resources: [endpointslices], verbs: [list] }
+    inputs:
+      name: { type: string, default: "", description: "Only the DynamoGraphDeployment with this name" }
+    outputs:
+      graphs: { schema: ./schemas/graphs.v1.json, description: "Each graph: state, Ready, components with replicas, GPUs, availability and pods" }
+      nats: { schema: ./schemas/nats.v1.json, description: "The platform NATS StatefulSet, its pods and Service endpoints; null when not configured" }
+      counts: { schema: ./schemas/graph-counts.v1.json, description: "Graphs, not ready, components short of replicas, pods pending or crash-looping" }
+
+  - name: nim-status
+    title: NIM service status
+    description: >-
+      Every NIMService in the namespace (or the one named): its state, Ready and Failed
+      conditions, image, model name and cluster endpoint, desired and available replicas, GPUs per
+      replica and node selector; the NIMCache it uses (state, NIM_CACHE_READY, PVC, profiles); and
+      its Deployment's and pods' readiness, restarts, waiting reason and scheduling. Services that
+      are not Ready come first. Reads no env, no Secrets.
+    script: scripts/nim_status.py
+    tags: [nim, inference, llm, gpu]
+    readOnly: true
+    permissions:
+      - { apiGroups: [apps.nvidia.com], resources: [nimservices, nimcaches], verbs: [list] }
+      - { apiGroups: [apps], resources: [deployments], verbs: [list] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+    inputs:
+      name: { type: string, default: "", description: "Only the NIMService with this name" }
+    outputs:
+      services: { schema: ./schemas/nim-services.v1.json, description: "Each NIMService: state, conditions, model, replicas, GPUs, cache and pods" }
+      counts: { schema: ./schemas/nim-counts.v1.json, description: "Services, not Ready, failed, caches not ready, pods, GPUs requested" }
+
+  - name: error-logs
+    title: Inference error patterns in logs
+    description: >-
+      Reads the last tailLines lines of every container of the pods of every Deployment and
+      StatefulSet in the namespace (or of workload), plus the previous run's log of a container
+      that restarted, and counts per workload the lines matching each category of the patterns
+      setting: NATS authorization and connection errors, a KV-event stream gone stale, CUDA, NCCL
+      and NIXL/UCX errors, an engine that failed to start, load shedding (503, busy threshold) and
+      out-of-memory, with the pods and the newest matching line (credentials redacted) and when it
+      was logged. Not-ready and restarting pods are read first, at most maxPods. Use it on the
+      graph's namespace for its workers and frontends, or on the platform namespace with
+      workload statefulset/dynamo-platform-nats for the NATS servers.
+    script: scripts/error_logs.py
+    timeout: 120s
+    tags: [dynamo, nim, nats, logs, cuda, nixl]
+    readOnly: true
+    permissions:
+      - { apiGroups: [apps], resources: [deployments, statefulsets, daemonsets], verbs: [get, list] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/log], verbs: [get] }
+    inputs:
+      workload: { type: string, default: "", description: "deployment/<name>, statefulset/<name> or daemonset/<name>; empty: every Deployment and StatefulSet in the namespace" }
+      tailLines: { type: integer, default: 500, min: 1, max: 5000, description: "Lines read from the end of each container's log" }
+      previous: { type: boolean, default: true, description: "Also read the previous run of a container that restarted (where a crash's cause is logged)" }
+    outputs:
+      matches: { schema: ./schemas/log-matches.v1.json, description: "Per workload and category: matching lines, pods and the newest match" }
+      streams: { schema: ./schemas/log-streams.v1.json, description: "Each log read: lines, matches, or why it was unavailable" }
+      counts: { schema: ./schemas/log-counts.v1.json, description: "Workloads, pods, pods read, streams, lines and matches" }

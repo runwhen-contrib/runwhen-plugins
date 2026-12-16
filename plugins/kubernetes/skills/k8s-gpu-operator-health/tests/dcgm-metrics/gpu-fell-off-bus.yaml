@@ -1,0 +1,524 @@
+# kubectl calls recorded from rw-sut topology 215 (`rwtask test --record`); the k8s-proxy-get
+# response is HAND-WRITTEN: rw-sut serves no pod proxy (/api/v1/.../pods/<pod>:9400/proxy/metrics,
+# todo filed), so the body follows dcgm-exporter 4.x's documented exposition format
+# (github.com/NVIDIA/dcgm-exporter README sample and etc/default-counters.csv), with the GPU UUIDs and
+# bus ids nvidia-smi reported on this node and the scenario's values.
+resource: kubernetes/connections/sut-215/nodes/osl1-r07-gpu03
+now: '2026-12-14T23:33:02.608Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - gpu-operator
+  - get
+  - daemonsets.apps
+  - nvidia-dcgm-exporter
+  - -o
+  - jsonpath={"@\n"}{"s:kind="}{.kind}{"\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.selector="}{.spec.selector}{"\n"}{"j:status="}{.status}{"\n"}{range
+    .spec.template.spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:kind=DaemonSet
+
+    s:metadata.name=nvidia-dcgm-exporter
+
+    s:metadata.namespace=gpu-operator
+
+    s:metadata.uid=c4f2d9b4-bf62-042a-c13d-74a2c1632ee2
+
+    j:metadata.labels={"app":"nvidia-dcgm-exporter"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=
+
+    j:spec.selector={"matchLabels":{"app":"nvidia-dcgm-exporter"}}
+
+    j:status={"currentNumberScheduled":4,"desiredNumberScheduled":4,"numberAvailable":4,"numberMisscheduled":0,"numberReady":4,"observedGeneration":1,"updatedNumberScheduled":4}
+
+    c:nvidia-dcgm-exporter|nvcr.io/nvidia/k8s/dcgm-exporter:4.9.0-4.7.0-ubuntu24.04|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - gpu-operator
+  - get
+  - pods
+  - -l
+  - app=nvidia-dcgm-exporter
+  - --field-selector
+  - spec.nodeName=osl1-r07-gpu03
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"s:metadata.creationTimestamp="}{.metadata.creationTimestamp}{"\n"}{"s:metadata.deletionTimestamp="}{.metadata.deletionTimestamp}{"\n"}{"s:spec.nodeName="}{.spec.nodeName}{"\n"}{"s:status.phase="}{.status.phase}{"\n"}{"s:status.reason="}{.status.reason}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:status.conditions="}{.status.conditions}{"\n"}{"j:status.containerStatuses="}{.status.containerStatuses}{"\n"}{range
+    .spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=nvidia-dcgm-exporter-nbg4t
+
+    s:metadata.namespace=gpu-operator
+
+    s:metadata.uid=a1c1ea07-1ec9-13bb-3b04-7422ea2bc068
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:07Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu03
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"nvidia-dcgm-exporter","controller-revision-hash":"5bkls8px77","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"nvidia-dcgm-exporter","uid":"c4f2d9b4-bf62-042a-c13d-74a2c1632ee2"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:07Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:07Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:07Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:07Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:07Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://210fb8e44023c23b313195e6803b93679c75c0f25693c43641d0504bb6aac6f0","image":"nvcr.io/nvidia/k8s/dcgm-exporter:4.9.0-4.7.0-ubuntu24.04","imageID":"nvcr.io/nvidia/k8s/dcgm-exporter@sha256:e2877b8947e4b4772f1085eb697d2e9f12029d88e39e5a21e2295f36270bcfac","lastState":{},"name":"nvidia-dcgm-exporter","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:15Z"}}}]
+
+    c:nvidia-dcgm-exporter|nvcr.io/nvidia/k8s/dcgm-exporter:4.9.0-4.7.0-ubuntu24.04|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - nodes
+  - osl1-r07-gpu03
+  - -o
+  - jsonpath={"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:spec.taints="}{.spec.taints}{"\n"}{"j:spec.unschedulable="}{.spec.unschedulable}{"\n"}{"j:status.capacity="}{.status.capacity}{"\n"}{"j:status.allocatable="}{.status.allocatable}{"\n"}{"j:status.conditions="}{.status.conditions}{"\n"}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=osl1-r07-gpu03
+
+    j:metadata.labels={"feature.node.kubernetes.io/pci-10de.present":"true","feature.node.kubernetes.io/pci-15b3.present":"true","kubernetes.io/arch":"amd64","kubernetes.io/hostname":"osl1-r07-gpu03","kubernetes.io/os":"linux","network.nvidia.com/operator.mofed.wait":"false","node-role.kubernetes.io/worker":"","node.kubernetes.io/instance-type":"Supermicro
+    SYS-A21GE-NBRT (HGX B200 8-GPU)","nordlys.ai/dpu":"osl1-r07-gpu03-bf3","nordlys.ai/pool":"serverless","nordlys.ai/rack":"osl1-r07","nvidia.com/cuda.driver.major":"595","nvidia.com/cuda.driver.minor":"91","nvidia.com/cuda.driver.rev":"07","nvidia.com/cuda.runtime.major":"13","nvidia.com/cuda.runtime.minor":"1","nvidia.com/gpu.count":"8","nvidia.com/gpu.deploy.dcgm-exporter":"true","nvidia.com/gpu.deploy.driver":"true","nvidia.com/gpu.family":"blackwell","nvidia.com/gpu.machine":"SYS-A21GE-NBRT","nvidia.com/gpu.memory":"183359","nvidia.com/gpu.present":"true","nvidia.com/gpu.product":"NVIDIA-B200","nvidia.com/mig.capable":"true","nvidia.com/mig.config":"all-disabled","topology.kubernetes.io/region":"osl1","topology.kubernetes.io/zone":"osl1-r07"}
+
+    j:spec.taints=
+
+    j:spec.unschedulable=
+
+    j:status.capacity={"cpu":"224","ephemeral-storage":"98831908Ki","hugepages-1Gi":"0","hugepages-2Mi":"0","memory":"2113626472Ki","nvidia.com/gpu":"8","pods":"110","rdma/rdma_shared_device_ib":"63"}
+
+    j:status.allocatable={"cpu":"223930m","ephemeral-storage":"47060071478","hugepages-1Gi":"0","hugepages-2Mi":"0","memory":"2113626472Ki","nvidia.com/gpu":"7","pods":"110","rdma/rdma_shared_device_ib":"63"}
+
+    j:status.conditions=[{"lastHeartbeatTime":"2026-12-14T23:32:32Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient memory available","reason":"KubeletHasSufficientMemory","status":"False","type":"MemoryPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:54Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has no disk pressure","reason":"KubeletHasNoDiskPressure","status":"False","type":"DiskPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:27Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient PID available","reason":"KubeletHasSufficientPID","status":"False","type":"PIDPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:31Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    is posting ready status","reason":"KubeletReady","status":"True","type":"Ready"}]
+
+    '
+  stderr: ''
+- type: k8s-proxy-get
+  request:
+    namespace: gpu-operator
+    kind: pods
+    name: nvidia-dcgm-exporter-nbg4t
+    port: 9400
+    path: /metrics
+    scheme: http
+  response:
+    status: 200
+    headers:
+      content-type: text/plain; version=0.0.4; charset=utf-8
+    body: '# HELP DCGM_FI_DEV_SM_CLOCK SM clock frequency (in MHz).
+
+      # TYPE DCGM_FI_DEV_SM_CLOCK gauge
+
+      DCGM_FI_DEV_SM_CLOCK{gpu="0",UUID="GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40",pci_bus_id="00000000:1B:00.0",device="nvidia0",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 1965
+
+      DCGM_FI_DEV_SM_CLOCK{gpu="2",UUID="GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a",pci_bus_id="00000000:52:00.0",device="nvidia2",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 1965
+
+      DCGM_FI_DEV_SM_CLOCK{gpu="3",UUID="GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed",pci_bus_id="00000000:61:00.0",device="nvidia3",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 1965
+
+      DCGM_FI_DEV_SM_CLOCK{gpu="4",UUID="GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff",pci_bus_id="00000000:9D:00.0",device="nvidia4",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="nv-embedqa-e5-v5",namespace="nim-shared",pod="nv-embedqa-e5-v5-q58nzgrwvv-8srll"}
+      1965
+
+      DCGM_FI_DEV_SM_CLOCK{gpu="5",UUID="GPU-fbf8e91e-0e51-8874-a876-444341ed29c1",pci_bus_id="00000000:C3:00.0",device="nvidia5",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-2-nv-rerankqa-1b-v2",namespace="nim-shared",pod="llama-3-2-nv-rerankqa-1b-v2-pzwnbtgpvj-dxtmk"}
+      1965
+
+      DCGM_FI_DEV_SM_CLOCK{gpu="6",UUID="GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4",pci_bus_id="00000000:D1:00.0",device="nvidia6",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-nemoguard-8b-content-safety",namespace="nim-shared",pod="llama-3-1-nemoguard-8b-content-safety-cvpqvm8x2h-jfqbf"}
+      1965
+
+      DCGM_FI_DEV_SM_CLOCK{gpu="7",UUID="GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f",pci_bus_id="00000000:DF:00.0",device="nvidia7",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-8b-instruct",namespace="nim-shared",pod="llama-3-1-8b-instruct-72ct4h6p6l-g6hmn"}
+      1965
+
+      # HELP DCGM_FI_DEV_GPU_TEMP GPU temperature (in C).
+
+      # TYPE DCGM_FI_DEV_GPU_TEMP gauge
+
+      DCGM_FI_DEV_GPU_TEMP{gpu="0",UUID="GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40",pci_bus_id="00000000:1B:00.0",device="nvidia0",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 50
+
+      DCGM_FI_DEV_GPU_TEMP{gpu="2",UUID="GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a",pci_bus_id="00000000:52:00.0",device="nvidia2",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 52
+
+      DCGM_FI_DEV_GPU_TEMP{gpu="3",UUID="GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed",pci_bus_id="00000000:61:00.0",device="nvidia3",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 53
+
+      DCGM_FI_DEV_GPU_TEMP{gpu="4",UUID="GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff",pci_bus_id="00000000:9D:00.0",device="nvidia4",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="nv-embedqa-e5-v5",namespace="nim-shared",pod="nv-embedqa-e5-v5-q58nzgrwvv-8srll"}
+      54
+
+      DCGM_FI_DEV_GPU_TEMP{gpu="5",UUID="GPU-fbf8e91e-0e51-8874-a876-444341ed29c1",pci_bus_id="00000000:C3:00.0",device="nvidia5",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-2-nv-rerankqa-1b-v2",namespace="nim-shared",pod="llama-3-2-nv-rerankqa-1b-v2-pzwnbtgpvj-dxtmk"}
+      55
+
+      DCGM_FI_DEV_GPU_TEMP{gpu="6",UUID="GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4",pci_bus_id="00000000:D1:00.0",device="nvidia6",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-nemoguard-8b-content-safety",namespace="nim-shared",pod="llama-3-1-nemoguard-8b-content-safety-cvpqvm8x2h-jfqbf"}
+      50
+
+      DCGM_FI_DEV_GPU_TEMP{gpu="7",UUID="GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f",pci_bus_id="00000000:DF:00.0",device="nvidia7",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-8b-instruct",namespace="nim-shared",pod="llama-3-1-8b-instruct-72ct4h6p6l-g6hmn"}
+      51
+
+      # HELP DCGM_FI_DEV_MEMORY_TEMP Memory temperature (in C).
+
+      # TYPE DCGM_FI_DEV_MEMORY_TEMP gauge
+
+      DCGM_FI_DEV_MEMORY_TEMP{gpu="0",UUID="GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40",pci_bus_id="00000000:1B:00.0",device="nvidia0",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 46
+
+      DCGM_FI_DEV_MEMORY_TEMP{gpu="2",UUID="GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a",pci_bus_id="00000000:52:00.0",device="nvidia2",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 48
+
+      DCGM_FI_DEV_MEMORY_TEMP{gpu="3",UUID="GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed",pci_bus_id="00000000:61:00.0",device="nvidia3",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 49
+
+      DCGM_FI_DEV_MEMORY_TEMP{gpu="4",UUID="GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff",pci_bus_id="00000000:9D:00.0",device="nvidia4",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="nv-embedqa-e5-v5",namespace="nim-shared",pod="nv-embedqa-e5-v5-q58nzgrwvv-8srll"}
+      46
+
+      DCGM_FI_DEV_MEMORY_TEMP{gpu="5",UUID="GPU-fbf8e91e-0e51-8874-a876-444341ed29c1",pci_bus_id="00000000:C3:00.0",device="nvidia5",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-2-nv-rerankqa-1b-v2",namespace="nim-shared",pod="llama-3-2-nv-rerankqa-1b-v2-pzwnbtgpvj-dxtmk"}
+      47
+
+      DCGM_FI_DEV_MEMORY_TEMP{gpu="6",UUID="GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4",pci_bus_id="00000000:D1:00.0",device="nvidia6",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-nemoguard-8b-content-safety",namespace="nim-shared",pod="llama-3-1-nemoguard-8b-content-safety-cvpqvm8x2h-jfqbf"}
+      48
+
+      DCGM_FI_DEV_MEMORY_TEMP{gpu="7",UUID="GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f",pci_bus_id="00000000:DF:00.0",device="nvidia7",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-8b-instruct",namespace="nim-shared",pod="llama-3-1-8b-instruct-72ct4h6p6l-g6hmn"}
+      49
+
+      # HELP DCGM_FI_DEV_POWER_USAGE Power draw (in W).
+
+      # TYPE DCGM_FI_DEV_POWER_USAGE gauge
+
+      DCGM_FI_DEV_POWER_USAGE{gpu="0",UUID="GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40",pci_bus_id="00000000:1B:00.0",device="nvidia0",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 138.5
+
+      DCGM_FI_DEV_POWER_USAGE{gpu="2",UUID="GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a",pci_bus_id="00000000:52:00.0",device="nvidia2",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 138.5
+
+      DCGM_FI_DEV_POWER_USAGE{gpu="3",UUID="GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed",pci_bus_id="00000000:61:00.0",device="nvidia3",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 138.5
+
+      DCGM_FI_DEV_POWER_USAGE{gpu="4",UUID="GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff",pci_bus_id="00000000:9D:00.0",device="nvidia4",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="nv-embedqa-e5-v5",namespace="nim-shared",pod="nv-embedqa-e5-v5-q58nzgrwvv-8srll"}
+      386.5
+
+      DCGM_FI_DEV_POWER_USAGE{gpu="5",UUID="GPU-fbf8e91e-0e51-8874-a876-444341ed29c1",pci_bus_id="00000000:C3:00.0",device="nvidia5",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-2-nv-rerankqa-1b-v2",namespace="nim-shared",pod="llama-3-2-nv-rerankqa-1b-v2-pzwnbtgpvj-dxtmk"}
+      243.9
+
+      DCGM_FI_DEV_POWER_USAGE{gpu="6",UUID="GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4",pci_bus_id="00000000:D1:00.0",device="nvidia6",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-nemoguard-8b-content-safety",namespace="nim-shared",pod="llama-3-1-nemoguard-8b-content-safety-cvpqvm8x2h-jfqbf"}
+      330.7
+
+      DCGM_FI_DEV_POWER_USAGE{gpu="7",UUID="GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f",pci_bus_id="00000000:DF:00.0",device="nvidia7",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-8b-instruct",namespace="nim-shared",pod="llama-3-1-8b-instruct-72ct4h6p6l-g6hmn"}
+      436.1
+
+      # HELP DCGM_FI_DEV_PCIE_REPLAY_COUNTER Total number of PCIe retries.
+
+      # TYPE DCGM_FI_DEV_PCIE_REPLAY_COUNTER counter
+
+      DCGM_FI_DEV_PCIE_REPLAY_COUNTER{gpu="0",UUID="GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40",pci_bus_id="00000000:1B:00.0",device="nvidia0",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_PCIE_REPLAY_COUNTER{gpu="2",UUID="GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a",pci_bus_id="00000000:52:00.0",device="nvidia2",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_PCIE_REPLAY_COUNTER{gpu="3",UUID="GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed",pci_bus_id="00000000:61:00.0",device="nvidia3",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_PCIE_REPLAY_COUNTER{gpu="4",UUID="GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff",pci_bus_id="00000000:9D:00.0",device="nvidia4",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="nv-embedqa-e5-v5",namespace="nim-shared",pod="nv-embedqa-e5-v5-q58nzgrwvv-8srll"}
+      0
+
+      DCGM_FI_DEV_PCIE_REPLAY_COUNTER{gpu="5",UUID="GPU-fbf8e91e-0e51-8874-a876-444341ed29c1",pci_bus_id="00000000:C3:00.0",device="nvidia5",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-2-nv-rerankqa-1b-v2",namespace="nim-shared",pod="llama-3-2-nv-rerankqa-1b-v2-pzwnbtgpvj-dxtmk"}
+      0
+
+      DCGM_FI_DEV_PCIE_REPLAY_COUNTER{gpu="6",UUID="GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4",pci_bus_id="00000000:D1:00.0",device="nvidia6",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-nemoguard-8b-content-safety",namespace="nim-shared",pod="llama-3-1-nemoguard-8b-content-safety-cvpqvm8x2h-jfqbf"}
+      0
+
+      DCGM_FI_DEV_PCIE_REPLAY_COUNTER{gpu="7",UUID="GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f",pci_bus_id="00000000:DF:00.0",device="nvidia7",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-8b-instruct",namespace="nim-shared",pod="llama-3-1-8b-instruct-72ct4h6p6l-g6hmn"}
+      0
+
+      # HELP DCGM_FI_DEV_GPU_UTIL GPU utilization (in %).
+
+      # TYPE DCGM_FI_DEV_GPU_UTIL gauge
+
+      DCGM_FI_DEV_GPU_UTIL{gpu="0",UUID="GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40",pci_bus_id="00000000:1B:00.0",device="nvidia0",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_GPU_UTIL{gpu="2",UUID="GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a",pci_bus_id="00000000:52:00.0",device="nvidia2",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_GPU_UTIL{gpu="3",UUID="GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed",pci_bus_id="00000000:61:00.0",device="nvidia3",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_GPU_UTIL{gpu="4",UUID="GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff",pci_bus_id="00000000:9D:00.0",device="nvidia4",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="nv-embedqa-e5-v5",namespace="nim-shared",pod="nv-embedqa-e5-v5-q58nzgrwvv-8srll"}
+      40
+
+      DCGM_FI_DEV_GPU_UTIL{gpu="5",UUID="GPU-fbf8e91e-0e51-8874-a876-444341ed29c1",pci_bus_id="00000000:C3:00.0",device="nvidia5",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-2-nv-rerankqa-1b-v2",namespace="nim-shared",pod="llama-3-2-nv-rerankqa-1b-v2-pzwnbtgpvj-dxtmk"}
+      17
+
+      DCGM_FI_DEV_GPU_UTIL{gpu="6",UUID="GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4",pci_bus_id="00000000:D1:00.0",device="nvidia6",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-nemoguard-8b-content-safety",namespace="nim-shared",pod="llama-3-1-nemoguard-8b-content-safety-cvpqvm8x2h-jfqbf"}
+      31
+
+      DCGM_FI_DEV_GPU_UTIL{gpu="7",UUID="GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f",pci_bus_id="00000000:DF:00.0",device="nvidia7",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-8b-instruct",namespace="nim-shared",pod="llama-3-1-8b-instruct-72ct4h6p6l-g6hmn"}
+      48
+
+      # HELP DCGM_FI_DEV_XID_ERRORS Value of the last XID error encountered.
+
+      # TYPE DCGM_FI_DEV_XID_ERRORS gauge
+
+      DCGM_FI_DEV_XID_ERRORS{gpu="0",UUID="GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40",pci_bus_id="00000000:1B:00.0",device="nvidia0",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_XID_ERRORS{gpu="1",UUID="GPU-0c4c2f7e-8a2b-4d1e-9a7f-3e6b1d2c5a90",pci_bus_id="00000000:43:00.0",device="nvidia1",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 79
+
+      DCGM_FI_DEV_XID_ERRORS{gpu="2",UUID="GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a",pci_bus_id="00000000:52:00.0",device="nvidia2",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_XID_ERRORS{gpu="3",UUID="GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed",pci_bus_id="00000000:61:00.0",device="nvidia3",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_XID_ERRORS{gpu="4",UUID="GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff",pci_bus_id="00000000:9D:00.0",device="nvidia4",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="nv-embedqa-e5-v5",namespace="nim-shared",pod="nv-embedqa-e5-v5-q58nzgrwvv-8srll"}
+      0
+
+      DCGM_FI_DEV_XID_ERRORS{gpu="5",UUID="GPU-fbf8e91e-0e51-8874-a876-444341ed29c1",pci_bus_id="00000000:C3:00.0",device="nvidia5",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-2-nv-rerankqa-1b-v2",namespace="nim-shared",pod="llama-3-2-nv-rerankqa-1b-v2-pzwnbtgpvj-dxtmk"}
+      0
+
+      DCGM_FI_DEV_XID_ERRORS{gpu="6",UUID="GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4",pci_bus_id="00000000:D1:00.0",device="nvidia6",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-nemoguard-8b-content-safety",namespace="nim-shared",pod="llama-3-1-nemoguard-8b-content-safety-cvpqvm8x2h-jfqbf"}
+      0
+
+      DCGM_FI_DEV_XID_ERRORS{gpu="7",UUID="GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f",pci_bus_id="00000000:DF:00.0",device="nvidia7",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-8b-instruct",namespace="nim-shared",pod="llama-3-1-8b-instruct-72ct4h6p6l-g6hmn"}
+      0
+
+      # HELP DCGM_FI_DEV_FB_FREE Framebuffer memory free (in MiB).
+
+      # TYPE DCGM_FI_DEV_FB_FREE gauge
+
+      DCGM_FI_DEV_FB_FREE{gpu="0",UUID="GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40",pci_bus_id="00000000:1B:00.0",device="nvidia0",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 183359
+
+      DCGM_FI_DEV_FB_FREE{gpu="2",UUID="GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a",pci_bus_id="00000000:52:00.0",device="nvidia2",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 183359
+
+      DCGM_FI_DEV_FB_FREE{gpu="3",UUID="GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed",pci_bus_id="00000000:61:00.0",device="nvidia3",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 183359
+
+      DCGM_FI_DEV_FB_FREE{gpu="4",UUID="GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff",pci_bus_id="00000000:9D:00.0",device="nvidia4",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="nv-embedqa-e5-v5",namespace="nim-shared",pod="nv-embedqa-e5-v5-q58nzgrwvv-8srll"}
+      159533
+
+      DCGM_FI_DEV_FB_FREE{gpu="5",UUID="GPU-fbf8e91e-0e51-8874-a876-444341ed29c1",pci_bus_id="00000000:C3:00.0",device="nvidia5",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-2-nv-rerankqa-1b-v2",namespace="nim-shared",pod="llama-3-2-nv-rerankqa-1b-v2-pzwnbtgpvj-dxtmk"}
+      159079
+
+      DCGM_FI_DEV_FB_FREE{gpu="6",UUID="GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4",pci_bus_id="00000000:D1:00.0",device="nvidia6",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-nemoguard-8b-content-safety",namespace="nim-shared",pod="llama-3-1-nemoguard-8b-content-safety-cvpqvm8x2h-jfqbf"}
+      122154
+
+      DCGM_FI_DEV_FB_FREE{gpu="7",UUID="GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f",pci_bus_id="00000000:DF:00.0",device="nvidia7",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-8b-instruct",namespace="nim-shared",pod="llama-3-1-8b-instruct-72ct4h6p6l-g6hmn"}
+      122354
+
+      # HELP DCGM_FI_DEV_FB_USED Framebuffer memory used (in MiB).
+
+      # TYPE DCGM_FI_DEV_FB_USED gauge
+
+      DCGM_FI_DEV_FB_USED{gpu="0",UUID="GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40",pci_bus_id="00000000:1B:00.0",device="nvidia0",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_FB_USED{gpu="2",UUID="GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a",pci_bus_id="00000000:52:00.0",device="nvidia2",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_FB_USED{gpu="3",UUID="GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed",pci_bus_id="00000000:61:00.0",device="nvidia3",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_FB_USED{gpu="4",UUID="GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff",pci_bus_id="00000000:9D:00.0",device="nvidia4",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="nv-embedqa-e5-v5",namespace="nim-shared",pod="nv-embedqa-e5-v5-q58nzgrwvv-8srll"}
+      23826
+
+      DCGM_FI_DEV_FB_USED{gpu="5",UUID="GPU-fbf8e91e-0e51-8874-a876-444341ed29c1",pci_bus_id="00000000:C3:00.0",device="nvidia5",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-2-nv-rerankqa-1b-v2",namespace="nim-shared",pod="llama-3-2-nv-rerankqa-1b-v2-pzwnbtgpvj-dxtmk"}
+      24280
+
+      DCGM_FI_DEV_FB_USED{gpu="6",UUID="GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4",pci_bus_id="00000000:D1:00.0",device="nvidia6",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-nemoguard-8b-content-safety",namespace="nim-shared",pod="llama-3-1-nemoguard-8b-content-safety-cvpqvm8x2h-jfqbf"}
+      61205
+
+      DCGM_FI_DEV_FB_USED{gpu="7",UUID="GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f",pci_bus_id="00000000:DF:00.0",device="nvidia7",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-8b-instruct",namespace="nim-shared",pod="llama-3-1-8b-instruct-72ct4h6p6l-g6hmn"}
+      61005
+
+      # HELP DCGM_FI_DEV_ECC_SBE_VOL_TOTAL Total number of single-bit volatile ECC errors.
+
+      # TYPE DCGM_FI_DEV_ECC_SBE_VOL_TOTAL counter
+
+      DCGM_FI_DEV_ECC_SBE_VOL_TOTAL{gpu="0",UUID="GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40",pci_bus_id="00000000:1B:00.0",device="nvidia0",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_ECC_SBE_VOL_TOTAL{gpu="2",UUID="GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a",pci_bus_id="00000000:52:00.0",device="nvidia2",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_ECC_SBE_VOL_TOTAL{gpu="3",UUID="GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed",pci_bus_id="00000000:61:00.0",device="nvidia3",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_ECC_SBE_VOL_TOTAL{gpu="4",UUID="GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff",pci_bus_id="00000000:9D:00.0",device="nvidia4",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="nv-embedqa-e5-v5",namespace="nim-shared",pod="nv-embedqa-e5-v5-q58nzgrwvv-8srll"}
+      0
+
+      DCGM_FI_DEV_ECC_SBE_VOL_TOTAL{gpu="5",UUID="GPU-fbf8e91e-0e51-8874-a876-444341ed29c1",pci_bus_id="00000000:C3:00.0",device="nvidia5",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-2-nv-rerankqa-1b-v2",namespace="nim-shared",pod="llama-3-2-nv-rerankqa-1b-v2-pzwnbtgpvj-dxtmk"}
+      0
+
+      DCGM_FI_DEV_ECC_SBE_VOL_TOTAL{gpu="6",UUID="GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4",pci_bus_id="00000000:D1:00.0",device="nvidia6",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-nemoguard-8b-content-safety",namespace="nim-shared",pod="llama-3-1-nemoguard-8b-content-safety-cvpqvm8x2h-jfqbf"}
+      0
+
+      DCGM_FI_DEV_ECC_SBE_VOL_TOTAL{gpu="7",UUID="GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f",pci_bus_id="00000000:DF:00.0",device="nvidia7",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-8b-instruct",namespace="nim-shared",pod="llama-3-1-8b-instruct-72ct4h6p6l-g6hmn"}
+      0
+
+      # HELP DCGM_FI_DEV_ECC_DBE_VOL_TOTAL Total number of double-bit volatile ECC errors.
+
+      # TYPE DCGM_FI_DEV_ECC_DBE_VOL_TOTAL counter
+
+      DCGM_FI_DEV_ECC_DBE_VOL_TOTAL{gpu="0",UUID="GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40",pci_bus_id="00000000:1B:00.0",device="nvidia0",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_ECC_DBE_VOL_TOTAL{gpu="2",UUID="GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a",pci_bus_id="00000000:52:00.0",device="nvidia2",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_ECC_DBE_VOL_TOTAL{gpu="3",UUID="GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed",pci_bus_id="00000000:61:00.0",device="nvidia3",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_ECC_DBE_VOL_TOTAL{gpu="4",UUID="GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff",pci_bus_id="00000000:9D:00.0",device="nvidia4",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="nv-embedqa-e5-v5",namespace="nim-shared",pod="nv-embedqa-e5-v5-q58nzgrwvv-8srll"}
+      0
+
+      DCGM_FI_DEV_ECC_DBE_VOL_TOTAL{gpu="5",UUID="GPU-fbf8e91e-0e51-8874-a876-444341ed29c1",pci_bus_id="00000000:C3:00.0",device="nvidia5",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-2-nv-rerankqa-1b-v2",namespace="nim-shared",pod="llama-3-2-nv-rerankqa-1b-v2-pzwnbtgpvj-dxtmk"}
+      0
+
+      DCGM_FI_DEV_ECC_DBE_VOL_TOTAL{gpu="6",UUID="GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4",pci_bus_id="00000000:D1:00.0",device="nvidia6",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-nemoguard-8b-content-safety",namespace="nim-shared",pod="llama-3-1-nemoguard-8b-content-safety-cvpqvm8x2h-jfqbf"}
+      0
+
+      DCGM_FI_DEV_ECC_DBE_VOL_TOTAL{gpu="7",UUID="GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f",pci_bus_id="00000000:DF:00.0",device="nvidia7",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-8b-instruct",namespace="nim-shared",pod="llama-3-1-8b-instruct-72ct4h6p6l-g6hmn"}
+      0
+
+      # HELP DCGM_FI_DEV_UNCORRECTABLE_REMAPPED_ROWS Number of remapped rows for uncorrectable errors
+
+      # TYPE DCGM_FI_DEV_UNCORRECTABLE_REMAPPED_ROWS counter
+
+      DCGM_FI_DEV_UNCORRECTABLE_REMAPPED_ROWS{gpu="0",UUID="GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40",pci_bus_id="00000000:1B:00.0",device="nvidia0",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_UNCORRECTABLE_REMAPPED_ROWS{gpu="2",UUID="GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a",pci_bus_id="00000000:52:00.0",device="nvidia2",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_UNCORRECTABLE_REMAPPED_ROWS{gpu="3",UUID="GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed",pci_bus_id="00000000:61:00.0",device="nvidia3",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_UNCORRECTABLE_REMAPPED_ROWS{gpu="4",UUID="GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff",pci_bus_id="00000000:9D:00.0",device="nvidia4",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="nv-embedqa-e5-v5",namespace="nim-shared",pod="nv-embedqa-e5-v5-q58nzgrwvv-8srll"}
+      0
+
+      DCGM_FI_DEV_UNCORRECTABLE_REMAPPED_ROWS{gpu="5",UUID="GPU-fbf8e91e-0e51-8874-a876-444341ed29c1",pci_bus_id="00000000:C3:00.0",device="nvidia5",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-2-nv-rerankqa-1b-v2",namespace="nim-shared",pod="llama-3-2-nv-rerankqa-1b-v2-pzwnbtgpvj-dxtmk"}
+      0
+
+      DCGM_FI_DEV_UNCORRECTABLE_REMAPPED_ROWS{gpu="6",UUID="GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4",pci_bus_id="00000000:D1:00.0",device="nvidia6",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-nemoguard-8b-content-safety",namespace="nim-shared",pod="llama-3-1-nemoguard-8b-content-safety-cvpqvm8x2h-jfqbf"}
+      0
+
+      DCGM_FI_DEV_UNCORRECTABLE_REMAPPED_ROWS{gpu="7",UUID="GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f",pci_bus_id="00000000:DF:00.0",device="nvidia7",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-8b-instruct",namespace="nim-shared",pod="llama-3-1-8b-instruct-72ct4h6p6l-g6hmn"}
+      0
+
+      # HELP DCGM_FI_DEV_ROW_REMAP_FAILURE Whether remapping of rows has failed
+
+      # TYPE DCGM_FI_DEV_ROW_REMAP_FAILURE gauge
+
+      DCGM_FI_DEV_ROW_REMAP_FAILURE{gpu="0",UUID="GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40",pci_bus_id="00000000:1B:00.0",device="nvidia0",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_ROW_REMAP_FAILURE{gpu="2",UUID="GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a",pci_bus_id="00000000:52:00.0",device="nvidia2",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_ROW_REMAP_FAILURE{gpu="3",UUID="GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed",pci_bus_id="00000000:61:00.0",device="nvidia3",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07"} 0
+
+      DCGM_FI_DEV_ROW_REMAP_FAILURE{gpu="4",UUID="GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff",pci_bus_id="00000000:9D:00.0",device="nvidia4",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="nv-embedqa-e5-v5",namespace="nim-shared",pod="nv-embedqa-e5-v5-q58nzgrwvv-8srll"}
+      0
+
+      DCGM_FI_DEV_ROW_REMAP_FAILURE{gpu="5",UUID="GPU-fbf8e91e-0e51-8874-a876-444341ed29c1",pci_bus_id="00000000:C3:00.0",device="nvidia5",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-2-nv-rerankqa-1b-v2",namespace="nim-shared",pod="llama-3-2-nv-rerankqa-1b-v2-pzwnbtgpvj-dxtmk"}
+      0
+
+      DCGM_FI_DEV_ROW_REMAP_FAILURE{gpu="6",UUID="GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4",pci_bus_id="00000000:D1:00.0",device="nvidia6",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-nemoguard-8b-content-safety",namespace="nim-shared",pod="llama-3-1-nemoguard-8b-content-safety-cvpqvm8x2h-jfqbf"}
+      0
+
+      DCGM_FI_DEV_ROW_REMAP_FAILURE{gpu="7",UUID="GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f",pci_bus_id="00000000:DF:00.0",device="nvidia7",modelName="NVIDIA
+      B200",Hostname="osl1-r07-gpu03",DCGM_FI_DRIVER_VERSION="595.91.07",container="llama-3-1-8b-instruct",namespace="nim-shared",pod="llama-3-1-8b-instruct-72ct4h6p6l-g6hmn"}
+      0
+
+      '
+    truncated: false
+    location: null
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    counts:
+      xidNonZero: 1
+    gpus:
+      $containsWhere:
+        gpu: 1
+        xid: 79
+        pciBusId: '00000000:43:00.0'

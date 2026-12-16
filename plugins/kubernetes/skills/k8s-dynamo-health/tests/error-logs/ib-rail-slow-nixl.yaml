@@ -1,0 +1,1777 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-215/namespaces/inference
+inputs:
+  workload: deployment/llama70b-disagg-vllmprefillworker
+now: '2026-12-14T23:37:41.644Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - get
+  - deployments.apps
+  - llama70b-disagg-vllmprefillworker
+  - -o
+  - jsonpath={"@\n"}{"s:kind="}{.kind}{"\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.selector="}{.spec.selector}{"\n"}{"j:status="}{.status}{"\n"}{range
+    .spec.template.spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:kind=Deployment
+
+    s:metadata.name=llama70b-disagg-vllmprefillworker
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=9edb0bfe-a8c0-d6b9-b380-2e16771dc6f9
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmprefillworker"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=1
+
+    j:spec.selector={"matchLabels":{"app":"llama70b-disagg-vllmprefillworker"}}
+
+    j:status={"availableReplicas":1,"conditions":[{"lastTransitionTime":"2026-08-03T09:00:16Z","lastUpdateTime":"2026-08-03T09:00:16Z","message":"Deployment
+    has minimum availability.","reason":"MinimumReplicasAvailable","status":"True","type":"Available"},{"lastTransitionTime":"2026-08-03T09:00:16Z","lastUpdateTime":"2026-08-03T09:00:16Z","message":"ReplicaSet
+    \"llama70b-disagg-vllmprefillworker-mz7hgjbdpz\" has successfully progressed.","reason":"NewReplicaSetAvailable","status":"True","type":"Progressing"}],"observedGeneration":1,"readyReplicas":1,"replicas":1,"updatedReplicas":1}
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - get
+  - pods
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"s:metadata.creationTimestamp="}{.metadata.creationTimestamp}{"\n"}{"s:metadata.deletionTimestamp="}{.metadata.deletionTimestamp}{"\n"}{"s:spec.nodeName="}{.spec.nodeName}{"\n"}{"s:status.phase="}{.status.phase}{"\n"}{"s:status.reason="}{.status.reason}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:status.conditions="}{.status.conditions}{"\n"}{"j:status.containerStatuses="}{.status.containerStatuses}{"\n"}{range
+    .spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=llama70b-disagg-frontend-rs9smgnxhd-69f9v
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=8f82cb83-f12f-6b30-b982-b8ceb62b5114
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:54Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc01
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-frontend","nvidia.com/dynamo-component-type":"frontend","nvidia.com/dynamo-graph-deployment-name":"llama70b-disagg","pod-template-hash":"rs9smgnxhd"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-frontend-rs9smgnxhd","uid":"427126e1-fe58-874f-5232-3a5885e492fb"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://96a4f9266a37be11284051abeaa3c116abfc62d1a9d8efbdc6881151345652c1","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:02Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|
+
+    @
+
+    s:metadata.name=llama70b-disagg-frontend-rs9smgnxhd-kr6nd
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=090dca80-9103-40c2-ac06-ea566d27bc46
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:54Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-frontend","nvidia.com/dynamo-component-type":"frontend","nvidia.com/dynamo-graph-deployment-name":"llama70b-disagg","pod-template-hash":"rs9smgnxhd"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-frontend-rs9smgnxhd","uid":"427126e1-fe58-874f-5232-3a5885e492fb"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:54Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://1b10b044c1093936f69e311c0e1af981601ecf698ff156d27fc2e0d9b618d146","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:02Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|
+
+    @
+
+    s:metadata.name=llama70b-disagg-planner-f5gr2fbq7n-zfbt7
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=b62f87c8-fe6a-8749-4c43-5356a61e36ed
+
+    s:metadata.creationTimestamp=2026-08-03T09:01:17Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-planner","nvidia.com/dynamo-component-type":"planner","pod-template-hash":"f5gr2fbq7n"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-planner-f5gr2fbq7n","uid":"9f1c07ba-fdb1-1510-8be8-265c49e036d7"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:17Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://3218b26eb831982b10129005a3114fbf33cf49512fee04b03d4061c08bb88ec9","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:25Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|
+
+    @
+
+    s:metadata.name=llama70b-disagg-vllmdecodeworker-b92c2crgzm-flc59
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=982acf05-b0fa-2e89-473c-3ea75304abd7
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:29Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmdecodeworker","nvidia.com/dynamo-component-type":"decode","pod-template-hash":"b92c2crgzm"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-vllmdecodeworker-b92c2crgzm","uid":"6e0f2b8d-9f6f-f1e6-250a-2edc639fa075"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://c1f479f95d2dbdfeba6a73d7d632f72a644dd236569debbbe07aa2ba3ce18326","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:37Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    @
+
+    s:metadata.name=llama70b-disagg-vllmdecodeworker-b92c2crgzm-wdbpf
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=84cb8928-1603-fc1f-0eb7-459ae4121533
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:29Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu03
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmdecodeworker","nvidia.com/dynamo-component-type":"decode","pod-template-hash":"b92c2crgzm"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-vllmdecodeworker-b92c2crgzm","uid":"6e0f2b8d-9f6f-f1e6-250a-2edc639fa075"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:29Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://b40c31b1b0035f3fb8325b2e4cf677a344d272ef7c9927207cc01dbc9ca895e2","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:37Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    @
+
+    s:metadata.name=llama70b-disagg-vllmprefillworker-mz7hgjbdpz-52pp7
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=d56078cf-4348-6b0e-0836-e39a1a242d88
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:21Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-disagg-vllmprefillworker","nvidia.com/dynamo-component-type":"prefill","pod-template-hash":"mz7hgjbdpz"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-disagg-vllmprefillworker-mz7hgjbdpz","uid":"8185e4b7-d218-eb8e-d2c2-ea23b228ba31"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:21Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://fcda44aab5314bdd4a0054a6049ce8c55a7b78a8a168967af4292032cc3654ae","image":"nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1","imageID":"nvcr.io/nvidia/ai-dynamo/vllm-runtime@sha256:1f60cc33643117d16599ce8f4153dbbe856db8818bcd9a43b76a386b59ddbdc3","lastState":{},"name":"main","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:29Z"}}}]
+
+    c:main|nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.7.1|{"nvidia.com/gpu":"4","rdma/rdma_shared_device_ib":"1"}
+
+    @
+
+    s:metadata.name=llama70b-epp-s4gwgktftr-m49m9
+
+    s:metadata.namespace=inference
+
+    s:metadata.uid=2e14b35b-9655-d419-2e5a-20f83ce57a12
+
+    s:metadata.creationTimestamp=2026-08-03T09:01:27Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"llama70b-epp","app.kubernetes.io/managed-by":"f5-cne-controller","inference.k8s.f5.com/f5epp":"llama70b","pod-template-hash":"s4gwgktftr"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"ReplicaSet","name":"llama70b-epp-s4gwgktftr","uid":"8bcc926b-8639-2e84-d029-dff2c6a9f209"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:01:27Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://0f5fbbf7bee63b7c53d7ede2b998910473323c6031203efaccb3665391df318a","image":"repo.f5.com/images/f5-epp:v15.1016.2-0.9.79","imageID":"repo.f5.com/images/f5-epp@sha256:fde760053b49b684738c9065b7225533918a732fb8a342d2a6d0c678d56a4c53","lastState":{},"name":"epp","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:01:35Z"}}}]
+
+    c:epp|repo.f5.com/images/f5-epp:v15.1016.2-0.9.79|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - logs
+  - llama70b-disagg-vllmprefillworker-mz7hgjbdpz-52pp7
+  - -c
+  - main
+  - --tail
+  - '500'
+  - --timestamps
+  rc: 0
+  stdout: '2026-12-14T23:20:43.951794000Z 2026-12-14T23:20:43.951794Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks
+    transferred via NIXL blocks=58 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:20:44.816449000Z 2026-12-14T23:20:44.816449Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=37 dst=decode-1 transfer_ms=767 ucx_retries=5
+
+    2026-12-14T23:20:46.290616000Z 2026-12-14T23:20:46.290616Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=86 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:20:48.357379000Z 2026-12-14T23:20:48.357379Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=71 dst=decode-1 transfer_ms=416 ucx_retries=40
+
+    2026-12-14T23:20:50.602156000Z 2026-12-14T23:20:50.602156Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=102 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:20:50.866939000Z 2026-12-14T23:20:50.866939Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=80 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:20:54.846940000Z 2026-12-14T23:20:54.846940Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=21 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:20:55.843736000Z 2026-12-14T23:20:55.843736Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=20 dst=decode-1 transfer_ms=478 ucx_retries=24
+
+    2026-12-14T23:20:56.368575000Z 2026-12-14T23:20:56.368575Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=31 dst=decode-1 transfer_ms=246 ucx_retries=31
+
+    2026-12-14T23:20:57.047298000Z 2026-12-14T23:20:57.047298Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=21 dst=decode-1 transfer_ms=882 ucx_retries=23
+
+    2026-12-14T23:20:57.374704000Z 2026-12-14T23:20:57.374704Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=8 dst=decode-1 transfer_ms=602 ucx_retries=37
+
+    2026-12-14T23:21:01.616626000Z 2026-12-14T23:21:01.616626Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=13 dst=decode-1 transfer_ms=477 ucx_retries=23
+
+    2026-12-14T23:21:02.145686000Z 2026-12-14T23:21:02.145686Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=33 dst=decode-1 transfer_ms=436 ucx_retries=40
+
+    2026-12-14T23:21:04.250320000Z 2026-12-14T23:21:04.250320Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=19 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:21:04.651962000Z 2026-12-14T23:21:04.651962Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=44 dst=decode-1 transfer_ms=636 ucx_retries=15
+
+    2026-12-14T23:21:04.810794000Z 2026-12-14T23:21:04.810794Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=12 dst=decode-1 transfer_ms=864 ucx_retries=11
+
+    2026-12-14T23:21:06.040483000Z 2026-12-14T23:21:06.040483Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=10 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:21:07.314359000Z 2026-12-14T23:21:07.314359Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=52 dst=decode-1 transfer_ms=307 ucx_retries=32
+
+    2026-12-14T23:21:09.306225000Z 2026-12-14T23:21:09.306225Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=11 dst=decode-1 transfer_ms=698 ucx_retries=10
+
+    2026-12-14T23:21:09.989923000Z 2026-12-14T23:21:09.989923Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=15 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:21:10.951672000Z 2026-12-14T23:21:10.951672Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=81 dst=decode-1 transfer_ms=694 ucx_retries=9
+
+    2026-12-14T23:21:12.626772000Z 2026-12-14T23:21:12.626772Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=65 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:21:17.478076000Z 2026-12-14T23:21:17.478076Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=34 dst=decode-1 transfer_ms=249 ucx_retries=37
+
+    2026-12-14T23:21:18.448705000Z 2026-12-14T23:21:18.448705Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=53 dst=decode-1 transfer_ms=251 ucx_retries=24
+
+    2026-12-14T23:21:18.941524000Z 2026-12-14T23:21:18.941524Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=35 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:21:19.486659000Z 2026-12-14T23:21:19.486659Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=25 dst=decode-1 transfer_ms=162 ucx_retries=10
+
+    2026-12-14T23:21:25.914787000Z 2026-12-14T23:21:25.914787Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=35 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:21:29.524160000Z 2026-12-14T23:21:29.524160Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=117 dst=decode-1 transfer_ms=244 ucx_retries=13
+
+    2026-12-14T23:21:30.067831000Z 2026-12-14T23:21:30.067831Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=74 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:21:30.655928000Z 2026-12-14T23:21:30.655928Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=42 dst=decode-1 transfer_ms=172 ucx_retries=28
+
+    2026-12-14T23:21:34.811854000Z 2026-12-14T23:21:34.811854Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=69 dst=decode-1 transfer_ms=893 ucx_retries=8
+
+    2026-12-14T23:21:35.718628000Z 2026-12-14T23:21:35.718628Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=70 dst=decode-1 transfer_ms=305 ucx_retries=38
+
+    2026-12-14T23:21:35.801369000Z 2026-12-14T23:21:35.801369Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=111 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:21:36.142719000Z 2026-12-14T23:21:36.142719Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=44 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:21:37.830372000Z 2026-12-14T23:21:37.830372Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=86 dst=decode-1 transfer_ms=543 ucx_retries=5
+
+    2026-12-14T23:21:39.601112000Z 2026-12-14T23:21:39.601112Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=37 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:21:42.180159000Z 2026-12-14T23:21:42.180159Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=91 dst=decode-1 transfer_ms=340 ucx_retries=36
+
+    2026-12-14T23:21:43.322274000Z 2026-12-14T23:21:43.322274Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=78 dst=decode-1 transfer_ms=225 ucx_retries=23
+
+    2026-12-14T23:21:43.780229000Z 2026-12-14T23:21:43.780229Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=20 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:21:49.848966000Z 2026-12-14T23:21:49.848966Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=53 dst=decode-1 transfer_ms=560 ucx_retries=32
+
+    2026-12-14T23:21:54.505563000Z 2026-12-14T23:21:54.505563Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=13 dst=decode-1 transfer_ms=410 ucx_retries=4
+
+    2026-12-14T23:21:57.150353000Z 2026-12-14T23:21:57.150353Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=90 dst=decode-1 transfer_ms=352 ucx_retries=20
+
+    2026-12-14T23:21:59.297988000Z 2026-12-14T23:21:59.297988Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=36 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:22:01.832887000Z 2026-12-14T23:22:01.832887Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=116 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:22:02.388835000Z 2026-12-14T23:22:02.388835Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=23 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:22:02.781236000Z 2026-12-14T23:22:02.781236Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=117 dst=decode-1 transfer_ms=291 ucx_retries=38
+
+    2026-12-14T23:22:05.515515000Z 2026-12-14T23:22:05.515515Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=11 dst=decode-1 transfer_ms=150 ucx_retries=38
+
+    2026-12-14T23:22:06.266276000Z 2026-12-14T23:22:06.266276Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=31 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:22:06.370103000Z 2026-12-14T23:22:06.370103Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=37 dst=decode-1 transfer_ms=313 ucx_retries=26
+
+    2026-12-14T23:22:08.765511000Z 2026-12-14T23:22:08.765511Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=120 dst=decode-1 transfer_ms=377 ucx_retries=37
+
+    2026-12-14T23:22:09.144443000Z 2026-12-14T23:22:09.144443Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=110 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:22:09.891195000Z 2026-12-14T23:22:09.891195Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=10 dst=decode-1 transfer_ms=436 ucx_retries=17
+
+    2026-12-14T23:22:11.847525000Z 2026-12-14T23:22:11.847525Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=19 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:22:13.797494000Z 2026-12-14T23:22:13.797494Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=106 dst=decode-1 transfer_ms=229 ucx_retries=4
+
+    2026-12-14T23:22:16.778970000Z 2026-12-14T23:22:16.778970Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=106 dst=decode-1 transfer_ms=759 ucx_retries=12
+
+    2026-12-14T23:22:18.425095000Z 2026-12-14T23:22:18.425095Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=10 dst=decode-1 transfer_ms=491 ucx_retries=29
+
+    2026-12-14T23:22:20.350931000Z 2026-12-14T23:22:20.350931Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=69 dst=decode-1 transfer_ms=410 ucx_retries=13
+
+    2026-12-14T23:22:24.268970000Z 2026-12-14T23:22:24.268970Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=18 dst=decode-1 transfer_ms=874 ucx_retries=23
+
+    2026-12-14T23:22:27.236793000Z 2026-12-14T23:22:27.236793Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=39 dst=decode-1 transfer_ms=167 ucx_retries=34
+
+    2026-12-14T23:22:27.802715000Z 2026-12-14T23:22:27.802715Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=28 dst=decode-1 transfer_ms=336 ucx_retries=7
+
+    2026-12-14T23:22:28.901437000Z 2026-12-14T23:22:28.901437Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=57 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:22:31.738745000Z 2026-12-14T23:22:31.738745Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=25 dst=decode-1 transfer_ms=561 ucx_retries=27
+
+    2026-12-14T23:22:33.066499000Z 2026-12-14T23:22:33.066499Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=107 dst=decode-1 transfer_ms=842 ucx_retries=28
+
+    2026-12-14T23:22:35.290430000Z 2026-12-14T23:22:35.290430Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=92 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:22:36.225314000Z 2026-12-14T23:22:36.225314Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=107 dst=decode-1 transfer_ms=354 ucx_retries=36
+
+    2026-12-14T23:22:37.828780000Z 2026-12-14T23:22:37.828780Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=19 dst=decode-1 transfer_ms=152 ucx_retries=5
+
+    2026-12-14T23:22:43.137064000Z 2026-12-14T23:22:43.137064Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=56 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:22:45.595707000Z 2026-12-14T23:22:45.595707Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=10 dst=decode-1 transfer_ms=708 ucx_retries=29
+
+    2026-12-14T23:22:45.800763000Z 2026-12-14T23:22:45.800763Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=120 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:22:49.835466000Z 2026-12-14T23:22:49.835466Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=44 dst=decode-1 transfer_ms=857 ucx_retries=7
+
+    2026-12-14T23:22:49.977376000Z 2026-12-14T23:22:49.977376Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=55 dst=decode-1 transfer_ms=810 ucx_retries=10
+
+    2026-12-14T23:22:52.386216000Z 2026-12-14T23:22:52.386216Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=99 dst=decode-1 transfer_ms=805 ucx_retries=5
+
+    2026-12-14T23:22:54.429579000Z 2026-12-14T23:22:54.429579Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=94 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:22:55.059174000Z 2026-12-14T23:22:55.059174Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=72 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:22:55.687508000Z 2026-12-14T23:22:55.687508Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=82 dst=decode-0 transfer_ms=7
+
+    2026-12-14T23:22:55.803822000Z 2026-12-14T23:22:55.803822Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=73 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:23:00.789115000Z 2026-12-14T23:23:00.789115Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=45 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:23:07.050942000Z 2026-12-14T23:23:07.050942Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=68 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:23:07.427511000Z 2026-12-14T23:23:07.427511Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=42 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:23:07.502697000Z 2026-12-14T23:23:07.502697Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=112 dst=decode-1 transfer_ms=673 ucx_retries=32
+
+    2026-12-14T23:23:09.258429000Z 2026-12-14T23:23:09.258429Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=71 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:23:11.958364000Z 2026-12-14T23:23:11.958364Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=23 dst=decode-1 transfer_ms=509 ucx_retries=3
+
+    2026-12-14T23:23:11.981264000Z 2026-12-14T23:23:11.981264Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=47 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:23:12.623088000Z 2026-12-14T23:23:12.623088Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=115 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:23:13.553981000Z 2026-12-14T23:23:13.553981Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=79 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:23:18.296497000Z 2026-12-14T23:23:18.296497Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=104 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:23:18.805512000Z 2026-12-14T23:23:18.805512Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=66 dst=decode-1 transfer_ms=236 ucx_retries=13
+
+    2026-12-14T23:23:23.156955000Z 2026-12-14T23:23:23.156955Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=20 dst=decode-1 transfer_ms=574 ucx_retries=12
+
+    2026-12-14T23:23:24.368091000Z 2026-12-14T23:23:24.368091Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=75 dst=decode-1 transfer_ms=260 ucx_retries=7
+
+    2026-12-14T23:23:25.087672000Z 2026-12-14T23:23:25.087672Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=26 dst=decode-1 transfer_ms=392 ucx_retries=10
+
+    2026-12-14T23:23:28.509059000Z 2026-12-14T23:23:28.509059Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=47 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:23:28.591236000Z 2026-12-14T23:23:28.591236Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=19 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:23:36.094250000Z 2026-12-14T23:23:36.094250Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=55 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:23:36.813123000Z 2026-12-14T23:23:36.813123Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=91 dst=decode-0 transfer_ms=7
+
+    2026-12-14T23:23:37.097810000Z 2026-12-14T23:23:37.097810Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=93 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:23:38.947008000Z 2026-12-14T23:23:38.947008Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=57 dst=decode-1 transfer_ms=885 ucx_retries=16
+
+    2026-12-14T23:23:39.607871000Z 2026-12-14T23:23:39.607871Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=104 dst=decode-1 transfer_ms=792 ucx_retries=25
+
+    2026-12-14T23:23:42.539655000Z 2026-12-14T23:23:42.539655Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=67 dst=decode-1 transfer_ms=595 ucx_retries=38
+
+    2026-12-14T23:23:44.515570000Z 2026-12-14T23:23:44.515570Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=80 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:23:46.153846000Z 2026-12-14T23:23:46.153846Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=62 dst=decode-1 transfer_ms=389 ucx_retries=9
+
+    2026-12-14T23:23:47.983157000Z 2026-12-14T23:23:47.983157Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=59 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:23:50.216440000Z 2026-12-14T23:23:50.216440Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=114 dst=decode-1 transfer_ms=684 ucx_retries=23
+
+    2026-12-14T23:23:51.539238000Z 2026-12-14T23:23:51.539238Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=57 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:23:52.349024000Z 2026-12-14T23:23:52.349024Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=67 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:23:54.038697000Z 2026-12-14T23:23:54.038697Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=12 dst=decode-1 transfer_ms=307 ucx_retries=26
+
+    2026-12-14T23:24:00.388404000Z 2026-12-14T23:24:00.388404Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=98 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:24:01.598536000Z 2026-12-14T23:24:01.598536Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=115 dst=decode-0 transfer_ms=7
+
+    2026-12-14T23:24:01.625046000Z 2026-12-14T23:24:01.625046Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=38 dst=decode-1 transfer_ms=181 ucx_retries=23
+
+    2026-12-14T23:24:04.029872000Z 2026-12-14T23:24:04.029872Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=52 dst=decode-1 transfer_ms=595 ucx_retries=25
+
+    2026-12-14T23:24:05.570497000Z 2026-12-14T23:24:05.570497Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=114 dst=decode-1 transfer_ms=591 ucx_retries=13
+
+    2026-12-14T23:24:07.651437000Z 2026-12-14T23:24:07.651437Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=20 dst=decode-1 transfer_ms=281 ucx_retries=17
+
+    2026-12-14T23:24:10.941056000Z 2026-12-14T23:24:10.941056Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=92 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:24:11.311792000Z 2026-12-14T23:24:11.311792Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=33 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:24:13.514856000Z 2026-12-14T23:24:13.514856Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=39 dst=decode-1 transfer_ms=885 ucx_retries=20
+
+    2026-12-14T23:24:16.202071000Z 2026-12-14T23:24:16.202071Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=29 dst=decode-1 transfer_ms=215 ucx_retries=24
+
+    2026-12-14T23:24:17.054191000Z 2026-12-14T23:24:17.054191Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=94 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:24:17.762008000Z 2026-12-14T23:24:17.762008Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=103 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:24:20.475345000Z 2026-12-14T23:24:20.475345Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=49 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:24:21.008325000Z 2026-12-14T23:24:21.008325Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=113 dst=decode-1 transfer_ms=463 ucx_retries=21
+
+    2026-12-14T23:24:27.901739000Z 2026-12-14T23:24:27.901739Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=54 dst=decode-1 transfer_ms=744 ucx_retries=25
+
+    2026-12-14T23:24:29.965789000Z 2026-12-14T23:24:29.965789Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=38 dst=decode-1 transfer_ms=171 ucx_retries=25
+
+    2026-12-14T23:24:31.677900000Z 2026-12-14T23:24:31.677900Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=115 dst=decode-1 transfer_ms=309 ucx_retries=38
+
+    2026-12-14T23:24:31.730077000Z 2026-12-14T23:24:31.730077Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=44 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:24:32.240743000Z 2026-12-14T23:24:32.240743Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=54 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:24:34.593078000Z 2026-12-14T23:24:34.593078Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=89 dst=decode-1 transfer_ms=157 ucx_retries=8
+
+    2026-12-14T23:24:35.075707000Z 2026-12-14T23:24:35.075707Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=92 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:24:36.419010000Z 2026-12-14T23:24:36.419010Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=9 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:24:37.583505000Z 2026-12-14T23:24:37.583505Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=16 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:24:40.700842000Z 2026-12-14T23:24:40.700842Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=39 dst=decode-1 transfer_ms=681 ucx_retries=12
+
+    2026-12-14T23:24:43.350830000Z 2026-12-14T23:24:43.350830Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=29 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:24:43.459153000Z 2026-12-14T23:24:43.459153Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=44 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:24:44.682157000Z 2026-12-14T23:24:44.682157Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=49 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:24:46.945339000Z 2026-12-14T23:24:46.945339Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=45 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:24:47.780668000Z 2026-12-14T23:24:47.780668Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=63 dst=decode-1 transfer_ms=488 ucx_retries=18
+
+    2026-12-14T23:24:48.564714000Z 2026-12-14T23:24:48.564714Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=99 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:24:49.992743000Z 2026-12-14T23:24:49.992743Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=81 dst=decode-1 transfer_ms=671 ucx_retries=19
+
+    2026-12-14T23:24:49.997496000Z 2026-12-14T23:24:49.997496Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=97 dst=decode-1 transfer_ms=823 ucx_retries=8
+
+    2026-12-14T23:24:52.742188000Z 2026-12-14T23:24:52.742188Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=76 dst=decode-1 transfer_ms=737 ucx_retries=23
+
+    2026-12-14T23:24:56.613165000Z 2026-12-14T23:24:56.613165Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=8 dst=decode-1 transfer_ms=730 ucx_retries=8
+
+    2026-12-14T23:24:57.646903000Z 2026-12-14T23:24:57.646903Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=53 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:25:00.185364000Z 2026-12-14T23:25:00.185364Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=100 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:25:05.625106000Z 2026-12-14T23:25:05.625106Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=109 dst=decode-1 transfer_ms=571 ucx_retries=12
+
+    2026-12-14T23:25:06.305425000Z 2026-12-14T23:25:06.305425Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=82 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:25:10.752978000Z 2026-12-14T23:25:10.752978Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=98 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:25:12.305109000Z 2026-12-14T23:25:12.305109Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=69 dst=decode-1 transfer_ms=172 ucx_retries=28
+
+    2026-12-14T23:25:17.258995000Z 2026-12-14T23:25:17.258995Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=113 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:25:20.037911000Z 2026-12-14T23:25:20.037911Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=82 dst=decode-1 transfer_ms=457 ucx_retries=40
+
+    2026-12-14T23:25:21.596702000Z 2026-12-14T23:25:21.596702Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=30 dst=decode-0 transfer_ms=7
+
+    2026-12-14T23:25:22.460754000Z 2026-12-14T23:25:22.460754Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=78 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:25:24.623299000Z 2026-12-14T23:25:24.623299Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=56 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:25:25.428232000Z 2026-12-14T23:25:25.428232Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=16 dst=decode-1 transfer_ms=276 ucx_retries=36
+
+    2026-12-14T23:25:36.057603000Z 2026-12-14T23:25:36.057603Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=16 dst=decode-1 transfer_ms=780 ucx_retries=10
+
+    2026-12-14T23:25:36.066033000Z 2026-12-14T23:25:36.066033Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=59 dst=decode-1 transfer_ms=316 ucx_retries=16
+
+    2026-12-14T23:25:38.276290000Z 2026-12-14T23:25:38.276290Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=107 dst=decode-1 transfer_ms=692 ucx_retries=25
+
+    2026-12-14T23:25:38.383033000Z 2026-12-14T23:25:38.383033Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=75 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:25:39.786985000Z 2026-12-14T23:25:39.786985Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=120 dst=decode-1 transfer_ms=735 ucx_retries=17
+
+    2026-12-14T23:25:42.872116000Z 2026-12-14T23:25:42.872116Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=56 dst=decode-1 transfer_ms=859 ucx_retries=6
+
+    2026-12-14T23:25:43.293006000Z 2026-12-14T23:25:43.293006Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=58 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:25:45.876648000Z 2026-12-14T23:25:45.876648Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=57 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:25:47.489266000Z 2026-12-14T23:25:47.489266Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=115 dst=decode-1 transfer_ms=705 ucx_retries=17
+
+    2026-12-14T23:25:47.917340000Z 2026-12-14T23:25:47.917340Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=84 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:25:55.314494000Z 2026-12-14T23:25:55.314494Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=74 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:25:55.541091000Z 2026-12-14T23:25:55.541091Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=11 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:25:56.468612000Z 2026-12-14T23:25:56.468612Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=62 dst=decode-1 transfer_ms=654 ucx_retries=5
+
+    2026-12-14T23:25:57.745311000Z 2026-12-14T23:25:57.745311Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=44 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:25:58.182083000Z 2026-12-14T23:25:58.182083Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=113 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:25:58.959017000Z 2026-12-14T23:25:58.959017Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=59 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:25:59.018170000Z 2026-12-14T23:25:59.018170Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=14 dst=decode-1 transfer_ms=395 ucx_retries=8
+
+    2026-12-14T23:26:05.686251000Z 2026-12-14T23:26:05.686251Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=79 dst=decode-1 transfer_ms=563 ucx_retries=22
+
+    2026-12-14T23:26:12.748201000Z 2026-12-14T23:26:12.748201Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=40 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:26:13.570597000Z 2026-12-14T23:26:13.570597Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=40 dst=decode-1 transfer_ms=598 ucx_retries=4
+
+    2026-12-14T23:26:14.142375000Z 2026-12-14T23:26:14.142375Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=75 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:26:16.225704000Z 2026-12-14T23:26:16.225704Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=78 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:26:18.619314000Z 2026-12-14T23:26:18.619314Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=42 dst=decode-1 transfer_ms=540 ucx_retries=12
+
+    2026-12-14T23:26:21.012537000Z 2026-12-14T23:26:21.012537Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=26 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:26:22.653719000Z 2026-12-14T23:26:22.653719Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=61 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:26:23.089114000Z 2026-12-14T23:26:23.089114Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=27 dst=decode-1 transfer_ms=766 ucx_retries=24
+
+    2026-12-14T23:26:23.954737000Z 2026-12-14T23:26:23.954737Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=83 dst=decode-1 transfer_ms=204 ucx_retries=21
+
+    2026-12-14T23:26:30.365992000Z 2026-12-14T23:26:30.365992Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=75 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:26:32.547872000Z 2026-12-14T23:26:32.547872Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=119 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:26:33.301714000Z 2026-12-14T23:26:33.301714Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=69 dst=decode-1 transfer_ms=260 ucx_retries=8
+
+    2026-12-14T23:26:36.223934000Z 2026-12-14T23:26:36.223934Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=118 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:26:41.732680000Z 2026-12-14T23:26:41.732680Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=37 dst=decode-1 transfer_ms=836 ucx_retries=18
+
+    2026-12-14T23:26:47.057773000Z 2026-12-14T23:26:47.057773Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=42 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:26:47.575224000Z 2026-12-14T23:26:47.575224Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=91 dst=decode-1 transfer_ms=659 ucx_retries=10
+
+    2026-12-14T23:26:52.170672000Z 2026-12-14T23:26:52.170672Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=107 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:26:52.192568000Z 2026-12-14T23:26:52.192568Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=69 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:26:55.766061000Z 2026-12-14T23:26:55.766061Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=120 dst=decode-1 transfer_ms=413 ucx_retries=34
+
+    2026-12-14T23:26:56.470003000Z 2026-12-14T23:26:56.470003Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=45 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:26:57.132186000Z 2026-12-14T23:26:57.132186Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=76 dst=decode-1 transfer_ms=190 ucx_retries=38
+
+    2026-12-14T23:26:58.538957000Z 2026-12-14T23:26:58.538957Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=14 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:27:04.045752000Z 2026-12-14T23:27:04.045752Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=26 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:27:08.192926000Z 2026-12-14T23:27:08.192926Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=97 dst=decode-1 transfer_ms=277 ucx_retries=35
+
+    2026-12-14T23:27:08.699617000Z 2026-12-14T23:27:08.699617Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=81 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:27:10.989018000Z 2026-12-14T23:27:10.989018Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=50 dst=decode-1 transfer_ms=159 ucx_retries=35
+
+    2026-12-14T23:27:12.245669000Z 2026-12-14T23:27:12.245669Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=76 dst=decode-0 transfer_ms=7
+
+    2026-12-14T23:27:12.962056000Z 2026-12-14T23:27:12.962056Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=98 dst=decode-1 transfer_ms=613 ucx_retries=28
+
+    2026-12-14T23:27:22.313374000Z 2026-12-14T23:27:22.313374Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=109 dst=decode-1 transfer_ms=462 ucx_retries=8
+
+    2026-12-14T23:27:24.747289000Z 2026-12-14T23:27:24.747289Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=96 dst=decode-1 transfer_ms=803 ucx_retries=23
+
+    2026-12-14T23:27:24.842317000Z 2026-12-14T23:27:24.842317Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=101 dst=decode-1 transfer_ms=379 ucx_retries=28
+
+    2026-12-14T23:27:30.323335000Z 2026-12-14T23:27:30.323335Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=27 dst=decode-1 transfer_ms=679 ucx_retries=29
+
+    2026-12-14T23:27:38.573786000Z 2026-12-14T23:27:38.573786Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=21 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:27:43.948222000Z 2026-12-14T23:27:43.948222Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=101 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:27:46.084734000Z 2026-12-14T23:27:46.084734Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=30 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:27:46.907780000Z 2026-12-14T23:27:46.907780Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=115 dst=decode-1 transfer_ms=722 ucx_retries=10
+
+    2026-12-14T23:27:47.479514000Z 2026-12-14T23:27:47.479514Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=84 dst=decode-1 transfer_ms=557 ucx_retries=33
+
+    2026-12-14T23:27:48.817598000Z 2026-12-14T23:27:48.817598Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=52 dst=decode-1 transfer_ms=868 ucx_retries=22
+
+    2026-12-14T23:27:49.662820000Z 2026-12-14T23:27:49.662820Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=101 dst=decode-1 transfer_ms=582 ucx_retries=12
+
+    2026-12-14T23:27:53.513224000Z 2026-12-14T23:27:53.513224Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=59 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:27:54.143247000Z 2026-12-14T23:27:54.143247Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=11 dst=decode-1 transfer_ms=726 ucx_retries=16
+
+    2026-12-14T23:27:55.394811000Z 2026-12-14T23:27:55.394811Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=9 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:27:55.568778000Z 2026-12-14T23:27:55.568778Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=9 dst=decode-1 transfer_ms=151 ucx_retries=32
+
+    2026-12-14T23:27:57.397977000Z 2026-12-14T23:27:57.397977Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=29 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:28:03.450690000Z 2026-12-14T23:28:03.450690Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=111 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:28:11.634758000Z 2026-12-14T23:28:11.634758Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=64 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:28:11.695145000Z 2026-12-14T23:28:11.695145Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=16 dst=decode-1 transfer_ms=795 ucx_retries=3
+
+    2026-12-14T23:28:12.340511000Z 2026-12-14T23:28:12.340511Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=112 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:28:14.211101000Z 2026-12-14T23:28:14.211101Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=86 dst=decode-1 transfer_ms=768 ucx_retries=34
+
+    2026-12-14T23:28:15.697396000Z 2026-12-14T23:28:15.697396Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=11 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:28:17.487175000Z 2026-12-14T23:28:17.487175Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=118 dst=decode-1 transfer_ms=421 ucx_retries=9
+
+    2026-12-14T23:28:19.364948000Z 2026-12-14T23:28:19.364948Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=77 dst=decode-1 transfer_ms=179 ucx_retries=36
+
+    2026-12-14T23:28:22.150214000Z 2026-12-14T23:28:22.150214Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=55 dst=decode-1 transfer_ms=585 ucx_retries=26
+
+    2026-12-14T23:28:26.887017000Z 2026-12-14T23:28:26.887017Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=25 dst=decode-1 transfer_ms=198 ucx_retries=32
+
+    2026-12-14T23:28:28.633410000Z 2026-12-14T23:28:28.633410Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=41 dst=decode-1 transfer_ms=669 ucx_retries=11
+
+    2026-12-14T23:28:29.865373000Z 2026-12-14T23:28:29.865373Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=69 dst=decode-1 transfer_ms=381 ucx_retries=29
+
+    2026-12-14T23:28:30.633386000Z 2026-12-14T23:28:30.633386Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=96 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:28:31.189621000Z 2026-12-14T23:28:31.189621Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=64 dst=decode-1 transfer_ms=619 ucx_retries=29
+
+    2026-12-14T23:28:32.367383000Z 2026-12-14T23:28:32.367383Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=57 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:28:32.448745000Z 2026-12-14T23:28:32.448745Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=41 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:28:34.827002000Z 2026-12-14T23:28:34.827002Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=44 dst=decode-1 transfer_ms=571 ucx_retries=30
+
+    2026-12-14T23:28:35.468999000Z 2026-12-14T23:28:35.468999Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=39 dst=decode-1 transfer_ms=453 ucx_retries=40
+
+    2026-12-14T23:28:35.963885000Z 2026-12-14T23:28:35.963885Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=94 dst=decode-1 transfer_ms=860 ucx_retries=22
+
+    2026-12-14T23:28:36.147705000Z 2026-12-14T23:28:36.147705Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=90 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:28:38.849612000Z 2026-12-14T23:28:38.849612Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=76 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:28:39.008534000Z 2026-12-14T23:28:39.008534Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=55 dst=decode-1 transfer_ms=577 ucx_retries=5
+
+    2026-12-14T23:28:39.464769000Z 2026-12-14T23:28:39.464769Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=79 dst=decode-1 transfer_ms=575 ucx_retries=31
+
+    2026-12-14T23:28:41.715327000Z 2026-12-14T23:28:41.715327Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=46 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:28:41.808051000Z 2026-12-14T23:28:41.808051Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=45 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:28:45.544778000Z 2026-12-14T23:28:45.544778Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=31 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:28:46.885129000Z 2026-12-14T23:28:46.885129Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=60 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:28:47.173317000Z 2026-12-14T23:28:47.173317Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=53 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:28:48.273015000Z 2026-12-14T23:28:48.273015Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=61 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:28:49.523145000Z 2026-12-14T23:28:49.523145Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=108 dst=decode-1 transfer_ms=284 ucx_retries=36
+
+    2026-12-14T23:28:49.635839000Z 2026-12-14T23:28:49.635839Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=98 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:28:49.680938000Z 2026-12-14T23:28:49.680938Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=76 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:28:52.462595000Z 2026-12-14T23:28:52.462595Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=75 dst=decode-1 transfer_ms=388 ucx_retries=11
+
+    2026-12-14T23:28:52.971751000Z 2026-12-14T23:28:52.971751Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=14 dst=decode-1 transfer_ms=480 ucx_retries=6
+
+    2026-12-14T23:28:57.328842000Z 2026-12-14T23:28:57.328842Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=37 dst=decode-1 transfer_ms=463 ucx_retries=23
+
+    2026-12-14T23:29:00.218160000Z 2026-12-14T23:29:00.218160Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=39 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:29:00.321768000Z 2026-12-14T23:29:00.321768Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=35 dst=decode-1 transfer_ms=407 ucx_retries=6
+
+    2026-12-14T23:29:01.963022000Z 2026-12-14T23:29:01.963022Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=88 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:29:06.493910000Z 2026-12-14T23:29:06.493910Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=57 dst=decode-1 transfer_ms=613 ucx_retries=30
+
+    2026-12-14T23:29:10.875917000Z 2026-12-14T23:29:10.875917Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=117 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:29:11.203167000Z 2026-12-14T23:29:11.203167Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=112 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:29:12.966565000Z 2026-12-14T23:29:12.966565Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=22 dst=decode-1 transfer_ms=587 ucx_retries=4
+
+    2026-12-14T23:29:14.767466000Z 2026-12-14T23:29:14.767466Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=101 dst=decode-1 transfer_ms=669 ucx_retries=29
+
+    2026-12-14T23:29:15.760899000Z 2026-12-14T23:29:15.760899Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=51 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:29:15.980268000Z 2026-12-14T23:29:15.980268Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=98 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:29:20.818631000Z 2026-12-14T23:29:20.818631Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=38 dst=decode-1 transfer_ms=554 ucx_retries=20
+
+    2026-12-14T23:29:21.031561000Z 2026-12-14T23:29:21.031561Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=58 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:29:21.745594000Z 2026-12-14T23:29:21.745594Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=74 dst=decode-1 transfer_ms=490 ucx_retries=13
+
+    2026-12-14T23:29:25.222702000Z 2026-12-14T23:29:25.222702Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=93 dst=decode-1 transfer_ms=654 ucx_retries=22
+
+    2026-12-14T23:29:25.553996000Z 2026-12-14T23:29:25.553996Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=34 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:29:26.108176000Z 2026-12-14T23:29:26.108176Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=61 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:29:26.868847000Z 2026-12-14T23:29:26.868847Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=22 dst=decode-1 transfer_ms=829 ucx_retries=19
+
+    2026-12-14T23:29:27.181319000Z 2026-12-14T23:29:27.181319Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=78 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:29:27.396227000Z 2026-12-14T23:29:27.396227Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=114 dst=decode-1 transfer_ms=404 ucx_retries=7
+
+    2026-12-14T23:29:29.262275000Z 2026-12-14T23:29:29.262275Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=13 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:29:30.201644000Z 2026-12-14T23:29:30.201644Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=12 dst=decode-1 transfer_ms=228 ucx_retries=40
+
+    2026-12-14T23:29:31.246185000Z 2026-12-14T23:29:31.246185Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=50 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:29:36.413532000Z 2026-12-14T23:29:36.413532Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=31 dst=decode-1 transfer_ms=383 ucx_retries=31
+
+    2026-12-14T23:29:40.811850000Z 2026-12-14T23:29:40.811850Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=11 dst=decode-1 transfer_ms=396 ucx_retries=11
+
+    2026-12-14T23:29:41.943842000Z 2026-12-14T23:29:41.943842Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=61 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:29:43.514357000Z 2026-12-14T23:29:43.514357Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=71 dst=decode-1 transfer_ms=479 ucx_retries=18
+
+    2026-12-14T23:29:50.720960000Z 2026-12-14T23:29:50.720960Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=109 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:29:52.281072000Z 2026-12-14T23:29:52.281072Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=18 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:29:53.317334000Z 2026-12-14T23:29:53.317334Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=86 dst=decode-1 transfer_ms=171 ucx_retries=12
+
+    2026-12-14T23:29:53.585658000Z 2026-12-14T23:29:53.585658Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=51 dst=decode-1 transfer_ms=825 ucx_retries=28
+
+    2026-12-14T23:29:53.839587000Z 2026-12-14T23:29:53.839587Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=117 dst=decode-1 transfer_ms=259 ucx_retries=14
+
+    2026-12-14T23:29:58.338835000Z 2026-12-14T23:29:58.338835Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=93 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:29:58.361744000Z 2026-12-14T23:29:58.361744Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=115 dst=decode-1 transfer_ms=191 ucx_retries=25
+
+    2026-12-14T23:30:02.050040000Z 2026-12-14T23:30:02.050040Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=12 dst=decode-1 transfer_ms=599 ucx_retries=23
+
+    2026-12-14T23:30:02.325258000Z 2026-12-14T23:30:02.325258Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=110 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:30:02.474465000Z 2026-12-14T23:30:02.474465Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=91 dst=decode-1 transfer_ms=710 ucx_retries=24
+
+    2026-12-14T23:30:02.798464000Z 2026-12-14T23:30:02.798464Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=86 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:30:04.447485000Z 2026-12-14T23:30:04.447485Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=100 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:30:04.834102000Z 2026-12-14T23:30:04.834102Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=24 dst=decode-0 transfer_ms=7
+
+    2026-12-14T23:30:07.439680000Z 2026-12-14T23:30:07.439680Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=34 dst=decode-1 transfer_ms=433 ucx_retries=16
+
+    2026-12-14T23:30:08.115518000Z 2026-12-14T23:30:08.115518Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=30 dst=decode-1 transfer_ms=852 ucx_retries=6
+
+    2026-12-14T23:30:13.993288000Z 2026-12-14T23:30:13.993288Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=73 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:30:14.155031000Z 2026-12-14T23:30:14.155031Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=105 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:30:16.029445000Z 2026-12-14T23:30:16.029445Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=34 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:30:22.341691000Z 2026-12-14T23:30:22.341691Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=112 dst=decode-1 transfer_ms=643 ucx_retries=18
+
+    2026-12-14T23:30:22.945896000Z 2026-12-14T23:30:22.945896Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=13 dst=decode-1 transfer_ms=582 ucx_retries=26
+
+    2026-12-14T23:30:23.335589000Z 2026-12-14T23:30:23.335589Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=93 dst=decode-1 transfer_ms=263 ucx_retries=5
+
+    2026-12-14T23:30:25.497711000Z 2026-12-14T23:30:25.497711Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=41 dst=decode-1 transfer_ms=256 ucx_retries=12
+
+    2026-12-14T23:30:25.734189000Z 2026-12-14T23:30:25.734189Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=96 dst=decode-1 transfer_ms=700 ucx_retries=32
+
+    2026-12-14T23:30:26.419304000Z 2026-12-14T23:30:26.419304Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=30 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:30:31.570361000Z 2026-12-14T23:30:31.570361Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=92 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:30:32.044098000Z 2026-12-14T23:30:32.044098Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=65 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:30:32.085466000Z 2026-12-14T23:30:32.085466Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=20 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:30:34.533902000Z 2026-12-14T23:30:34.533902Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=81 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:30:37.331506000Z 2026-12-14T23:30:37.331506Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=115 dst=decode-1 transfer_ms=832 ucx_retries=22
+
+    2026-12-14T23:30:39.265975000Z 2026-12-14T23:30:39.265975Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=16 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:30:40.662512000Z 2026-12-14T23:30:40.662512Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=96 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:30:41.059438000Z 2026-12-14T23:30:41.059438Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=98 dst=decode-1 transfer_ms=625 ucx_retries=15
+
+    2026-12-14T23:30:45.575072000Z 2026-12-14T23:30:45.575072Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=55 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:30:47.099796000Z 2026-12-14T23:30:47.099796Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=54 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:30:48.762819000Z 2026-12-14T23:30:48.762819Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=20 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:30:49.158678000Z 2026-12-14T23:30:49.158678Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=36 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:30:50.518012000Z 2026-12-14T23:30:50.518012Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=86 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:30:52.954975000Z 2026-12-14T23:30:52.954975Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=83 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:30:53.815552000Z 2026-12-14T23:30:53.815552Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=40 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:30:54.251365000Z 2026-12-14T23:30:54.251365Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=82 dst=decode-1 transfer_ms=363 ucx_retries=23
+
+    2026-12-14T23:30:55.322809000Z 2026-12-14T23:30:55.322809Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=24 dst=decode-1 transfer_ms=749 ucx_retries=28
+
+    2026-12-14T23:30:58.990269000Z 2026-12-14T23:30:58.990269Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=116 dst=decode-0 transfer_ms=7
+
+    2026-12-14T23:31:04.618726000Z 2026-12-14T23:31:04.618726Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=63 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:31:05.486382000Z 2026-12-14T23:31:05.486382Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=40 dst=decode-1 transfer_ms=213 ucx_retries=40
+
+    2026-12-14T23:31:08.268423000Z 2026-12-14T23:31:08.268423Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=62 dst=decode-1 transfer_ms=805 ucx_retries=15
+
+    2026-12-14T23:31:08.909890000Z 2026-12-14T23:31:08.909890Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=28 dst=decode-1 transfer_ms=163 ucx_retries=28
+
+    2026-12-14T23:31:11.022208000Z 2026-12-14T23:31:11.022208Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=90 dst=decode-1 transfer_ms=360 ucx_retries=21
+
+    2026-12-14T23:31:11.906036000Z 2026-12-14T23:31:11.906036Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=95 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:31:13.189581000Z 2026-12-14T23:31:13.189581Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=16 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:31:15.149693000Z 2026-12-14T23:31:15.149693Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=97 dst=decode-1 transfer_ms=203 ucx_retries=14
+
+    2026-12-14T23:31:15.478588000Z 2026-12-14T23:31:15.478588Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=40 dst=decode-1 transfer_ms=399 ucx_retries=10
+
+    2026-12-14T23:31:18.240262000Z 2026-12-14T23:31:18.240262Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=48 dst=decode-1 transfer_ms=274 ucx_retries=17
+
+    2026-12-14T23:31:19.235330000Z 2026-12-14T23:31:19.235330Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=98 dst=decode-1 transfer_ms=792 ucx_retries=31
+
+    2026-12-14T23:31:20.100938000Z 2026-12-14T23:31:20.100938Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=108 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:31:24.063098000Z 2026-12-14T23:31:24.063098Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=108 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:31:24.669885000Z 2026-12-14T23:31:24.669885Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=109 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:31:24.999190000Z 2026-12-14T23:31:24.999190Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=47 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:31:26.649947000Z 2026-12-14T23:31:26.649947Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=101 dst=decode-1 transfer_ms=853 ucx_retries=40
+
+    2026-12-14T23:31:27.825933000Z 2026-12-14T23:31:27.825933Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=79 dst=decode-1 transfer_ms=537 ucx_retries=15
+
+    2026-12-14T23:31:31.392498000Z 2026-12-14T23:31:31.392498Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=61 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:31:32.580448000Z 2026-12-14T23:31:32.580448Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=63 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:31:32.784318000Z 2026-12-14T23:31:32.784318Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=87 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:31:34.946491000Z 2026-12-14T23:31:34.946491Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=114 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:31:35.243479000Z 2026-12-14T23:31:35.243479Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=75 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:31:35.495093000Z 2026-12-14T23:31:35.495093Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=78 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:31:36.311748000Z 2026-12-14T23:31:36.311748Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=110 dst=decode-1 transfer_ms=649 ucx_retries=37
+
+    2026-12-14T23:31:37.091217000Z 2026-12-14T23:31:37.091217Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=76 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:31:37.295231000Z 2026-12-14T23:31:37.295231Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=107 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:31:37.848936000Z 2026-12-14T23:31:37.848936Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=116 dst=decode-1 transfer_ms=358 ucx_retries=7
+
+    2026-12-14T23:31:44.657624000Z 2026-12-14T23:31:44.657624Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=97 dst=decode-1 transfer_ms=476 ucx_retries=13
+
+    2026-12-14T23:31:45.682249000Z 2026-12-14T23:31:45.682249Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=59 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:31:48.121738000Z 2026-12-14T23:31:48.121738Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=92 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:31:52.749966000Z 2026-12-14T23:31:52.749966Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=108 dst=decode-1 transfer_ms=603 ucx_retries=34
+
+    2026-12-14T23:31:54.081017000Z 2026-12-14T23:31:54.081017Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=84 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:31:55.367649000Z 2026-12-14T23:31:55.367649Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=41 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:31:55.846054000Z 2026-12-14T23:31:55.846054Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=67 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:31:55.973847000Z 2026-12-14T23:31:55.973847Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=44 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:31:56.872061000Z 2026-12-14T23:31:56.872061Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=34 dst=decode-1 transfer_ms=868 ucx_retries=21
+
+    2026-12-14T23:31:59.321256000Z 2026-12-14T23:31:59.321256Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=24 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:32:00.292505000Z 2026-12-14T23:32:00.292505Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=27 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:32:01.765125000Z 2026-12-14T23:32:01.765125Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=14 dst=decode-1 transfer_ms=542 ucx_retries=6
+
+    2026-12-14T23:32:04.673243000Z 2026-12-14T23:32:04.673243Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=34 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:32:04.835688000Z 2026-12-14T23:32:04.835688Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=71 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:32:04.853262000Z 2026-12-14T23:32:04.853262Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=62 dst=decode-1 transfer_ms=894 ucx_retries=20
+
+    2026-12-14T23:32:05.319512000Z 2026-12-14T23:32:05.319512Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=45 dst=decode-1 transfer_ms=528 ucx_retries=6
+
+    2026-12-14T23:32:05.978625000Z 2026-12-14T23:32:05.978625Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=16 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:32:11.116221000Z 2026-12-14T23:32:11.116221Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=117 dst=decode-1 transfer_ms=611 ucx_retries=17
+
+    2026-12-14T23:32:12.152233000Z 2026-12-14T23:32:12.152233Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=115 dst=decode-1 transfer_ms=157 ucx_retries=32
+
+    2026-12-14T23:32:16.672597000Z 2026-12-14T23:32:16.672597Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=73 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:32:18.972382000Z 2026-12-14T23:32:18.972382Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=106 dst=decode-1 transfer_ms=802 ucx_retries=31
+
+    2026-12-14T23:32:20.965195000Z 2026-12-14T23:32:20.965195Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=20 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:32:23.377259000Z 2026-12-14T23:32:23.377259Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=16 dst=decode-1 transfer_ms=364 ucx_retries=26
+
+    2026-12-14T23:32:24.349485000Z 2026-12-14T23:32:24.349485Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=81 dst=decode-1 transfer_ms=442 ucx_retries=26
+
+    2026-12-14T23:32:25.983364000Z 2026-12-14T23:32:25.983364Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=29 dst=decode-1 transfer_ms=835 ucx_retries=39
+
+    2026-12-14T23:32:30.460517000Z 2026-12-14T23:32:30.460517Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=43 dst=decode-1 transfer_ms=572 ucx_retries=37
+
+    2026-12-14T23:32:32.874076000Z 2026-12-14T23:32:32.874076Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=65 dst=decode-1 transfer_ms=448 ucx_retries=20
+
+    2026-12-14T23:32:34.831061000Z 2026-12-14T23:32:34.831061Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=13 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:32:38.485802000Z 2026-12-14T23:32:38.485802Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=57 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:32:39.034493000Z 2026-12-14T23:32:39.034493Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=64 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:32:39.997971000Z 2026-12-14T23:32:39.997971Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=109 dst=decode-1 transfer_ms=685 ucx_retries=33
+
+    2026-12-14T23:32:40.474046000Z 2026-12-14T23:32:40.474046Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=46 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:32:41.917210000Z 2026-12-14T23:32:41.917210Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=38 dst=decode-1 transfer_ms=431 ucx_retries=20
+
+    2026-12-14T23:32:44.904263000Z 2026-12-14T23:32:44.904263Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=33 dst=decode-1 transfer_ms=261 ucx_retries=26
+
+    2026-12-14T23:32:50.937523000Z 2026-12-14T23:32:50.937523Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=52 dst=decode-1 transfer_ms=614 ucx_retries=6
+
+    2026-12-14T23:32:52.602972000Z 2026-12-14T23:32:52.602972Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=107 dst=decode-1 transfer_ms=501 ucx_retries=38
+
+    2026-12-14T23:32:53.296978000Z 2026-12-14T23:32:53.296978Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=81 dst=decode-1 transfer_ms=865 ucx_retries=22
+
+    2026-12-14T23:32:54.644023000Z 2026-12-14T23:32:54.644023Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=43 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:32:54.806537000Z 2026-12-14T23:32:54.806537Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=75 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:32:57.731144000Z 2026-12-14T23:32:57.731144Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=62 dst=decode-1 transfer_ms=534 ucx_retries=34
+
+    2026-12-14T23:32:59.276928000Z 2026-12-14T23:32:59.276928Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=118 dst=decode-1 transfer_ms=277 ucx_retries=7
+
+    2026-12-14T23:32:59.462142000Z 2026-12-14T23:32:59.462142Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=25 dst=decode-0 transfer_ms=7
+
+    2026-12-14T23:33:00.297469000Z 2026-12-14T23:33:00.297469Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=81 dst=decode-1 transfer_ms=340 ucx_retries=24
+
+    2026-12-14T23:33:03.740522000Z 2026-12-14T23:33:03.740522Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=104 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:33:06.970223000Z 2026-12-14T23:33:06.970223Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=76 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:33:07.546204000Z 2026-12-14T23:33:07.546204Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=30 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:33:10.131135000Z 2026-12-14T23:33:10.131135Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=52 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:33:14.038376000Z 2026-12-14T23:33:14.038376Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=101 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:33:14.122890000Z 2026-12-14T23:33:14.122890Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=23 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:33:19.259572000Z 2026-12-14T23:33:19.259572Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=48 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:33:24.001603000Z 2026-12-14T23:33:24.001603Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=100 dst=decode-1 transfer_ms=175 ucx_retries=26
+
+    2026-12-14T23:33:25.385297000Z 2026-12-14T23:33:25.385297Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=113 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:33:28.143003000Z 2026-12-14T23:33:28.143003Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=15 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:33:28.421287000Z 2026-12-14T23:33:28.421287Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=95 dst=decode-1 transfer_ms=563 ucx_retries=19
+
+    2026-12-14T23:33:29.377309000Z 2026-12-14T23:33:29.377309Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=30 dst=decode-1 transfer_ms=533 ucx_retries=23
+
+    2026-12-14T23:33:32.097769000Z 2026-12-14T23:33:32.097769Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=24 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:33:36.025522000Z 2026-12-14T23:33:36.025522Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=9 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:33:50.099690000Z 2026-12-14T23:33:50.099690Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=69 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:33:53.096400000Z 2026-12-14T23:33:53.096400Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=61 dst=decode-1 transfer_ms=713 ucx_retries=20
+
+    2026-12-14T23:33:54.392370000Z 2026-12-14T23:33:54.392370Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=20 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:33:59.244884000Z 2026-12-14T23:33:59.244884Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=93 dst=decode-1 transfer_ms=466 ucx_retries=22
+
+    2026-12-14T23:34:01.129338000Z 2026-12-14T23:34:01.129338Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=103 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:34:05.980773000Z 2026-12-14T23:34:05.980773Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=99 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:34:09.268125000Z 2026-12-14T23:34:09.268125Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=14 dst=decode-1 transfer_ms=797 ucx_retries=11
+
+    2026-12-14T23:34:13.498696000Z 2026-12-14T23:34:13.498696Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=78 dst=decode-1 transfer_ms=395 ucx_retries=7
+
+    2026-12-14T23:34:15.277030000Z 2026-12-14T23:34:15.277030Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=83 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:34:15.480669000Z 2026-12-14T23:34:15.480669Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=31 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:34:15.619525000Z 2026-12-14T23:34:15.619525Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=40 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:34:18.872541000Z 2026-12-14T23:34:18.872541Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=108 dst=decode-1 transfer_ms=410 ucx_retries=25
+
+    2026-12-14T23:34:19.740978000Z 2026-12-14T23:34:19.740978Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=31 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:34:28.891971000Z 2026-12-14T23:34:28.891971Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=96 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:34:32.031873000Z 2026-12-14T23:34:32.031873Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=17 dst=decode-1 transfer_ms=862 ucx_retries=25
+
+    2026-12-14T23:34:33.407722000Z 2026-12-14T23:34:33.407722Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=71 dst=decode-1 transfer_ms=329 ucx_retries=30
+
+    2026-12-14T23:34:34.331865000Z 2026-12-14T23:34:34.331865Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=64 dst=decode-1 transfer_ms=737 ucx_retries=30
+
+    2026-12-14T23:34:35.887776000Z 2026-12-14T23:34:35.887776Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=32 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:34:36.027220000Z 2026-12-14T23:34:36.027220Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=48 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:34:37.170894000Z 2026-12-14T23:34:37.170894Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=46 dst=decode-1 transfer_ms=334 ucx_retries=19
+
+    2026-12-14T23:34:37.850869000Z 2026-12-14T23:34:37.850869Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=62 dst=decode-1 transfer_ms=462 ucx_retries=28
+
+    2026-12-14T23:34:39.208640000Z 2026-12-14T23:34:39.208640Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=32 dst=decode-1 transfer_ms=206 ucx_retries=6
+
+    2026-12-14T23:34:40.759925000Z 2026-12-14T23:34:40.759925Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=93 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:34:41.374101000Z 2026-12-14T23:34:41.374101Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=64 dst=decode-1 transfer_ms=678 ucx_retries=34
+
+    2026-12-14T23:34:42.479311000Z 2026-12-14T23:34:42.479311Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=71 dst=decode-1 transfer_ms=690 ucx_retries=37
+
+    2026-12-14T23:34:44.121802000Z 2026-12-14T23:34:44.121802Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=22 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:34:44.329404000Z 2026-12-14T23:34:44.329404Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=109 dst=decode-0 transfer_ms=7
+
+    2026-12-14T23:34:49.429029000Z 2026-12-14T23:34:49.429029Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=49 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:34:50.726324000Z 2026-12-14T23:34:50.726324Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=30 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:34:50.866922000Z 2026-12-14T23:34:50.866922Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=101 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:34:52.210276000Z 2026-12-14T23:34:52.210276Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=96 dst=decode-1 transfer_ms=864 ucx_retries=21
+
+    2026-12-14T23:34:52.404253000Z 2026-12-14T23:34:52.404253Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=47 dst=decode-0 transfer_ms=7
+
+    2026-12-14T23:34:53.815263000Z 2026-12-14T23:34:53.815263Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=62 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:34:54.257589000Z 2026-12-14T23:34:54.257589Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=30 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:34:55.609831000Z 2026-12-14T23:34:55.609831Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=84 dst=decode-1 transfer_ms=532 ucx_retries=28
+
+    2026-12-14T23:34:56.832868000Z 2026-12-14T23:34:56.832868Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=35 dst=decode-1 transfer_ms=468 ucx_retries=36
+
+    2026-12-14T23:34:57.014490000Z 2026-12-14T23:34:57.014490Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=57 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:34:57.526943000Z 2026-12-14T23:34:57.526943Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=69 dst=decode-1 transfer_ms=468 ucx_retries=34
+
+    2026-12-14T23:34:58.510941000Z 2026-12-14T23:34:58.510941Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=111 dst=decode-1 transfer_ms=850 ucx_retries=40
+
+    2026-12-14T23:35:00.033460000Z 2026-12-14T23:35:00.033460Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=68 dst=decode-1 transfer_ms=611 ucx_retries=31
+
+    2026-12-14T23:35:00.542285000Z 2026-12-14T23:35:00.542285Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=27 dst=decode-0 transfer_ms=4
+
+    2026-12-14T23:35:08.670555000Z 2026-12-14T23:35:08.670555Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=39 dst=decode-1 transfer_ms=469 ucx_retries=9
+
+    2026-12-14T23:35:11.129926000Z 2026-12-14T23:35:11.129926Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=20 dst=decode-1 transfer_ms=268 ucx_retries=36
+
+    2026-12-14T23:35:16.594353000Z 2026-12-14T23:35:16.594353Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=27 dst=decode-1 transfer_ms=193 ucx_retries=35
+
+    2026-12-14T23:35:20.680370000Z 2026-12-14T23:35:20.680370Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=70 dst=decode-1 transfer_ms=267 ucx_retries=11
+
+    2026-12-14T23:35:27.421504000Z 2026-12-14T23:35:27.421504Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=44 dst=decode-1 transfer_ms=875 ucx_retries=14
+
+    2026-12-14T23:35:28.587122000Z 2026-12-14T23:35:28.587122Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=93 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:35:30.447056000Z 2026-12-14T23:35:30.447056Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=75 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:35:31.163282000Z 2026-12-14T23:35:31.163282Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=50 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:35:32.423740000Z 2026-12-14T23:35:32.423740Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=97 dst=decode-1 transfer_ms=213 ucx_retries=22
+
+    2026-12-14T23:35:33.557996000Z 2026-12-14T23:35:33.557996Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=45 dst=decode-1 transfer_ms=407 ucx_retries=38
+
+    2026-12-14T23:35:33.803362000Z 2026-12-14T23:35:33.803362Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=77 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:35:34.789165000Z 2026-12-14T23:35:34.789165Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=42 dst=decode-1 transfer_ms=893 ucx_retries=14
+
+    2026-12-14T23:35:38.548104000Z 2026-12-14T23:35:38.548104Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=116 dst=decode-1 transfer_ms=843 ucx_retries=6
+
+    2026-12-14T23:35:39.019088000Z 2026-12-14T23:35:39.019088Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=110 dst=decode-1 transfer_ms=393 ucx_retries=7
+
+    2026-12-14T23:35:40.886496000Z 2026-12-14T23:35:40.886496Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=66 dst=decode-0 transfer_ms=14
+
+    2026-12-14T23:35:43.023370000Z 2026-12-14T23:35:43.023370Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=118 dst=decode-1 transfer_ms=169 ucx_retries=22
+
+    2026-12-14T23:35:43.032616000Z 2026-12-14T23:35:43.032616Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=41 dst=decode-1 transfer_ms=603 ucx_retries=18
+
+    2026-12-14T23:35:43.060396000Z 2026-12-14T23:35:43.060396Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=86 dst=decode-1 transfer_ms=572 ucx_retries=17
+
+    2026-12-14T23:35:45.088145000Z 2026-12-14T23:35:45.088145Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=61 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:35:47.722210000Z 2026-12-14T23:35:47.722210Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=79 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:35:48.057352000Z 2026-12-14T23:35:48.057352Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=92 dst=decode-1 transfer_ms=723 ucx_retries=25
+
+    2026-12-14T23:35:51.758288000Z 2026-12-14T23:35:51.758288Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=23 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:35:52.336646000Z 2026-12-14T23:35:52.336646Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=62 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:36:03.802417000Z 2026-12-14T23:36:03.802417Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=72 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:36:05.851662000Z 2026-12-14T23:36:05.851662Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=118 dst=decode-1 transfer_ms=826 ucx_retries=4
+
+    2026-12-14T23:36:09.214371000Z 2026-12-14T23:36:09.214371Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=11 dst=decode-0 transfer_ms=12
+
+    2026-12-14T23:36:10.525027000Z 2026-12-14T23:36:10.525027Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=8 dst=decode-1 transfer_ms=397 ucx_retries=16
+
+    2026-12-14T23:36:14.683555000Z 2026-12-14T23:36:14.683555Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=102 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:36:15.934330000Z 2026-12-14T23:36:15.934330Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=20 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:36:17.347874000Z 2026-12-14T23:36:17.347874Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=98 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:36:19.067890000Z 2026-12-14T23:36:19.067890Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=114 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:36:22.187924000Z 2026-12-14T23:36:22.187924Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=21 dst=decode-1 transfer_ms=891 ucx_retries=25
+
+    2026-12-14T23:36:25.064602000Z 2026-12-14T23:36:25.064602Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=20 dst=decode-0 transfer_ms=10
+
+    2026-12-14T23:36:29.074413000Z 2026-12-14T23:36:29.074413Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=81 dst=decode-1 transfer_ms=878 ucx_retries=7
+
+    2026-12-14T23:36:29.925250000Z 2026-12-14T23:36:29.925250Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=103 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:36:32.750706000Z 2026-12-14T23:36:32.750706Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=95 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:36:35.574396000Z 2026-12-14T23:36:35.574396Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=114 dst=decode-1 transfer_ms=730 ucx_retries=21
+
+    2026-12-14T23:36:36.858849000Z 2026-12-14T23:36:36.858849Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=61 dst=decode-1 transfer_ms=606 ucx_retries=35
+
+    2026-12-14T23:36:43.570508000Z 2026-12-14T23:36:43.570508Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=68 dst=decode-1 transfer_ms=255 ucx_retries=28
+
+    2026-12-14T23:36:44.157106000Z 2026-12-14T23:36:44.157106Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=85 dst=decode-1 transfer_ms=721 ucx_retries=5
+
+    2026-12-14T23:36:45.502680000Z 2026-12-14T23:36:45.502680Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=102 dst=decode-0 transfer_ms=13
+
+    2026-12-14T23:36:55.140876000Z 2026-12-14T23:36:55.140876Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=104 dst=decode-1 transfer_ms=630 ucx_retries=7
+
+    2026-12-14T23:36:59.534947000Z 2026-12-14T23:36:59.534947Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=114 dst=decode-0 transfer_ms=9
+
+    2026-12-14T23:36:59.918240000Z 2026-12-14T23:36:59.918240Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=98 dst=decode-1 transfer_ms=515 ucx_retries=32
+
+    2026-12-14T23:36:59.955485000Z 2026-12-14T23:36:59.955485Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=17 dst=decode-1 transfer_ms=832 ucx_retries=9
+
+    2026-12-14T23:37:00.944271000Z 2026-12-14T23:37:00.944271Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=107 dst=decode-1 transfer_ms=536 ucx_retries=27
+
+    2026-12-14T23:37:01.524766000Z 2026-12-14T23:37:01.524766Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=56 dst=decode-0 transfer_ms=11
+
+    2026-12-14T23:37:03.472203000Z 2026-12-14T23:37:03.472203Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=11 dst=decode-1 transfer_ms=273 ucx_retries=19
+
+    2026-12-14T23:37:08.708186000Z 2026-12-14T23:37:08.708186Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=58 dst=decode-0 transfer_ms=6
+
+    2026-12-14T23:37:09.011254000Z 2026-12-14T23:37:09.011254Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=56 dst=decode-1 transfer_ms=404 ucx_retries=38
+
+    2026-12-14T23:37:09.508847000Z 2026-12-14T23:37:09.508847Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=44 dst=decode-0 transfer_ms=5
+
+    2026-12-14T23:37:12.223671000Z 2026-12-14T23:37:12.223671Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=34 dst=decode-1 transfer_ms=255 ucx_retries=10
+
+    2026-12-14T23:37:12.977930000Z 2026-12-14T23:37:12.977930Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=87 dst=decode-1 transfer_ms=637 ucx_retries=11
+
+    2026-12-14T23:37:14.669176000Z 2026-12-14T23:37:14.669176Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=63 dst=decode-0 transfer_ms=8
+
+    2026-12-14T23:37:15.696033000Z 2026-12-14T23:37:15.696033Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=113 dst=decode-1 transfer_ms=855 ucx_retries=14
+
+    2026-12-14T23:37:18.485931000Z 2026-12-14T23:37:18.485931Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=29 dst=decode-0 transfer_ms=7
+
+    2026-12-14T23:37:21.895505000Z 2026-12-14T23:37:21.895505Z  WARN dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL (slow) blocks=92 dst=decode-1 transfer_ms=402 ucx_retries=8
+
+    2026-12-14T23:37:29.804103000Z 2026-12-14T23:37:29.804103Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=113 dst=decode-0 transfer_ms=15
+
+    2026-12-14T23:37:31.721694000Z 2026-12-14T23:37:31.721694Z  INFO dynamo.vllm.handlers: prefill complete; KV blocks transferred
+    via NIXL blocks=112 dst=decode-0 transfer_ms=11
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    matches:
+      $containsWhere:
+        category: nixl
+        workload: llama70b-disagg-vllmprefillworker

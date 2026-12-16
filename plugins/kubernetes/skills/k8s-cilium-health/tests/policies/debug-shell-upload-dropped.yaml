@@ -1,0 +1,175 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-215/namespaces/nim-shared
+inputs:
+  cidr: 203.0.113.250
+now: '2026-12-14T23:27:37.683Z'
+calls:
+- argv:
+  - kubectl
+  - get
+  - ciliumnetworkpolicies.cilium.io
+  - -n
+  - nim-shared
+  - -o
+  - json
+  rc: 0
+  stdout: "{\n    \"apiVersion\": \"v1\",\n    \"items\": [\n        {\n            \"apiVersion\": \"cilium.io/v2\",\n  \
+    \          \"kind\": \"CiliumNetworkPolicy\",\n            \"metadata\": {\n                \"creationTimestamp\": \"\
+    2026-08-12T09:30:00Z\",\n                \"name\": \"allow-bnk-tenant-snat\",\n                \"namespace\": \"nim-shared\"\
+    ,\n                \"resourceVersion\": \"9664968\",\n                \"uid\": \"aa053748-d167-04c8-e8e3-30680f9cb55d\"\
+    \n            },\n            \"spec\": {\n                \"description\": \"Serverless tenants reach the shared NIMs\
+    \ through BNK, from their SNAT pools (KB0010198)\",\n                \"endpointSelector\": {\n                    \"matchLabels\"\
+    : {\n                        \"app.kubernetes.io/managed-by\": \"k8s-nim-operator\"\n                    }\n         \
+    \       },\n                \"ingress\": [\n                    {\n                        \"fromCIDR\": [\n         \
+    \                   \"100.64.20.0/28\",\n                            \"100.64.30.0/28\",\n                           \
+    \ \"100.64.40.0/28\"\n                        ],\n                        \"toPorts\": [\n                           \
+    \ {\n                                \"ports\": [\n                                    {\n                           \
+    \             \"port\": \"8000\",\n                                        \"protocol\": \"TCP\"\n                   \
+    \                 }\n                                ]\n                            }\n                        ]\n   \
+    \                 }\n                ]\n            },\n            \"status\": {\n                \"conditions\": [\n\
+    \                    {\n                        \"lastTransitionTime\": \"2026-11-28T20:41:07Z\",\n                  \
+    \      \"message\": \"Policy validation succeeded\",\n                        \"observedGeneration\": 1,\n           \
+    \             \"reason\": \"Valid\",\n                        \"status\": \"True\",\n                        \"type\"\
+    : \"Valid\"\n                    }\n                ]\n            }\n        }\n    ],\n    \"kind\": \"List\",\n   \
+    \ \"metadata\": {\n        \"resourceVersion\": \"\"\n    }\n}\n"
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - ciliumclusterwidenetworkpolicies.cilium.io
+  - -o
+  - json
+  rc: 0
+  stdout: "{\n    \"apiVersion\": \"v1\",\n    \"items\": [\n        {\n            \"apiVersion\": \"cilium.io/v2\",\n  \
+    \          \"kind\": \"CiliumClusterwideNetworkPolicy\",\n            \"metadata\": {\n                \"creationTimestamp\"\
+    : \"2026-08-04T15:00:00Z\",\n                \"name\": \"egress-fqdn-allowlist\",\n                \"resourceVersion\"\
+    : \"6907670\",\n                \"uid\": \"d2108cac-c3f1-d9d6-73ec-dd2362edc5eb\"\n            },\n            \"spec\"\
+    : {\n                \"description\": \"Platform namespaces may only reach these external names\",\n                \"\
+    egress\": [\n                    {\n                        \"toEndpoints\": [\n                            {\n      \
+    \                          \"matchLabels\": {\n                                    \"k8s-app\": \"kube-dns\",\n      \
+    \                              \"k8s:io.kubernetes.pod.namespace\": \"kube-system\"\n                                }\n\
+    \                            }\n                        ],\n                        \"toPorts\": [\n                 \
+    \           {\n                                \"ports\": [\n                                    {\n                 \
+    \                       \"port\": \"53\",\n                                        \"protocol\": \"ANY\"\n           \
+    \                         }\n                                ],\n                                \"rules\": {\n      \
+    \                              \"dns\": [\n                                        {\n                               \
+    \             \"matchPattern\": \"*\"\n                                        }\n                                   \
+    \ ]\n                                }\n                            }\n                        ]\n                   \
+    \ },\n                    {\n                        \"toFQDNs\": [\n                            {\n                 \
+    \               \"matchName\": \"product.apis.f5.com\"\n                            },\n                            {\n\
+    \                                \"matchName\": \"repo.f5.com\"\n                            },\n                    \
+    \        {\n                                \"matchName\": \"nvcr.io\"\n                            },\n             \
+    \               {\n                                \"matchPattern\": \"*.ngc.nvidia.com\"\n                          \
+    \  },\n                            {\n                                \"matchName\": \"huggingface.co\"\n            \
+    \                },\n                            {\n                                \"matchPattern\": \"*.hf.co\"\n  \
+    \                          }\n                        ],\n                        \"toPorts\": [\n                   \
+    \         {\n                                \"ports\": [\n                                    {\n                   \
+    \                     \"port\": \"443\",\n                                        \"protocol\": \"TCP\"\n            \
+    \                        }\n                                ]\n                            }\n                       \
+    \ ]\n                    },\n                    {\n                        \"toEntities\": [\n                      \
+    \      \"cluster\"\n                        ]\n                    }\n                ],\n                \"endpointSelector\"\
+    : {\n                    \"matchExpressions\": [\n                        {\n                            \"key\": \"k8s:io.kubernetes.pod.namespace\"\
+    ,\n                            \"operator\": \"In\",\n                            \"values\": [\n                    \
+    \            \"f5-cne-core\",\n                                \"f5-bnk\",\n                                \"gpu-operator\"\
+    ,\n                                \"nim-operator\",\n                                \"nim-shared\",\n              \
+    \                  \"dynamo-system\"\n                            ]\n                        }\n                    ]\n\
+    \                }\n            },\n            \"status\": {\n                \"conditions\": [\n                   \
+    \ {\n                        \"lastTransitionTime\": \"2026-11-28T20:41:07Z\",\n                        \"message\": \"\
+    Policy validation succeeded\",\n                        \"observedGeneration\": 1,\n                        \"reason\"\
+    : \"Valid\",\n                        \"status\": \"True\",\n                        \"type\": \"Valid\"\n           \
+    \         }\n                ]\n            }\n        }\n    ],\n    \"kind\": \"List\",\n    \"metadata\": {\n     \
+    \   \"resourceVersion\": \"\"\n    }\n}\n"
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - ciliumendpoints.cilium.io
+  - -n
+  - nim-shared
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:status.state="}{.status.state}{"\n"}{"j:status.identity="}{.status.identity}{"\n"}{"j:status.policy="}{.status.policy}{"\n"}{"j:status.networking.addressing="}{.status.networking.addressing}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=llama-3-1-8b-instruct-72ct4h6p6l-g6hmn
+
+    s:metadata.namespace=nim-shared
+
+    s:status.state=ready
+
+    j:status.identity={"id":12890,"labels":["k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=llama-3-1-8b-instruct","k8s:app=llama-3-1-8b-instruct","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=llama-3-1-8b-instruct","k8s:io.kubernetes.pod.namespace=nim-shared"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.31.228"}]
+
+    @
+
+    s:metadata.name=llama-3-1-nemoguard-8b-content-safety-cvpqvm8x2h-jfqbf
+
+    s:metadata.namespace=nim-shared
+
+    s:status.state=ready
+
+    j:status.identity={"id":64651,"labels":["k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=llama-3-1-nemoguard-8b-content-safety","k8s:app=llama-3-1-nemoguard-8b-content-safety","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=llama-3-1-nemoguard-8b-content-safety","k8s:io.kubernetes.pod.namespace=nim-shared"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.97.79"}]
+
+    @
+
+    s:metadata.name=llama-3-2-nv-rerankqa-1b-v2-pzwnbtgpvj-dxtmk
+
+    s:metadata.namespace=nim-shared
+
+    s:status.state=ready
+
+    j:status.identity={"id":18522,"labels":["k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=llama-3-2-nv-rerankqa-1b-v2","k8s:app=llama-3-2-nv-rerankqa-1b-v2","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=llama-3-2-nv-rerankqa-1b-v2","k8s:io.kubernetes.pod.namespace=nim-shared"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.208.200"}]
+
+    @
+
+    s:metadata.name=nv-embedqa-e5-v5-q58nzgrwvv-8srll
+
+    s:metadata.namespace=nim-shared
+
+    s:status.state=ready
+
+    j:status.identity={"id":36310,"labels":["k8s:app.kubernetes.io/managed-by=k8s-nim-operator","k8s:app.kubernetes.io/name=nv-embedqa-e5-v5","k8s:app=nv-embedqa-e5-v5","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=nv-embedqa-e5-v5","k8s:io.kubernetes.pod.namespace=nim-shared"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.54.149"}]
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - ciliumcidrgroups.cilium.io
+  - -o
+  - json
+  rc: 0
+  stdout: "{\n    \"apiVersion\": \"v1\",\n    \"items\": [],\n    \"kind\": \"List\",\n    \"metadata\": {\n        \"resourceVersion\"\
+    : \"\"\n    }\n}\n"
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    policies:
+      $containsWhere:
+        name: egress-fqdn-allowlist
+        admitsCidrEgress: false

@@ -1,0 +1,31 @@
+# Hand-written from the Kubernetes API's documented error responses (kubernetes.io/docs/reference/
+# access-authn-authz/rbac and kubectl's error output); no live system produced this failure.
+# An API server that cannot be reached (DNS failure); the SUT is always up.
+# The calls before the failing one are copied from the recorded fixture agent-status/one-node.yaml, so argv matches.
+resource: kubernetes/connections/sut-215
+inputs:
+  node: osl1-r07-gpu01
+now: '2026-12-14T23:26:46.781Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - kube-system
+  - get
+  - daemonsets.apps
+  - cilium
+  - -o
+  - jsonpath={"@\n"}{"s:kind="}{.kind}{"\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.selector="}{.spec.selector}{"\n"}{"j:status="}{.status}{"\n"}{range
+    .spec.template.spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}
+  rc: 1
+  stdout: ''
+  stderr: 'E1214 10:00:00.000000   12345 memcache.go:265] couldn''t get current server API group list: Get "https://k8s.example.invalid:6443/api?timeout=32s":
+    dial tcp: lookup k8s.example.invalid: no such host
+
+    Unable to connect to the server: dial tcp: lookup k8s.example.invalid: no such host
+
+    '
+expect:
+  status: failed
+  errorCodes:
+  - unreachable

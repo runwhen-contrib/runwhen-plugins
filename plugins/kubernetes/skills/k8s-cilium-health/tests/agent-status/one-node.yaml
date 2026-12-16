@@ -1,0 +1,536 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-215
+inputs:
+  node: osl1-r07-gpu01
+now: '2026-12-14T23:26:46.781Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - kube-system
+  - get
+  - daemonsets.apps
+  - cilium
+  - -o
+  - jsonpath={"@\n"}{"s:kind="}{.kind}{"\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.selector="}{.spec.selector}{"\n"}{"j:status="}{.status}{"\n"}{range
+    .spec.template.spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:kind=DaemonSet
+
+    s:metadata.name=cilium
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=7dd79e20-2ad3-56c0-4298-437b3de895df
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","k8s-app":"cilium"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=
+
+    j:spec.selector={"matchLabels":{"app":"cilium"}}
+
+    j:status={"currentNumberScheduled":13,"desiredNumberScheduled":13,"numberAvailable":13,"numberMisscheduled":0,"numberReady":13,"observedGeneration":1,"updatedNumberScheduled":13}
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - kube-system
+  - get
+  - pods
+  - -l
+  - app=cilium
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"s:metadata.creationTimestamp="}{.metadata.creationTimestamp}{"\n"}{"s:metadata.deletionTimestamp="}{.metadata.deletionTimestamp}{"\n"}{"s:spec.nodeName="}{.spec.nodeName}{"\n"}{"s:status.phase="}{.status.phase}{"\n"}{"s:status.reason="}{.status.reason}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:status.conditions="}{.status.conditions}{"\n"}{"j:status.containerStatuses="}{.status.containerStatuses}{"\n"}{range
+    .spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=cilium-8m2vh
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=8a42f619-2c26-db6a-d9e8-ee129fca4b64
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-cp03
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://8ce8998dd1321e1923affd38f6e7586b1fd3bb03a0535b295534689c70c4dc8a","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-b6gjk
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=6a7e6344-0597-b5b2-781e-f264fa3e8278
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu03
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://0d58ce95afb41b716095181f48c2f1c53100fb467ea70e2dadcd802fb5d41e39","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-brdgz
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=e8201a66-3dbe-3784-1317-ed08250129fe
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu01-bf3
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://81f33c147f9a981e70c3d51c7d932db5a8a1054e0e6f0646a6fc424b065d3746","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-fbm85
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=a26b5f15-717b-b191-8d24-4e1e06cbd51c
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-cp02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://2aad2a90b0623ddaec7aee3b5156d9b4e68612a8e90d766b3fd26f08e094f9a8","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-g48c8
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=19ef5c96-ea74-1b92-4548-d5235f1bfcf9
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu01
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://2dc52bd8d325328384842dfee241a83ae838d2bd833d26487ef1d6a879b2bb4b","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-jpp9q
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=59585c94-77ca-871c-db79-36b29c7bf959
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc01
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://2662780a16aabb8abce170a92a071f9b4be8779c034bf3aff933956e0c80d6e0","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-kk9ms
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=f2866147-fc1e-3a90-3cc2-74c428371dbd
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-cp01
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://214f487eaec49fc3120bc1d53fa419b1023a2425f188a305e9d3d00a5c58cbe5","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-mmxhb
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=dea8ca27-f658-b8dc-d666-2d248521614a
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu02-bf3
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://d0ce70882c652521bb2c7c376fcd8ac7a705b2e33f680f1a7ee391f4dd5b6c0e","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-q4gdp
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=0532efcf-7f90-00ce-642e-3b3839569ba7
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://aeec53329c4e0adc6e7757b9147ccda257e0ada6295ed5e716300ead9d261b07","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-qwwlh
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=7bc494ab-20ee-6885-3ecf-197638726010
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu03-bf3
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://6895e8af7f194616d3dd2786b8e45cf1b8fc124de9f96ea05cae70de2c465031","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-stp8b
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=b99fc75f-d187-f7de-b3a0-8e9887221e9a
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu04-bf3
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://7fb5d60e168d903cc691a18185ea17109a97b27a397e36ae757572c3e4197cb6","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-vzj96
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=d9a7dc7c-28f4-ddba-f1c6-1c650c6b5df1
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-svc02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://834c99913d11fc42514fd7f52a562d80bbd0459ccbba316b0b22098651fca786","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    @
+
+    s:metadata.name=cilium-zrm7g
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=b6e07086-d15a-9b1f-a79f-6e4f61127872
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:25Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu04
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"cilium","app.kubernetes.io/name":"cilium-agent","app.kubernetes.io/part-of":"cilium","controller-revision-hash":"zv4ltknf6w","k8s-app":"cilium","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"cilium","uid":"7dd79e20-2ad3-56c0-4298-437b3de895df"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:25Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://da6d343170f09a8de6f25ad093734cf842457d2f319be6aaa8ace260938aff00","image":"quay.io/cilium/cilium:v1.20.3","imageID":"quay.io/cilium/cilium@sha256:7c6bf5d51c76cc714c134e20b990ca4e736fb6f2db334b897ae277217aed25eb","lastState":{},"name":"cilium-agent","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:33Z"}}}]
+
+    c:cilium-agent|quay.io/cilium/cilium:v1.20.3|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - kube-system
+  - get
+  - deployments.apps
+  - cilium-operator
+  - -o
+  - jsonpath={"@\n"}{"s:kind="}{.kind}{"\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.selector="}{.spec.selector}{"\n"}{"j:status="}{.status}{"\n"}{range
+    .spec.template.spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:kind=Deployment
+
+    s:metadata.name=cilium-operator
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=a99ad360-e4ad-0b1f-7189-87df573544cf
+
+    j:metadata.labels={"app":"cilium-operator"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=2
+
+    j:spec.selector={"matchLabels":{"app":"cilium-operator"}}
+
+    j:status={"availableReplicas":2,"conditions":[{"lastTransitionTime":"2026-08-03T09:01:20Z","lastUpdateTime":"2026-08-03T09:01:20Z","message":"Deployment
+    has minimum availability.","reason":"MinimumReplicasAvailable","status":"True","type":"Available"},{"lastTransitionTime":"2026-08-03T09:01:20Z","lastUpdateTime":"2026-08-03T09:01:20Z","message":"ReplicaSet
+    \"cilium-operator-7v2kbxf7jh\" has successfully progressed.","reason":"NewReplicaSetAvailable","status":"True","type":"Progressing"}],"observedGeneration":1,"readyReplicas":2,"replicas":2,"updatedReplicas":2}
+
+    c:cilium-operator|quay.io/cilium/operator-generic:v1.20.3|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - kube-system
+  - get
+  - deployments.apps
+  - hubble-relay
+  - -o
+  - jsonpath={"@\n"}{"s:kind="}{.kind}{"\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.selector="}{.spec.selector}{"\n"}{"j:status="}{.status}{"\n"}{range
+    .spec.template.spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:kind=Deployment
+
+    s:metadata.name=hubble-relay
+
+    s:metadata.namespace=kube-system
+
+    s:metadata.uid=c4c4a994-67cd-21d9-2e14-cdba8a706941
+
+    j:metadata.labels={"app":"hubble-relay"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=1
+
+    j:spec.selector={"matchLabels":{"app":"hubble-relay"}}
+
+    j:status={"availableReplicas":1,"conditions":[{"lastTransitionTime":"2026-08-03T09:01:11Z","lastUpdateTime":"2026-08-03T09:01:11Z","message":"Deployment
+    has minimum availability.","reason":"MinimumReplicasAvailable","status":"True","type":"Available"},{"lastTransitionTime":"2026-08-03T09:01:11Z","lastUpdateTime":"2026-08-03T09:01:11Z","message":"ReplicaSet
+    \"hubble-relay-t2cgjmqgpm\" has successfully progressed.","reason":"NewReplicaSetAvailable","status":"True","type":"Progressing"}],"observedGeneration":1,"readyReplicas":1,"replicas":1,"updatedReplicas":1}
+
+    c:hubble-relay|quay.io/cilium/hubble-relay:v1.20.3|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - kube-system
+  - exec
+  - cilium-g48c8
+  - -c
+  - cilium-agent
+  - --
+  - cilium-dbg
+  - status
+  rc: 0
+  stdout: "KVStore:                 Disabled\nKubernetes:              Ok         1.35 (v1.35.2) [linux/amd64]\nKubernetes\
+    \ APIs:         [\"EndpointSliceOrEndpoint\", \"cilium/v2::CiliumClusterwideNetworkPolicy\", \"cilium/v2::CiliumEndpoint\"\
+    , \"cilium/v2::CiliumNetworkPolicy\", \"cilium/v2::CiliumNode\", \"cilium/v2alpha1::CiliumCIDRGroup\", \"core/v1::Namespace\"\
+    , \"core/v1::Pods\", \"core/v1::Service\", \"networking.k8s.io/v1::NetworkPolicy\"]\nKubeProxyReplacement:    True   [bond0\
+    \   10.128.150.160 (Direct Routing)]\nHost firewall:           Disabled\nSRv6:                    Disabled\nCNI Chaining:\
+    \            none\nCNI Config file:         successfully wrote CNI configuration file to /host/etc/cni/net.d/05-cilium.conflist\n\
+    Cilium:                  Ok   1.20.3 (v1.20.3-5d0f0f91)\nNodeMonitor:             Listening for events on 224 CPUs with\
+    \ 64x4096 of shared memory\nCilium health daemon:    Ok\nIPAM:                    IPv4: 15/254 allocated from 10.8.5.0/24,\
+    \ \nIPv4 BIG TCP:            Disabled\nIPv6 BIG TCP:            Disabled\nBandwidthManager:        Disabled\nRouting:\
+    \                 Network: Native   Host: BPF\nAttach Mode:             TCX\nDevice Mode:             veth\nMasquerading:\
+    \            BPF   [bond0]   10.8.0.0/16 [IPv4: Enabled, IPv6: Disabled]\nController Status:       129/129 healthy\nProxy\
+    \ Status:            OK, ip 10.8.5.112, 0 redirects active on ports 10000-20000, Envoy: external\nGlobal Identity Range:\
+    \   min 256, max 65535\nHubble:                  Ok              Current/Max Flows: 4095/4095 (100.00%), Flows/s: 23.66\
+    \   Metrics: Ok\nEncryption:              Disabled\nCluster health:          13/13 reachable   (2026-12-14T23:26:47Z)\n\
+    Name                     IP              Node   Endpoints\nModules Health:          Stopped(0) Degraded(0) OK(74)\n"
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    counts:
+      agents: 1
+      queried: 1
+    agents:
+      $containsWhere:
+        node: osl1-r07-gpu01
+        problemFree: true

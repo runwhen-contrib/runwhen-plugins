@@ -1,0 +1,130 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: kubernetes/kubeconfig
+  timeout: 60s
+settings:
+  maxItems:
+    type: integer
+    default: 200
+    min: 1
+    max: 5000
+    description: Most entries any list output returns (most relevant first); counts are taken before the cut
+  ciliumNamespace:
+    type: string
+    default: kube-system
+    description: Namespace of the Cilium agent DaemonSet, cilium-operator and hubble-relay
+  agentDaemonSet:
+    type: string
+    default: cilium
+    description: Name of the Cilium agent DaemonSet
+  agentContainer:
+    type: string
+    default: cilium-agent
+    description: Container of the agent pod that cilium-dbg and hubble run in
+  operatorDeployment:
+    type: string
+    default: cilium-operator
+    description: Name of the cilium-operator Deployment (agent-status reports it; absent is null)
+  relayDeployment:
+    type: string
+    default: hubble-relay
+    description: Name of the hubble-relay Deployment (agent-status reports it; absent is null)
+  hubbleRelayServer:
+    type: string
+    default: hubble-relay.kube-system.svc.cluster.local:80
+    description: Address hubble-drops passes as hubble observe --server to read every node's flows through Hubble Relay; empty asks each agent's local buffer instead (at most maxAgents)
+  maxAgents:
+    type: integer
+    default: 20
+    min: 1
+    max: 500
+    description: Most agent pods agent-status runs cilium-dbg status in, and hubble-drops asks when hubbleRelayServer is empty; the rest are listed and not asked
+  maxFlows:
+    type: integer
+    default: 2000
+    min: 1
+    max: 20000
+    description: Most dropped flows hubble-drops reads from one source (hubble observe --last); reachedMaxFlows says when a source returned that many
+tasks:
+  - name: policies
+    title: Cilium policies and what they select
+    description: >-
+      The CiliumNetworkPolicies of the namespace (every namespace for a cluster target) and every
+      CiliumClusterwideNetworkPolicy: each one's Valid condition, description and change
+      annotations, which CiliumEndpoints its endpointSelector selects (by their identity labels),
+      and each ingress, egress and deny rule summarised: CIDRs (fromCIDR, fromCIDRSet, toCIDR,
+      toCIDRSet, with CiliumCIDRGroup references resolved), entities, endpoint selectors, toFQDNs
+      names and patterns, ports and whether L7 rules are present. Give cidr (an address or a range,
+      such as a load balancer's SNAT pool) to see which rules cover it and whether each policy
+      admits it; give fqdn to see whether each egress allowlist matches it. Endpoints lists the
+      namespace's endpoints with their ingress and egress enforcement and the policies that select
+      them. Cluster-scoped reads (CCNPs, CIDR groups) that are forbidden are reported and left out.
+    script: scripts/policies.py
+    tags: [cilium, networkpolicy, cidr, fqdn, egress, ingress]
+    readOnly: true
+    permissions:
+      - { apiGroups: [cilium.io], resources: [ciliumnetworkpolicies, ciliumendpoints], verbs: [list] }
+      - { apiGroups: [cilium.io], resources: [ciliumclusterwidenetworkpolicies, ciliumcidrgroups], verbs: [list] }
+    inputs:
+      cidr: { type: string, default: "", description: "An IP address or CIDR to test every rule against (e.g. 100.64.11.0/28); empty: no test" }
+      fqdn: { type: string, default: "", description: "A DNS name to test every egress toFQDNs rule against (e.g. product.apis.f5.com); empty: no test" }
+      name: { type: string, default: "", description: "Report only the policy with this name" }
+    outputs:
+      policies: { schema: ./schemas/policies.v1.json, description: "Each policy: Valid, selected endpoints, rules with CIDRs, entities, FQDNs and ports, and the cidr/fqdn test results; invalid first" }
+      endpoints: { schema: ./schemas/endpoints.v1.json, description: "CiliumEndpoints with ingress/egress enforcement and the policies that select them; null when they could not be read" }
+      counts: { schema: ./schemas/policy-counts.v1.json, description: "Policies, invalid policies, endpoints, enforced and unselected endpoints before the cut" }
+
+  - name: agent-status
+    title: Cilium agent status
+    description: >-
+      The Cilium agent DaemonSet's desired, ready, updated and unavailable counts, cilium-operator
+      and hubble-relay replica counts, and for each ready agent pod (at most maxAgents, within a 45
+      second budget) the facts of cilium-dbg status run in its agent container: Cilium, Kubernetes,
+      health daemon and Hubble state, version, controllers healthy of total, nodes reachable of
+      total (cluster health), IPAM addresses allocated, kube-proxy replacement, encryption and
+      module health. Agents with a problem in their status come first. node narrows it to the
+      agent on one node. Needs pods/exec in the Cilium namespace (Cilium 1.15 or later ships
+      cilium-dbg).
+    script: scripts/agent_status.py
+    tags: [cilium, agent, cni, health]
+    readOnly: true
+    permissions:
+      - { apiGroups: [apps], resources: [daemonsets, deployments], verbs: [get] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/exec], verbs: [create, get] }
+    inputs:
+      node: { type: string, default: "", description: "Only the agent on this node" }
+    outputs:
+      daemonSet: { schema: ./schemas/workload.v1.json, description: "The agent DaemonSet's scheduled, ready, updated and unavailable counts" }
+      operator: { schema: ./schemas/workload.v1.json, description: "cilium-operator replica counts; null when it does not exist" }
+      relay: { schema: ./schemas/workload.v1.json, description: "hubble-relay replica counts; null when it does not exist" }
+      agents: { schema: ./schemas/agents.v1.json, description: "Each agent pod: node, readiness, restarts and its cilium-dbg status facts" }
+      counts: { schema: ./schemas/agent-counts.v1.json, description: "Agents, ready, queried, with problems, failed and not asked" }
+
+  - name: hubble-drops
+    title: Hubble dropped flows
+    description: >-
+      Flows Cilium dropped within the look-back window, from hubble observe --verdict DROPPED -o
+      json run in an agent pod: through Hubble Relay for every node (the hubbleRelayServer
+      setting), from one node's agent when node is given, or from each agent's local buffer when
+      the setting is empty. A namespace target keeps the flows to or from that namespace. Counts
+      by drop reason (POLICY_DENIED, STALE_OR_UNROUTABLE_IP, ...) and groups by reason,
+      direction, source and destination (namespace and workload for pods, the address and DNS
+      names for anything outside the cluster), destination port and protocol, with the count,
+      first and last time seen and the nodes that saw them, most frequent first. Needs pods/exec
+      in the Cilium namespace and Hubble enabled.
+    script: scripts/hubble_drops.py
+    timeout: 120s
+    tags: [cilium, hubble, drops, flows, policy]
+    readOnly: true
+    permissions:
+      - { apiGroups: [apps], resources: [daemonsets], verbs: [get] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/exec], verbs: [create, get] }
+    inputs:
+      since: { type: string, default: 1h, description: "Look-back window (1m to 1d), e.g. 30m, 1h, 6h" }
+      node: { type: string, default: "", description: "Read only this node's agent (its local Hubble buffer, not the relay)" }
+    outputs:
+      drops: { schema: ./schemas/drops.v1.json, description: "Total, counts by drop reason, and grouped drops with peers, port, count and first/last seen" }
+      source: { schema: ./schemas/drop-source.v1.json, description: "Relay, one agent or each agent; the window and the pods asked" }

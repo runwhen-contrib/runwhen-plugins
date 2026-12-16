@@ -1,0 +1,583 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-215
+now: '2026-12-14T23:32:37.319Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - gpu-operator
+  - get
+  - daemonsets.apps
+  - nvidia-driver-daemonset
+  - -o
+  - jsonpath={"@\n"}{"s:kind="}{.kind}{"\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:spec.replicas="}{.spec.replicas}{"\n"}{"j:spec.selector="}{.spec.selector}{"\n"}{"j:status="}{.status}{"\n"}{range
+    .spec.template.spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:kind=DaemonSet
+
+    s:metadata.name=nvidia-driver-daemonset
+
+    s:metadata.namespace=gpu-operator
+
+    s:metadata.uid=d0f3b2db-4da7-52dc-40d9-88017403d198
+
+    j:metadata.labels={"app":"nvidia-driver-daemonset"}
+
+    j:metadata.ownerReferences=
+
+    j:spec.replicas=
+
+    j:spec.selector={"matchLabels":{"app":"nvidia-driver-daemonset"}}
+
+    j:status={"currentNumberScheduled":4,"desiredNumberScheduled":4,"numberAvailable":4,"numberMisscheduled":0,"numberReady":4,"observedGeneration":1,"updatedNumberScheduled":4}
+
+    c:nvidia-driver-ctr|nvcr.io/nvidia/driver:595.91.07-ubuntu24.04|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - gpu-operator
+  - get
+  - pods
+  - -l
+  - app=nvidia-driver-daemonset
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"s:metadata.creationTimestamp="}{.metadata.creationTimestamp}{"\n"}{"s:metadata.deletionTimestamp="}{.metadata.deletionTimestamp}{"\n"}{"s:spec.nodeName="}{.spec.nodeName}{"\n"}{"s:status.phase="}{.status.phase}{"\n"}{"s:status.reason="}{.status.reason}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:metadata.ownerReferences="}{.metadata.ownerReferences}{"\n"}{"j:status.conditions="}{.status.conditions}{"\n"}{"j:status.containerStatuses="}{.status.containerStatuses}{"\n"}{range
+    .spec.containers[*]}{"c:"}{.name}{"|"}{.image}{"|"}{.resources.limits}{"\n"}{end}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=nvidia-driver-daemonset-7lz2n
+
+    s:metadata.namespace=gpu-operator
+
+    s:metadata.uid=cb72d08d-e4d2-a786-d688-d5a544d53a01
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:28Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu03
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"nvidia-driver-daemonset","controller-revision-hash":"ghf2tbcsgq","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"nvidia-driver-daemonset","uid":"d0f3b2db-4da7-52dc-40d9-88017403d198"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://02cf6784fcae40d57fe7470c2666020c3b8956da2ec28b91cb6583b78f309e83","image":"nvcr.io/nvidia/driver:595.91.07-ubuntu24.04","imageID":"nvcr.io/nvidia/driver@sha256:8f5d292ca8ed5bffddf9829a0012456c964cca6a686f7b79b30b174e4ecf02dc","lastState":{},"name":"nvidia-driver-ctr","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:36Z"}}}]
+
+    c:nvidia-driver-ctr|nvcr.io/nvidia/driver:595.91.07-ubuntu24.04|
+
+    @
+
+    s:metadata.name=nvidia-driver-daemonset-fzrtm
+
+    s:metadata.namespace=gpu-operator
+
+    s:metadata.uid=a099f7de-8f9f-3603-b407-71ce8b6ae2b7
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:28Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu02
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"nvidia-driver-daemonset","controller-revision-hash":"ghf2tbcsgq","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"nvidia-driver-daemonset","uid":"d0f3b2db-4da7-52dc-40d9-88017403d198"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://a8a41b2fec7d8c89ba3ed2d5b0fb025007f88e50916275e76d3f91d3c7ed5495","image":"nvcr.io/nvidia/driver:595.91.07-ubuntu24.04","imageID":"nvcr.io/nvidia/driver@sha256:8f5d292ca8ed5bffddf9829a0012456c964cca6a686f7b79b30b174e4ecf02dc","lastState":{},"name":"nvidia-driver-ctr","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:36Z"}}}]
+
+    c:nvidia-driver-ctr|nvcr.io/nvidia/driver:595.91.07-ubuntu24.04|
+
+    @
+
+    s:metadata.name=nvidia-driver-daemonset-gqpqd
+
+    s:metadata.namespace=gpu-operator
+
+    s:metadata.uid=8cc78592-803b-faff-3f14-99433132c57e
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:28Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu04
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"nvidia-driver-daemonset","controller-revision-hash":"ghf2tbcsgq","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"nvidia-driver-daemonset","uid":"d0f3b2db-4da7-52dc-40d9-88017403d198"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://55423154d03c47c014d136a4f21d4bbd9b9753768e8510f02b5f8baf77c57e7e","image":"nvcr.io/nvidia/driver:595.91.07-ubuntu24.04","imageID":"nvcr.io/nvidia/driver@sha256:8f5d292ca8ed5bffddf9829a0012456c964cca6a686f7b79b30b174e4ecf02dc","lastState":{},"name":"nvidia-driver-ctr","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:36Z"}}}]
+
+    c:nvidia-driver-ctr|nvcr.io/nvidia/driver:595.91.07-ubuntu24.04|
+
+    @
+
+    s:metadata.name=nvidia-driver-daemonset-lmjhs
+
+    s:metadata.namespace=gpu-operator
+
+    s:metadata.uid=8dd1ecc3-17c7-c582-b4b9-2487fcadf227
+
+    s:metadata.creationTimestamp=2026-08-03T09:00:28Z
+
+    s:metadata.deletionTimestamp=
+
+    s:spec.nodeName=osl1-r07-gpu01
+
+    s:status.phase=Running
+
+    s:status.reason=
+
+    j:metadata.labels={"app":"nvidia-driver-daemonset","controller-revision-hash":"ghf2tbcsgq","pod-template-generation":"1"}
+
+    j:metadata.ownerReferences=[{"apiVersion":"apps/v1","blockOwnerDeletion":true,"controller":true,"kind":"DaemonSet","name":"nvidia-driver-daemonset","uid":"d0f3b2db-4da7-52dc-40d9-88017403d198"}]
+
+    j:status.conditions=[{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"PodReadyToStartContainers"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"Initialized"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"Ready"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"ContainersReady"},{"lastProbeTime":null,"lastTransitionTime":"2026-08-03T09:00:28Z","status":"True","type":"PodScheduled"}]
+
+    j:status.containerStatuses=[{"containerID":"containerd://fa302fc8acc291ecbea455624bb16ad6cb4518b950a834a5be0fb861ed3e8bc1","image":"nvcr.io/nvidia/driver:595.91.07-ubuntu24.04","imageID":"nvcr.io/nvidia/driver@sha256:8f5d292ca8ed5bffddf9829a0012456c964cca6a686f7b79b30b174e4ecf02dc","lastState":{},"name":"nvidia-driver-ctr","ready":true,"restartCount":0,"started":true,"state":{"running":{"startedAt":"2026-08-03T09:00:36Z"}}}]
+
+    c:nvidia-driver-ctr|nvcr.io/nvidia/driver:595.91.07-ubuntu24.04|
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - nodes
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"j:metadata.labels="}{.metadata.labels}{"\n"}{"j:spec.taints="}{.spec.taints}{"\n"}{"j:spec.unschedulable="}{.spec.unschedulable}{"\n"}{"j:status.capacity="}{.status.capacity}{"\n"}{"j:status.allocatable="}{.status.allocatable}{"\n"}{"j:status.conditions="}{.status.conditions}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=osl1-r07-cp01
+
+    j:metadata.labels={"kubernetes.io/arch":"amd64","kubernetes.io/hostname":"osl1-r07-cp01","kubernetes.io/os":"linux","node-role.kubernetes.io/control-plane":"","node.kubernetes.io/instance-type":"Dell
+    PowerEdge R660","nordlys.ai/rack":"osl1-r07","topology.kubernetes.io/region":"osl1","topology.kubernetes.io/zone":"osl1-r07"}
+
+    j:spec.taints=[{"effect":"NoSchedule","key":"node-role.kubernetes.io/control-plane"}]
+
+    j:spec.unschedulable=
+
+    j:status.capacity={"cpu":"32","ephemeral-storage":"98831908Ki","memory":"131072000Ki","pods":"110"}
+
+    j:status.allocatable={"cpu":"31930m","ephemeral-storage":"47060071478","memory":"131072000Ki","pods":"110"}
+
+    j:status.conditions=[{"lastHeartbeatTime":"2026-12-14T23:32:12Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient memory available","reason":"KubeletHasSufficientMemory","status":"False","type":"MemoryPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:07Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has no disk pressure","reason":"KubeletHasNoDiskPressure","status":"False","type":"DiskPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:08Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient PID available","reason":"KubeletHasSufficientPID","status":"False","type":"PIDPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:27Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    is posting ready status","reason":"KubeletReady","status":"True","type":"Ready"}]
+
+    @
+
+    s:metadata.name=osl1-r07-cp02
+
+    j:metadata.labels={"kubernetes.io/arch":"amd64","kubernetes.io/hostname":"osl1-r07-cp02","kubernetes.io/os":"linux","node-role.kubernetes.io/control-plane":"","node.kubernetes.io/instance-type":"Dell
+    PowerEdge R660","nordlys.ai/rack":"osl1-r07","topology.kubernetes.io/region":"osl1","topology.kubernetes.io/zone":"osl1-r07"}
+
+    j:spec.taints=[{"effect":"NoSchedule","key":"node-role.kubernetes.io/control-plane"}]
+
+    j:spec.unschedulable=
+
+    j:status.capacity={"cpu":"32","ephemeral-storage":"98831908Ki","memory":"131072000Ki","pods":"110"}
+
+    j:status.allocatable={"cpu":"31930m","ephemeral-storage":"47060071478","memory":"131072000Ki","pods":"110"}
+
+    j:status.conditions=[{"lastHeartbeatTime":"2026-12-14T23:32:21Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient memory available","reason":"KubeletHasSufficientMemory","status":"False","type":"MemoryPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:31Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has no disk pressure","reason":"KubeletHasNoDiskPressure","status":"False","type":"DiskPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:10Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient PID available","reason":"KubeletHasSufficientPID","status":"False","type":"PIDPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:11Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    is posting ready status","reason":"KubeletReady","status":"True","type":"Ready"}]
+
+    @
+
+    s:metadata.name=osl1-r07-cp03
+
+    j:metadata.labels={"kubernetes.io/arch":"amd64","kubernetes.io/hostname":"osl1-r07-cp03","kubernetes.io/os":"linux","node-role.kubernetes.io/control-plane":"","node.kubernetes.io/instance-type":"Dell
+    PowerEdge R660","nordlys.ai/rack":"osl1-r07","topology.kubernetes.io/region":"osl1","topology.kubernetes.io/zone":"osl1-r07"}
+
+    j:spec.taints=[{"effect":"NoSchedule","key":"node-role.kubernetes.io/control-plane"}]
+
+    j:spec.unschedulable=
+
+    j:status.capacity={"cpu":"32","ephemeral-storage":"98831908Ki","memory":"131072000Ki","pods":"110"}
+
+    j:status.allocatable={"cpu":"31930m","ephemeral-storage":"47060071478","memory":"131072000Ki","pods":"110"}
+
+    j:status.conditions=[{"lastHeartbeatTime":"2026-12-14T23:32:35Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient memory available","reason":"KubeletHasSufficientMemory","status":"False","type":"MemoryPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:23Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has no disk pressure","reason":"KubeletHasNoDiskPressure","status":"False","type":"DiskPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:00Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient PID available","reason":"KubeletHasSufficientPID","status":"False","type":"PIDPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:02Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    is posting ready status","reason":"KubeletReady","status":"True","type":"Ready"}]
+
+    @
+
+    s:metadata.name=osl1-r07-gpu01
+
+    j:metadata.labels={"feature.node.kubernetes.io/pci-10de.present":"true","feature.node.kubernetes.io/pci-15b3.present":"true","kubernetes.io/arch":"amd64","kubernetes.io/hostname":"osl1-r07-gpu01","kubernetes.io/os":"linux","network.nvidia.com/operator.mofed.wait":"false","node-role.kubernetes.io/worker":"","node.kubernetes.io/instance-type":"Supermicro
+    SYS-A21GE-NBRT (HGX B200 8-GPU)","nordlys.ai/dpu":"osl1-r07-gpu01-bf3","nordlys.ai/pool":"dedicated","nordlys.ai/rack":"osl1-r07","nordlys.ai/tenant":"halberd-mutual","nvidia.com/cuda.driver.major":"595","nvidia.com/cuda.driver.minor":"91","nvidia.com/cuda.driver.rev":"07","nvidia.com/cuda.runtime.major":"13","nvidia.com/cuda.runtime.minor":"1","nvidia.com/gpu.count":"8","nvidia.com/gpu.deploy.dcgm-exporter":"true","nvidia.com/gpu.deploy.driver":"true","nvidia.com/gpu.family":"blackwell","nvidia.com/gpu.machine":"SYS-A21GE-NBRT","nvidia.com/gpu.memory":"183359","nvidia.com/gpu.present":"true","nvidia.com/gpu.product":"NVIDIA-B200","nvidia.com/mig.capable":"true","nvidia.com/mig.config":"all-disabled","topology.kubernetes.io/region":"osl1","topology.kubernetes.io/zone":"osl1-r07"}
+
+    j:spec.taints=[{"effect":"NoSchedule","key":"nordlys.ai/tenant","value":"halberd-mutual"}]
+
+    j:spec.unschedulable=
+
+    j:status.capacity={"cpu":"224","ephemeral-storage":"98831908Ki","hugepages-1Gi":"0","hugepages-2Mi":"0","memory":"2113626472Ki","nvidia.com/gpu":"8","pods":"110","rdma/rdma_shared_device_ib":"63"}
+
+    j:status.allocatable={"cpu":"223930m","ephemeral-storage":"47060071478","hugepages-1Gi":"0","hugepages-2Mi":"0","memory":"2113626472Ki","nvidia.com/gpu":"8","pods":"110","rdma/rdma_shared_device_ib":"63"}
+
+    j:status.conditions=[{"lastHeartbeatTime":"2026-12-14T23:32:18Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient memory available","reason":"KubeletHasSufficientMemory","status":"False","type":"MemoryPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:33Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has no disk pressure","reason":"KubeletHasNoDiskPressure","status":"False","type":"DiskPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:24Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient PID available","reason":"KubeletHasSufficientPID","status":"False","type":"PIDPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:11Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    is posting ready status","reason":"KubeletReady","status":"True","type":"Ready"}]
+
+    @
+
+    s:metadata.name=osl1-r07-gpu01-bf3
+
+    j:metadata.labels={"app":"f5-tmm","feature.node.kubernetes.io/cpu-model.vendor_id":"ARM","kubernetes.io/arch":"arm64","kubernetes.io/hostname":"osl1-r07-gpu01-bf3","kubernetes.io/os":"linux","node-role.kubernetes.io/dpu":"","node.kubernetes.io/instance-type":"NVIDIA
+    BlueField-3 B3220 (900-9D3B6-00CV-AA0)","nordlys.ai/host":"osl1-r07-gpu01","nordlys.ai/rack":"osl1-r07","topology.kubernetes.io/region":"osl1","topology.kubernetes.io/zone":"osl1-r07"}
+
+    j:spec.taints=[{"effect":"NoSchedule","key":"dpu","value":"true"}]
+
+    j:spec.unschedulable=
+
+    j:status.capacity={"cpu":"16","ephemeral-storage":"98831908Ki","hugepages-2Mi":"16Gi","memory":"32593820Ki","nvidia.com/bf3_p0_sf":"1","nvidia.com/bf3_p1_sf":"1","pods":"110"}
+
+    j:status.allocatable={"cpu":"15930m","ephemeral-storage":"47060071478","hugepages-2Mi":"16Gi","memory":"32593820Ki","nvidia.com/bf3_p0_sf":"1","nvidia.com/bf3_p1_sf":"1","pods":"110"}
+
+    j:status.conditions=[{"lastHeartbeatTime":"2026-12-14T23:32:15Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient memory available","reason":"KubeletHasSufficientMemory","status":"False","type":"MemoryPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:31Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has no disk pressure","reason":"KubeletHasNoDiskPressure","status":"False","type":"DiskPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:21Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient PID available","reason":"KubeletHasSufficientPID","status":"False","type":"PIDPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:27Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    is posting ready status","reason":"KubeletReady","status":"True","type":"Ready"}]
+
+    @
+
+    s:metadata.name=osl1-r07-gpu02
+
+    j:metadata.labels={"feature.node.kubernetes.io/pci-10de.present":"true","feature.node.kubernetes.io/pci-15b3.present":"true","kubernetes.io/arch":"amd64","kubernetes.io/hostname":"osl1-r07-gpu02","kubernetes.io/os":"linux","network.nvidia.com/operator.mofed.wait":"false","node-role.kubernetes.io/worker":"","node.kubernetes.io/instance-type":"Supermicro
+    SYS-A21GE-NBRT (HGX B200 8-GPU)","nordlys.ai/dpu":"osl1-r07-gpu02-bf3","nordlys.ai/pool":"serverless","nordlys.ai/rack":"osl1-r07","nvidia.com/cuda.driver.major":"595","nvidia.com/cuda.driver.minor":"91","nvidia.com/cuda.driver.rev":"07","nvidia.com/cuda.runtime.major":"13","nvidia.com/cuda.runtime.minor":"1","nvidia.com/gpu.count":"8","nvidia.com/gpu.deploy.dcgm-exporter":"true","nvidia.com/gpu.deploy.driver":"true","nvidia.com/gpu.family":"blackwell","nvidia.com/gpu.machine":"SYS-A21GE-NBRT","nvidia.com/gpu.memory":"183359","nvidia.com/gpu.present":"true","nvidia.com/gpu.product":"NVIDIA-B200","nvidia.com/mig.capable":"true","nvidia.com/mig.config":"all-disabled","topology.kubernetes.io/region":"osl1","topology.kubernetes.io/zone":"osl1-r07"}
+
+    j:spec.taints=
+
+    j:spec.unschedulable=
+
+    j:status.capacity={"cpu":"224","ephemeral-storage":"98831908Ki","hugepages-1Gi":"0","hugepages-2Mi":"0","memory":"2113626472Ki","nvidia.com/gpu":"8","pods":"110","rdma/rdma_shared_device_ib":"63"}
+
+    j:status.allocatable={"cpu":"223930m","ephemeral-storage":"47060071478","hugepages-1Gi":"0","hugepages-2Mi":"0","memory":"2113626472Ki","nvidia.com/gpu":"8","pods":"110","rdma/rdma_shared_device_ib":"63"}
+
+    j:status.conditions=[{"lastHeartbeatTime":"2026-12-14T23:32:18Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient memory available","reason":"KubeletHasSufficientMemory","status":"False","type":"MemoryPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:30Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has no disk pressure","reason":"KubeletHasNoDiskPressure","status":"False","type":"DiskPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:10Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient PID available","reason":"KubeletHasSufficientPID","status":"False","type":"PIDPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:13Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    is posting ready status","reason":"KubeletReady","status":"True","type":"Ready"}]
+
+    @
+
+    s:metadata.name=osl1-r07-gpu02-bf3
+
+    j:metadata.labels={"app":"f5-tmm","feature.node.kubernetes.io/cpu-model.vendor_id":"ARM","kubernetes.io/arch":"arm64","kubernetes.io/hostname":"osl1-r07-gpu02-bf3","kubernetes.io/os":"linux","node-role.kubernetes.io/dpu":"","node.kubernetes.io/instance-type":"NVIDIA
+    BlueField-3 B3220 (900-9D3B6-00CV-AA0)","nordlys.ai/host":"osl1-r07-gpu02","nordlys.ai/rack":"osl1-r07","topology.kubernetes.io/region":"osl1","topology.kubernetes.io/zone":"osl1-r07"}
+
+    j:spec.taints=[{"effect":"NoSchedule","key":"dpu","value":"true"}]
+
+    j:spec.unschedulable=
+
+    j:status.capacity={"cpu":"16","ephemeral-storage":"98831908Ki","hugepages-2Mi":"16Gi","memory":"32593820Ki","nvidia.com/bf3_p0_sf":"1","nvidia.com/bf3_p1_sf":"1","pods":"110"}
+
+    j:status.allocatable={"cpu":"15930m","ephemeral-storage":"47060071478","hugepages-2Mi":"16Gi","memory":"32593820Ki","nvidia.com/bf3_p0_sf":"1","nvidia.com/bf3_p1_sf":"1","pods":"110"}
+
+    j:status.conditions=[{"lastHeartbeatTime":"2026-12-14T23:32:16Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient memory available","reason":"KubeletHasSufficientMemory","status":"False","type":"MemoryPressure"},{"lastHeartbeatTime":"2026-12-14T23:31:58Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has no disk pressure","reason":"KubeletHasNoDiskPressure","status":"False","type":"DiskPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:33Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient PID available","reason":"KubeletHasSufficientPID","status":"False","type":"PIDPressure"},{"lastHeartbeatTime":"2026-12-14T23:31:59Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    is posting ready status","reason":"KubeletReady","status":"True","type":"Ready"}]
+
+    @
+
+    s:metadata.name=osl1-r07-gpu03
+
+    j:metadata.labels={"feature.node.kubernetes.io/pci-10de.present":"true","feature.node.kubernetes.io/pci-15b3.present":"true","kubernetes.io/arch":"amd64","kubernetes.io/hostname":"osl1-r07-gpu03","kubernetes.io/os":"linux","network.nvidia.com/operator.mofed.wait":"false","node-role.kubernetes.io/worker":"","node.kubernetes.io/instance-type":"Supermicro
+    SYS-A21GE-NBRT (HGX B200 8-GPU)","nordlys.ai/dpu":"osl1-r07-gpu03-bf3","nordlys.ai/pool":"serverless","nordlys.ai/rack":"osl1-r07","nvidia.com/cuda.driver.major":"595","nvidia.com/cuda.driver.minor":"91","nvidia.com/cuda.driver.rev":"07","nvidia.com/cuda.runtime.major":"13","nvidia.com/cuda.runtime.minor":"1","nvidia.com/gpu.count":"8","nvidia.com/gpu.deploy.dcgm-exporter":"true","nvidia.com/gpu.deploy.driver":"true","nvidia.com/gpu.family":"blackwell","nvidia.com/gpu.machine":"SYS-A21GE-NBRT","nvidia.com/gpu.memory":"183359","nvidia.com/gpu.present":"true","nvidia.com/gpu.product":"NVIDIA-B200","nvidia.com/mig.capable":"true","nvidia.com/mig.config":"all-disabled","topology.kubernetes.io/region":"osl1","topology.kubernetes.io/zone":"osl1-r07"}
+
+    j:spec.taints=
+
+    j:spec.unschedulable=
+
+    j:status.capacity={"cpu":"224","ephemeral-storage":"98831908Ki","hugepages-1Gi":"0","hugepages-2Mi":"0","memory":"2113626472Ki","nvidia.com/gpu":"8","pods":"110","rdma/rdma_shared_device_ib":"63"}
+
+    j:status.allocatable={"cpu":"223930m","ephemeral-storage":"47060071478","hugepages-1Gi":"0","hugepages-2Mi":"0","memory":"2113626472Ki","nvidia.com/gpu":"8","pods":"110","rdma/rdma_shared_device_ib":"63"}
+
+    j:status.conditions=[{"lastHeartbeatTime":"2026-12-14T23:32:06Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient memory available","reason":"KubeletHasSufficientMemory","status":"False","type":"MemoryPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:28Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has no disk pressure","reason":"KubeletHasNoDiskPressure","status":"False","type":"DiskPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:01Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient PID available","reason":"KubeletHasSufficientPID","status":"False","type":"PIDPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:05Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    is posting ready status","reason":"KubeletReady","status":"True","type":"Ready"}]
+
+    @
+
+    s:metadata.name=osl1-r07-gpu03-bf3
+
+    j:metadata.labels={"app":"f5-tmm","feature.node.kubernetes.io/cpu-model.vendor_id":"ARM","kubernetes.io/arch":"arm64","kubernetes.io/hostname":"osl1-r07-gpu03-bf3","kubernetes.io/os":"linux","node-role.kubernetes.io/dpu":"","node.kubernetes.io/instance-type":"NVIDIA
+    BlueField-3 B3220 (900-9D3B6-00CV-AA0)","nordlys.ai/host":"osl1-r07-gpu03","nordlys.ai/rack":"osl1-r07","topology.kubernetes.io/region":"osl1","topology.kubernetes.io/zone":"osl1-r07"}
+
+    j:spec.taints=[{"effect":"NoSchedule","key":"dpu","value":"true"}]
+
+    j:spec.unschedulable=
+
+    j:status.capacity={"cpu":"16","ephemeral-storage":"98831908Ki","hugepages-2Mi":"16Gi","memory":"32593820Ki","nvidia.com/bf3_p0_sf":"1","nvidia.com/bf3_p1_sf":"1","pods":"110"}
+
+    j:status.allocatable={"cpu":"15930m","ephemeral-storage":"47060071478","hugepages-2Mi":"16Gi","memory":"32593820Ki","nvidia.com/bf3_p0_sf":"1","nvidia.com/bf3_p1_sf":"1","pods":"110"}
+
+    j:status.conditions=[{"lastHeartbeatTime":"2026-12-14T23:32:04Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient memory available","reason":"KubeletHasSufficientMemory","status":"False","type":"MemoryPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:28Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has no disk pressure","reason":"KubeletHasNoDiskPressure","status":"False","type":"DiskPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:10Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient PID available","reason":"KubeletHasSufficientPID","status":"False","type":"PIDPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:00Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    is posting ready status","reason":"KubeletReady","status":"True","type":"Ready"}]
+
+    @
+
+    s:metadata.name=osl1-r07-gpu04
+
+    j:metadata.labels={"feature.node.kubernetes.io/pci-10de.present":"true","feature.node.kubernetes.io/pci-15b3.present":"true","kubernetes.io/arch":"amd64","kubernetes.io/hostname":"osl1-r07-gpu04","kubernetes.io/os":"linux","network.nvidia.com/operator.mofed.wait":"false","node-role.kubernetes.io/worker":"","node.kubernetes.io/instance-type":"Supermicro
+    SYS-A21GE-NBRT (HGX B200 8-GPU)","nordlys.ai/dpu":"osl1-r07-gpu04-bf3","nordlys.ai/pool":"batch","nordlys.ai/rack":"osl1-r07","nvidia.com/cuda.driver.major":"595","nvidia.com/cuda.driver.minor":"91","nvidia.com/cuda.driver.rev":"07","nvidia.com/cuda.runtime.major":"13","nvidia.com/cuda.runtime.minor":"1","nvidia.com/gpu.count":"8","nvidia.com/gpu.deploy.dcgm-exporter":"true","nvidia.com/gpu.deploy.driver":"true","nvidia.com/gpu.family":"blackwell","nvidia.com/gpu.machine":"SYS-A21GE-NBRT","nvidia.com/gpu.memory":"183359","nvidia.com/gpu.present":"true","nvidia.com/gpu.product":"NVIDIA-B200","nvidia.com/mig.capable":"true","nvidia.com/mig.config":"all-disabled","topology.kubernetes.io/region":"osl1","topology.kubernetes.io/zone":"osl1-r07"}
+
+    j:spec.taints=[{"effect":"NoSchedule","key":"nordlys.ai/pool","value":"batch"}]
+
+    j:spec.unschedulable=
+
+    j:status.capacity={"cpu":"224","ephemeral-storage":"98831908Ki","hugepages-1Gi":"0","hugepages-2Mi":"0","memory":"2113626472Ki","nvidia.com/gpu":"8","pods":"110","rdma/rdma_shared_device_ib":"63"}
+
+    j:status.allocatable={"cpu":"223930m","ephemeral-storage":"47060071478","hugepages-1Gi":"0","hugepages-2Mi":"0","memory":"2113626472Ki","nvidia.com/gpu":"8","pods":"110","rdma/rdma_shared_device_ib":"63"}
+
+    j:status.conditions=[{"lastHeartbeatTime":"2026-12-14T23:32:06Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient memory available","reason":"KubeletHasSufficientMemory","status":"False","type":"MemoryPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:14Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has no disk pressure","reason":"KubeletHasNoDiskPressure","status":"False","type":"DiskPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:25Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient PID available","reason":"KubeletHasSufficientPID","status":"False","type":"PIDPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:00Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    is posting ready status","reason":"KubeletReady","status":"True","type":"Ready"}]
+
+    @
+
+    s:metadata.name=osl1-r07-gpu04-bf3
+
+    j:metadata.labels={"app":"f5-tmm","feature.node.kubernetes.io/cpu-model.vendor_id":"ARM","kubernetes.io/arch":"arm64","kubernetes.io/hostname":"osl1-r07-gpu04-bf3","kubernetes.io/os":"linux","node-role.kubernetes.io/dpu":"","node.kubernetes.io/instance-type":"NVIDIA
+    BlueField-3 B3220 (900-9D3B6-00CV-AA0)","nordlys.ai/host":"osl1-r07-gpu04","nordlys.ai/rack":"osl1-r07","topology.kubernetes.io/region":"osl1","topology.kubernetes.io/zone":"osl1-r07"}
+
+    j:spec.taints=[{"effect":"NoSchedule","key":"dpu","value":"true"}]
+
+    j:spec.unschedulable=
+
+    j:status.capacity={"cpu":"16","ephemeral-storage":"98831908Ki","hugepages-2Mi":"16Gi","memory":"32593820Ki","nvidia.com/bf3_p0_sf":"1","nvidia.com/bf3_p1_sf":"1","pods":"110"}
+
+    j:status.allocatable={"cpu":"15930m","ephemeral-storage":"47060071478","hugepages-2Mi":"16Gi","memory":"32593820Ki","nvidia.com/bf3_p0_sf":"1","nvidia.com/bf3_p1_sf":"1","pods":"110"}
+
+    j:status.conditions=[{"lastHeartbeatTime":"2026-12-14T23:32:14Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient memory available","reason":"KubeletHasSufficientMemory","status":"False","type":"MemoryPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:29Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has no disk pressure","reason":"KubeletHasNoDiskPressure","status":"False","type":"DiskPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:02Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient PID available","reason":"KubeletHasSufficientPID","status":"False","type":"PIDPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:02Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    is posting ready status","reason":"KubeletReady","status":"True","type":"Ready"}]
+
+    @
+
+    s:metadata.name=osl1-r07-svc01
+
+    j:metadata.labels={"kubernetes.io/arch":"amd64","kubernetes.io/hostname":"osl1-r07-svc01","kubernetes.io/os":"linux","node-role.kubernetes.io/worker":"","node.kubernetes.io/instance-type":"Dell
+    PowerEdge R760","nordlys.ai/pool":"system","nordlys.ai/rack":"osl1-r07","topology.kubernetes.io/region":"osl1","topology.kubernetes.io/zone":"osl1-r07"}
+
+    j:spec.taints=
+
+    j:spec.unschedulable=
+
+    j:status.capacity={"cpu":"64","ephemeral-storage":"98831908Ki","memory":"527958632Ki","pods":"110"}
+
+    j:status.allocatable={"cpu":"63930m","ephemeral-storage":"47060071478","memory":"527958632Ki","pods":"110"}
+
+    j:status.conditions=[{"lastHeartbeatTime":"2026-12-14T23:32:33Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient memory available","reason":"KubeletHasSufficientMemory","status":"False","type":"MemoryPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:13Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has no disk pressure","reason":"KubeletHasNoDiskPressure","status":"False","type":"DiskPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:33Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient PID available","reason":"KubeletHasSufficientPID","status":"False","type":"PIDPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:11Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    is posting ready status","reason":"KubeletReady","status":"True","type":"Ready"}]
+
+    @
+
+    s:metadata.name=osl1-r07-svc02
+
+    j:metadata.labels={"kubernetes.io/arch":"amd64","kubernetes.io/hostname":"osl1-r07-svc02","kubernetes.io/os":"linux","node-role.kubernetes.io/worker":"","node.kubernetes.io/instance-type":"Dell
+    PowerEdge R760","nordlys.ai/pool":"system","nordlys.ai/rack":"osl1-r07","topology.kubernetes.io/region":"osl1","topology.kubernetes.io/zone":"osl1-r07"}
+
+    j:spec.taints=
+
+    j:spec.unschedulable=
+
+    j:status.capacity={"cpu":"64","ephemeral-storage":"98831908Ki","memory":"527958632Ki","pods":"110"}
+
+    j:status.allocatable={"cpu":"63930m","ephemeral-storage":"47060071478","memory":"527958632Ki","pods":"110"}
+
+    j:status.conditions=[{"lastHeartbeatTime":"2026-12-14T23:32:28Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient memory available","reason":"KubeletHasSufficientMemory","status":"False","type":"MemoryPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:31Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has no disk pressure","reason":"KubeletHasNoDiskPressure","status":"False","type":"DiskPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:34Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    has sufficient PID available","reason":"KubeletHasSufficientPID","status":"False","type":"PIDPressure"},{"lastHeartbeatTime":"2026-12-14T23:32:05Z","lastTransitionTime":"2026-08-03T09:00:00Z","message":"kubelet
+    is posting ready status","reason":"KubeletReady","status":"True","type":"Ready"}]
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - gpu-operator
+  - exec
+  - nvidia-driver-daemonset-7lz2n
+  - -c
+  - nvidia-driver-ctr
+  - --
+  - nvidia-smi
+  - --query-gpu=index,pci.bus_id,uuid,name,temperature.gpu,power.draw,utilization.gpu,memory.used,memory.total,ecc.errors.uncorrected.volatile.total
+  - --format=csv,noheader,nounits
+  rc: 0
+  stdout: '0, 00000000:1B:00.0, GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40, NVIDIA B200, 55, 585.18, 70, 170900, 183359, 0
+
+    1, 00000000:43:00.0, GPU-dd0714f0-205a-c3c9-cc2b-e221b174781f, NVIDIA B200, 55, 642.84, 69, 170329, 183359, 0
+
+    2, 00000000:52:00.0, GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a, NVIDIA B200, 53, 594.57, 55, 171970, 183359, 0
+
+    3, 00000000:61:00.0, GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed, NVIDIA B200, 58, 699.16, 78, 171384, 183359, 0
+
+    4, 00000000:9D:00.0, GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff, NVIDIA B200, 52, 271.36, 25, 24219, 183359, 0
+
+    5, 00000000:C3:00.0, GPU-fbf8e91e-0e51-8874-a876-444341ed29c1, NVIDIA B200, 51, 237.04, 7, 24439, 183359, 0
+
+    6, 00000000:D1:00.0, GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4, NVIDIA B200, 52, 315.65, 30, 61201, 183359, 0
+
+    7, 00000000:DF:00.0, GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f, NVIDIA B200, 54, 249.63, 57, 60892, 183359, 0
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - gpu-operator
+  - exec
+  - nvidia-driver-daemonset-fzrtm
+  - -c
+  - nvidia-driver-ctr
+  - --
+  - nvidia-smi
+  - --query-gpu=index,pci.bus_id,uuid,name,temperature.gpu,power.draw,utilization.gpu,memory.used,memory.total,ecc.errors.uncorrected.volatile.total
+  - --format=csv,noheader,nounits
+  rc: 0
+  stdout: '0, 00000000:1B:00.0, GPU-24dfecdd-4f68-645f-45b3-d9703d2fb498, NVIDIA B200, 54, 579.04, 67, 171102, 183359, 0
+
+    1, 00000000:43:00.0, GPU-4cb845c6-ddd8-6fcf-70ee-62d69a4c0ac1, NVIDIA B200, 49, 585.68, 70, 171427, 183359, 0
+
+    2, 00000000:52:00.0, GPU-9339109c-04f9-724b-18d5-41b37c03d757, NVIDIA B200, 53, 683.70, 75, 171565, 183359, 0
+
+    3, 00000000:61:00.0, GPU-19882400-d4e3-335c-9858-f7cc1aed941a, NVIDIA B200, 49, 638.30, 50, 170641, 183359, 0
+
+    4, 00000000:9D:00.0, GPU-7729cd5d-cb41-d1fd-f8ec-1bbcbd49aa5b, NVIDIA B200, 53, 639.35, 53, 169859, 183359, 0
+
+    5, 00000000:C3:00.0, GPU-e18a4bb6-908e-564b-b185-e6d3f05d2b83, NVIDIA B200, 56, 555.51, 65, 170670, 183359, 0
+
+    6, 00000000:D1:00.0, GPU-ea4cf880-fb14-5098-3b7b-0387439e1696, NVIDIA B200, 50, 644.09, 70, 173695, 183359, 0
+
+    7, 00000000:DF:00.0, GPU-e95800ea-88a6-8a7e-737f-bbaf06a766a1, NVIDIA B200, 52, 617.43, 70, 172755, 183359, 0
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - gpu-operator
+  - exec
+  - nvidia-driver-daemonset-gqpqd
+  - -c
+  - nvidia-driver-ctr
+  - --
+  - nvidia-smi
+  - --query-gpu=index,pci.bus_id,uuid,name,temperature.gpu,power.draw,utilization.gpu,memory.used,memory.total,ecc.errors.uncorrected.volatile.total
+  - --format=csv,noheader,nounits
+  rc: 0
+  stdout: '0, 00000000:1B:00.0, GPU-c21b1551-e36c-1d62-d822-4a4d7ac22f14, NVIDIA B200, 62, 599.66, 67, 172248, 183359, 0
+
+    1, 00000000:43:00.0, GPU-2e55dbb4-4804-a086-b11c-da7b61303876, NVIDIA B200, 55, 693.11, 65, 172175, 183359, 0
+
+    2, 00000000:52:00.0, GPU-11f1f9f1-1f61-5554-d9c8-72b67c6ddd75, NVIDIA B200, 47, 598.70, 69, 171002, 183359, 0
+
+    3, 00000000:61:00.0, GPU-422f69dd-af21-5944-e720-559cdf443a3b, NVIDIA B200, 53, 620.78, 65, 172086, 183359, 0
+
+    4, 00000000:9D:00.0, GPU-f781c92a-1d44-93c8-4ff9-a3706ea3a9f1, NVIDIA B200, 56, 634.82, 73, 170914, 183359, 0
+
+    5, 00000000:C3:00.0, GPU-2c9e324c-16a8-47fc-d3cc-3141e794bd41, NVIDIA B200, 55, 570.13, 70, 171635, 183359, 0
+
+    6, 00000000:D1:00.0, GPU-32531fc6-f270-b9c9-f29f-e9fd96762f88, NVIDIA B200, 53, 667.58, 60, 171246, 183359, 0
+
+    7, 00000000:DF:00.0, GPU-7a87c095-5f5f-87de-766d-2f036a6fcb5f, NVIDIA B200, 52, 630.14, 67, 170479, 183359, 0
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - gpu-operator
+  - exec
+  - nvidia-driver-daemonset-lmjhs
+  - -c
+  - nvidia-driver-ctr
+  - --
+  - nvidia-smi
+  - --query-gpu=index,pci.bus_id,uuid,name,temperature.gpu,power.draw,utilization.gpu,memory.used,memory.total,ecc.errors.uncorrected.volatile.total
+  - --format=csv,noheader,nounits
+  rc: 0
+  stdout: '0, 00000000:1B:00.0, GPU-1261c5be-7375-5824-f64f-894112d6d367, NVIDIA B200, 54, 565.18, 65, 169425, 183359, 0
+
+    1, 00000000:43:00.0, GPU-32b2d3d5-1b87-89f3-3508-5fbce72bb0fe, NVIDIA B200, 49, 579.13, 61, 170935, 183359, 0
+
+    2, 00000000:52:00.0, GPU-db1ea8a2-e4e2-c617-f5e5-3a228ccce59a, NVIDIA B200, 53, 615.41, 60, 169700, 183359, 0
+
+    3, 00000000:61:00.0, GPU-f0943423-533d-5e95-a892-63d101bcb6f0, NVIDIA B200, 56, 602.19, 59, 170659, 183359, 0
+
+    4, 00000000:9D:00.0, GPU-7ab02267-33df-633b-539a-9b5e0de13f2f, NVIDIA B200, 55, 670.51, 64, 171220, 183359, 0
+
+    5, 00000000:C3:00.0, GPU-fb5ba897-5382-7bde-4590-805af9859f5d, NVIDIA B200, 55, 643.56, 78, 171283, 183359, 0
+
+    6, 00000000:D1:00.0, GPU-0e5f1eb2-373c-441f-a2f8-887470b773ed, NVIDIA B200, 57, 603.95, 74, 170880, 183359, 0
+
+    7, 00000000:DF:00.0, GPU-d62079f0-539c-193b-fd89-3df75b5aa21d, NVIDIA B200, 56, 707.63, 71, 170438, 183359, 0
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    counts:
+      queried: 4
+      gpus: 32
+      unreachableGpus: 0

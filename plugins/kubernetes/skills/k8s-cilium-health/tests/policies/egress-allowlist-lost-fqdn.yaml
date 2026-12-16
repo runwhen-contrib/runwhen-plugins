@@ -1,0 +1,638 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-215/namespaces/f5-cne-core
+inputs:
+  fqdn: product.apis.f5.com
+now: '2026-12-14T23:27:33.837Z'
+calls:
+- argv:
+  - kubectl
+  - get
+  - ciliumnetworkpolicies.cilium.io
+  - -n
+  - f5-cne-core
+  - -o
+  - json
+  rc: 0
+  stdout: "{\n    \"apiVersion\": \"v1\",\n    \"items\": [],\n    \"kind\": \"List\",\n    \"metadata\": {\n        \"resourceVersion\"\
+    : \"\"\n    }\n}\n"
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - ciliumclusterwidenetworkpolicies.cilium.io
+  - -o
+  - json
+  rc: 0
+  stdout: "{\n    \"apiVersion\": \"v1\",\n    \"items\": [\n        {\n            \"apiVersion\": \"cilium.io/v2\",\n  \
+    \          \"kind\": \"CiliumClusterwideNetworkPolicy\",\n            \"metadata\": {\n                \"annotations\"\
+    : {\n                    \"nordlys.ai/change\": \"CHG0004345\"\n                },\n                \"creationTimestamp\"\
+    : \"2026-08-04T15:00:00Z\",\n                \"name\": \"egress-fqdn-allowlist\",\n                \"resourceVersion\"\
+    : \"9631798\",\n                \"uid\": \"d2108cac-c3f1-d9d6-73ec-dd2362edc5eb\"\n            },\n            \"spec\"\
+    : {\n                \"description\": \"Platform namespaces may only reach these external names\",\n                \"\
+    egress\": [\n                    {\n                        \"toEndpoints\": [\n                            {\n      \
+    \                          \"matchLabels\": {\n                                    \"k8s-app\": \"kube-dns\",\n      \
+    \                              \"k8s:io.kubernetes.pod.namespace\": \"kube-system\"\n                                }\n\
+    \                            }\n                        ],\n                        \"toPorts\": [\n                 \
+    \           {\n                                \"ports\": [\n                                    {\n                 \
+    \                       \"port\": \"53\",\n                                        \"protocol\": \"ANY\"\n           \
+    \                         }\n                                ],\n                                \"rules\": {\n      \
+    \                              \"dns\": [\n                                        {\n                               \
+    \             \"matchPattern\": \"*\"\n                                        }\n                                   \
+    \ ]\n                                }\n                            }\n                        ]\n                   \
+    \ },\n                    {\n                        \"toFQDNs\": [\n                            {\n                 \
+    \               \"matchName\": \"repo.f5.com\"\n                            },\n                            {\n      \
+    \                          \"matchName\": \"nvcr.io\"\n                            },\n                            {\n\
+    \                                \"matchPattern\": \"*.ngc.nvidia.com\"\n                            },\n            \
+    \                {\n                                \"matchName\": \"huggingface.co\"\n                            },\n\
+    \                            {\n                                \"matchPattern\": \"*.hf.co\"\n                      \
+    \      }\n                        ],\n                        \"toPorts\": [\n                            {\n        \
+    \                        \"ports\": [\n                                    {\n                                       \
+    \ \"port\": \"443\",\n                                        \"protocol\": \"TCP\"\n                                \
+    \    }\n                                ]\n                            }\n                        ]\n                \
+    \    },\n                    {\n                        \"toEntities\": [\n                            \"cluster\"\n \
+    \                       ]\n                    }\n                ],\n                \"endpointSelector\": {\n      \
+    \              \"matchExpressions\": [\n                        {\n                            \"key\": \"k8s:io.kubernetes.pod.namespace\"\
+    ,\n                            \"operator\": \"In\",\n                            \"values\": [\n                    \
+    \            \"f5-cne-core\",\n                                \"f5-bnk\",\n                                \"gpu-operator\"\
+    ,\n                                \"nim-operator\",\n                                \"nim-shared\",\n              \
+    \                  \"dynamo-system\"\n                            ]\n                        }\n                    ]\n\
+    \                }\n            },\n            \"status\": {\n                \"conditions\": [\n                   \
+    \ {\n                        \"lastTransitionTime\": \"2026-11-28T20:41:07Z\",\n                        \"message\": \"\
+    Policy validation succeeded\",\n                        \"observedGeneration\": 1,\n                        \"reason\"\
+    : \"Valid\",\n                        \"status\": \"True\",\n                        \"type\": \"Valid\"\n           \
+    \         }\n                ]\n            }\n        }\n    ],\n    \"kind\": \"List\",\n    \"metadata\": {\n     \
+    \   \"resourceVersion\": \"\"\n    }\n}\n"
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - ciliumendpoints.cilium.io
+  - -n
+  - f5-cne-core
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.namespace="}{.metadata.namespace}{"\n"}{"s:status.state="}{.status.state}{"\n"}{"j:status.identity="}{.status.identity}{"\n"}{"j:status.policy="}{.status.policy}{"\n"}{"j:status.networking.addressing="}{.status.networking.addressing}{"\n"}{end}
+  rc: 0
+  stdout: '@
+
+    s:metadata.name=f5-coremond-27sbq
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":13763,"labels":["k8s:app=f5-coremond","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-coremond","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.45.154"}]
+
+    @
+
+    s:metadata.name=f5-coremond-6cqs5
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":13763,"labels":["k8s:app=f5-coremond","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-coremond","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.116.237"}]
+
+    @
+
+    s:metadata.name=f5-coremond-cbxsr
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":13763,"labels":["k8s:app=f5-coremond","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-coremond","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.27.13"}]
+
+    @
+
+    s:metadata.name=f5-coremond-csgkn
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":13763,"labels":["k8s:app=f5-coremond","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-coremond","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.12.86"}]
+
+    @
+
+    s:metadata.name=f5-coremond-fvrl2
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":13763,"labels":["k8s:app=f5-coremond","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-coremond","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.122.97"}]
+
+    @
+
+    s:metadata.name=f5-coremond-g75v2
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":13763,"labels":["k8s:app=f5-coremond","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-coremond","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.75.51"}]
+
+    @
+
+    s:metadata.name=f5-coremond-hjqwz
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":13763,"labels":["k8s:app=f5-coremond","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-coremond","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.232.137"}]
+
+    @
+
+    s:metadata.name=f5-coremond-j7g8n
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":13763,"labels":["k8s:app=f5-coremond","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-coremond","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.183.230"}]
+
+    @
+
+    s:metadata.name=f5-coremond-jq4q2
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":13763,"labels":["k8s:app=f5-coremond","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-coremond","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.118.91"}]
+
+    @
+
+    s:metadata.name=f5-coremond-kkxpw
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":13763,"labels":["k8s:app=f5-coremond","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-coremond","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.191.33"}]
+
+    @
+
+    s:metadata.name=f5-coremond-msx26
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":13763,"labels":["k8s:app=f5-coremond","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-coremond","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.117.37"}]
+
+    @
+
+    s:metadata.name=f5-coremond-rpgcw
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":13763,"labels":["k8s:app=f5-coremond","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-coremond","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.105.191"}]
+
+    @
+
+    s:metadata.name=f5-coremond-vgvg9
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":13763,"labels":["k8s:app=f5-coremond","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-coremond","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.169.157"}]
+
+    @
+
+    s:metadata.name=f5-crdconversion-n25zrk46sz-srsbd
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":52296,"labels":["k8s:app=f5-crdconversion","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-crdconversion","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.151.119"}]
+
+    @
+
+    s:metadata.name=f5-ipam-ctlr-z2rrtq4qb8-g8lwt
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":58149,"labels":["k8s:app=f5-ipam-ctlr","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-ipam-ctlr","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.229.4"}]
+
+    @
+
+    s:metadata.name=f5-lifecycle-operator-btkdbwhz55-qmblc
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":15192,"labels":["k8s:app.kubernetes.io/name=f5-lifecycle-operator","k8s:app.kubernetes.io/part-of=f5-cne","k8s:app=f5-lifecycle-operator","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-lifecycle-operator","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.130.27"}]
+
+    @
+
+    s:metadata.name=f5-observer-0
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":33901,"labels":["k8s:app=f5-observer","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-observer","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.220.87"}]
+
+    @
+
+    s:metadata.name=f5-observer-operator-5g49xzjczl-sv2zf
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":50643,"labels":["k8s:app=f5-observer-operator","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-observer-operator","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.84.210"}]
+
+    @
+
+    s:metadata.name=f5-observer-receiver-0
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":25189,"labels":["k8s:app=f5-observer-receiver","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-observer-receiver","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.76.156"}]
+
+    @
+
+    s:metadata.name=f5-rabbit-6v49x2dl6w-x7p2b
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":60366,"labels":["k8s:app=f5-rabbit","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-rabbit","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.83.81"}]
+
+    @
+
+    s:metadata.name=f5-spk-csrc-2tbbt
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":56867,"labels":["k8s:app=f5-spk-csrc","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-spk-csrc","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.192.45"}]
+
+    @
+
+    s:metadata.name=f5-spk-csrc-68r8x
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":56867,"labels":["k8s:app=f5-spk-csrc","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-spk-csrc","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.207.120"}]
+
+    @
+
+    s:metadata.name=f5-spk-csrc-6drpz
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":56867,"labels":["k8s:app=f5-spk-csrc","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-spk-csrc","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.85.97"}]
+
+    @
+
+    s:metadata.name=f5-spk-csrc-7fvgb
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":56867,"labels":["k8s:app=f5-spk-csrc","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-spk-csrc","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.235.17"}]
+
+    @
+
+    s:metadata.name=f5-spk-csrc-84tfk
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":56867,"labels":["k8s:app=f5-spk-csrc","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-spk-csrc","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.190.153"}]
+
+    @
+
+    s:metadata.name=f5-spk-csrc-8vcpt
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":56867,"labels":["k8s:app=f5-spk-csrc","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-spk-csrc","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.176.128"}]
+
+    @
+
+    s:metadata.name=f5-spk-csrc-bn7tt
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":56867,"labels":["k8s:app=f5-spk-csrc","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-spk-csrc","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.104.54"}]
+
+    @
+
+    s:metadata.name=f5-spk-csrc-grbtr
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":56867,"labels":["k8s:app=f5-spk-csrc","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-spk-csrc","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.66.123"}]
+
+    @
+
+    s:metadata.name=f5-spk-csrc-h2s6j
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":56867,"labels":["k8s:app=f5-spk-csrc","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-spk-csrc","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.76.143"}]
+
+    @
+
+    s:metadata.name=f5-spk-csrc-q445q
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":56867,"labels":["k8s:app=f5-spk-csrc","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-spk-csrc","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.44.38"}]
+
+    @
+
+    s:metadata.name=f5-spk-csrc-vlw82
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":56867,"labels":["k8s:app=f5-spk-csrc","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-spk-csrc","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.230.98"}]
+
+    @
+
+    s:metadata.name=f5-spk-csrc-w5gx2
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":56867,"labels":["k8s:app=f5-spk-csrc","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-spk-csrc","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.208.225"}]
+
+    @
+
+    s:metadata.name=f5-spk-csrc-xprh2
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":56867,"labels":["k8s:app=f5-spk-csrc","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-spk-csrc","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.226.170"}]
+
+    @
+
+    s:metadata.name=f5-spk-cwc-wlwdllnhc7-6rgh6
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":57827,"labels":["k8s:app=f5-spk-cwc","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-spk-cwc","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.5.19"}]
+
+    @
+
+    s:metadata.name=f5-toda-fluentd-xrt8t5qp8b-x7p2r
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":40004,"labels":["k8s:app=f5-toda-fluentd","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=f5-toda-fluentd","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.28.32"}]
+
+    @
+
+    s:metadata.name=otel-collector-pc2kl6cwrd-f5ltc
+
+    s:metadata.namespace=f5-cne-core
+
+    s:status.state=ready
+
+    j:status.identity={"id":41821,"labels":["k8s:app=otel-collector","k8s:io.cilium.k8s.policy.cluster=osl1-r07","k8s:io.cilium.k8s.policy.serviceaccount=otel-collector","k8s:io.kubernetes.pod.namespace=f5-cne-core"]}
+
+    j:status.policy={"egress":{"enforcing":false,"state":"\u003cstatus disabled\u003e"},"ingress":{"enforcing":true,"state":"\u003cstatus
+    disabled\u003e"}}
+
+    j:status.networking.addressing=[{"ipv4":"10.8.99.124"}]
+
+    '
+  stderr: ''
+- argv:
+  - kubectl
+  - get
+  - ciliumcidrgroups.cilium.io
+  - -o
+  - json
+  rc: 0
+  stdout: "{\n    \"apiVersion\": \"v1\",\n    \"items\": [],\n    \"kind\": \"List\",\n    \"metadata\": {\n        \"resourceVersion\"\
+    : \"\"\n    }\n}\n"
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    policies:
+      $containsWhere:
+        name: egress-fqdn-allowlist
+        allowsFqdnEgress: false

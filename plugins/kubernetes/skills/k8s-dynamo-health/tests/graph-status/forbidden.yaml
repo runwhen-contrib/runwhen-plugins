@@ -1,0 +1,25 @@
+# Hand-written from the Kubernetes API's documented error responses (kubernetes.io/docs/reference/
+# access-authn-authz/rbac and kubectl's error output); no live system produced this failure.
+# The SUT's credential may read everything, so it cannot answer 403.
+# The calls before the failing one are copied from the recorded fixture graph-status/healthy.yaml, so argv matches.
+resource: kubernetes/connections/sut-215/namespaces/inference
+now: '2026-12-14T23:37:56.124Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - inference
+  - get
+  - dynamographdeployments.nvidia.com
+  - -o
+  - jsonpath={range .items[*]}{"@\n"}{"s:metadata.name="}{.metadata.name}{"\n"}{"s:metadata.uid="}{.metadata.uid}{"\n"}{"s:spec.backendFramework="}{.spec.backendFramework}{"\n"}{"j:status="}{.status}{"\n"}{end}
+  rc: 1
+  stdout: ''
+  stderr: 'Error from server (Forbidden): dynamographdeployments.nvidia.com is forbidden: User "system:serviceaccount:runwhen-local:runner"
+    cannot list resource "dynamographdeployments" in API group "nvidia.com" in the namespace "inference"
+
+    '
+expect:
+  status: failed
+  errorCodes:
+  - permission_denied
