@@ -112,7 +112,8 @@ call it yourself; call it to answer "can this connection do X, and where?".
   and `verbs`) and `namespaces` (default empty: every namespace the identity can list).
 - Output `access` (`rw.access.v1`): one entry per rule, in input order, with `hash`, the `rule`,
   a `verdict` and short `evidence`. `granted`: every (group, resource, verb, name) the rule
-  names is allowed cluster-wide. `partial`: allowed only in the namespaces of `scope`. `denied`:
+  names is allowed cluster-wide, or in every namespace of a known list (with `scope`).
+  `partial`: allowed in some namespaces of `scope`, or the probe was incomplete. `denied`:
   refused cluster-wide and in every namespace asked. `unverified`: it could not be decided, and
   the evidence says why.
 - It asks the API server (SelfSubjectAccessReview cluster-wide; one SelfSubjectRulesReview per
@@ -128,9 +129,15 @@ call it yourself; call it to answer "can this connection do X, and where?".
   is `get namespaces` with `resourceNames` inside the namespaces probed: a namespace is its own
   scope. Cluster-scoped rules are decided without listing namespaces.
 - `partial` with an error `permission_denied` scoped `namespaces`: the identity cannot list
-  namespaces, so every namespaced rule that is not granted cluster-wide is `unverified`, not
-  `denied`. Pass `namespaces` to name the ones to probe. More namespaces than `maxNamespaces`
-  (500) probes the first ones and says so. `maxReviews` (3000) bounds the API calls. A review the
+  namespaces. The check merges the discovered `namespaces` input with the selected kubeconfig
+  context's namespace or selected service account token's namespace hint. Token claims are
+  hints only: the API server still decides every permission. Without an explicit kubeconfig,
+  it reads the in-cluster service account namespace file. An external kubeconfig never inherits
+  that local file. If none are known,
+  namespaced rules refused cluster-wide remain `unverified`. Evidence identifies the namespace
+  sources and the number checked; a known list describes only those namespaces. More namespaces
+  than `maxNamespaces` (500) probes the current namespace first, then sorted discovered names,
+  and says when the list was capped. `maxReviews` (3000) bounds the API calls. A review the
   server could not evaluate (`evaluationError`), a failed batch, or one cut by `maxReviews` or the
   time budget leaves its rules `unverified` with a scoped error; the other rules are unaffected.
   A `scope` lists at most 500 namespaces; the evidence says when it was cut.

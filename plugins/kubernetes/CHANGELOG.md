@@ -2,6 +2,8 @@
 
 ## 0.8.0
 
+- Permission checks fall back to discovered namespaces and the current namespace when namespace listing is refused. Scoped grants and evidence identify the namespaces checked and their source.
+
 - Four add-on skills for an AI-factory cluster (new skills and tasks, no new discovered types):
   - `k8s-cilium-health` (cluster or namespace): `policies` (CiliumNetworkPolicies and
     CiliumClusterwideNetworkPolicies: Valid, selected CiliumEndpoints, rules with CIDRs, CIDR groups,

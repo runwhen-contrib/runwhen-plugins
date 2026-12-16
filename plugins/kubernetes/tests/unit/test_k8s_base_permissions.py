@@ -3,6 +3,7 @@ evaluation (wildcards, resourceNames, subresources, groups), the verdicts, and t
 against a fake cluster that answers `kubectl create -f <reviews>` from a small RBAC model.
 Nothing here calls a cluster."""
 
+import base64
 import importlib.util
 import json
 import os
@@ -34,6 +35,12 @@ def load_script():
 
 
 SCRIPT = load_script()
+
+
+@pytest.fixture(autouse=True)
+def isolated_namespace_credentials(monkeypatch, tmp_path):
+    monkeypatch.delenv("KUBECONFIG", raising=False)
+    monkeypatch.setattr(perms, "SERVICEACCOUNT_NAMESPACE", tmp_path / "missing-namespace")
 
 
 def res(group, resource, verbs, names=()):
@@ -454,6 +461,138 @@ def verdicts(access):
     return [r["verdict"] for r in access["rules"]]
 
 
+@pytest.mark.parametrize("names", [[], ["a", "b"]])
+def test_refused_listing_merges_current_namespace_with_discovery(monkeypatch, names):
+    monkeypatch.setattr(perms, "own_namespace", lambda: "runner")
+    rule = res("", "pods", ["get"])
+    cluster = Cluster([(n, rule) for n in ["runner", *names]], list_namespaces=False)
+    _, access = run(cluster, [rule], names)
+    out = access["rules"][0]
+    assert out["verdict"] == "granted"
+    assert out["scope"] == ["runner", *names]
+    source = "discovery and the current context" if names else "the current context"
+    assert out["evidence"].startswith(
+        f"namespaces cannot be listed; checked {1 + len(names)} namespaces from {source}; "
+    )
+
+
+def test_refused_listing_without_any_namespace_remains_unknown(monkeypatch):
+    monkeypatch.setattr(perms, "own_namespace", lambda: None)
+    _, access = run(Cluster([], list_namespaces=False), [res("", "pods", ["get"])])
+    assert verdicts(access) == ["unverified"]
+    assert "checked 0 namespaces" in access["rules"][0]["evidence"]
+
+
+@pytest.mark.parametrize("allowed, expected", [([], "denied"), (["a"], "partial"), (["a", "b"], "granted")])
+def test_refused_listing_with_discovery_only_has_precise_scope(monkeypatch, allowed, expected):
+    monkeypatch.setattr(perms, "own_namespace", lambda: None)
+    rule = res("", "pods", ["get"])
+    cluster = Cluster([(n, rule) for n in allowed], list_namespaces=False)
+    _, access = run(cluster, [rule], ["a", "b"])
+    out = access["rules"][0]
+    assert out["verdict"] == expected
+    assert out.get("scope", []) == allowed
+    assert out["evidence"].startswith("namespaces cannot be listed; checked 2 namespaces from discovery; ")
+
+
+def test_refused_listing_deduplicates_own_namespace(monkeypatch):
+    monkeypatch.setattr(perms, "own_namespace", lambda: "a")
+    rule = res("", "pods", ["get"])
+    cluster = Cluster([("a", rule)], list_namespaces=False)
+    _, access = run(cluster, [rule], ["a"])
+    assert access["rules"][0]["scope"] == ["a"]
+    assert cluster.create_calls()[1] == ["SelfSubjectRulesReview"]
+
+
+def test_refused_listing_counts_only_namespaces_whose_review_was_answered(monkeypatch):
+    monkeypatch.setattr(perms, "own_namespace", lambda: "a")
+    rule = res("", "pods", ["get"])
+    cluster = Cluster([("a", rule)], list_namespaces=False)
+    _, access = run(cluster, [rule], max_reviews=1)
+    assert verdicts(access) == ["unverified"]
+    assert "checked 0 namespaces from the current context" in access["rules"][0]["evidence"]
+
+
+def test_refused_listing_cap_keeps_own_namespace_first(monkeypatch):
+    monkeypatch.setattr(perms, "own_namespace", lambda: "runner")
+    rule = res("", "pods", ["get"])
+    cluster = Cluster([("runner", rule)], list_namespaces=False)
+    _, access = run(cluster, [rule], ["b", "a", "runner"], max_namespaces=2)
+    assert access["rules"][0]["scope"] == ["runner"]
+    assert access["rules"][0]["verdict"] == "partial"
+    assert "checked 2 namespaces" in access["rules"][0]["evidence"]
+    assert {i["spec"]["namespace"] for i in cluster.reviews
+            if i["kind"] == "SelfSubjectRulesReview"} == {"runner", "a"}
+
+
+@pytest.mark.parametrize("namespace", ["team-a", "", "invalid/name"])
+def test_own_namespace_from_serviceaccount_file(monkeypatch, tmp_path, namespace):
+    path = tmp_path / "namespace"
+    path.write_text(namespace + "\n")
+    monkeypatch.setattr(perms, "SERVICEACCOUNT_NAMESPACE", path)
+    monkeypatch.delenv("KUBECONFIG", raising=False)
+    assert perms.own_namespace() == ("team-a" if namespace == "team-a" else None)
+
+
+def test_own_namespace_from_selected_kubeconfig_context(monkeypatch, tmp_path):
+    path = tmp_path / "config"
+    path.write_text(yaml.safe_dump({"current-context": "selected", "contexts": [
+        {"name": "other", "context": {"namespace": "wrong"}},
+        {"name": "selected", "context": {"namespace": "team-a"}},
+    ]}))
+    monkeypatch.setenv("KUBECONFIG", str(path))
+    monkeypatch.setattr(perms, "SERVICEACCOUNT_NAMESPACE", tmp_path / "missing")
+    assert perms.own_namespace() == "team-a"
+
+
+def test_external_kubeconfig_without_namespace_ignores_runner_namespace(monkeypatch, tmp_path):
+    path = tmp_path / "config"
+    path.write_text(yaml.safe_dump({"current-context": "external", "contexts": [
+        {"name": "external", "context": {"user": "external", "cluster": "external"}},
+    ]}))
+    namespace = tmp_path / "namespace"
+    namespace.write_text("runner\n")
+    monkeypatch.setenv("KUBECONFIG", str(path))
+    monkeypatch.setattr(perms, "SERVICEACCOUNT_NAMESPACE", namespace)
+    assert perms.own_namespace() is None
+
+
+@pytest.mark.parametrize("claims, expected", [
+    ({"kubernetes.io": {"namespace": "team-a"}}, "team-a"),
+    ({"kubernetes.io/serviceaccount/namespace": "team-a"}, "team-a"),
+    ({"kubernetes.io": {"namespace": "invalid/name"}}, None),
+    ({}, None),
+])
+def test_selected_serviceaccount_token_namespace_is_only_a_probe_hint(monkeypatch, tmp_path, claims, expected):
+    payload = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
+    token = f"header.{payload}.signature"
+    path = tmp_path / "config"
+    path.write_text(yaml.safe_dump({"current-context": "selected", "contexts": [
+        {"name": "selected", "context": {"user": "selected"}},
+    ], "users": [
+        {"name": "unselected", "user": {"token": "wrong"}},
+        {"name": "selected", "user": {"token": token}},
+    ]}))
+    monkeypatch.setenv("KUBECONFIG", str(path))
+    assert perms.own_namespace() == expected
+    if expected:
+        _, access = run(Cluster([], list_namespaces=False), [res("", "pods", ["get"])])
+        assert verdicts(access) == ["denied"]  # a token hint cannot grant access
+        assert token not in json.dumps(access)
+
+
+@pytest.mark.parametrize("token", [None, "malformed", "header.%%%%.signature", "header.e30.signature.extra"])
+def test_invalid_serviceaccount_tokens_have_no_namespace_hint(token):
+    assert perms._token_namespace(token) is None
+
+
+@pytest.mark.parametrize("filename", ["permissions.py", "access.py"])
+def test_namespace_permission_libraries_stay_synchronized(filename):
+    source = (SKILL / "lib" / "k8s_base" / filename).read_bytes()
+    assert source == (BASE_SKILL / "lib" / "k8s_base" / filename).read_bytes()
+    assert source == (PLUGIN / "discovery" / "kubernetes" / "lib" / "k8s_base" / filename).read_bytes()
+
+
 CLUSTER_ADMIN = [(None, {"apiGroups": ["*"], "resources": ["*"], "verbs": ["*"]}),
                  (None, {"nonResourceURLs": ["*"], "verbs": ["*"]})]  # fmt: skip
 RULES = [
@@ -500,11 +639,11 @@ def test_view_only_in_one_namespace_is_partial_denied_and_granted_as_the_contrac
     cluster = Cluster(view, namespaces=["a", "b"])
     ctx, access = run(cluster, RULES, ["a"])
     pods_rw = access["rules"][0]
-    assert (pods_rw["verdict"], pods_rw["scope"]) == ("partial", ["a"])
+    assert (pods_rw["verdict"], pods_rw["scope"]) == ("granted", ["a"])
     assert access["rules"][1]["verdict"] == "denied"  # secrets
     assert access["rules"][2]["verdict"] == "denied"  # create deployments
     assert access["rules"][3]["verdict"] == "granted"  # /version via system:discovery
-    assert access["rules"][4]["verdict"] == "partial"  # a rule with resourceNames; view covers it
+    assert access["rules"][4]["verdict"] == "granted"  # a rule with resourceNames; view covers it
     assert access["rules"][5]["scope"] == ["a"]
     assert access["rules"][6]["verdict"] == "denied"  # * * *
     assert validate("rw.access.v1", access) == []
@@ -519,11 +658,11 @@ def test_empty_namespaces_probe_every_namespace_the_identity_can_list():
     assert cluster.create_calls() == [["SelfSubjectAccessReview"], ["SelfSubjectRulesReview"] * 3]
 
 
-def test_named_namespaces_skip_the_namespace_list_and_probe_only_those():
+def test_named_namespaces_check_listing_but_probe_only_discovered_names():
     cluster = Cluster([("b", res("", "pods", ["get"]))], namespaces=["a", "b", "c"])
     _, access = run(cluster, [res("", "pods", ["get"])], ["a", "b"])
     assert access["rules"][0]["scope"] == ["b"]
-    assert not any(argv[2:4] == ["namespaces", "-o"] for argv, _ in cluster.calls)
+    assert any(argv[2:4] == ["namespaces", "-o"] for argv, _ in cluster.calls)
     assert cluster.create_calls()[1] == ["SelfSubjectRulesReview"] * 2
 
 
@@ -591,7 +730,7 @@ def test_identity_that_cannot_list_namespaces_gets_cluster_wide_verdicts_and_a_s
     assert validate("rw.access.v1", access) == []
 
 
-@pytest.mark.parametrize(("namespaces", "expected"), [([], "unverified"), (["a"], "partial")])
+@pytest.mark.parametrize(("namespaces", "expected"), [([], "unverified"), (["a"], "granted")])
 def test_forbidden_namespace_helpers_preserve_honest_verdicts_without_raw_secrets(
     namespaces, expected, capsys
 ):
@@ -614,7 +753,7 @@ def test_forbidden_namespace_helpers_preserve_honest_verdicts_without_raw_secret
     assert "root" not in access
     if namespaces:
         assert access["rules"][1]["scope"] == ["a"]
-        assert ctx.errors == []
+        assert [(e["code"], e["scope"]) for e in ctx.errors] == [("permission_denied", "namespaces")]
     else:
         assert "cannot be listed" in access["rules"][1]["evidence"]
         assert [(e["code"], e["scope"]) for e in ctx.errors] == [
@@ -630,7 +769,7 @@ def test_named_namespaces_work_even_if_the_identity_cannot_list_them():
     cluster = Cluster([("a", res("", "secrets", ["get"]))], list_namespaces=False)
     ctx, access = run(cluster, [res("", "secrets", ["get"])], ["a"])
     assert access["rules"][0]["scope"] == ["a"]
-    assert ctx.errors == []
+    assert [(e["code"], e["scope"]) for e in ctx.errors] == [("permission_denied", "namespaces")]
 
 
 def test_more_namespaces_than_the_cap_probe_the_first_and_never_claim_denied():
@@ -927,10 +1066,10 @@ def test_a_cluster_scoped_refusal_denies_a_mixed_rule_without_probing():
     assert [k for b in cluster.create_calls() for k in b] == ["SelfSubjectAccessReview"] * 2
 
 
-def test_namespaced_kinds_still_get_partial():
+def test_namespaced_kinds_are_granted_with_explicit_scope():
     cluster = Cluster([("a", res("", "pods", ["list"]))])
     _, access = run(cluster, [res("", "pods", ["list"])], ["a"])
-    assert (access["rules"][0]["verdict"], access["rules"][0]["scope"]) == ("partial", ["a"])
+    assert (access["rules"][0]["verdict"], access["rules"][0]["scope"]) == ("granted", ["a"])
 
 
 def test_discovery_decides_kinds_the_static_table_does_not_know():
@@ -939,7 +1078,7 @@ def test_discovery_decides_kinds_the_static_table_does_not_know():
     ok = Cluster(grants, cluster_scoped=["clusterissuers.cert-manager.io"])
     assert run(ok, [crd], ["a"])[1]["rules"][0]["verdict"] == "denied"
     namespaced = Cluster(grants, cluster_scoped=["nodes"])
-    assert run(namespaced, [crd], ["a"])[1]["rules"][0]["verdict"] == "partial"
+    assert run(namespaced, [crd], ["a"])[1]["rules"][0]["verdict"] == "granted"
     assert any(argv[1] == "api-resources" for argv, _ in ok.calls)
 
 
@@ -1042,7 +1181,7 @@ def test_rules_review_evaluation_error_is_treated_like_incomplete():
 
     cluster = Empty([("a", res("", "pods", ["get"]))], rules_eval_errors=["a"])
     _, access = run(cluster, [res("", "pods", ["get"])], ["a"])
-    assert (access["rules"][0]["verdict"], access["rules"][0]["scope"]) == ("partial", ["a"])
+    assert (access["rules"][0]["verdict"], access["rules"][0]["scope"]) == ("granted", ["a"])
     assert cluster.create_calls()[-1] == ["SelfSubjectAccessReview"]  # the gap, asked directly
 
 
