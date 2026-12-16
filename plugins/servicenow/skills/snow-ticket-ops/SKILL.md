@@ -16,7 +16,7 @@ runwhen:
 
 `get-incident` returns one incident by sys_id or number with display values and its last 10
 comments and work notes. Use `say` for the incident work-note conversation. Customer-visible comments require the separate
-`incident-comment` conversation in approved configuration. `resolve-incident` moves the incident to
+`comments` conversation in approved configuration. `resolve-incident` moves the incident to
 Resolved with approval; resolve only with evidence the fix worked.
 
 The poll tasks are what the triggers run on a schedule; `get-incident-event` is the refetch after

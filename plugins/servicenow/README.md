@@ -1,18 +1,18 @@
 # ServiceNow conversations
 
-`conversations/incident` appends internal work notes on an existing incident. Its
+`conversations/work-notes` appends internal work notes on an existing incident. Its
 `open` target is `{sys_id: <immutable incident ID>}`. Progress and final messages
 are work notes; `incident.work_note` replies continue the same incident conversation.
 
-`conversations/incident-comment` is a separate customer-visible stream. It appends
+`conversations/comments` is a separate customer-visible stream. It appends
 comments and can notify the caller. It has no inbound reply event, and never treats
 an internal work note as a customer reply. Administrators must configure this
 conversation explicitly; the ticket agent uses the internal conversation through
 `say` and cannot choose a customer-facing destination as a tool.
 
 Both use the opaque key `instance-hostname/sys_id`. The SDK declaration is
-`{{keyFields.instance}}/{{keyFields.sys_id}}`: its nested fields preserve ServiceNow's
-immutable `sys_id` spelling while the top-level output follows SDK naming rules.
+`subjects.incident.key: [instance, sys_id]` on the connector. Events carry these fields at
+the top level of their payload; conversation open tasks return them in `keyFields`.
 The credential's canonical instance is authoritative; recorded tests supply a
 synthetic `instance` setting. No plugin code parses a key from a different vendor.
 

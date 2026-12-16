@@ -8,7 +8,6 @@ from types import SimpleNamespace
 import pytest
 import yaml
 from runwhen_capability import RwError
-from runwhen_capability.plugin.conversations import render_key
 
 ROOT = Path(__file__).resolve().parents[2]
 ID = "a" * 32
@@ -26,9 +25,7 @@ def load(kind):
     return module
 
 
-@pytest.mark.parametrize(
-    "kind,subject", [("incident", "incident"), ("incident-comment", "incident-comment")]
-)
+@pytest.mark.parametrize("kind,subject", [("work-notes", "incident"), ("comments", "incident")])
 def test_open_and_post_share_authority_and_key(kind, subject, monkeypatch):
     api = load(kind)
     monkeypatch.setenv("SNOW_INSTANCE_URL", "https://demo.service-now.com")
@@ -54,8 +51,7 @@ def test_open_and_post_share_authority_and_key(kind, subject, monkeypatch):
     )
     assert result["keyFields"]["instance"] == "demo.service-now.com"
     assert result["keyFields"]["sys_id"] == ID
-    doc = yaml.safe_load((ROOT / "conversations" / kind / "conversation.yaml").read_text())
-    key = render_key(doc["key"], result)
+    key = "/".join(str(result["keyFields"][field]) for field in ("instance", "sys_id"))
     assert key == "demo.service-now.com/" + ID
     posted = api.post_conversation(
         ctx,
@@ -68,7 +64,7 @@ def test_open_and_post_share_authority_and_key(kind, subject, monkeypatch):
     assert notes == [(ID, "Investigating", "episode/one"), (ID, "Done", "episode/two")]
 
 
-@pytest.mark.parametrize("kind", ["incident", "incident-comment"])
+@pytest.mark.parametrize("kind", ["work-notes", "comments"])
 @pytest.mark.parametrize(
     "metadata",
     [
@@ -83,7 +79,7 @@ def test_post_from_event_subject_with_empty_state(kind, monkeypatch, metadata):
     monkeypatch.setattr(api, "append", lambda ctx, id, text, operation: notes.append(id) or [])
     result = api.post_conversation(
         SimpleNamespace(settings=SimpleNamespace(instance="")),
-        {"type": kind, "key": "demo.service-now.com/" + ID},
+        {"type": "incident", "key": "demo.service-now.com/" + ID},
         {},
         {"text": "First reply", "kind": "final", **metadata},
         "episode/first-reply",
@@ -92,14 +88,14 @@ def test_post_from_event_subject_with_empty_state(kind, monkeypatch, metadata):
     assert notes == [ID]
 
 
-@pytest.mark.parametrize("kind", ["incident", "incident-comment"])
+@pytest.mark.parametrize("kind", ["work-notes", "comments"])
 @pytest.mark.parametrize("bad", ["authority", "state", "type"])
 def test_post_cannot_redirect_an_existing_conversation(kind, bad, monkeypatch):
     api = load(kind)
     monkeypatch.setenv("SNOW_INSTANCE_URL", "https://demo.service-now.com")
     monkeypatch.setattr(api, "append", lambda *args: pytest.fail("must refuse before vendor write"))
     ctx = SimpleNamespace(settings=SimpleNamespace(instance=""))
-    subject = {"type": kind, "key": "demo.service-now.com/" + ID}
+    subject = {"type": "incident", "key": "demo.service-now.com/" + ID}
     state = {"sys_id": ID}
     if bad == "authority":
         subject["key"] = "other.service-now.com/" + ID
@@ -112,10 +108,10 @@ def test_post_cannot_redirect_an_existing_conversation(kind, bad, monkeypatch):
 
 
 def test_customer_comment_does_not_bind_internal_work_note_replies():
-    api = load("incident-comment")
-    doc = yaml.safe_load((ROOT / "conversations/incident-comment/conversation.yaml").read_text())
+    api = load("comments")
+    doc = yaml.safe_load((ROOT / "conversations/comments/conversation.yaml").read_text())
     assert "replies" not in doc
-    assert api.SUBJECT == "incident-comment"
+    assert api.SUBJECT == "incident"
 
 
 def test_removed_agent_writes_are_not_available():
@@ -127,7 +123,7 @@ def test_removed_agent_writes_are_not_available():
 
 
 def test_customer_comment_never_claims_a_concurrent_note(monkeypatch):
-    api = load("incident-comment")
+    api = load("comments")
     writes = api.writes
     errors = []
     ctx = SimpleNamespace(
@@ -154,7 +150,7 @@ def test_customer_comment_never_claims_a_concurrent_note(monkeypatch):
 
 @pytest.mark.parametrize("visible_new", [False, True])
 def test_customer_comment_excludes_identical_preexisting_rows(monkeypatch, visible_new):
-    api = load("incident-comment")
+    api = load("comments")
     writes = api.writes
     errors, patches = [], []
     ctx = SimpleNamespace(
@@ -186,7 +182,7 @@ def test_customer_comment_excludes_identical_preexisting_rows(monkeypatch, visib
 
 
 def test_customer_comment_refuses_incomplete_preflight_inventory(monkeypatch):
-    api = load("incident-comment")
+    api = load("comments")
     writes = api.writes
     ctx = SimpleNamespace(settings=SimpleNamespace(principal="automation"))
     monkeypatch.setattr(writes, "sys_id_of", lambda ctx, id: ID)
@@ -202,7 +198,7 @@ def test_customer_comment_refuses_incomplete_preflight_inventory(monkeypatch):
         writes.add_comment(ctx, ID, "Our intended reply")
 
 
-@pytest.mark.parametrize("kind", ["incident", "incident-comment"])
+@pytest.mark.parametrize("kind", ["work-notes", "comments"])
 @pytest.mark.parametrize("operation", ["open", "post"])
 def test_recorded_conversation_accepts_required_operation_start(kind, operation):
     import subprocess
@@ -223,7 +219,7 @@ def test_recorded_conversation_accepts_required_operation_start(kind, operation)
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-@pytest.mark.parametrize("kind", ["incident", "incident-comment"])
+@pytest.mark.parametrize("kind", ["work-notes", "comments"])
 def test_real_sdk_compiles_operation_lists_from_task_credentials(kind):
     from runwhen_capability.plugin import compile_tree, load_dir
 
@@ -233,4 +229,7 @@ def test_real_sdk_compiles_operation_lists_from_task_credentials(kind):
         assert len(binding) == 1
         assert binding[0]["taskRef"] == "servicenow:conversation-" + kind + "/" + operation
         assert binding[0]["credentialType"] == "servicenow/api"
-    assert conversation["operations"]["open"][0]["inputs"] == {"sys_id": "string"}
+    assert conversation["operations"]["open"][0]["inputs"] == {}
+    assert conversation["conversation"]["target"] == {
+        "sys_id": {"type": "string", "title": "Incident sys_id"}
+    }

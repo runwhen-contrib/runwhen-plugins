@@ -1,8 +1,8 @@
 """Issue-bound, retry-safe conversation writes using the real SDK error type."""
 
 import importlib.util
-from pathlib import Path
 import sys
+from pathlib import Path
 from uuid import UUID
 
 import pytest
@@ -161,3 +161,40 @@ def test_retry_accepts_reformatted_markdown(monkeypatch):
     )
     assert post()["objects"][0]["id"] == id
     assert len(calls) == 2
+
+
+def test_reply_binds_parent_to_same_issue_and_creates_nested_comment(monkeypatch):
+    calls = []
+    parent = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+
+    def query(ctx, operation, variables):
+        calls.append((operation, variables))
+        if operation == conversation.BINDING:
+            return {"viewer": {"id": USER, "organization": {"id": ORG}}, "issue": {"id": ISSUE}}
+        if operation == conversation.COMMENT:
+            if variables["id"] == parent:
+                return {"comment": {"id": parent, "issue": {"id": ISSUE}}}
+            return {"comment": None}
+        item = variables["input"]
+        return {
+            "commentCreate": {
+                "success": True,
+                "comment": {"id": item["id"], "issue": {"id": ISSUE}, "user": {"id": USER}},
+            }
+        }
+
+    monkeypatch.setattr(conversation, "query", query)
+    conversation.reply_conversation(
+        None, {"type": "issue", "key": ISSUE}, {}, MESSAGE, "reply/one", parent
+    )
+    assert calls[-1][1]["input"]["parentId"] == parent
+
+
+def test_reply_refuses_parent_from_another_issue(monkeypatch):
+    monkeypatch.setattr(
+        conversation, "query", lambda *args: {"comment": {"id": USER, "issue": {"id": OTHER}}}
+    )
+    with pytest.raises(RwError, match="issue"):
+        conversation.reply_conversation(
+            None, {"type": "issue", "key": ISSUE}, {}, MESSAGE, "reply/bad", USER
+        )

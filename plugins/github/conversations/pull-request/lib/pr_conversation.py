@@ -60,9 +60,9 @@ def subject_identity(subject, state):
     if not isinstance(subject, dict) or subject.get("type") != "pull-request":
         raise RwError("invalid_input", "Use a pull-request conversation subject")
     key = subject.get("key")
-    parts = key.rsplit("#", 1) if isinstance(key, str) else []
+    parts = key.rsplit("/", 1) if isinstance(key, str) else []
     if len(parts) != 2:
-        raise RwError("invalid_input", "Use an owner/repository#number conversation key")
+        raise RwError("invalid_input", "Use an owner/repository/number conversation key")
     repo, number = github.repository(parts[0]), github.identifier(parts[1])
     owner, name = repo.split("/")
     installation = github.identifier(os.environ.get("GITHUB_INSTALLATION_ID"))
@@ -131,9 +131,9 @@ def open_conversation(ctx, target, message, operation_id):
     canonical = github.repository(current["base"]["repo"]["full_name"])
     owner, name = canonical.split("/")
     result = publish(
-        ctx, {"type": "pull-request", "key": f"{canonical}#{number}"}, {}, message, operation_id
+        ctx, {"type": "pull-request", "key": f"{canonical}/{number}"}, {}, message, operation_id
     )
-    return {**result, "owner": owner, "repo": name, "number": number}
+    return {**result, "keyFields": {"owner": owner, "repo": name, "number": number}}
 
 
 def find_check(ctx, repo, revision, external_id):

@@ -14,6 +14,11 @@ SPEC = importlib.util.spec_from_file_location(
 )
 api = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(api)
+WEBHOOK_SPEC = importlib.util.spec_from_file_location(
+    "slack_webhook", ROOT / "notifications/webhook/lib/slack_webhook.py"
+)
+webhook = importlib.util.module_from_spec(WEBHOOK_SPEC)
+WEBHOOK_SPEC.loader.exec_module(webhook)
 SUBJECT = {"type": "thread", "key": "T1/C1/100.000001"}
 STATE = {"team": "T1", "channel": "C1", "root_ts": "100.000001"}
 START = "1970-01-01T00:01:40Z"
@@ -97,13 +102,13 @@ def vendor(monkeypatch):
 def test_summary_root_full_report_and_stable_retry(vendor):
     message = {"text": "x" * 8000, "summary": "Provided summary", "kind": "final"}
     result = api.open_thread(None, {"channel": "C1"}, message, "run/1", START)
-    assert result["root_ts"] == "100.000001"
+    assert result["keyFields"]["root_ts"] == "100.000001"
     assert result["state"] == STATE
     assert vendor.history[0]["text"] == "Provided summary"
     assert (
         "".join(m["text"] for m in vendor.history[1:] if m.get("user") == "UBOT") == message["text"]
     )
-    assert all(m["thread_ts"] == result["root_ts"] for m in vendor.history[1:])
+    assert all(m["thread_ts"] == result["keyFields"]["root_ts"] for m in vendor.history[1:])
     assert max(len(m["text"]) for m in vendor.history) <= 3500
     assert api.open_thread(None, {"channel": "C1"}, message, "run/1", START) == result
     assert vendor.writes == 4
@@ -227,7 +232,7 @@ def test_webhook_no_key_no_thread_and_optional_fields(summary, links):
         message["summary"] = summary
     if links is not None:
         message["links"] = links
-    assert api.open_webhook(ctx, {}, message, "run/webhook", START) == {"objects": []}
+    assert webhook.send_webhook(ctx, {}, message, "run/webhook", START) == {"objects": []}
     assert len(ctx.calls) == 1
     argv, kwargs = ctx.calls[0]
     body = json.loads(kwargs["env"]["SLACK_REQUEST"])
@@ -254,7 +259,7 @@ def test_webhook_no_key_no_thread_and_optional_fields(summary, links):
 def test_webhook_errors_never_retry(stdout, rc, code):
     ctx = WebhookContext(stdout, rc)
     with pytest.raises(RwError) as error:
-        api.open_webhook(ctx, {}, {"text": "report"}, "run/error", START)
+        webhook.send_webhook(ctx, {}, {"text": "report"}, "run/error", START)
     assert error.value.code == code
     assert len(ctx.calls) == 1
 
@@ -262,7 +267,7 @@ def test_webhook_errors_never_retry(stdout, rc, code):
 def test_webhook_and_api_reject_oversize_before_write(vendor):
     ctx = WebhookContext()
     with pytest.raises(RwError):
-        api.open_webhook(ctx, {}, {"text": "x" * 40001}, "run/large", START)
+        webhook.send_webhook(ctx, {}, {"text": "x" * 40001}, "run/large", START)
     with pytest.raises(RwError):
         api.open_thread(None, {"channel": "C1"}, {"text": "x" * 224001}, "run/large", START)
     assert ctx.calls == []
@@ -344,27 +349,27 @@ def test_real_sdk_compiles_credential_specific_tasks_and_key_contract():
     compiled = compile_tree(load_dir(ROOT))
     thread = compiled["conversations"]["thread"]
     assert thread["replyable"] is True
-    assert thread["conversation"]["key"] == "{{team}}/{{channel}}/{{root_ts}}"
-    assert thread["operations"]["open"] == [
-        {
-            "taskRef": "slack:conversation-thread/open",
-            "credentialType": "slack/api",
-            "inputs": {"channel": "string"},
-        },
-        {
-            "taskRef": "slack:conversation-thread/open-webhook",
-            "credentialType": "slack/webhook",
-            "inputs": {},
-        },
+    assert compiled["connectors"]["slack"]["definition"]["subjects"]["thread"]["key"] == [
+        "team",
+        "channel",
+        "root_ts",
     ]
+    assert thread["operations"]["open"] == [
+        {"taskRef": "slack:conversation-thread/open", "credentialType": "slack/api", "inputs": {}}
+    ]
+    assert thread["operations"]["reply"][0]["taskRef"] == "slack:conversation-thread/post"
+    assert (
+        compiled["notifications"]["webhook"]["operations"]["send"][0]["credentialType"]
+        == "slack/webhook"
+    )
     assert "taskRefs" not in thread
     assert "byCredential" not in thread
     tasks = {task["skill"] + "/" + task["name"]: task for task in compiled["tasks"]}
     assert tasks["conversation-thread/open"]["credentials"] == [{"type": "slack/api"}]
-    assert tasks["conversation-thread/open-webhook"]["credentials"] == [{"type": "slack/webhook"}]
+    assert tasks["notification-webhook/send"]["credentials"] == [{"type": "slack/webhook"}]
     assert tasks["conversation-thread/open"]["role"] == "conversation"
-    assert "root_ts" in tasks["conversation-thread/open"]["outputs"]
-    for name in ("open", "open-webhook", "post", "update"):
+    assert "keyFields" in tasks["conversation-thread/open"]["outputs"]
+    for name in ("open", "post", "update"):
         started = tasks["conversation-thread/" + name]["inputs"]["operationStartedAt"]
         assert started["type"] == "datetime"
         assert started["required"] is True
@@ -529,7 +534,7 @@ def test_first_open_excludes_more_than_300_older_channel_messages(vendor):
     result = api.open_thread(
         None, {"channel": "C1"}, {"text": "Fresh"}, "run/fresh", "1970-01-01T00:16:40Z"
     )
-    assert result["root_ts"] == "1000.000001"
+    assert result["keyFields"]["root_ts"] == "1000.000001"
     reads = [body for method, body in vendor.calls if method == "conversations.history"]
     assert reads == [
         {"channel": "C1", "limit": 15, "include_all_metadata": True, "oldest": "700.000000"}
@@ -553,7 +558,7 @@ def test_other_bot_operation_metadata_is_ignored(vendor):
         }
     ]
     result = api.open_thread(None, {"channel": "C1"}, {"text": "Report"}, "run/foreign", START)
-    assert result["root_ts"] == "100.000001"
+    assert result["keyFields"]["root_ts"] == "100.000001"
     assert vendor.writes == 1
 
 
@@ -691,3 +696,10 @@ def test_empty_state_reply_tolerates_optional_review_metadata(vendor, operation)
     calls = [body for name, body in vendor.calls if name == method]
     assert len(calls) == 1
     assert calls[0]["text"] == "Final report"
+
+
+def test_open_returns_connector_subject_key_fields(vendor):
+    result = api.open_thread(
+        None, {"channel": "C1"}, {"text": "hello", "kind": "final"}, "key-fields", START
+    )
+    assert result["keyFields"] == {"team": "T1", "channel": "C1", "root_ts": "100.000001"}

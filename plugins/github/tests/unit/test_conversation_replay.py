@@ -51,19 +51,16 @@ def test_real_sdk_recorded_open_post_update_and_reply_round_trip():
         assert len(binding) == 1
         assert binding[0]["taskRef"] == "github:conversation-pull-request/" + operation
         assert binding[0]["credentialType"] == "github/app"
-    assert conversation["operations"]["open"][0]["inputs"] == {
-        "owner": "string",
-        "repo": "string",
-        "number": "string",
-    }
+    assert conversation["operations"]["open"][0]["inputs"] == {}
+    assert conversation["conversation"]["target"]["owner"]["type"] == "string"
     recording = yaml.safe_load(
         (ROOT / "conversations/pull-request/tests/roundtrip/comment.yaml").read_text()
     )
-    template = compiled["conversations"]["pull-request"]["conversation"]["key"]
-    assert render_key(template, recording["open"]["outputs"]) == render_key(
+    template = compiled["connectors"]["github"]["definition"]["subjects"]["pull-request"]["key"]
+    assert render_key(template, recording["open"]["outputs"]["keyFields"]) == render_key(
         template, recording["reply"]["payload"]
     )
-    assert render_key(template, recording["reply"]["payload"]) == "example/demo#12"
+    assert render_key(template, recording["reply"]["payload"]) == "example/demo/12"
 
 
 def test_mismatched_reply_is_rejected_by_real_sdk(tmp_path):
@@ -130,10 +127,10 @@ def test_runtime_mixed_case_open_and_refetched_reply_share_key(monkeypatch, tmp_
         "events/github-activity/tests/refetch/mixed-case.yaml",
         "reply",
     )["events"][0]
-    template = compiled["conversations"]["pull-request"]["conversation"]["key"]
+    template = compiled["connectors"]["github"]["definition"]["subjects"]["pull-request"]["key"]
     assert (
         opened["subject"]
         == replied["subject"]
-        == {"type": "pull-request", "key": "Example/Demo#12"}
+        == {"type": "pull-request", "key": "Example/Demo/12"}
     )
-    assert render_key(template, opened) == render_key(template, replied["payload"])
+    assert render_key(template, opened["keyFields"]) == render_key(template, replied["payload"])

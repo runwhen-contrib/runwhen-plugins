@@ -2,8 +2,8 @@
 
 import os
 import re
-from urllib.parse import urlsplit
 from datetime import UTC, datetime, timedelta
+from urllib.parse import urlsplit
 
 from . import client
 from .errors import RwError
@@ -166,7 +166,10 @@ def incident_event(doc, kind, who, ver=None, extra=None, instance=""):
     body = dict(doc)
     host = urlsplit(instance_url() or instance).hostname
     if not host:
-        raise RwError("invalid_input", "A canonical instance is required for incident conversation keys")
+        raise RwError(
+            "invalid_input", "A canonical instance is required for incident conversation keys"
+        )
+    body["instance"] = host.lower()
     body["keyFields"] = {"instance": host.lower(), "sys_id": doc["sys_id"]}
     if extra:
         body.update(extra)

@@ -1,3 +1,8 @@
+# 2.0.0
+
+- Breaking: declare connector subject fields and explicit conversation v2 targets. Agent templates configure conversations explicitly.
+- Move incoming webhooks to one-way notifications.
+
 # Changelog
 
 ## 1.0.1

@@ -1,3 +1,7 @@
+# 2.0.0
+
+- Breaking: declare connector subject fields and explicit conversation v2 targets. Agent templates configure conversations explicitly.
+
 # Changelog
 
 ## 1.1.0 (Unreleased)

@@ -56,15 +56,9 @@ tasks:
     objects: &id003
       kind: rw.objects.v1
       description: Sticky comment and Check Run ledger objects
-    owner:
-      schema: ./schemas/owner.v1.json
-      description: Canonical PR owner
-    repo:
-      schema: ./schemas/repo.v1.json
-      description: Canonical PR repo
-    number:
-      schema: ./schemas/number.v1.json
-      description: Canonical PR number
+    keyFields:
+      schema: ./schemas/key-fields.v1.json
+      description: Connector pull request subject fields
 - name: post
   title: Post PR conversation
   description: Reconcile one App-owned sticky review comment and revision-fenced Check
@@ -73,14 +67,14 @@ tasks:
   readOnly: false
   idempotent: true
   destructive: false
-  effects:
+  effects: &id012
   - Publishes or updates a repository-visible PR review comment and Check Run
-  permissions:
+  permissions: &id013
   - permission: pull_requests
     access: write
   - permission: checks
     access: write
-  outputs:
+  outputs: &id014
     subject: *id001
     state: *id002
     objects: *id003
@@ -522,3 +516,14 @@ tasks:
     objects:
       kind: rw.objects.v1
       description: Reply ledger objects
+- name: reply
+  title: Reply to a pull request comment
+  description: Reconcile one App-owned sticky review comment and revision-fenced Check
+    Run.
+  script: scripts/reply.py
+  readOnly: false
+  idempotent: true
+  destructive: false
+  effects: *id012
+  permissions: *id013
+  outputs: *id014

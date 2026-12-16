@@ -64,7 +64,7 @@ def checked_comment(comment, id, issue, viewer):
     return comment
 
 
-def deliver(ctx, issue, state, message, operation):
+def deliver(ctx, issue, state, message, operation, parent=None):
     if not isinstance(operation, str) or not operation or len(operation) > 512:
         raise RwError("invalid_input", "A bounded stable operationId is required")
     text = body(message)
@@ -88,7 +88,10 @@ def deliver(ctx, issue, state, message, operation):
     if existing is not None:
         comment = checked_comment(existing, id, issue, viewer["id"])
     else:
-        result = query(ctx, CREATE, {"input": {"id": id, "issueId": issue, "body": text}})
+        inputs = {"id": id, "issueId": issue, "body": text}
+        if parent:
+            inputs["parentId"] = parent
+        result = query(ctx, CREATE, {"input": inputs})
         result = result.get("commentCreate") or {}
         if not result.get("success"):
             raise RwError(
@@ -119,3 +122,14 @@ def post_conversation(ctx, subject, state, message, operation):
     if subject.get("type") != "issue" or ("issue_id" in state and state["issue_id"] != issue):
         raise RwError("permission_denied", "Conversation subject differs from its saved state")
     return deliver(ctx, issue, state, message, operation)
+
+
+def reply_conversation(ctx, subject, state, message, operation, in_reply_to):
+    issue = identifier(subject.get("key"))
+    if subject.get("type") != "issue" or ("issue_id" in state and state["issue_id"] != issue):
+        raise RwError("permission_denied", "Conversation subject differs from its saved state")
+    parent = identifier(in_reply_to)
+    comment = query(ctx, COMMENT, {"id": parent}).get("comment")
+    if not isinstance(comment, dict) or (comment.get("issue") or {}).get("id") != issue:
+        raise RwError("permission_denied", "Reply parent belongs to another issue")
+    return deliver(ctx, issue, state, message, operation, parent=parent)
