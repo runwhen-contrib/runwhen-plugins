@@ -12,7 +12,7 @@ see Dockerfile): python 3.12, the `runwhen-capability` SDK with `google-re2`, `k
 
 | Added | How it is pinned |
 | --- | --- |
-| `git`, `tzdata` | Debian packages (not version-pinned; the pushed digest is the pin) |
+| `git`, `tzdata`, `openssh-client` (`ssh`) | Debian packages (not version-pinned; the pushed digest is the pin) |
 | `gke-gcloud-auth-plugin` | Cloud SDK component tarball by revision, sha256 per arch |
 | `helm`, `oc`, `flux`, `argocd` | release tarball or binary by version, sha256 per arch |
 | `aws` (CLI v2) | `awscli-exe-linux-<arch>-<version>.zip`, sha256 per arch |
@@ -62,6 +62,18 @@ Only then sync the public source to register universal 1.1.4 before using conver
 review metadata. This PR leaves unreleasable placeholder digests and performs no publication,
 tagging or runtime registration.
 
+## SSH
+
+Universal **1.2.0** adds the OpenSSH client (`ssh`, Debian's `openssh-client`) for the `linux-ssh`
+plugin, which reaches GPU servers and BlueField DPUs over SSH. 1.1.4 and older have no ssh, and
+every linux-ssh task fails there with `dependency`.
+
+ssh looks the running uid up in `/etc/passwd` before it reads any option and exits 255 without an
+entry. The runner runs every task as uid 65532, which the base never created, so the image adds
+`nonroot` (uid and gid 65532, home `/nonexistent`, shell `nologin`). A container started as uid
+65532 without a group now gets gid 65532 from that entry instead of 0. `smoke.sh` checks
+`ssh -V`, an offline `ssh -T -G -F /dev/null localhost`, and that the uid it runs as has an entry.
+
 ## Size budget
 
 Compressed 1.2 GiB (the registry layers), unpacked 3.0 GiB on amd64. The `smoke` job in
@@ -96,7 +108,7 @@ A workspace can run its own image (an admin registers it in the plugin registry'
 1. Build `FROM ghcr.io/runwhen-contrib/runwhen-plugins-runtime-universal@sha256:<digest>`.
 2. Keep the base's `CMD` (`rwtask serve ... --allow-bundles`), `ENTRYPOINT` and `/work`.
 3. Run as a non-root user and work with uid 65532 and a read-only root filesystem (`/work` is the
-   only writable mount).
+   only writable mount). Keep uid 65532's `/etc/passwd` entry: ssh refuses to run without one.
 4. Add tools only: remove or replace nothing the universal runtime ships.
 5. Label the image `io.runwhen.runtime.base=universal@1`.
 6. Run `smoke.sh` in your own CI, both plain and as `--user 65532 --read-only --tmpfs /work`:

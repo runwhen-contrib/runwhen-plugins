@@ -7,7 +7,7 @@ runtime: a `Dockerfile` and a `runtime.yaml` that the plugin registry reads (tag
 
 | Runtime | Image | For |
 | --- | --- | --- |
-| `universal` | `ghcr.io/runwhen-contrib/runwhen-plugins-runtime-universal` | every skill: kubectl, helm, oc, flux, argocd, aws, az, gcloud and common python libraries (see [universal/README.md](universal/README.md)) |
+| `universal` | `ghcr.io/runwhen-contrib/runwhen-plugins-runtime-universal` | every skill: kubectl, helm, oc, flux, argocd, aws, az, gcloud, ssh and common python libraries (see [universal/README.md](universal/README.md)) |
 
 ## Base image
 

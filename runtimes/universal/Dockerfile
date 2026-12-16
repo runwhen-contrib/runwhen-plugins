@@ -4,8 +4,9 @@
 # Built on the rw-task image (runwhen-contrib/rw-tasks-codecollection, branch v13/plugins): python
 # 3.12, the runwhen-capability SDK (with google-re2), kubectl, yq, jq, curl, psql, redis-cli and the
 # non-root `runwhen` user (uid 1000). This image adds:
-#   git, tzdata, gke-gcloud-auth-plugin, helm, oc, flux, argocd, aws CLI v2, az (own venv),
-#   gcloud (without bq, gsutil and its bundled python), and hash-pinned python libraries.
+#   git, tzdata, openssh-client (ssh), gke-gcloud-auth-plugin, helm, oc, flux, argocd, aws CLI v2,
+#   az (own venv), gcloud (without bq, gsutil and its bundled python), hash-pinned python libraries,
+#   and an /etc/passwd entry for the runner's uid 65532 (ssh refuses to run without one).
 # Every downloaded binary is pinned by version and by sha256 per architecture (amd64, arm64).
 #
 # FROM is the multi-arch INDEX digest of tag pfv2-sdk-2991e38-3d3a531 (rw-tasks-codecollection#13, runwhen-capability 2991e38c; see runtimes/README.md for how to re-resolve it).
@@ -19,15 +20,26 @@ ARG SDK_VERSION=0.7.0
 ARG SDK_REF=8b8be8618125669c537d0d26f886cd6b9c2f4d02
 ARG TARGETARCH
 
-# The base is Debian (trixie) with apt, so git and tzdata come from the distribution. They are not
-# version-pinned: a pinned Debian point release disappears from the mirror on the next security
-# update and breaks the build. The pushed image digests in runtime.yaml are the pin. The base ends
-# on a non-root user, so every install below switches to root and the last one switches back.
+# The base is Debian (trixie) with apt, so git, tzdata and openssh-client (ssh, for the linux-ssh
+# plugin) come from the distribution. They are not version-pinned: a pinned Debian point release
+# disappears from the mirror on the next security update and breaks the build. The pushed image
+# digests in runtime.yaml are the pin. The base ends on a non-root user, so every install below
+# switches to root and the last one switches back.
+#
+# ssh looks its own uid up in /etc/passwd before it reads any option, and exits 255 ("No user
+# exists for uid ...") when there is none, even for `ssh -V`. The runner runs every task as uid
+# 65532, which the base never created (its own user is `runwhen`, uid 1000), so give that uid an
+# entry here. Its home directory does not exist and is never created: the root filesystem is
+# read-only at run time.
+# --no-log-init: a high uid would otherwise grow /var/log/lastlog and faillog by megabytes.
 USER root
 RUN set -eu; \
     apt-get update; \
-    apt-get install -y --no-install-recommends git tzdata; \
-    rm -rf /var/lib/apt/lists/*
+    apt-get install -y --no-install-recommends git tzdata openssh-client; \
+    rm -rf /var/lib/apt/lists/*; \
+    groupadd --gid 65532 nonroot; \
+    useradd --uid 65532 --gid 65532 --no-create-home --home-dir /nonexistent \
+      --shell /usr/sbin/nologin --no-log-init nonroot
 RUN /opt/venv/bin/pip install --no-cache-dir --force-reinstall --no-deps \
       "runwhen-capability @ git+https://github.com/runwhen-contrib/runwhen-capability@${SDK_REF}" \
     && /opt/venv/bin/python -c 'import importlib.metadata as m, json, sys; d=m.distribution("runwhen-capability"); assert d.version == sys.argv[1]; assert json.loads(d.read_text("direct_url.json"))["vcs_info"]["commit_id"] == sys.argv[2]' "${SDK_VERSION}" "${SDK_REF}" \
@@ -215,7 +227,7 @@ ENV CLOUDSDK_PYTHON=python3 \
 # so blank the ones that would make this image look like rw-task (a label cannot be removed in a
 # child image, only emptied) and say what it is. RUNTIME_VERSION equals runtime.yaml's version
 # (ci/tests/test_universal_runtime.py checks it).
-ARG RUNTIME_VERSION=1.1.4
+ARG RUNTIME_VERSION=1.2.0
 LABEL io.runwhen.capability="" \
       io.runwhen.sbom="" \
       com.runwhen.capability.manifest.v1="" \
