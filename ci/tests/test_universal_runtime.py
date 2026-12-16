@@ -69,3 +69,16 @@ def test_python_lock_is_hash_pinned():
         pins = re.findall(r"^[A-Za-z0-9_.-]+==\S+ \\$", text, re.MULTILINE)
         hashes = text.count("--hash=sha256:")
         assert pins and hashes >= len(pins), lock
+
+
+def test_openssh_client_is_installed_without_recommends():
+    m = re.search(r"apt-get install -y --no-install-recommends ([^;\n]+);", DOCKERFILE)
+    assert m, "Dockerfile has no apt-get install --no-install-recommends line"
+    assert "openssh-client" in m.group(1).split()
+    assert "-G -F /dev/null localhost" in SMOKE
+
+
+def test_the_runner_uid_has_a_passwd_entry_for_ssh():
+    # ssh exits 255 when getpwuid() fails, and the runner runs every task as uid 65532.
+    assert re.search(r"useradd --uid 65532 --gid 65532 [^;]*--no-log-init", DOCKERFILE)
+    assert 'getent passwd "$(id -u)"' in SMOKE

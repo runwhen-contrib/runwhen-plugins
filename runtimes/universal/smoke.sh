@@ -50,6 +50,13 @@ expect yq v4.53.6 "$(yq --version)"
 expect jq jq-1.7 "$(jq --version)"
 expect curl 8.14.1 "$(curl --version | head -n 1)"
 expect git 2.47.3 "$(git --version)"
+# ssh (the linux-ssh plugin) looks the running uid up in /etc/passwd before it reads any option and
+# exits 255 without an entry: this smoke runs as `runwhen` and as the runner's uid 65532.
+getent passwd "$(id -u)" >/dev/null || { echo "uid $(id -u) has no /etc/passwd entry; ssh refuses to run" >&2; exit 1; }
+# `ssh -V` prints to stderr. `-G` resolves a configuration and exits: no network, no ssh_config
+# (`-T`, as the plugin passes it, keeps the "Pseudo-terminal will not be allocated" notice away).
+expect ssh OpenSSH_10.0p2 "$(ssh -V 2>&1)"
+expect "ssh -G" "hostname localhost" "$(ssh -T -G -F /dev/null localhost)"
 expect psql 17.12 "$(psql --version)"
 expect redis-cli 8.0.2 "$(redis-cli --version)"
 expect python 3.12.14 "$(python3 --version)"
