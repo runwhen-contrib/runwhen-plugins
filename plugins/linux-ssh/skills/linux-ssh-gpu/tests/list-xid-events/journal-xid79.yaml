@@ -1,0 +1,68 @@
+# Hand-written from journalctl(1) (-o short-iso-precise: <time> <host> <identifier>: <message>) and NVIDIA's
+# Xid catalog (79: GPU has fallen off the bus), with the estate's values for osl1-r07-gpu03 GPU 1 in scenario
+# gpu-fell-off-bus-decode-crashloop; no live system was used: the SUT does not serve journalctl (SUT-GAPS.md).
+# nvidia-smi exits 15 with the lost GPU's row in its place. `rwtask test` replays this file.
+resource: linux-ssh/connections/rack-r07/hosts/osl1-r07-gpu03
+inputs:
+  source: journal
+  lookback: 1h
+now: '2026-12-14T10:00:00.000Z'
+calls:
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu03
+  - root
+  - '10'
+  - journalctl -k --no-pager -q -o short-iso-precise --since -3600s
+  rc: 0
+  stdout: '2026-12-14T09:55:41.000101+00:00 osl1-r07-gpu03 kernel: NVRM: GPU at PCI:0000:43:00: GPU-dd0714f0-205a-c3c9-cc2b-e221b174781f
+
+    2026-12-14T09:55:41.000102+00:00 osl1-r07-gpu03 kernel: NVRM: GPU Board Serial Number: 165232503015890
+
+    2026-12-14T09:55:41.000103+00:00 osl1-r07-gpu03 kernel: NVRM: Xid (PCI:0000:43:00): 79, pid=''<unknown>'', name=<unknown>,
+    GPU has fallen off the bus.
+
+    2026-12-14T09:55:41.000104+00:00 osl1-r07-gpu03 kernel: NVRM: GPU 0000:43:00.0: GPU has fallen off the bus.
+
+    '
+  stderr: ''
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu03
+  - user
+  - '10'
+  - nvidia-smi --query-gpu=index,pci.bus_id,uuid,serial --format=csv,noheader,nounits
+  rc: 15
+  stdout: '0, 00000000:1B:00.0, GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40, 165232503005565
+
+    Unable to determine the device handle for GPU0000:43:00.0: Unknown Error
+
+    2, 00000000:52:00.0, GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a, 165232503029507
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    xids:
+      source: journal
+      events:
+        total: 1
+        items:
+          $contains:
+          - xid: 79
+            time: '2026-12-14T09:55:41Z'
+            gpuIndex: 1
+            gpuState: lost
+            busId: '00000000:43:00.0'
+            gpuSerial: '165232503015890'
+      byGpu:
+        $contains:
+        - busId: '00000000:43:00.0'
+          gpuIndex: 1
+          count: 1
+          xids:
+          - 79

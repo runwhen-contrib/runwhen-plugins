@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NVIDIA Xid events in the kernel log",
+  "type": "object",
+  "$defs": {
+    "event": {
+      "type": "object",
+      "properties": {
+        "time": { "type": ["string", "null"], "description": "RFC 3339 UTC; null when the log line has only seconds since boot" },
+        "uptimeSeconds": { "type": ["number", "null"], "description": "Seconds since boot, for a log line without a wall-clock time" },
+        "xid": { "type": "integer" },
+        "name": { "type": ["string", "null"], "description": "NVIDIA's name for the Xid code, when it is a common one" },
+        "pci": { "type": ["string", "null"], "description": "domain:bus:device as the Xid line names it, 0000:43:00" },
+        "busId": { "type": ["string", "null"], "description": "The same address in nvidia-smi's form, 00000000:43:00.0" },
+        "pid": { "type": ["string", "null"] },
+        "process": { "type": ["string", "null"] },
+        "message": { "type": "string" },
+        "gpuUuid": { "type": ["string", "null"] },
+        "gpuSerial": { "type": ["string", "null"] },
+        "gpuIndex": { "type": ["integer", "null"] },
+        "gpuState": { "enum": ["ok", "lost", null] }
+      },
+      "required": ["xid", "message"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "source": { "enum": ["dmesg", "journal"] },
+    "events": {
+      "type": "object",
+      "properties": {
+        "total": { "type": "integer" },
+        "omitted": { "type": "integer" },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/event" } }
+      },
+      "required": ["total", "omitted", "items"],
+      "additionalProperties": false
+    },
+    "byXid": { "type": "object", "additionalProperties": { "type": "integer" } },
+    "byGpu": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "busId": { "type": ["string", "null"] },
+          "gpuIndex": { "type": ["integer", "null"] },
+          "gpuUuid": { "type": ["string", "null"] },
+          "count": { "type": "integer" },
+          "xids": { "type": "array", "items": { "type": "integer" } }
+        },
+        "required": ["busId", "count", "xids"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["source", "events", "byXid", "byGpu"],
+  "additionalProperties": false
+}

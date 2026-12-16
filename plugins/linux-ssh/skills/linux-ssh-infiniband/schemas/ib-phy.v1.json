@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InfiniBand port PHY (mlxlink)",
+  "type": "object",
+  "$defs": {
+    "int": { "type": ["integer", "null"] },
+    "num": { "type": ["number", "null"] },
+    "str": { "type": ["string", "null"] },
+    "nums": { "type": "array", "items": { "type": ["number", "null"] } },
+    "ints": { "type": "array", "items": { "type": ["integer", "null"] } }
+  },
+  "properties": {
+    "thresholds": { "type": "object", "additionalProperties": { "type": "number" } },
+    "ports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ca": { "type": "string" },
+          "port": { "type": "integer" },
+          "state": { "$ref": "#/$defs/str" },
+          "physicalState": { "$ref": "#/$defs/str" },
+          "speed": { "$ref": "#/$defs/str", "description": "e.g. IB-NDR" },
+          "width": { "$ref": "#/$defs/str" },
+          "fec": { "$ref": "#/$defs/str", "description": "The active FEC mode, e.g. Standard_RS-FEC - (544,514)" },
+          "statusOpcode": { "$ref": "#/$defs/int" },
+          "groupOpcode": { "$ref": "#/$defs/str" },
+          "recommendation": { "$ref": "#/$defs/str", "description": "mlxlink's own troubleshooting recommendation" },
+          "counters": {
+            "type": ["object", "null"],
+            "properties": {
+              "timeSinceLastClearMin": { "$ref": "#/$defs/num" },
+              "effectivePhysicalErrors": { "$ref": "#/$defs/int" },
+              "effectivePhysicalBer": { "$ref": "#/$defs/num", "description": "Post-FEC; 0 when mlxlink prints 15E-255 (no errors)" },
+              "rawPhysicalErrorsPerLane": { "$ref": "#/$defs/ints" },
+              "rawPhysicalBer": { "$ref": "#/$defs/num", "description": "Pre-FEC" },
+              "linkDownCounter": { "$ref": "#/$defs/int" },
+              "linkErrorRecoveryCounter": { "$ref": "#/$defs/int" },
+              "symbolErrors": { "$ref": "#/$defs/int" },
+              "symbolBer": { "$ref": "#/$defs/num" }
+            },
+            "additionalProperties": false
+          },
+          "module": {
+            "type": ["object", "null"],
+            "properties": {
+              "identifier": { "$ref": "#/$defs/str" },
+              "compliance": { "$ref": "#/$defs/str" },
+              "cableType": { "$ref": "#/$defs/str" },
+              "vendorName": { "$ref": "#/$defs/str" },
+              "vendorPartNumber": { "$ref": "#/$defs/str" },
+              "vendorSerialNumber": { "$ref": "#/$defs/str" },
+              "fwVersion": { "$ref": "#/$defs/str" },
+              "temperatureC": { "$ref": "#/$defs/num" },
+              "rxPowerDbm": { "$ref": "#/$defs/nums" },
+              "txPowerDbm": { "$ref": "#/$defs/nums" },
+              "biasCurrentMa": { "$ref": "#/$defs/nums" }
+            },
+            "additionalProperties": false
+          },
+          "eye": {
+            "type": ["object", "null"],
+            "properties": {
+              "physicalGrade": { "$ref": "#/$defs/ints" },
+              "heightMv": { "$ref": "#/$defs/ints" },
+              "phasePsec": { "$ref": "#/$defs/ints" }
+            },
+            "additionalProperties": false
+          },
+          "aboveMax": { "type": "array", "items": { "type": "string" } },
+          "lowRxPowerLanes": { "type": "array", "items": { "type": "integer" } }
+        },
+        "required": ["ca", "port", "counters", "module", "eye", "aboveMax", "lowRxPowerLanes"],
+        "additionalProperties": false
+      }
+    },
+    "aboveMax": { "type": "array", "items": { "type": "string" } },
+    "lowRxPower": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["thresholds", "ports", "aboveMax", "lowRxPower"],
+  "additionalProperties": false
+}

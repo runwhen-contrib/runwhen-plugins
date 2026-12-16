@@ -1,0 +1,140 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory): system gpu01, scenario healthy,
+# bound by hand: the SUT credential's username and password through the `password` method, hosts
+# `osl1-r07-<system>=localhost:2216` (the SSH user name picks the SUT system).
+# `calls` are sshexec.py's own invocations (argv: linux-ssh <op> <host> <user|root> <connect s>
+# <remote command>); stdout/stderr are what the host printed. `rwtask test` replays this file.
+# The SUT logs in as root, so every root rule is granted; SUT gap: `command -v` finds
+# ovs-vsctl on a GPU server too (SUT-GAPS.md).
+resource: linux-ssh/connections/sut-215-gpu01
+inputs:
+  rules:
+  - command: id
+  - command: uname
+  - command: nvidia-smi
+  - command: dcgmi
+  - command: ibstat
+  - command: dmesg
+    root: true
+  - command: journalctl
+    root: true
+  - command: ovs-vsctl
+    root: true
+  - command: ovs-appctl
+    root: true
+  - command: perfquery
+    root: true
+  - table: incident
+now: '2026-12-14T23:42:25.038Z'
+calls:
+- argv:
+  - linux-ssh
+  - hosts
+  rc: 0
+  stdout: 'osl1-r07-gpu01
+
+    '
+  stderr: ''
+- argv:
+  - linux-ssh
+  - probe
+  - osl1-r07-gpu01
+  - user
+  - '10'
+  - id
+  rc: 0
+  stdout: 'uid=0(root) gid=0(root) groups=0(root)
+
+    '
+  stderr: 'linux-ssh: config auth=password sudo=off hostkeys=unverified
+
+    linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu01
+  - user
+  - '10'
+  - echo @@id; command -v id; echo @@uname; command -v uname; echo @@nvidia-smi; command -v nvidia-smi; echo @@dcgmi;
+    command -v dcgmi; echo @@ibstat; command -v ibstat; echo @@dmesg; command -v dmesg; echo @@journalctl; command
+    -v journalctl; echo @@ovs-vsctl; command -v ovs-vsctl; echo @@ovs-appctl; command -v ovs-appctl; echo @@perfquery;
+    command -v perfquery
+  rc: 0
+  stdout: '@@id
+
+    /usr/bin/id
+
+    @@uname
+
+    /bin/uname
+
+    @@nvidia-smi
+
+    /usr/bin/nvidia-smi
+
+    @@dcgmi
+
+    /usr/bin/dcgmi
+
+    @@ibstat
+
+    /usr/bin/ibstat
+
+    @@dmesg
+
+    /bin/dmesg
+
+    @@journalctl
+
+    /usr/bin/journalctl
+
+    @@ovs-vsctl
+
+    /usr/bin/ovs-vsctl
+
+    @@ovs-appctl
+
+    /usr/bin/ovs-appctl
+
+    @@perfquery
+
+    /usr/bin/perfquery
+
+    '
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    access:
+      rules:
+        $contains:
+        - rule:
+            command: nvidia-smi
+          verdict: granted
+        - rule:
+            command: dmesg
+            root: true
+          verdict: granted
+        - rule:
+            command: perfquery
+            root: true
+          verdict: granted
+        - rule:
+            table: incident
+          verdict: unverified
+    hosts:
+      $contains:
+      - name: osl1-r07-gpu01
+        reached: true
+        uid: 0
+        user: root
+        root: true
+        sudo: false
+        hostKey:
+          verified: false
+          fingerprints:
+          - ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4

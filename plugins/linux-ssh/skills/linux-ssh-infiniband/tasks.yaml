@@ -1,0 +1,78 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # needs the OpenSSH client (ssh): see the plugin README, "Runtime"
+defaults: { credentials: linux-ssh/ssh-login, timeout: 180s }
+settings:
+  connectTimeout: { type: duration, default: 10s, description: "How long ssh waits to connect to the host (ConnectTimeout)" }
+  commandTimeout: { type: duration, default: 30s, description: "How long one remote command may run after the connection is up" }
+  expectedRateGbps: { type: integer, default: 0, min: 0, max: 10000, description: "list-ib-ports marks an active InfiniBand port slower than this (400 for NDR); 0 turns the mark off" }
+  maxSymbolErrors: { type: integer, default: 10, min: 0, max: 4294967295, description: "get-ib-port-counters marks a port whose SymbolErrorCounter is above this" }
+  maxLinkErrorRecovery: { type: integer, default: 0, min: 0, max: 4294967295, description: "... whose LinkErrorRecoveryCounter is above this" }
+  maxLinkDowned: { type: integer, default: 0, min: 0, max: 4294967295, description: "... whose LinkDownedCounter is above this" }
+  maxRcvErrors: { type: integer, default: 10, min: 0, max: 4294967295, description: "... whose PortRcvErrors is above this" }
+  maxOtherErrors: { type: integer, default: 0, min: 0, max: 4294967295, description: "... whose other error counters (remote physical, switch relay, transmit discards, constraint, local link integrity, buffer overrun) are above this" }
+  maxEffectiveBer: { type: string, default: "1E-12", pattern: "^[0-9]+(\\.[0-9]+)?[eE]-?[0-9]+$", description: "get-ib-port-phy marks a port whose effective (post-FEC) physical BER is above this, in mlxlink's notation; 1E-12 is the limit UFM, mlxlink and ibdiagnet use" }
+  maxRawBer: { type: string, default: "1E-8", pattern: "^[0-9]+(\\.[0-9]+)?[eE]-?[0-9]+$", description: "get-ib-port-phy marks a port whose raw (pre-FEC) physical BER is above this, e.g. 1E-8" }
+  minRxPowerDbm: { type: number, default: -5.0, min: -40, max: 10, description: "get-ib-port-phy lists the module lanes whose RX power is below this (dBm)" }
+  fabricSweep: { type: boolean, default: false, description: "Allows run-ibdiagnet: a sweep that queries every node of the InfiniBand fabric from this host and writes its report to a temporary directory there. Off until an admin turns it on" }
+  ibdiagnetTimeout: { type: duration, default: 600s, description: "How long ibdiagnet may run (a large fabric takes minutes)" }
+  maxItems: { type: integer, default: 200, min: 1, max: 5000, description: "Most issues run-ibdiagnet returns; the total and the number left out are reported beside them" }
+tasks:
+  - name: list-ib-ports
+    title: List the InfiniBand ports
+    description: "Runs ibstat and returns every HCA port: its CA (mlx5_N) and type, firmware, port number, state (Active, Down, Init, ...), physical state (LinkUp, Polling, Disabled, ...), rate in Gb/s, base and SM LID, port GUID and link layer (InfiniBand or Ethernet). Lists the InfiniBand ports that are not Active/LinkUp, and those slower than expectedRateGbps. Optionally one HCA. Read-only."
+    script: scripts/list_ib_ports.py
+    tags: [infiniband, network, rdma]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { command: ibstat }
+    inputs:
+      ca: { type: string, default: "", pattern: "^[A-Za-z0-9_]{0,32}$", description: "Only this HCA, e.g. mlx5_3; empty for all" }
+    outputs:
+      ports: { schema: ./schemas/ib-ports.v1.json, description: "ports, infinibandPorts (count), notActive and rateBelowExpected (as ca/port)" }
+  - name: get-ib-port-counters
+    title: Read the InfiniBand ports' error counters
+    description: "Runs ibstat, then perfquery -C <ca> -P <port> as root on every InfiniBand port (or one HCA's), and returns each port's PortCounters: SymbolErrorCounter, LinkErrorRecoveryCounter, LinkDownedCounter, PortRcvErrors, PortRcvRemotePhysicalErrors, PortRcvSwitchRelayErrors, PortXmitDiscards, constraint errors, LocalLinkIntegrityErrors, ExcessiveBufferOverrunErrors, VL15Dropped, PortXmitWait and the data and packet counters. Marks the error counters above the max* settings and those saturated at their width. The counters count since they were last reset, which this task never does. Read-only."
+    script: scripts/get_ib_port_counters.py
+    tags: [infiniband, network, rdma, errors]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { command: ibstat }
+      - { command: perfquery, root: true }
+    inputs:
+      ca: { type: string, default: "", pattern: "^[A-Za-z0-9_]{0,32}$", description: "Only this HCA, e.g. mlx5_3; empty for every InfiniBand port" }
+    outputs:
+      counters: { schema: ./schemas/ib-counters.v1.json, description: "thresholds, ports (ca, port, state, physicalState, lid, counters, aboveMax, saturated) and aboveMax (as ca/port)" }
+  - name: get-ib-port-phy
+    title: Read the InfiniBand ports' PHY, BER and cable
+    description: "Runs ibstat, then mlxlink -d <ca> -p <port> -c -m (and -e with eye) as root on every InfiniBand port (or one HCA's), and returns each port's physical layer: state, speed, width and FEC mode; mlxlink's troubleshooting status and recommendation; effective (post-FEC) and raw (pre-FEC) physical BER, raw errors per lane, symbol errors, link down and link error recovery counters; the module (type, vendor, part and serial number, firmware, temperature, per-lane RX/TX power and bias current); with eye, the per-lane eye opening. Marks ports whose BER or counters are above the settings and lanes whose RX power is below minRxPowerDbm. Never clears counters or changes the port. Read-only."
+    script: scripts/get_ib_port_phy.py
+    tags: [infiniband, phy, ber, cable]
+    readOnly: true
+    idempotent: true
+    timeout: 300s
+    permissions:
+      - { command: ibstat }
+      - { command: mlxlink, root: true }
+    inputs:
+      ca: { type: string, default: "", pattern: "^[A-Za-z0-9_]{0,32}$", description: "Only this HCA, e.g. mlx5_3; empty for every InfiniBand port" }
+      eye: { type: boolean, default: false, description: "Also read the per-lane eye opening (mlxlink -e)" }
+    outputs:
+      phy: { schema: ./schemas/ib-phy.v1.json, description: "thresholds, ports (ca, port, state, speed, width, fec, recommendation, counters, module, eye, aboveMax, lowRxPowerLanes), aboveMax and lowRxPower (as ca/port)" }
+  - name: run-ibdiagnet
+    title: Sweep the InfiniBand fabric with ibdiagnet
+    description: "Opt-in (setting fabricSweep): runs ibdiagnet as root from this host, which discovers and queries every switch and HCA of the fabric (subnet and performance management MADs) and checks LIDs, links, the subnet manager, port counters (two samples a second apart, against the max* settings via -P), BER, routing, speeds and widths, partition keys and, with cableInfo, every cable. On the host it creates a private directory with mktemp -d /tmp/runwhen-ibdiagnet.XXXXXXXXXX, has ibdiagnet write its report files there (-o: ibdiagnet2.log, .db_csv, .lst, .net_dump, .sm, .pm, .nodes_info, .pkey, .aguid, .cables) and removes the directory afterwards (rm -rf). Returns the stages with their warning and error counts, the fabric's size, the master SM and each issue (the port, the counter, its value and threshold, or the BER). Never runs --pc or anything that clears counters or changes a port. Read-only for the fabric."
+    script: scripts/run_ibdiagnet.py
+    tags: [infiniband, fabric, ibdiagnet, diagnostic]
+    readOnly: true
+    idempotent: true
+    timeout: 900s
+    permissions:
+      - { command: mktemp }
+      - { command: ibdiagnet, root: true }
+      - { command: rm }
+    inputs:
+      cableInfo: { type: boolean, default: false, description: "Also read and check every cable's information (--get_cable_info); slower" }
+    outputs:
+      sweep: { schema: ./schemas/ibdiagnet.v1.json, description: "outputDir (removed afterwards), removed, exitCode, localPort, nodes, masterSm, stages (name, warnings, errors), totals and issues (total, omitted, items)" }

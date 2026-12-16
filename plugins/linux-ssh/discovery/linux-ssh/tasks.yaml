@@ -1,0 +1,20 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # needs the OpenSSH client (ssh): see the plugin README, "Runtime"
+defaults: { credentials: linux-ssh/ssh-login, timeout: 600s }
+settings:
+  connectTimeout: { type: duration, default: 10s, description: "How long ssh waits to connect to a host (ConnectTimeout)" }
+  commandTimeout: { type: duration, default: 30s, description: "How long one remote command may run after the connection is up" }
+tasks:
+  - name: discover
+    title: Discover the hosts
+    description: "Lists the connection's hosts and, on each, reads uname -n -r -m, /etc/os-release and nvidia-smi -L, then syncs each host as a resource named by its name in the connection, with its hostname, distribution, kernel, architecture, role (gpu-server, dpu or server) and GPU count. A host that does not answer is left out and nothing is swept that run. Read-only."
+    script: scripts/discover.py
+    tags: [discovery, inventory]
+    readOnly: true
+    credentials: [linux-ssh/ssh-login, runwhen/sync]    # runwhen/sync is platform-minted per run by the lease, not a connection
+    permissions:
+      - { command: uname }
+    outputs:
+      summary: { kind: rw.discovery.summary.v1, description: "Counts per type, partitions, and per-host errors" }
+      hosts: { schema: ./schemas/hosts.v1.json, description: "The hosts that answered: name, hostname, role, OS, kernel, architecture and GPU count" }
+      sync: { artifact: { contentType: application/json, maxSize: 20Mi }, description: "The whole rw.discovery.v1 sync (open, item batches, commit)" }

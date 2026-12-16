@@ -1,0 +1,36 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory): system gpu01, scenario healthy,
+# bound by hand: the SUT credential's username and password through the `password` method, hosts
+# `osl1-r07-<system>=localhost:2216` (the SSH user name picks the SUT system).
+# `calls` are sshexec.py's own invocations (argv: linux-ssh <op> <host> <user|root> <connect s>
+# <remote command>); stdout/stderr are what the host printed. `rwtask test` replays this file.
+# The only host entry, osl1-r07-gpu05=localhost:2299, has nothing listening (ssh: Connection
+# refused): the check fails with unreachable.
+resource: linux-ssh/connections/sut-215-gpu01
+inputs:
+  rules:
+  - command: nvidia-smi
+now: '2026-12-14T23:42:34.207Z'
+calls:
+- argv:
+  - linux-ssh
+  - hosts
+  rc: 0
+  stdout: 'osl1-r07-gpu05
+
+    '
+  stderr: ''
+- argv:
+  - linux-ssh
+  - probe
+  - osl1-r07-gpu05
+  - user
+  - '10'
+  - id
+  rc: 255
+  stdout: ''
+  stderr: "linux-ssh: config auth=password sudo=off hostkeys=unverified\nssh: connect to host localhost port 2299:\
+    \ Connection refused\r\n"
+expect:
+  status: failed
+  errorCodes:
+  - unreachable

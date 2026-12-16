@@ -1,0 +1,83 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory): system gpu03, scenario gpu-fell-off-bus-decode-crashloop,
+# bound by hand: the SUT credential's username and password through the `password` method, hosts
+# `osl1-r07-<system>=localhost:2216` (the SSH user name picks the SUT system).
+# `calls` are sshexec.py's own invocations (argv: linux-ssh <op> <host> <user|root> <connect s>
+# <remote command>); stdout/stderr are what the host printed. `rwtask test` replays this file.
+# GPU 1 fell off the bus: nvidia-smi -L prints `Unable to determine the device handle` in its
+# place and exits 15, and the host still counts 8 GPUs (discovery holds config, not state).
+resource: linux-ssh/connections/sut-215-gpu03
+now: '2026-12-14T23:44:11.508Z'
+calls:
+- argv:
+  - linux-ssh
+  - hosts
+  rc: 0
+  stdout: 'osl1-r07-gpu03
+
+    '
+  stderr: ''
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu03
+  - user
+  - '10'
+  - uname -n -r -m
+  rc: 0
+  stdout: 'osl1-r07-gpu03 6.8.0-88-generic x86_64
+
+    '
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu03
+  - user
+  - '10'
+  - cat /etc/os-release
+  rc: 127
+  stdout: ''
+  stderr: 'rw-sut: cat: not mocked (cat /etc/os-release; todo #28)
+
+    linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu03
+  - user
+  - '10'
+  - nvidia-smi -L
+  rc: 15
+  stdout: 'GPU 0: NVIDIA B200 (UUID: GPU-ef7506ad-7fc1-3d03-9df8-cfe87ad40a40)
+
+    Unable to determine the device handle for GPU0000:43:00.0: Unknown Error
+
+    GPU 2: NVIDIA B200 (UUID: GPU-6baf2b50-b2af-62f9-4d97-47e1f94f597a)
+
+    GPU 3: NVIDIA B200 (UUID: GPU-4c93fe68-5999-9cf0-d0eb-bbba9c3462ed)
+
+    GPU 4: NVIDIA B200 (UUID: GPU-20f59250-c956-ffe1-7120-d4f2b40dc3ff)
+
+    GPU 5: NVIDIA B200 (UUID: GPU-fbf8e91e-0e51-8874-a876-444341ed29c1)
+
+    GPU 6: NVIDIA B200 (UUID: GPU-e33c910d-2959-43f0-bd0c-ae2057f146a4)
+
+    GPU 7: NVIDIA B200 (UUID: GPU-981fce51-92c2-c36b-8d87-bbe5fb35d61f)
+
+    '
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    hosts:
+      $contains:
+      - name: osl1-r07-gpu03
+        role: gpu-server
+        gpuCount: 8

@@ -1,0 +1,43 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory): system gpu01, scenario healthy,
+# bound by hand: the SUT credential's username and password through the `password` method, hosts
+# `osl1-r07-<system>=localhost:2216` (the SSH user name picks the SUT system).
+# `calls` are sshexec.py's own invocations (argv: linux-ssh <op> <host> <user|root> <connect s>
+# <remote command>); stdout/stderr are what the host printed. `rwtask test` replays this file.
+# knownHosts pins a different ED25519 key for [localhost]:2216: ssh refuses the host
+# (Host key verification failed) and the check fails with permission_denied.
+resource: linux-ssh/connections/sut-215-gpu01
+inputs:
+  rules:
+  - command: nvidia-smi
+now: '2026-12-14T23:43:12.138Z'
+calls:
+- argv:
+  - linux-ssh
+  - hosts
+  rc: 0
+  stdout: 'osl1-r07-gpu01
+
+    '
+  stderr: ''
+- argv:
+  - linux-ssh
+  - probe
+  - osl1-r07-gpu01
+  - user
+  - '10'
+  - id
+  rc: 255
+  stdout: ''
+  stderr: "linux-ssh: config auth=password sudo=off hostkeys=pinned\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\r\
+    \n@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @\r\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\r\
+    \nIT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!\r\nSomeone could be eavesdropping on you right now (man-in-the-middle\
+    \ attack)!\r\nIt is also possible that a host key has just been changed.\r\nThe fingerprint for the ED25519\
+    \ key sent by the remote host is\nSHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4.\r\nPlease contact your\
+    \ system administrator.\r\nAdd correct host key in /var/folders/x9/gl45phkx6t7cmgtk5dprxgsc0000gn/T/rwtask-test-wpnsjw0u/.rw-tmp/linux-ssh-juqqkp40/kno\
+    \ to get rid of this message.\r\nOffending ED25519 key in /var/folders/x9/gl45phkx6t7cmgtk5dprxgsc0000gn/T/rwtask-test-wpnsjw0u/.rw-tmp/linux-ssh-juqqkp40/known_hosts:1\r\
+    \nHost key for [localhost]:2216 has changed and you have requested strict checking.\r\nHost key verification\
+    \ failed.\r\n"
+expect:
+  status: failed
+  errorCodes:
+  - permission_denied

@@ -1,0 +1,99 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory): system gpu01, scenario healthy,
+# bound by hand: the SUT credential's username and password through the `password` method, hosts
+# `osl1-r07-<system>=localhost:2216` (the SSH user name picks the SUT system).
+# `calls` are sshexec.py's own invocations (argv: linux-ssh <op> <host> <user|root> <connect s>
+# <remote command>); stdout/stderr are what the host printed. `rwtask test` replays this file.
+# A second host entry, osl1-r07-gpu05=localhost:2299, has nothing listening: the rules are
+# partial (granted on osl1-r07-gpu01 only) and the run reports the other host as unreachable.
+resource: linux-ssh/connections/sut-215-gpu01
+inputs:
+  rules:
+  - command: nvidia-smi
+  - command: dmesg
+    root: true
+now: '2026-12-14T23:42:31.774Z'
+calls:
+- argv:
+  - linux-ssh
+  - hosts
+  rc: 0
+  stdout: 'osl1-r07-gpu01
+
+    osl1-r07-gpu05
+
+    '
+  stderr: ''
+- argv:
+  - linux-ssh
+  - probe
+  - osl1-r07-gpu01
+  - user
+  - '10'
+  - id
+  rc: 0
+  stdout: 'uid=0(root) gid=0(root) groups=0(root)
+
+    '
+  stderr: 'linux-ssh: config auth=password sudo=off hostkeys=unverified
+
+    linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu01
+  - user
+  - '10'
+  - echo @@nvidia-smi; command -v nvidia-smi; echo @@dmesg; command -v dmesg
+  rc: 0
+  stdout: '@@nvidia-smi
+
+    /usr/bin/nvidia-smi
+
+    @@dmesg
+
+    /bin/dmesg
+
+    '
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+- argv:
+  - linux-ssh
+  - probe
+  - osl1-r07-gpu05
+  - user
+  - '10'
+  - id
+  rc: 255
+  stdout: ''
+  stderr: "linux-ssh: config auth=password sudo=off hostkeys=unverified\nssh: connect to host localhost port 2299:\
+    \ Connection refused\r\n"
+expect:
+  status: partial
+  errorCodes:
+  - unreachable
+  outputs:
+    access:
+      rules:
+        $contains:
+        - rule:
+            command: nvidia-smi
+          verdict: partial
+          scope:
+          - osl1-r07-gpu01
+        - rule:
+            command: dmesg
+            root: true
+          verdict: partial
+          scope:
+          - osl1-r07-gpu01
+    hosts:
+      $contains:
+      - name: osl1-r07-gpu01
+        reached: true
+      - name: osl1-r07-gpu05
+        reached: false
+        error:
+          code: unreachable

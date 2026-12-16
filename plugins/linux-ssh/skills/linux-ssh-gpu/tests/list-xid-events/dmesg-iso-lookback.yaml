@@ -1,0 +1,79 @@
+# Hand-written from util-linux dmesg(1) (--time-format=iso: YYYY-MM-DDTHH:MM:SS,uuuuuu+hh:mm) and NVIDIA's Xid
+# catalog (https://docs.nvidia.com/deploy/xid-errors/: 13, 63, 94); no live system was used: the SUT ignores
+# --time-format and prints boot-relative stamps (SUT-GAPS.md). lookback 24h keeps the two Xids from this
+# morning and drops the Xid 13 from two days ago. `rwtask test` replays this file.
+resource: linux-ssh/connections/rack-r07/hosts/osl1-r07-gpu02
+inputs:
+  lookback: 24h
+now: '2026-12-14T10:00:00.000Z'
+calls:
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu02
+  - root
+  - '10'
+  - dmesg --time-format=iso
+  rc: 0
+  stdout: '2026-12-12T04:00:00,000000+00:00 Linux version 6.8.0-88-generic (buildd@lcy02-amd64-012) #89-Ubuntu SMP
+
+    2026-12-12T07:41:10,104221+00:00 NVRM: GPU at PCI:0000:9d:00: GPU-7729cd5d-cb41-d1fd-f8ec-1bbcbd49aa5b
+
+    2026-12-12T07:41:10,104230+00:00 NVRM: GPU Board Serial Number: 165232502045541
+
+    2026-12-12T07:41:10,104260+00:00 NVRM: Xid (PCI:0000:9d:00): 13, pid=48812, name=python3, Graphics SM Warp Exception
+    on (GPC 1, TPC 0, SM 0): Out Of Range Address
+
+    2026-12-14T09:12:03,512345+00:00 NVRM: GPU at PCI:0000:c3:00: GPU-e18a4bb6-908e-564b-b185-e6d3f05d2b83
+
+    2026-12-14T09:12:03,512351+00:00 NVRM: GPU Board Serial Number: 165232502057028
+
+    2026-12-14T09:12:03,512390+00:00 NVRM: Xid (PCI:0000:c3:00): 94, pid=51207, name=python3, Contained: SM (0x1).
+    RST: No, D-RST: No
+
+    2026-12-14T09:12:03,612400+00:00 NVRM: Xid (PCI:0000:c3:00): 63, pid=''<unknown>'', name=<unknown>, Row Remapper:
+    New row (0x00000000000a3c40) was marked for remapping, reset gpu to activate.
+
+    '
+  stderr: ''
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu02
+  - user
+  - '10'
+  - nvidia-smi --query-gpu=index,pci.bus_id,uuid,serial --format=csv,noheader,nounits
+  rc: 0
+  stdout: '0, 00000000:1B:00.0, GPU-24dfecdd-4f68-645f-45b3-d9703d2fb498, 165232502000029
+
+    4, 00000000:9D:00.0, GPU-7729cd5d-cb41-d1fd-f8ec-1bbcbd49aa5b, 165232502045541
+
+    5, 00000000:C3:00.0, GPU-e18a4bb6-908e-564b-b185-e6d3f05d2b83, 165232502057028
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    xids:
+      events:
+        total: 2
+        omitted: 0
+        items:
+          $contains:
+          - xid: 63
+            time: '2026-12-14T09:12:03Z'
+            gpuIndex: 5
+            pid: null
+            name: ECC page retirement or row remapping recording event
+          - xid: 94
+            name: Contained ECC error
+            gpuIndex: 5
+            pid: '51207'
+            process: python3
+            gpuUuid: GPU-e18a4bb6-908e-564b-b185-e6d3f05d2b83
+            busId: 00000000:C3:00.0
+      byXid:
+        '63': 1
+        '94': 1

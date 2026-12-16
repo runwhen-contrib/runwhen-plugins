@@ -1,0 +1,25 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # needs the OpenSSH client (ssh): see the plugin README, "Runtime"
+defaults: { credentials: linux-ssh/ssh-login, timeout: 120s }
+settings:
+  connectTimeout: { type: duration, default: 10s, description: "How long ssh waits to connect to a host (ConnectTimeout)" }
+  commandTimeout: { type: duration, default: 30s, description: "How long one remote command may run after the connection is up" }
+tasks:
+  - name: check
+    title: Check what the account can run on each host
+    description: "Logs in to every host of the connection (id), looks each rule's program up on the account's PATH (command -v), and for rules with root: true checks the account is root or may run the program with sudo -n (sudo -n -l). A rule is granted when every host passes, partial when some do (scope names them), denied when none does; any other rule is unverified. Returns each host's account, uid, sudo use and host key (with its fingerprint when the key was not pinned). Read-only."
+    script: scripts/check.py
+    tags: [permission-check]
+    readOnly: true
+    permissions:
+      - { command: id }
+    inputs:
+      rules:
+        type: "object[]"
+        schema:   # any non-empty object: a rule that is not a linux-ssh permission gets its own `unverified` entry
+          type: object
+          minProperties: 1
+        description: "Permissions to test, in the connector's permission shape ({command: nvidia-smi} or {command: ovs-vsctl, root: true}); at most 500. The report has one entry per rule, in this order"
+    outputs:
+      access: { kind: rw.access.v1, description: "One entry per rule, in input order: hash, the rule, granted | partial (scope: the hosts) | denied | unverified, and evidence per host" }
+      hosts: { schema: ./schemas/hosts.v1.json, description: "Each host: reached or its error, the uid and user it logged in as, root, sudo, and its host key (verified, or the fingerprint it presented)" }

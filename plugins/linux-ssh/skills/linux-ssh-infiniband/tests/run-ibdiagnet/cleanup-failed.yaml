@@ -1,0 +1,102 @@
+# Hand-written from ibdiagnet's summary format and coreutils rm(1): the sweep is clean but its report cannot be
+# removed (ibdiagnet ran as root through sudo and left a root-owned sub-directory), so the run is partial and
+# says where the files were left. No live system was used. `rwtask test` replays this file.
+resource: linux-ssh/connections/rack-r07/hosts/osl1-r07-gpu01
+settings:
+  fabricSweep: true
+now: '2026-12-14T10:00:00.000Z'
+calls:
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu01
+  - user
+  - '10'
+  - mktemp -d /tmp/runwhen-ibdiagnet.XXXXXXXXXX
+  rc: 0
+  stdout: '/tmp/runwhen-ibdiagnet.Qw7rT2yU9p
+
+    '
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:2uVwYbZ4Ccd8f1a3L0q9Xr5mTnK7pJ6hG2sE4dB1aYk
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu01
+  - root
+  - '10'
+  - ibdiagnet -o /tmp/runwhen-ibdiagnet.Qw7rT2yU9p -P symbol_error_counter=10 -P link_error_recovery_counter=0 -P
+    link_downed_counter=0 -P port_rcv_errors=10
+  rc: 0
+  stdout: '-I- Using port 1 as the local port.
+
+    ---------------------------------------------
+
+    Discovery
+
+    -I- Discovering ... 3 nodes (1 Switches & 2 CA-s) discovered.
+
+    -I- Fabric Discover finished successfully
+
+
+    ---------------------------------------------
+
+    Port Counters
+
+    -I- Ports counters value Check finished successfully
+
+
+    -I- Ports counters Difference Check (during run) finished successfully
+
+
+    ---------------------------------------------
+
+    Summary
+
+    -I- Stage                     Warnings   Errors     Comment
+
+    -I- Discovery                 0          0
+
+    -I- Port Counters             0          0
+
+
+    -I- You can find detailed errors/warnings in: /tmp/runwhen-ibdiagnet.Qw7rT2yU9p/ibdiagnet2.log
+
+    '
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:2uVwYbZ4Ccd8f1a3L0q9Xr5mTnK7pJ6hG2sE4dB1aYk
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu01
+  - user
+  - '10'
+  - rm -rf -- /tmp/runwhen-ibdiagnet.Qw7rT2yU9p
+  rc: 1
+  stdout: ''
+  stderr: 'rm: cannot remove ''/tmp/runwhen-ibdiagnet.Qw7rT2yU9p/plugins/ibdiagnet2.cables'': Permission denied
+
+    linux-ssh: host key not verified: ED25519 SHA256:2uVwYbZ4Ccd8f1a3L0q9Xr5mTnK7pJ6hG2sE4dB1aYk
+
+    '
+expect:
+  status: partial
+  errorCodes:
+  - permission_denied
+  outputs:
+    sweep:
+      removed: false
+      outputDir: /tmp/runwhen-ibdiagnet.Qw7rT2yU9p
+      totals:
+        warnings: 0
+        errors: 0
+      nodes:
+        total: 3
+        switches: 1
+        cas: 2
+      localPort:
+        port: 1
+        guid: null
+        node: null

@@ -1,0 +1,64 @@
+# Recorded with `rwtask test --record` against rw-sut topology 215 (nordlys-ai-factory): system gpu02-bf3, scenario ovs-hw-offload-lost-after-doca-pilot,
+# bound by hand: the SUT credential's username and password through the `password` method, hosts
+# `osl1-r07-<system>=localhost:2216` (the SSH user name picks the SUT system).
+# `calls` are sshexec.py's own invocations (argv: linux-ssh <op> <host> <user|root> <connect s>
+# <remote command>); stdout/stderr are what the host printed. `rwtask test` replays this file.
+# Nothing is offloaded; the software datapath holds the flows (capped at 200 by the SUT).
+resource: linux-ssh/connections/sut-215-gpu02-bf3/hosts/osl1-r07-gpu02-bf3
+now: '2026-12-14T23:44:22.335Z'
+calls:
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu02-bf3
+  - root
+  - '10'
+  - ovs-appctl dpctl/show
+  rc: 0
+  stdout: "netdev@ovs-netdev:\n  lookups: hit:4311600 missed:158092 lost:0\n  flows: 14372\n  port 0: ovs-netdev\
+    \ (tap)\n  port 1: p0 (dpdk: configured_rx_queues=1, configured_tx_queues=1, mtu=9216, requested_rx_queues=1,\
+    \ requested_tx_queues=1)\n  port 2: en3f0pf0sf1 (dpdk: configured_rx_queues=1, configured_tx_queues=1, mtu=9000,\
+    \ requested_rx_queues=1, requested_tx_queues=1)\n  port 3: p1 (dpdk: configured_rx_queues=1, configured_tx_queues=1,\
+    \ mtu=9216, requested_rx_queues=1, requested_tx_queues=1)\n  port 4: en3f1pf1sf1 (dpdk: configured_rx_queues=1,\
+    \ configured_tx_queues=1, mtu=9000, requested_rx_queues=1, requested_tx_queues=1)\n  port 5: pf1vf0 (dpdk: configured_rx_queues=1,\
+    \ configured_tx_queues=1, mtu=9000, requested_rx_queues=1, requested_tx_queues=1)\n  port 6: sf-external (tap)\n\
+    \  port 7: sf-internal (tap)\n"
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu02-bf3
+  - root
+  - '10'
+  - ovs-appctl dpctl/dump-flows type=offloaded | wc -l
+  rc: 0
+  stdout: '0
+
+    '
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+- argv:
+  - linux-ssh
+  - run
+  - osl1-r07-gpu02-bf3
+  - root
+  - '10'
+  - ovs-appctl dpctl/dump-flows type=non-offloaded | wc -l
+  rc: 0
+  stdout: '200
+
+    '
+  stderr: 'linux-ssh: host key not verified: ED25519 SHA256:6np77D/3q2DrjWtzn4tKT/45U9iRIGaUk2IIHGOoRM4
+
+    '
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    flows:
+      offloaded: 0
+      nonOffloaded: 200
+      offloadedShare: 0.0
