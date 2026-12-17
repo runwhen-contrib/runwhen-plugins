@@ -1,0 +1,57 @@
+# Projections over the stored documents (splunk_base/discovery.py): an index is splunk_base/indexes.py `compact`,
+# a saved search splunk_base/saved.py `compact`, a host discovery.py `read_hosts`.
+facets:
+  - key: splunkIndex
+    title: Index
+    description: "The index's data type, whether it is internal or disabled, and how long Splunk keeps its data."
+    appliesTo: { types: [index] }
+    schema: ./schemas/splunkIndex.v1.json
+    populator:
+      kind: projection
+      expression: "{datatype: datatype, internal: internal, disabled: disabled, retentionDays: retentionDays}"
+    volatility: config
+  - key: splunkIndexVolume
+    title: Index volume
+    description: "How many events the index holds, its size, and its earliest and latest event times when discovery last ran."
+    appliesTo: { types: [index] }
+    schema: ./schemas/splunkIndexVolume.v1.json
+    populator:
+      kind: projection
+      expression: "{eventCount: eventCount, sizeMB: sizeMB, earliestEvent: earliestEvent, latestEvent: latestEvent}"
+    volatility: state
+  - key: splunkSchedule
+    title: Schedule
+    description: "Whether the saved search runs on a schedule, its cron schedule and dispatch window, the app and owner it belongs to, and whether it is disabled."
+    appliesTo: { types: [saved-search] }
+    schema: ./schemas/splunkSchedule.v1.json
+    populator:
+      kind: projection
+      expression: "{app: app, owner: owner, scheduled: scheduled, cronSchedule: cronSchedule, earliest: earliest, latest: latest, disabled: disabled}"
+    volatility: config
+  - key: splunkAlert
+    title: Alert
+    description: "For an alert: its trigger condition (type, comparator, threshold), severity, actions and throttling; null for a report."
+    appliesTo: { types: [saved-search] }
+    schema: ./schemas/splunkAlert.v1.json
+    populator:
+      kind: projection
+      expression: "alert"
+    volatility: config
+  - key: splunkSearch
+    title: Search
+    description: "The saved search's SPL and the indexes it names."
+    appliesTo: { types: [saved-search] }
+    schema: ./schemas/splunkSearch.v1.json
+    populator:
+      kind: projection
+      expression: "{search: search, indexes: indexes}"
+    volatility: config
+  - key: splunkHostActivity
+    title: Host activity
+    description: "The indexes the host sent events to within the discovery window, how many, and when its first and last events were."
+    appliesTo: { types: [host] }
+    schema: ./schemas/splunkHostActivity.v1.json
+    populator:
+      kind: projection
+      expression: "{indexes: indexes, eventCount: eventCount, firstEvent: firstEvent, lastEvent: lastEvent, window: window}"
+    volatility: state

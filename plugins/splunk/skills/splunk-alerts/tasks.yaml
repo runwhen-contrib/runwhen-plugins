@@ -1,0 +1,36 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: splunk/api, timeout: 120s }
+settings:
+  maxBytes: { type: integer, default: 200000, min: 1000, max: 2000000, description: "Largest result set get-alert-results returns, in bytes of JSON; rows past it are cut from the end and counted in `omitted`" }
+tasks:
+  - name: list-fired-alerts
+    title: List fired alerts
+    description: Lists Splunk's triggered-alert instances that have not expired (GET /servicesNS/-/-/alerts/fired_alerts/- or /<saved search>), newest first, with saved search, app, severity, trigger time, sid and actions, and a count per saved search. Filters by saved search, minimum severity and trigger time. Read-only.
+    script: scripts/list_fired_alerts.py
+    tags: [alert]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { capability: schedule_search }
+    inputs:
+      savedSearch: { type: string, default: "", description: "Only this alert's instances: the saved search name exactly; empty for every alert" }
+      minSeverity: { type: integer, default: 1, description: "Lowest alert.severity to list: 1 debug, 2 info, 3 low, 4 medium, 5 high, 6 critical" }
+      since: { type: string, default: "", description: "Only instances triggered after this: -2h, -1d or epoch seconds; empty for every unexpired instance" }
+      limit: { type: integer, default: 100, description: "Most instances to list, 1-1000" }
+    outputs:
+      alerts: { schema: ./schemas/fired-alerts.v1.json, description: "total, omitted, complete, bySavedSearch (count, latest trigger, severity) and items" }
+  - name: get-alert-results
+    title: Get the results that triggered an alert
+    description: Reads the results of the search job that triggered an alert (GET /services/search/v2/jobs/{sid}/results), at most maxResults rows cut to maxBytes. The sid comes from list-fired-alerts or an alert.fired event. Answers not_found once Splunk has reaped the job. Read-only.
+    script: scripts/get_alert_results.py
+    tags: [alert, search]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { capability: search }
+    inputs:
+      sid: { type: string, description: "The triggered instance's sid, e.g. scheduler__svc__search__RMD5..._at_1797477900_795" }
+      maxResults: { type: integer, default: 100, description: "Most rows to return, 1-10000" }
+    outputs:
+      results: { schema: ./schemas/job-results.v1.json, description: "sid, fields, rows, count, truncated, omitted and Splunk's messages" }

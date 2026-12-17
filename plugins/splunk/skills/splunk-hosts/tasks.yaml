@@ -1,0 +1,38 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: splunk/api, timeout: 300s }
+settings:
+  searchTimeout: { type: integer, default: 120, min: 10, max: 140, description: "Seconds each search may take (host-activity runs two)" }
+tasks:
+  - name: list-hosts
+    title: List hosts and when each last sent
+    description: Lists the hosts that sent events to an index (default every non-internal index) since a time, with | metadata type=hosts (event count, first and last event, last indexed), quietest first, optionally only hosts silent for at least quietFor. Read-only.
+    script: scripts/list_hosts.py
+    tags: [host, data-freshness]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { capability: get_metadata }
+    inputs:
+      index: { type: string, default: "*", description: "The index to look in, * for every non-internal index, or a wildcard such as cards_*" }
+      since: { type: string, default: "-7d", description: "How far back to look: a Splunk time modifier such as -24h or -7d" }
+      quietFor: { type: string, default: "", description: "Only hosts with no event for at least this long, e.g. 10m or 1h; empty for all" }
+      nameContains: { type: string, default: "", description: "Only hosts whose name contains this text" }
+      limit: { type: integer, default: 200, description: "Most hosts to list, 1-5000" }
+    outputs:
+      hosts: { schema: ./schemas/hosts.v1.json, description: "index, since, the query sent, total, omitted, items (host, eventCount, firstEvent, lastEvent, lastIndexed, quietSeconds) and messages" }
+  - name: host-activity
+    title: Show one host's events by index, sourcetype and time
+    description: For one host since a time, counts its events by index and sourcetype with each one's last event (| tstats ... by index sourcetype), and its event counts per span (| tstats ... by _time span=...), so it shows what the host sends where and when it stopped. Read-only.
+    script: scripts/host_activity.py
+    tags: [host, data-freshness]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { capability: search }
+    inputs:
+      host: { type: string, description: "The host value as Splunk has it, e.g. wsx1hsm01" }
+      since: { type: string, default: "-24h", description: "Start of the window: a Splunk time modifier such as -6h or -2d" }
+      span: { type: string, default: "1h", description: "Timeline bucket size, e.g. 5m, 1h or 1d" }
+    outputs:
+      activity: { schema: ./schemas/host-activity.v1.json, description: "host, since, span, lastEvent, quietSeconds, sources (index, sourcetype, count, firstEvent, lastEvent, quietSeconds), timeline (time, count) and messages" }

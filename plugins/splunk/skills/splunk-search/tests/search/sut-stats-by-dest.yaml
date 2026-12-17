@@ -1,0 +1,64 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (Arvenna card processing, system
+# splunk: Splunk Enterprise 9.3.1), scenario healthy. `rwtask test` replays this file.
+resource: splunk/connections/sut-214
+inputs:
+  query: index=cards_auth_prod sourcetype=emea_prd_iss_auths_tux_logs | stats count by dest resp_code
+  earliest: -15m
+  maxResults: 20
+now: '2026-12-17T21:40:54.222Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '120'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=search index=cards_auth_prod sourcetype=emea_prd_iss_auths_tux_logs | stats count by dest resp_code
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=-15m
+  - --data-urlencode
+  - latest_time=now
+  - --data-urlencode
+  - count=21
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"dest"},{"name":"resp_code"},{"name":"count"}],"results":[{"dest":"BHB","resp_code":"00","count":"693"},{"dest":"BHB","resp_code":"05","count":"11"},{"dest":"BHB","resp_code":"51","count":"11"},{"dest":"BHB","resp_code":"54","count":"10"},{"dest":"BHB","resp_code":"55","count":"4"},{"dest":"BHB","resp_code":"61","count":"10"},{"dest":"BHB","resp_code":"91","count":"1"},{"dest":"CCU","resp_code":"00","count":"277"},{"dest":"CCU","resp_code":"05","count":"5"},{"dest":"CCU","resp_code":"51","count":"10"},{"dest":"CCU","resp_code":"61","count":"3"},{"dest":"HBL","resp_code":"00","count":"1377"},{"dest":"HBL","resp_code":"05","count":"14"},{"dest":"HBL","resp_code":"51","count":"34"},{"dest":"HBL","resp_code":"54","count":"10"},{"dest":"HBL","resp_code":"55","count":"5"},{"dest":"HBL","resp_code":"61","count":"2"},{"dest":"KSM","resp_code":"00","count":"92"},{"dest":"KSM","resp_code":"05","count":"3"},{"dest":"KSM","resp_code":"51","count":"4"},{"dest":"KSM","resp_code":"61","count":"3"}],"highlighted":{}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    results:
+      query: search index=cards_auth_prod sourcetype=emea_prd_iss_auths_tux_logs | stats count by dest resp_code
+      earliest: -15m
+      latest: now
+      fields:
+      - dest
+      - resp_code
+      - count
+      results:
+        $contains:
+        - dest: BHB
+          resp_code: '00'
+          count: '693'
+      count: 20
+      truncated: true
+      omitted: 0
+      messages: []

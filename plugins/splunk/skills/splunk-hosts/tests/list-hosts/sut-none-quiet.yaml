@@ -1,0 +1,56 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (Arvenna card processing, system
+# splunk: Splunk Enterprise 9.3.1), scenario hsm-west-link-down. `rwtask test` replays this file.
+# The HSMs keep logging while the west link is down: no hsm_prod host is quiet for 5 minutes.
+resource: splunk/connections/sut-214
+inputs:
+  index: hsm_prod
+  since: -24h
+  quietFor: 5m
+now: '2026-12-17T21:43:17.329Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '120'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=| metadata type=hosts index=hsm_prod
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=-24h
+  - --data-urlencode
+  - latest_time=now
+  - --data-urlencode
+  - count=0
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"firstTime"},{"name":"lastTime"},{"name":"recentTime"},{"name":"totalCount"},{"name":"type"},{"name":"host"}],"results":[{"firstTime":"1797457420","lastTime":"1797543757","recentTime":"1797543758","totalCount":"576","type":"hosts","host":"ese1hsm01"},{"firstTime":"1797457484","lastTime":"1797543610","recentTime":"1797543611","totalCount":"576","type":"hosts","host":"ese1hsm02"},{"firstTime":"1797457453","lastTime":"1797543779","recentTime":"1797543780","totalCount":"576","type":"hosts","host":"wsx1hsm01"},{"firstTime":"1797457435","lastTime":"1797543619","recentTime":"1797543620","totalCount":"624","type":"hosts","host":"wsx1hsm02"}],"highlighted":{}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    hosts:
+      index: hsm_prod
+      since: -24h
+      query: '| metadata type=hosts index=hsm_prod'
+      total: 0
+      omitted: 0
+      items: []
+      messages: []

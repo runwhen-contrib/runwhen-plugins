@@ -1,0 +1,20 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: splunk/api, timeout: 60s }
+settings:
+  maxInstances: { type: integer, default: 2000, min: 1, max: 5000, description: "Most triggered-alert instances one poll reads; when Splunk lists more, alerts not read keep their last known state (nothing is closed) until the next poll" }
+tasks:
+  - name: poll-alerts
+    title: Poll triggered alerts
+    description: Lists Splunk's unexpired triggered-alert instances (GET /servicesNS/-/-/alerts/fired_alerts/-), groups them by saved search, and diffs the set against the cursor. created for a saved search with an instance that had none (version its trigger time), updated for one that triggered again, closed for one whose instances all expired. With no cursor it reads the set, emits nothing and remembers it, so a new subscription starts from the present. self is always false (the plugin never writes). Read-only.
+    script: scripts/poll_alerts.py
+    tags: [alert]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { capability: schedule_search }
+    inputs:
+      cursor: { type: string, default: "", description: "The opaque cursor the previous run returned (the poll time and each open alert's latest trigger time); empty on the first run" }
+    outputs:
+      events: { kind: rw.events.v1, description: "One envelope per alert that triggered, triggered again or expired, oldest first" }
+      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor for the next run" }

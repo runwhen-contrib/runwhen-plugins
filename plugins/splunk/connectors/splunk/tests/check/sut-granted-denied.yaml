@@ -1,0 +1,93 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (Arvenna card processing, system
+# splunk: Splunk Enterprise 9.3.1), scenario healthy. `rwtask test` replays this file.
+resource: splunk/connections/sut-214
+inputs:
+  rules:
+  - capability: search
+  - capability: get_metadata
+  - capability: schedule_search
+  - capability: admin_all_objects
+  - index: hsm_prod
+now: '2026-12-17T21:40:12.651Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/authentication/current-context?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"links":{},"origin":"https://splunk-214.localhost:8014/services/authentication/current-context","updated":"2026-12-17T21:40:13+00:00","generator":{"build":"0b8d769cb912","version":"9.3.1"},"entry":[{"name":"context","id":"https://splunk-214.localhost:8014/services/authentication/current-context/context","updated":"2026-12-17T21:40:13+00:00","links":{"alternate":"/services/authentication/current-context/context"},"author":"admin","content":{"username":"runwhen","realname":"RunWhen service account","roles":["user"],"capabilities":["accelerate_search","change_own_password","edit_tokens_own","embed_report","export_results_is_visible","get_metadata","get_typeahead","input_file","list_inputs","list_metrics_catalog","list_tokens_own","output_file","pattern_detect","request_remote_tok","rest_apps_view","rest_properties_get","rest_properties_set","rtsearch","run_collect","run_mcollect","schedule_rtsearch","schedule_search","search"],"defaultApp":"search","defaultAppIsUserOverride":false,"defaultAppSourceRole":"user","email":"","password":"********","restart_background_jobs":true,"type":"Splunk","tz":""}}],"paging":{"total":1,"perPage":30,"offset":0},"messages":[]}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/server/info?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"links":{},"origin":"https://splunk-214.localhost:8014/services/server/info","updated":"2026-12-17T21:40:13+00:00","generator":{"build":"0b8d769cb912","version":"9.3.1"},"entry":[{"name":"server-info","id":"https://splunk-214.localhost:8014/services/server/info/server-info","updated":"2026-12-17T21:40:13+00:00","links":{"alternate":"/services/server/info/server-info"},"author":"admin","content":{"serverName":"wsx1lsplsh01","version":"9.3.1","build":"0b8d769cb912","product_type":"enterprise","os_name":"Linux","cpu_arch":"x86_64","numberOfCores":8,"physicalMemoryMB":31808,"server_roles":["indexer","search_head","kv_store"],"guid":"4FB53C65CA2F7796E4A9E56AA3F91D82","health_info":"green","isFree":false,"isTrial":false,"mode":"normal"}}],"paging":{"total":1,"perPage":30,"offset":0},"messages":[]}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    access:
+      checkedAt: '2026-12-17T21:40:12.651Z'
+      rules:
+        $contains:
+        - rule:
+            capability: search
+          verdict: granted
+        - rule:
+            capability: get_metadata
+          verdict: granted
+        - rule:
+            capability: schedule_search
+          verdict: granted
+        - rule:
+            capability: admin_all_objects
+          verdict: denied
+          evidence: 'user runwhen (roles: user) lacks the capability admin_all_objects'
+        - rule:
+            index: hsm_prod
+          verdict: unverified
+    identity:
+      source: current-context
+      username: runwhen
+      roles:
+      - user
+    server:
+      serverName: wsx1lsplsh01
+      version: 9.3.1
+      productType: enterprise

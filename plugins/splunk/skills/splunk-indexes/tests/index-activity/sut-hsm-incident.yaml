@@ -1,0 +1,62 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (Arvenna card processing, system
+# splunk: Splunk Enterprise 9.3.1), scenario hsm-west-link-down. `rwtask test` replays this file.
+# Every HSM still sends to hsm_prod.
+resource: splunk/connections/sut-214
+inputs:
+  index: hsm_prod
+  since: -2h
+now: '2026-12-17T21:43:21.791Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '120'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=| tstats count max(_time) as lastTime min(_time) as firstTime where index=hsm_prod by host
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=-2h
+  - --data-urlencode
+  - latest_time=now
+  - --data-urlencode
+  - count=0
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"host"},{"name":"count"},{"name":"lastTime"},{"name":"firstTime"}],"results":[{"host":"ese1hsm01","count":"48","lastTime":"1797543779","firstTime":"1797536620"},{"host":"ese1hsm02","count":"48","lastTime":"1797543659","firstTime":"1797536640"},{"host":"wsx1hsm01","count":"51","lastTime":"1797543779","firstTime":"1797536640"},{"host":"wsx1hsm02","count":"52","lastTime":"1797543659","firstTime":"1797536635"}],"highlighted":{}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    activity:
+      index: hsm_prod
+      by: host
+      since: -2h
+      query: '| tstats count max(_time) as lastTime min(_time) as firstTime where index=hsm_prod by host'
+      total: 4
+      omitted: 0
+      items:
+        $contains:
+        - host: ese1hsm02
+          count: 48
+          firstEvent: '2026-12-17T19:44:00.000Z'
+          lastEvent: '2026-12-17T21:40:59.000Z'
+          quietSeconds: 142
+      messages: []

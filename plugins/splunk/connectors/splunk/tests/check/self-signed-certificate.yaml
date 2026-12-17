@@ -1,0 +1,37 @@
+# Hand-written: splunkd still serves its default self-signed certificate and verifyTls is true (curl exit 60).
+# The error says to set verifyTls to false. No live system was used.
+resource: splunk/connections/acme-prod
+inputs:
+  rules:
+  - capability: search
+  - capability: get_metadata
+now: '2026-12-17T21:40:12.651Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/authentication/current-context?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 60
+  stdout: ''
+  stderr: 'curl: (60) SSL certificate problem: self-signed certificate in certificate chain
+
+    '
+expect:
+  status: failed
+  errorCodes:
+  - unreachable

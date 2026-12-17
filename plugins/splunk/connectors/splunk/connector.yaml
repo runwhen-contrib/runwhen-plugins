@@ -1,0 +1,91 @@
+apiVersion: runwhen.com/connector/v1
+title: Splunk
+docs: https://help.splunk.com/en/splunk-enterprise/leverage-rest-apis/rest-api-reference/10.6
+
+# --- what tools read (D38, D45) ---------------------------------------------
+#   SPLUNK_URL            the management endpoint, scheme + host + port (https://splunk.example.com:8089);
+#                         tasks add /services/... themselves
+#   SPLUNK_AUTHORIZATION  the Authorization header value: `Bearer <token>` or `Basic <base64>`
+#   SPLUNK_VERIFY_TLS     true, or false to skip certificate verification (splunkd's default self-signed cert)
+# A task never puts SPLUNK_AUTHORIZATION in argv: curl reads it from the environment (splunk_base/client.py).
+credentialTypes:
+  splunk/api:
+    title: Splunk management API credential
+    description: "The management endpoint in SPLUNK_URL, the Authorization header value (Bearer token or Basic) in SPLUNK_AUTHORIZATION, and whether to verify the endpoint's certificate in SPLUNK_VERIFY_TLS."
+    materialize:
+      env: [SPLUNK_URL, SPLUNK_AUTHORIZATION, SPLUNK_VERIFY_TLS]
+      nonSecret: [SPLUNK_URL, SPLUNK_VERIFY_TLS]
+
+# --- how a credential reference becomes that type (D67) -----------------------
+# An authentication token is Splunk's way for a service account to call the REST API (Splunk Cloud included).
+# Token authentication is off by default in Splunk Enterprise, so `password` (a native or LDAP user's password, sent
+# as HTTP Basic) covers deployments that keep it off. Both take one secret key: the platform holds one key per plugin
+# credential. papi lists methods shortest name first, so `token` stays the first method a harness tries.
+authMethods:
+  token:
+    title: Authentication token
+    description: "A Splunk authentication token for a read-only service user, from a Secret, Vault or a file, plus the management URL. Sent as `Authorization: Bearer <token>`."
+    produces: splunk/api
+    accepts: [k8s-secret, vault, file]
+    script: auth/token.py
+    inputs:
+      managementUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The management (REST) endpoint, scheme, host and port only: https://splunk.example.com:8089, or https://<stack>.splunkcloud.com:8089 (http only for a test system)" }
+      verifyTls: { type: boolean, default: true, description: "Verify the endpoint's TLS certificate against the runner's CA store; false only while splunkd still serves its default self-signed certificate" }
+    setup:
+      steps:
+        - { id: endpoint, type: input, inputs: [managementUrl, verifyTls] }
+        - id: create-user
+          type: external-action
+          title: Give RunWhen a read-only Splunk user
+          actor: Splunk administrator
+          instructions: >-
+            In Splunk Web open Settings › Roles › New Role. Name it `runwhen_read`, inherit the `user` role (it
+            carries the capabilities search, get_metadata and schedule_search that RunWhen's tasks use) and, under
+            Indexes, add the indexes RunWhen may search plus `_internal` (scheduler history). Give it no write
+            capability. Then Settings › Users › New User: name it `svc_runwhen` (any name) with only the
+            `runwhen_read` role.
+          confirm: The user exists with a read-only role
+        - id: create-token
+          type: external-action
+          title: Create an authentication token for that user
+          actor: Splunk administrator
+          instructions: >-
+            Settings › Tokens. If token authentication is off, select Enable Token Authentication first (it needs
+            the edit_tokens_settings capability; Splunk Cloud has it on). Then New Token: User the service user,
+            Audience `RunWhen {{connection.name}}`, an expiration your policy allows. Create, and copy the token
+            (it is shown once).
+          confirm: I copied the token
+        - { id: token, type: secret, keys: [{ name: token, title: Authentication token }] }
+        - { id: check, type: verify }
+  password:
+    title: Username and password
+    description: "A read-only Splunk user and its password as one secret key, `credentials`, holding `<username>:<password>` (a Secret, Vault or a file), plus the management URL. Sent as HTTP Basic authentication; for deployments without token authentication."
+    produces: splunk/api
+    accepts: [k8s-secret, vault, file]
+    script: auth/password.py
+    inputs:
+      managementUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The management (REST) endpoint, scheme, host and port only: https://splunk.example.com:8089 (http only for a test system)" }
+      verifyTls: { type: boolean, default: true, description: "Verify the endpoint's TLS certificate against the runner's CA store; false only while splunkd still serves its default self-signed certificate" }
+    setup:
+      steps:
+        - { id: endpoint, type: input, inputs: [managementUrl, verifyTls] }
+        - id: create-user
+          type: external-action
+          title: Give RunWhen a read-only Splunk user
+          actor: Splunk administrator
+          instructions: >-
+            In Splunk Web open Settings › Roles › New Role. Name it `runwhen_read`, inherit the `user` role (search,
+            get_metadata and schedule_search) and, under Indexes, add the indexes RunWhen may search plus `_internal`.
+            Give it no write capability. Then Settings › Users › New User: `svc_runwhen` (any name) with only that
+            role and a long random password. An LDAP or SAML-mapped user works if splunkd can check its password.
+          confirm: The user exists with a read-only role
+        - id: credentials
+          type: secret
+          keys:
+            - { name: credentials, title: "Username:password" }
+        - { id: check, type: verify }
+
+# --- what a task may declare and a connection verifies (CD3) ----------------
+permissions:
+  schema: ./schemas/splunk-permission.json   # one permission = one Splunk capability (D68)
+check: check

@@ -1,0 +1,37 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: splunk/api, timeout: 180s }
+settings:
+  searchTimeout: { type: integer, default: 120, min: 10, max: 170, description: "Seconds the scheduler-history search may take" }
+tasks:
+  - name: list-saved-searches
+    title: List saved searches and alerts
+    description: Lists the saved searches, reports and alerts visible in every app (GET /servicesNS/-/-/saved/searches) with app, owner, schedule, trigger condition, severity, actions and the indexes their SPL names. Filters by name, app, index, alerts only or scheduled only. Read-only.
+    script: scripts/list_saved_searches.py
+    tags: [saved-search, alert]
+    readOnly: true
+    idempotent: true
+    inputs:
+      nameContains: { type: string, default: "", description: "Only names containing this text, case-insensitive" }
+      app: { type: string, default: "", description: "Only saved searches of this app, e.g. search" }
+      index: { type: string, default: "", description: "Only saved searches whose SPL names this index (index=... or a wildcard that matches it)" }
+      alertsOnly: { type: boolean, default: false, description: "Only alerts (scheduled with a trigger condition or an action)" }
+      scheduledOnly: { type: boolean, default: false, description: "Only scheduled saved searches" }
+      limit: { type: integer, default: 100, description: "Most saved searches to list, 1-1000" }
+    outputs:
+      savedSearches: { schema: ./schemas/saved-searches.v1.json, description: "total, omitted, read, complete and items" }
+  - name: get-saved-search
+    title: Get a saved search and its scheduler runs
+    description: Reads one saved search in full (GET /servicesNS/-/-/saved/searches/{name}) and how the scheduler ran it since a time (search index=_internal sourcetype=scheduler savedsearch_name=...), newest first, with counts by status and the last run and last alert. Read-only.
+    script: scripts/get_saved_search.py
+    tags: [saved-search, alert]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { capability: search }
+    inputs:
+      name: { type: string, description: "The saved search's name exactly, spaces and brackets included" }
+      since: { type: string, default: "-24h", description: "How far back to read scheduler runs: a Splunk time modifier such as -4h or -7d" }
+      maxRuns: { type: integer, default: 50, description: "Most runs to list, 1-1000" }
+    outputs:
+      savedSearch: { schema: ./schemas/saved-search.v1.json, description: "The definition (savedSearch), apps that hold a namesake (otherApps), and runs (since, count, byStatus, lastRun, lastAlert, items, messages)" }

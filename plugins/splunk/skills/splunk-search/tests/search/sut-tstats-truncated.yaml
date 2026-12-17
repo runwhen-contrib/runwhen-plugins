@@ -1,0 +1,62 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (Arvenna card processing, system
+# splunk: Splunk Enterprise 9.3.1), scenario healthy. `rwtask test` replays this file.
+resource: splunk/connections/sut-214
+inputs:
+  query: '| tstats count where index=* by index'
+  earliest: -1h
+  maxResults: 5
+now: '2026-12-17T21:40:55.892Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '120'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=| tstats count where index=* by index
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=-1h
+  - --data-urlencode
+  - latest_time=now
+  - --data-urlencode
+  - count=6
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"index"},{"name":"count"}],"results":[{"index":"cards_auth_prod","count":"22802"},{"index":"cards_switch_prod","count":"377"},{"index":"cards_ws_prod","count":"2899"},{"index":"controlm_prod","count":"27"},{"index":"digital_prod","count":"1141"},{"index":"f5_local_traffic","count":"19"}],"highlighted":{}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    results:
+      query: '| tstats count where index=* by index'
+      earliest: -1h
+      latest: now
+      fields:
+      - index
+      - count
+      results:
+        $contains:
+        - index: cards_auth_prod
+          count: '22802'
+      count: 5
+      truncated: true
+      omitted: 0
+      messages: []

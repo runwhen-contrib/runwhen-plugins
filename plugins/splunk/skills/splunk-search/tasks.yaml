@@ -1,0 +1,24 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: splunk/api, timeout: 300s }
+settings:
+  maxBytes: { type: integer, default: 200000, min: 1000, max: 2000000, description: "Largest result set search returns, in bytes of JSON; rows past it are cut from the end and counted in `omitted`" }
+  searchTimeout: { type: integer, default: 120, min: 10, max: 280, description: "Seconds a search may run before the task gives up" }
+tasks:
+  - name: search
+    title: Run an SPL search
+    description: Runs one SPL search to completion (POST /services/search/v2/jobs, exec_mode=oneshot) over a time window and returns its fields, rows (at most maxResults, cut to maxBytes) and Splunk's messages. Refuses commands that write, send or run scripts (collect, outputlookup, sendemail, delete, script, rest, ...). For logs, counts over time and exploring an index; the fallback when no other Splunk task fits. Read-only.
+    script: scripts/search.py
+    tags: [search, logs, explore]
+    readOnly: true
+    idempotent: true
+    explore: true
+    permissions:
+      - { capability: search }
+    inputs:
+      query: { type: string, description: "SPL, e.g. index=payhub_prod ERROR | stats count by host; `search ` is added unless it starts with |" }
+      earliest: { type: string, default: "-24h", description: "Start of the window: a Splunk time modifier (-15m, -24h@h, @d), epoch seconds or ISO 8601" }
+      latest: { type: string, default: "now", description: "End of the window, in the same forms" }
+      maxResults: { type: integer, default: 100, description: "Most rows to return, 1-10000" }
+    outputs:
+      results: { schema: ./schemas/results.v1.json, description: "The query as sent, the window, fields, rows, count, truncated, omitted and Splunk's messages" }

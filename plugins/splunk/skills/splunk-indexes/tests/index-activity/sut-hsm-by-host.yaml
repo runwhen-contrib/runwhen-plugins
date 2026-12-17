@@ -1,0 +1,61 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (Arvenna card processing, system
+# splunk: Splunk Enterprise 9.3.1), scenario healthy. `rwtask test` replays this file.
+resource: splunk/connections/sut-214
+inputs:
+  index: hsm_prod
+  since: -1h
+now: '2026-12-17T21:41:11.806Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '120'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=| tstats count max(_time) as lastTime min(_time) as firstTime where index=hsm_prod by host
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=-1h
+  - --data-urlencode
+  - latest_time=now
+  - --data-urlencode
+  - count=0
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"host"},{"name":"count"},{"name":"lastTime"},{"name":"firstTime"}],"results":[{"host":"ese1hsm01","count":"24","lastTime":"1797543539","firstTime":"1797540120"},{"host":"ese1hsm02","count":"24","lastTime":"1797543659","firstTime":"1797540240"},{"host":"wsx1hsm01","count":"24","lastTime":"1797543659","firstTime":"1797540240"},{"host":"wsx1hsm02","count":"26","lastTime":"1797543659","firstTime":"1797540180"}],"highlighted":{}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    activity:
+      index: hsm_prod
+      by: host
+      since: -1h
+      query: '| tstats count max(_time) as lastTime min(_time) as firstTime where index=hsm_prod by host'
+      total: 4
+      omitted: 0
+      items:
+        $contains:
+        - host: ese1hsm01
+          count: 24
+          firstEvent: '2026-12-17T20:42:00.000Z'
+          lastEvent: '2026-12-17T21:38:59.000Z'
+          quietSeconds: 132
+      messages: []

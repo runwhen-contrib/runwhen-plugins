@@ -1,0 +1,46 @@
+# Hand-written from Splunk's REST API reference (https://help.splunk.com/en/splunk-enterprise/leverage-rest-apis/rest-api-reference/10.6); no live system was used.
+# splunkd rejects SPL it can't parse with HTTP 400 and a FATAL message naming the command; the SUT files a TODO
+# for SPL it doesn't model instead, so it can't record this.
+resource: splunk/connections/acme-prod
+inputs:
+  query: index=web | stats cnt by host
+now: '2026-12-17T21:40:12.651Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '120'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=search index=web | stats cnt by host
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=-24h
+  - --data-urlencode
+  - latest_time=now
+  - --data-urlencode
+  - count=101
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"messages":[{"type":"FATAL","text":"Error in ''stats'' command: The argument ''cnt'' is invalid."}]}
+
+    400'
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - invalid_input

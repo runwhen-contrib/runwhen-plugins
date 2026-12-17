@@ -1,0 +1,63 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (Arvenna card processing, system
+# splunk: Splunk Enterprise 9.3.1), scenario healthy. `rwtask test` replays this file.
+resource: splunk/connections/sut-214
+inputs:
+  index: cards_batch_prod
+  by: sourcetype
+  since: -7d
+  quietFor: 1h
+now: '2026-12-17T21:41:13.242Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '120'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=| tstats count max(_time) as lastTime min(_time) as firstTime where index=cards_batch_prod by sourcetype
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=-7d
+  - --data-urlencode
+  - latest_time=now
+  - --data-urlencode
+  - count=0
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"sourcetype"},{"name":"count"},{"name":"lastTime"},{"name":"firstTime"}],"results":[{"sourcetype":"emea_prd_iss_batch_logs","count":"28","lastTime":"1797472319","firstTime":"1796952600"}],"highlighted":{}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    activity:
+      index: cards_batch_prod
+      by: sourcetype
+      since: -7d
+      query: '| tstats count max(_time) as lastTime min(_time) as firstTime where index=cards_batch_prod by sourcetype'
+      total: 1
+      omitted: 0
+      items:
+        $contains:
+        - sourcetype: emea_prd_iss_batch_logs
+          count: 28
+          firstEvent: '2026-12-11T01:30:00.000Z'
+          lastEvent: '2026-12-17T01:51:59.000Z'
+          quietSeconds: 71354
+      messages: []

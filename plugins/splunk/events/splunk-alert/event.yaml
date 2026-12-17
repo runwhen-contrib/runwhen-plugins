@@ -1,0 +1,19 @@
+apiVersion: runwhen.com/event/v1
+connector: splunk
+name: alert.fired
+title: Splunk alert triggered, triggered again or expired
+description: "A saved search's alert triggered (created), triggered again while earlier instances are still listed (updated), or every triggered instance expired (closed, after the alert's alert.expires, 24h by default). Subscribe by saved search, app, owner or severity."
+subject: alert
+payloadSchema: ./schemas/alert-event.v1.json
+matchFields:
+  savedSearch: { path: savedSearch, type: string }   # the saved search (alert) name, exactly as Splunk shows it
+  app: { path: app, type: string }                   # the app the alert belongs to (search, an add-on, a team's app)
+  owner: { path: owner, type: string }               # its owner; nobody for shared alerts
+  severity: { path: severityLabel, type: string }    # debug, info, low, medium, high, critical (alert.severity 1-6)
+sources:
+  poll:
+    task: poll-alerts
+    every: 1m
+# No webhook source: Splunk's webhook alert action posts to a URL with no header or shared secret, so the platform
+# could not tell its posts from anyone else's.
+followUps: false

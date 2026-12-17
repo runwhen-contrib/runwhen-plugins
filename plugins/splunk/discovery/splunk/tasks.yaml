@@ -1,0 +1,23 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: splunk/api, timeout: 60s }
+settings:
+  maxItems: { type: integer, default: 5000, min: 1, max: 50000, description: "Most resources of one type a run reads; a type with more is synced but not marked complete, so nothing of it is swept" }
+  discoverHosts: { type: boolean, default: true, description: "Discover the hosts that send events (one | tstats over hostWindow); off for deployments with more hosts than are useful as resources" }
+  hostWindow: { type: string, default: "-7d", description: "How far back a host's last event may be for it to count as a host (a Splunk time modifier such as -7d or -24h); hosts quiet for longer are swept" }
+  searchTimeout: { type: integer, default: 120, min: 10, max: 600, description: "Seconds the host search may take" }
+tasks:
+  - name: discover
+    title: Discover indexes, saved searches and hosts
+    description: Lists the indexes (GET /services/data/indexes, event and metrics), the saved searches visible in every app (GET /servicesNS/-/-/saved/searches) and the hosts that sent events within hostWindow (| tstats count by host, index), and syncs them as resources, with searches (saved search to the indexes its SPL names) and sends_to (host to index) edges. Read-only.
+    script: scripts/discover.py
+    tags: [discovery, inventory]
+    readOnly: true
+    timeout: 600s
+    credentials: [splunk/api, runwhen/sync]    # runwhen/sync is platform-minted per run by the lease, not a connection
+    permissions:
+      - { capability: search }
+    outputs:
+      summary: { kind: rw.discovery.summary.v1, description: "Counts per type, partitions, and per-type errors" }
+      resources: { schema: ./schemas/resources.v1.json, description: "The discovered resources (type, name, displayName), at most 300 listed" }
+      sync: { artifact: { contentType: application/json, maxSize: 20Mi }, description: "The whole rw.discovery.v1 sync (open, item batches, commit)" }
