@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Linear issue (the fields the platform reads)",
+  "title": "Linear issue (what get-issue returns: the issue.changed payload's fields, the description and the latest comments)",
   "type": "object",
   "properties": {
     "id": { "type": "string", "minLength": 1 },
@@ -22,7 +22,36 @@
       "type": ["object", "null"],
       "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "email": { "type": ["string", "null"] } }
     },
-    "labels": { "type": "array", "items": { "type": "string" } }
+    "labels": { "type": "array", "items": { "type": "string" } },
+    "description": {
+      "type": "string",
+      "maxLength": 16000,
+      "description": "The issue's body in Markdown, empty when it has none; cut at a line or word to at most 16000 characters"
+    },
+    "descriptionTruncated": { "type": "boolean", "description": "true when the description was cut" },
+    "completedAt": { "type": ["string", "null"], "description": "When the issue moved to a completed state" },
+    "canceledAt": { "type": ["string", "null"], "description": "When the issue moved to a canceled state" },
+    "comments": {
+      "type": "array",
+      "maxItems": 5,
+      "description": "The latest 5 comments, oldest first",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": ["string", "null"] },
+          "author": {
+            "type": ["object", "null"],
+            "description": "The comment's Linear user; null for a comment made by an integration",
+            "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "email": { "type": ["string", "null"] } }
+          },
+          "createdAt": { "type": ["string", "null"] },
+          "body": { "type": "string", "maxLength": 4000, "description": "Markdown, cut to at most 4000 characters" },
+          "bodyTruncated": { "type": "boolean" }
+        },
+        "required": ["body", "bodyTruncated"]
+      }
+    },
+    "moreComments": { "type": "boolean", "description": "true when the issue has older comments than these" }
   },
-  "required": ["id", "identifier", "updatedAt"]
+  "required": ["id", "identifier", "updatedAt", "description", "descriptionTruncated", "comments", "moreComments"]
 }

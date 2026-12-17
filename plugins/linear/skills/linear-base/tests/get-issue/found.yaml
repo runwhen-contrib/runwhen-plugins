@@ -21,7 +21,9 @@ calls:
   - 'Authorization: {{LINEAR_API_KEY:trim}}'
   - --data
   - '{"query":"query($id: String!) { issue(id: $id) {\n  id identifier title url priority createdAt updatedAt\n  state
-    { name type }\n  team { key name }\n  assignee { id name email }\n  labels { nodes { name } }\n} }","variables":{"id":"i-100"}}'
+    { name type }\n  team { key name }\n  assignee { id name email }\n  labels { nodes { name } }\n description
+    completedAt canceledAt comments(first: 5, orderBy: createdAt) { nodes { id body createdAt user { id
+    name email } } pageInfo { hasNextPage } } } }","variables":{"id":"i-100"}}'
   - -w
   - |2-
 
@@ -72,6 +74,36 @@ calls:
           }
          }
         ]
+       },
+       "description": "Since 11:40 UTC checkout returns HTTP 500 for about 30% of requests.\n\n**Already tried:** restarted the cart pods; no change.\n",
+       "completedAt": null,
+       "canceledAt": null,
+       "comments": {
+        "nodes": [
+         {
+          "id": "c-2",
+          "body": "Still failing after the restart.",
+          "createdAt": "2026-11-30T11:48:00.000Z",
+          "user": {
+           "id": "u-b",
+           "name": "Bo",
+           "email": "bo@acme.test"
+          }
+         },
+         {
+          "id": "c-1",
+          "body": "Seeing it in eu-west too.",
+          "createdAt": "2026-11-30T11:45:00.000Z",
+          "user": {
+           "id": "u-a",
+           "name": "Ada",
+           "email": "ada@acme.test"
+          }
+         }
+        ],
+        "pageInfo": {
+         "hasNextPage": false
+        }
        }
       }
      }
@@ -98,3 +130,28 @@ expect:
       - bug
       - prod
       updatedAt: '2026-11-30T11:50:00.000Z'
+      description: |
+        Since 11:40 UTC checkout returns HTTP 500 for about 30% of requests.
+
+        **Already tried:** restarted the cart pods; no change.
+      descriptionTruncated: false
+      completedAt: null
+      canceledAt: null
+      comments:
+      - id: c-1
+        author:
+          id: u-a
+          name: Ada
+          email: ada@acme.test
+        createdAt: '2026-11-30T11:45:00.000Z'
+        body: Seeing it in eu-west too.
+        bodyTruncated: false
+      - id: c-2
+        author:
+          id: u-b
+          name: Bo
+          email: bo@acme.test
+        createdAt: '2026-11-30T11:48:00.000Z'
+        body: Still failing after the restart.
+        bodyTruncated: false
+      moreComments: false

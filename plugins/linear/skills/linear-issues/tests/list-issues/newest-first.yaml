@@ -23,14 +23,105 @@ calls:
   - --expand-header
   - 'Authorization: {{LINEAR_API_KEY:trim}}'
   - --data
-  - '{"query":"query($filter: IssueFilter, $first: Int!) { issues(filter: $filter, first: $first, orderBy: updatedAt) { nodes {\n  id identifier title url priority createdAt updatedAt\n  state { name type }\n  team { key name }\n  assignee { id name email }\n  labels { nodes { name } }\n} } }","variables":{"filter":{"assignee":{"isMe":{"eq":true}},"state":{"type":{"eq":"started"}},"team":{"key":{"eqIgnoreCase":"eng"}},"updatedAt":{"gte":"-P7D"}},"first":10}}'
+  - '{"query":"query($filter: IssueFilter, $first: Int!) { issues(filter: $filter, first: $first, orderBy:
+    updatedAt) { nodes {\n  id identifier title url priority createdAt updatedAt\n  state { name type
+    }\n  team { key name }\n  assignee { id name email }\n  labels { nodes { name } }\n description completedAt
+    canceledAt } } }","variables":{"filter":{"assignee":{"isMe":{"eq":true}},"state":{"type":{"eq":"started"}},"team":{"key":{"eqIgnoreCase":"eng"}},"updatedAt":{"gte":"-P7D"}},"first":10}}'
   - -w
-  - '
+  - |2-
 
-    %{http_code}'
+    %{http_code}
   rc: 0
-  stdout: "{\n \"data\": {\n  \"issues\": {\n   \"nodes\": [\n    {\n     \"id\": \"i-1\",\n     \"identifier\": \"ENG-1\",\n     \"title\": \"Old one\",\n     \"url\": \"https://linear.app/acme/issue/ENG-1\",\n     \"priority\": 2,\n     \"createdAt\": \"2026-11-01T09:00:00.000Z\",\n     \"updatedAt\": \"2026-11-20T10:00:00.000Z\",\n     \"state\": {\n      \"name\": \"Todo\",\n      \"type\": \"unstarted\"\n     },\n     \"team\": {\n      \"key\": \"ENG\",\n      \"name\": \"Eng\"\n     },\n     \"assignee\": {\n      \"id\": \"u\",\n      \"name\": \"Ada\",\n      \"email\": \"ada@acme.test\"\n     },\n     \"labels\": {\n      \"nodes\": []\n     }\n    },\n    {\n     \"id\": \"i-3\",\n     \"identifier\": \"ENG-3\",\n     \"title\": \"Middle\",\n     \"url\": \"https://linear.app/acme/issue/ENG-3\",\n     \"priority\": 2,\n     \"createdAt\": \"2026-11-01T09:00:00.000Z\",\n     \"updatedAt\": \"2026-11-25T10:00:00.000Z\",\n     \"state\": {\n      \"name\": \"In Progress\",\n    \
-    \  \"type\": \"started\"\n     },\n     \"team\": {\n      \"key\": \"ENG\",\n      \"name\": \"Eng\"\n     },\n     \"assignee\": null,\n     \"labels\": {\n      \"nodes\": []\n     }\n    },\n    {\n     \"id\": \"i-2\",\n     \"identifier\": \"ENG-2\",\n     \"title\": \"Newest\",\n     \"url\": \"https://linear.app/acme/issue/ENG-2\",\n     \"priority\": 2,\n     \"createdAt\": \"2026-11-01T09:00:00.000Z\",\n     \"updatedAt\": \"2026-11-30T11:00:00.000Z\",\n     \"state\": {\n      \"name\": \"In Progress\",\n      \"type\": \"started\"\n     },\n     \"team\": {\n      \"key\": \"ENG\",\n      \"name\": \"Eng\"\n     },\n     \"assignee\": {\n      \"id\": \"u\",\n      \"name\": \"Ada\",\n      \"email\": \"ada@acme.test\"\n     },\n     \"labels\": {\n      \"nodes\": []\n     }\n    }\n   ]\n  }\n }\n}\n200\n"
+  stdout: |
+    {
+     "data": {
+      "issues": {
+       "nodes": [
+        {
+         "id": "i-1",
+         "identifier": "ENG-1",
+         "title": "Old one",
+         "url": "https://linear.app/acme/issue/ENG-1",
+         "priority": 2,
+         "createdAt": "2026-11-01T09:00:00.000Z",
+         "updatedAt": "2026-11-20T10:00:00.000Z",
+         "state": {
+          "name": "Todo",
+          "type": "unstarted"
+         },
+         "team": {
+          "key": "ENG",
+          "name": "Eng"
+         },
+         "assignee": {
+          "id": "u",
+          "name": "Ada",
+          "email": "ada@acme.test"
+         },
+         "labels": {
+          "nodes": []
+         },
+         "description": "Checkout returns 500 for carts with more than 50 items.\n\nSeen since the 11-20 deploy.",
+         "completedAt": null,
+         "canceledAt": null
+        },
+        {
+         "id": "i-3",
+         "identifier": "ENG-3",
+         "title": "Middle",
+         "url": "https://linear.app/acme/issue/ENG-3",
+         "priority": 2,
+         "createdAt": "2026-11-01T09:00:00.000Z",
+         "updatedAt": "2026-11-25T10:00:00.000Z",
+         "state": {
+          "name": "In Progress",
+          "type": "started"
+         },
+         "team": {
+          "key": "ENG",
+          "name": "Eng"
+         },
+         "assignee": null,
+         "labels": {
+          "nodes": []
+         },
+         "description": "Latency on /cart is up 3x since the cache node restarted.\n\n- p99 1.2s (was 400ms)\n- only eu-west\n",
+         "completedAt": null,
+         "canceledAt": null
+        },
+        {
+         "id": "i-2",
+         "identifier": "ENG-2",
+         "title": "Newest",
+         "url": "https://linear.app/acme/issue/ENG-2",
+         "priority": 2,
+         "createdAt": "2026-11-01T09:00:00.000Z",
+         "updatedAt": "2026-11-30T11:00:00.000Z",
+         "state": {
+          "name": "In Progress",
+          "type": "started"
+         },
+         "team": {
+          "key": "ENG",
+          "name": "Eng"
+         },
+         "assignee": {
+          "id": "u",
+          "name": "Ada",
+          "email": "ada@acme.test"
+         },
+         "labels": {
+          "nodes": []
+         },
+         "description": null,
+         "completedAt": null,
+         "canceledAt": null
+        }
+       ]
+      }
+     }
+    }
+    200
   stderr: ''
 expect:
   status: ok
@@ -40,6 +131,7 @@ expect:
     - id: i-2
       identifier: ENG-2
       title: Newest
+      descriptionSnippet: ''
       state: In Progress
       stateType: started
       assignee: Ada
@@ -47,10 +139,15 @@ expect:
       team: ENG
       priority: 2
       url: https://linear.app/acme/issue/ENG-2
+      createdAt: '2026-11-01T09:00:00.000Z'
       updatedAt: '2026-11-30T11:00:00.000Z'
+      completedAt: null
+      canceledAt: null
     - id: i-3
       identifier: ENG-3
       title: Middle
+      descriptionSnippet: Latency on /cart is up 3x since the cache node restarted. - p99 1.2s (was 400ms)
+        - only eu-west
       state: In Progress
       stateType: started
       assignee: null
@@ -58,10 +155,15 @@ expect:
       team: ENG
       priority: 2
       url: https://linear.app/acme/issue/ENG-3
+      createdAt: '2026-11-01T09:00:00.000Z'
       updatedAt: '2026-11-25T10:00:00.000Z'
+      completedAt: null
+      canceledAt: null
     - id: i-1
       identifier: ENG-1
       title: Old one
+      descriptionSnippet: Checkout returns 500 for carts with more than 50 items. Seen since the 11-20
+        deploy.
       state: Todo
       stateType: unstarted
       assignee: Ada
@@ -69,4 +171,7 @@ expect:
       team: ENG
       priority: 2
       url: https://linear.app/acme/issue/ENG-1
+      createdAt: '2026-11-01T09:00:00.000Z'
       updatedAt: '2026-11-20T10:00:00.000Z'
+      completedAt: null
+      canceledAt: null

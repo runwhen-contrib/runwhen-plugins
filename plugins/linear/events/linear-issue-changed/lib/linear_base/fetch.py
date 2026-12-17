@@ -5,12 +5,27 @@ from datetime import datetime, timezone
 
 from .errors import RwError
 from .graphql import query
-from .issues import ISSUE_FIELDS, envelope, issue_from_node, kind_of
+from .issues import (
+    COMMENTS_FIELDS,
+    DETAIL_FIELDS,
+    ISSUE_FIELDS,
+    envelope,
+    issue_detail_from_node,
+    issue_from_node,
+    kind_of,
+)
 
 PAGE_SIZE = 100
 COMMENT_FIELDS = "id body createdAt updatedAt editedAt user { id name email }"
 
-GET_QUERY = "query($id: String!) { issue(id: $id) {" + ISSUE_FIELDS + "} }"
+# get-issue reads the body and the latest comments as well (the agent's read, not the trigger's).
+GET_QUERY = (
+    "query($id: String!) { issue(id: $id) {"
+    + ISSUE_FIELDS
+    + DETAIL_FIELDS
+    + COMMENTS_FIELDS
+    + " } }"
+)
 
 POLL_QUERY = (
     "query($cursor: DateTimeOrDuration!, $before: String) {"
@@ -74,7 +89,7 @@ def get_issue(ctx, id):
     node = query(ctx, GET_QUERY, {"id": id.strip()}).get("issue")
     if not isinstance(node, dict):
         raise RwError("not_found", f"no issue {id.strip()}")
-    return issue_from_node(node)
+    return issue_detail_from_node(node)
 
 
 def _viewer(data):

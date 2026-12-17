@@ -4,7 +4,7 @@ import re
 
 from .errors import RwError
 from .graphql import query
-from .issues import ISSUE_FIELDS, issue_from_node
+from .issues import DETAIL_FIELDS, ISSUE_FIELDS, issue_from_node, snippet
 
 LIST_DEFAULT, LIST_MAX = 20, 100
 SEARCH_DEFAULT, SEARCH_MAX = 20, 50
@@ -16,11 +16,17 @@ _UNITS = {"h": "T{n}H", "d": "{n}D", "w": "{n}W"}
 
 LIST_QUERY = (
     "query($filter: IssueFilter, $first: Int!) {"
-    " issues(filter: $filter, first: $first, orderBy: updatedAt) { nodes {" + ISSUE_FIELDS + "} } }"
+    " issues(filter: $filter, first: $first, orderBy: updatedAt) { nodes {"
+    + ISSUE_FIELDS
+    + DETAIL_FIELDS
+    + " } } }"
 )
 SEARCH_QUERY = (
     "query($term: String!, $filter: IssueFilter, $first: Int!) {"
-    " searchIssues(term: $term, filter: $filter, first: $first) { nodes {" + ISSUE_FIELDS + "} } }"
+    " searchIssues(term: $term, filter: $filter, first: $first) { nodes {"
+    + ISSUE_FIELDS
+    + DETAIL_FIELDS
+    + " } } }"
 )
 
 
@@ -83,7 +89,8 @@ def build_filter(team=None, state=None, assignee=None, updated_since=None):
 
 
 def row(node):
-    """The flat shape an agent reads."""
+    """The flat shape an agent reads. descriptionSnippet is the start of the description on one
+    line; get-issue reads the whole description and the latest comments."""
     issue = issue_from_node(node)
     state = issue.get("state") or {}
     team = issue.get("team") or {}
@@ -92,6 +99,7 @@ def row(node):
         "id": issue["id"],
         "identifier": issue["identifier"],
         "title": issue["title"],
+        "descriptionSnippet": snippet(node.get("description")),
         "state": state.get("name"),
         "stateType": state.get("type"),
         "assignee": assignee.get("name"),
@@ -99,7 +107,10 @@ def row(node):
         "team": team.get("key"),
         "priority": issue.get("priority"),
         "url": issue.get("url"),
+        "createdAt": issue["createdAt"],
         "updatedAt": issue["updatedAt"],
+        "completedAt": node.get("completedAt"),
+        "canceledAt": node.get("canceledAt"),
     }
 
 
