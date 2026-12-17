@@ -81,3 +81,22 @@ def test_cluster_policy_and_operand_names():
     assert gpu.cluster_policy_view(None) is None
     assert [gpu.component_of(n) for n in ("nvidia-dcgm-exporter", "nvidia-dcgm", "nvidia-gpu-driver-ubuntu24.04-7c9f",
                                           "gpu-operator-node-feature-discovery-worker", "something-else")] == ["dcgmExporter", "dcgm", "driver", "nfd", None]
+
+
+def test_a_gpu_node_target_asks_about_that_node_unless_all_nodes_widens_it():
+    from types import SimpleNamespace
+
+    import pytest
+    from k8s_gpu_operator_health.errors import RwError
+    from k8s_gpu_operator_health.fetch import gpu_target
+
+    def ctx(path):
+        return SimpleNamespace(resource=SimpleNamespace(type=None, path=path, name=path.rsplit("/", 1)[-1]))
+
+    node = ctx("kubernetes/connections/c/nodes/gpu03")
+    assert gpu_target(node) == "gpu03"
+    assert gpu_target(node, True) is None
+    assert gpu_target(ctx("kubernetes/connections/c")) is None
+    with pytest.raises(RwError) as exc:
+        gpu_target(node, "true")
+    assert exc.value.code == "invalid_input"

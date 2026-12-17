@@ -12,6 +12,7 @@ description: >-
 runwhen:
   appliesTo:
     types: [kubernetes/statefulset, kubernetes/deployment]
+    labels: { app.kubernetes.io/name: "loki" }
   tags: [health, loki, logging, ring, ready]
 ---
 
@@ -23,6 +24,10 @@ microservices or simple-scalable install. Run it on a workload that is not Loki 
 comes back `served: false` and `ready` errors: the skill does not check that the workload is
 Loki. Start with `ready`; if a pod is not ready or log pushes fail, `ring` shows whether the
 member that should serve is ACTIVE with a recent heartbeat.
+
+The skill applies only to a workload labelled `app.kubernetes.io/name: loki`, as the Grafana Loki
+Helm chart labels it, so a cluster without one never offers it; label a workload installed another
+way to make it a target.
 
 Both tasks reach each pod over HTTP through the API server's pod proxy
 (`ctx.k8s_proxy_get`, which never follows a redirect): no exec, no port-forward, no secret read. That needs `get` on the workload, `list` on `pods` and `get`

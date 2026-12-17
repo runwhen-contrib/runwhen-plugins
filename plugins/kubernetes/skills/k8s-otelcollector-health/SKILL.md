@@ -14,6 +14,7 @@ description: >-
 runwhen:
   appliesTo:
     types: [kubernetes/deployment, kubernetes/daemonset, kubernetes/statefulset]
+    labels: { app.kubernetes.io/name: "opentelemetry-collector" }
   tags: [health, observability, opentelemetry, collector, backpressure]
 ---
 
@@ -22,6 +23,10 @@ runwhen:
 Traces, metrics or logs are late or missing downstream, a backend an exporter points at is down, or
 a collector's memory is climbing. The target is the collector's own workload. `exporter-queue` is the
 only task: the collector keeps these counters itself, so no log search is needed.
+
+The skill applies only to a workload labelled `app.kubernetes.io/name: opentelemetry-collector`, as
+the OpenTelemetry Collector Helm chart labels it, so a cluster without one never offers it; label a
+workload installed another way to make it a target.
 
 It needs `get` on the workload, `list` on its pods and `get` on `pods/proxy`. The request is
 a `GET /metrics` on the pod's port through the API server's pod proxy (`ctx.k8s_proxy_get`, which never

@@ -239,3 +239,27 @@ def test_integer_settings_are_checked_before_they_reach_argv():
         with pytest.raises(RwError) as exc:
             setting_int(SimpleNamespace(max_flows=bad), "max_flows", 1, 20000)
         assert exc.value.code == "invalid_input"
+
+
+def _target_ctx(path):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(resource=SimpleNamespace(type=None, path=path, name=path.rsplit("/", 1)[-1]))
+
+
+def test_the_agent_daemonset_target_means_every_namespace_unless_the_input_names_one():
+    from k8s_cilium_health.fetch import policy_target
+
+    daemonset = _target_ctx("kubernetes/connections/c/namespaces/kube-system/daemonsets/cilium")
+    assert policy_target(daemonset) == ("kubernetes/daemonset", None)
+    assert policy_target(daemonset, "tenant-a") == ("kubernetes/daemonset", "tenant-a")
+    namespace = _target_ctx("kubernetes/connections/c/namespaces/tenant-a")
+    assert policy_target(namespace) == ("kubernetes/namespace", "tenant-a")
+    assert policy_target(namespace, "tenant-a") == ("kubernetes/namespace", "tenant-a")
+    for ctx, wanted in ((namespace, "tenant-b"), (daemonset, "Not_A_Name")):
+        with pytest.raises(RwError) as exc:
+            policy_target(ctx, wanted)
+        assert exc.value.code == "invalid_input"
+    with pytest.raises(RwError) as exc:
+        policy_target(_target_ctx("kubernetes/connections/c/namespaces/kube-system/statefulsets/cilium"))
+    assert exc.value.code == "invalid_input"

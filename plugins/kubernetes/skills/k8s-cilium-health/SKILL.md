@@ -1,8 +1,8 @@
 ---
 name: k8s-cilium-health
 description: >-
-  Cilium facts for a cluster or one namespace: which CiliumNetworkPolicies and
-  CiliumClusterwideNetworkPolicies apply, whether each is Valid, which endpoints
+  Cilium facts for a cluster that runs Cilium, or one of its namespaces: which
+  CiliumNetworkPolicies and CiliumClusterwideNetworkPolicies apply, whether each is Valid, which endpoints
   each selects, and what each ingress, egress and deny rule admits (CIDRs with
   CIDR groups resolved, entities, toFQDNs allowlists, ports), with a test of one
   address range or DNS name against every rule; the agents' health from
@@ -14,7 +14,8 @@ description: >-
   an alert reports POLICY_DENIED drops, or a Cilium agent is unhealthy.
 runwhen:
   appliesTo:
-    types: [kubernetes, kubernetes/namespace]
+    types: [kubernetes/daemonset]
+    labels: { k8s-app: "cilium" }
   tags: [health, cilium, networking, networkpolicy, hubble]
 ---
 
@@ -23,13 +24,17 @@ runwhen:
 A connection to or from a pod is refused, times out or is reset and Cilium is the CNI; a load
 balancer (F5 BIG-IP Next for Kubernetes, an ingress) marks backends down after an address change;
 an egress call to an external service stopped working after an allowlist change; an alert counts
-policy drops. Target the namespace of the pods that suffer (or the cluster to see every
-namespace).
+policy drops.
+
+The target is the Cilium agent DaemonSet (`k8s-app: cilium`, the label the Cilium Helm chart puts
+on it, normally `cilium` in `kube-system`). The skill applies to nothing else, so a cluster without
+Cilium never offers it. Every task covers the whole cluster;
+set `namespace` to the namespace of the pods that suffer to narrow `policies` and `hubble-drops`.
 
 Start with `hubble-drops`: a drop names its reason, so `POLICY_DENIED` from an address range, or to
-an external name, tells you which policy question to ask. Then run `policies` on the namespace of
-the dropping endpoint with `cidr` set to the source range (ingress) or `fqdn` set to the external
-name (egress). `agent-status` is for drops that are not policy (`STALE_OR_UNROUTABLE_IP`, CT map
+an external name, tells you which policy question to ask. Then run `policies` with `namespace` set
+to the namespace of the dropping endpoint and `cidr` set to the source range (ingress) or `fqdn` set
+to the external name (egress). `agent-status` is for drops that are not policy (`STALE_OR_UNROUTABLE_IP`, CT map
 errors) or an agent that looks unhealthy.
 
 Permissions: `policies` lists `ciliumnetworkpolicies` and `ciliumendpoints` (namespace or
@@ -44,7 +49,7 @@ agent pods, so they need `pods/exec` in the Cilium namespace (`ciliumNamespace`,
 - `policies`: per policy, `valid` (the Valid condition Cilium sets; `validCondition.message`
   says why one is invalid), `description`, `annotations` (often a change number),
   `selectedEndpointCount` and `selectedEndpoints` (`namespace/name` of the CiliumEndpoints its
-  `endpointSelector` matches; a CNP only in its own namespace; for a namespace target a CCNP is
+  `endpointSelector` matches; a CNP only in its own namespace; with `namespace` set a CCNP is
   matched against that namespace's endpoints only), and `rules`: each ingress, egress, ingressDeny
   and egressDeny rule with `cidrs` (fromCIDR/toCIDR, fromCIDRSet/toCIDRSet and the CIDRs of every
   referenced CiliumCIDRGroup), `cidrExcepts`, `entities` (`world`, `cluster`, `host`, ...),
@@ -88,7 +93,7 @@ Outputs are facts, not verdicts.
   meant to refuse them: compare the source with what the policy is meant to admit.
 - **Window and cuts.** Hubble keeps a ring buffer per node (4095 flows by default): a busy node
   forgets older flows sooner than `since`. `reachedMaxFlows: true` means a source returned
-  `maxFlows` flows and older drops may be missing; narrow with a namespace target or `node`.
+  `maxFlows` flows and older drops may be missing; narrow with `namespace` or `node`.
   Lists stop at `maxItems`; `counts` and `byReason` are before the cut.
 - **null.** A part that could not be read is null with an error (a forbidden CCNP list, an agent
   whose exec failed). `valid: null` means Cilium has not set the condition yet.

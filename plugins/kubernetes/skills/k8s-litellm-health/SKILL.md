@@ -12,6 +12,7 @@ description: >-
 runwhen:
   appliesTo:
     types: [kubernetes/deployment, kubernetes/statefulset]
+    labels: { app.kubernetes.io/name: "litellm" }
   tags: [health, litellm, llm, liveness, readiness, service]
 ---
 
@@ -21,6 +22,10 @@ The target is the Deployment or StatefulSet that runs the LiteLLM proxy (default
 skill does not check that the workload is LiteLLM: on another workload the health paths answer 404
 or HTML and the tasks fail with `dependency` or `internal`. Start with `readiness`; if clients
 cannot reach the proxy, `service` shows whether a Service selects the pods and has ready endpoints.
+
+The skill applies only to a workload labelled `app.kubernetes.io/name: litellm`, as the LiteLLM Helm
+chart labels it, so a cluster without one never offers it; label a workload installed another way to
+make it a target.
 
 `liveness` and `readiness` reach each pod over HTTP through the API server's pod proxy
 (`ctx.k8s_proxy_get`, which never follows a redirect): no exec,

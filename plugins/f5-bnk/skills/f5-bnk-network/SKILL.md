@@ -56,7 +56,8 @@ reach. Targeting a tenant namespace narrows `snat-pools` and `snat-admission` to
 
 ## What to try next
 
-- SNAT not admitted: `kubernetes:k8s-cilium-health` on the backend namespace (policies, Hubble drops),
+- SNAT not admitted: `kubernetes:k8s-cilium-health` with `namespace` set to the backend namespace
+  (policies, Hubble drops),
   `f5-bnk:f5-bnk-tmm/tmm-logs` (pool member monitor down) and
   `f5-bnk:f5-bnk-tmm/tmm-stats` with table `pool_member_stat`.
 - No VIP: `f5-bnk:f5-bnk-gateway-api/gateway-status`.

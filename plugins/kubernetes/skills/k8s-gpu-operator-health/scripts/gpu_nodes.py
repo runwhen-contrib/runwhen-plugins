@@ -10,8 +10,8 @@ from k8s_gpu_operator_health.fetch import gpu_target, load_active_pods, load_nod
 from k8s_gpu_operator_health.gpu import gpu_node_view, is_gpu_node, pending_gpu_pods
 
 
-def main(ctx):
-    node = gpu_target(ctx)
+def main(ctx, all_nodes=False):
+    node = gpu_target(ctx, all_nodes)
     settings = ctx.settings
     resource = settings.gpu_resource
     nodes = load_nodes(ctx, node)

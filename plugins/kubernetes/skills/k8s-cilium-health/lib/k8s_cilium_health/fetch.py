@@ -2,12 +2,13 @@
 
 from k8s_cilium_health.common import target
 from k8s_cilium_health.errors import RwError
+from k8s_cilium_health.inputs import object_name
 from k8s_cilium_health.k8s import kubectl_json, run_unchecked, scoped, failure, MESSAGE_LIMIT
 from k8s_cilium_health.pods import pod_ready
 from k8s_cilium_health.project import POD, WORKLOAD, Projection, kubectl_projected
 
 SKILL = "k8s-cilium-health"
-CONNECTION, NAMESPACE = "kubernetes/connection", "kubernetes/namespace"
+CONNECTION, NAMESPACE, DAEMONSET = "kubernetes/connection", "kubernetes/namespace", "kubernetes/daemonset"
 CNPS = "ciliumnetworkpolicies.cilium.io"
 CCNPS = "ciliumclusterwidenetworkpolicies.cilium.io"
 CEPS = "ciliumendpoints.cilium.io"
@@ -19,9 +20,18 @@ CEP = Projection(
 )
 
 
-def policy_target(ctx):
-    """(type, namespace or None): the connection (every namespace) or one namespace."""
-    return target(ctx, SKILL, (CONNECTION, NAMESPACE))
+def policy_target(ctx, namespace=""):
+    """(type, namespace or None). The skill applies to the Cilium agent DaemonSet (`k8s-app: cilium`):
+    that target, like the connection, means every namespace unless the `namespace` input names one.
+    A namespace target (a local run) is that namespace, and a `namespace` input naming another is
+    invalid_input."""
+    rtype, name = target(ctx, SKILL, (CONNECTION, NAMESPACE, DAEMONSET))
+    wanted = object_name(namespace, "namespace")
+    if rtype == NAMESPACE:
+        if wanted and wanted != name:
+            raise RwError("invalid_input", f"namespace {wanted!r} is not the target namespace {name!r}")
+        return rtype, name
+    return rtype, wanted
 
 
 def load_policies(ctx, namespace):

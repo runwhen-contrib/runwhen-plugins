@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- `f5-bnk-network` points at `kubernetes:k8s-cilium-health` with its `namespace` input: from kubernetes
+  0.10.0 that skill targets the Cilium agent DaemonSet, not a namespace.
+
 ## 0.1.0
 
 - New plugin for F5 BIG-IP Next for Kubernetes 2.4 (BNK), read over a `kubernetes` connection

@@ -85,6 +85,6 @@ Facts, not verdicts.
   `dcgm-metrics`; free GPUs and pending pods: `kubernetes:k8s-gpu-operator-health/gpu-nodes`.
 - GPUs held by a Slurm burst: `kubernetes:k8s-slinky-health/reservations`.
 - Traffic refused before it reaches the frontends or NIMs: `kubernetes:k8s-cilium-health/hubble-drops`
-  on the namespace; the load balancer in front (F5 BIG-IP Next for Kubernetes): the `f5-bnk`
+  with `namespace` set to this namespace; the load balancer in front (F5 BIG-IP Next for Kubernetes): the `f5-bnk`
   plugin's skills.
 - The full log of one workload: `kubernetes:k8s-workload-logs/recent-logs`.

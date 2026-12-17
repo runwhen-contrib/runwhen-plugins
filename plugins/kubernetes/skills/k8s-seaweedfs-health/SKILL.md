@@ -14,7 +14,8 @@ description: >-
   when uploads fail, a volume fills or goes read-only, or storage looks wrong.
 runwhen:
   appliesTo:
-    types: [kubernetes/namespace, kubernetes/statefulset]
+    types: [kubernetes/statefulset]
+    labels: { app.kubernetes.io/name: "seaweedfs" }
   tags: [health, storage, seaweedfs, s3, volumes]
 ---
 
@@ -25,8 +26,10 @@ capacity is in doubt. Start with `cluster-status` (are the pods up, is there one
 `volumes` (slots, read-only volumes, disks), `filer-status` and `buckets`. `s3-check` is the only
 task that writes.
 
-Targets: a **StatefulSet** of the release (its `app.kubernetes.io/instance` label names the release)
-or the **namespace** (it must hold one release, or pass `release`). Pods are found by
+Target: a **StatefulSet** of the release (its `app.kubernetes.io/instance` label names the release).
+The skill applies only to StatefulSets labelled `app.kubernetes.io/name: seaweedfs`, as the
+SeaweedFS Helm chart labels them, so a cluster without SeaweedFS never offers it. (A local run can
+still target the namespace: it must hold one release, or pass `release`.) Pods are found by
 `app.kubernetes.io/name=seaweedfs` and the `app.kubernetes.io/component` label (`master`, `volume`,
 `filer`, `s3`; a value containing `all-in-one` is one process serving master, volume and filer). A
 pod serves S3 when its component is `s3`, or when its command or args enable it: `-s3`, `--s3`,

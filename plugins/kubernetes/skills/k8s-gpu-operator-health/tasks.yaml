@@ -68,12 +68,14 @@ tasks:
       - { apiGroups: [apps], resources: [daemonsets], verbs: [list] }
       - { apiGroups: [apps], resources: [deployments], verbs: [get] }
       - { apiGroups: [""], resources: [pods], verbs: [list] }
+    inputs:
+      allNodes: { type: boolean, default: false, description: "Cover every GPU node, as a cluster-wide check: the target node is then only the handle the skill applies to" }
     outputs:
       clusterPolicy: { schema: ./schemas/cluster-policy.v1.json, description: "State, Ready condition, operands enabled and versions; null when no ClusterPolicy exists" }
       drivers: { schema: ./schemas/drivers.v1.json, description: "NVIDIADriver objects; applicable false without the CRD" }
       operator: { schema: ./schemas/workload.v1.json, description: "The gpu-operator Deployment's replica counts; null when absent" }
       operands: { schema: ./schemas/operands.v1.json, description: "Each operand DaemonSet with its counts, unavailable first" }
-      pods: { schema: ./schemas/pods.v1.json, description: "Operand pods on the target node; null for a cluster target" }
+      pods: { schema: ./schemas/pods.v1.json, description: "Operand pods on the target node; null with allNodes (or a cluster target)" }
       counts: { schema: ./schemas/operator-counts.v1.json, description: "ClusterPolicies, operands, operands not fully ready, the operator namespace" }
 
   - name: gpu-nodes
@@ -92,6 +94,8 @@ tasks:
     permissions:
       - { apiGroups: [""], resources: [nodes], verbs: [get, list] }
       - { apiGroups: [""], resources: [pods], verbs: [list] }
+    inputs:
+      allNodes: { type: boolean, default: false, description: "Cover every GPU node, as a cluster-wide check: the target node is then only the handle the skill applies to" }
     outputs:
       nodes: { schema: ./schemas/gpu-nodes.v1.json, description: "GPU nodes: capacity vs allocatable, GFD labels, requested and free GPUs, nodes below capacity first" }
       pendingGpuPods: { schema: ./schemas/pending-gpu-pods.v1.json, description: "Unscheduled pods asking for GPUs and the scheduler's message" }
@@ -116,6 +120,8 @@ tasks:
       - { apiGroups: [""], resources: [pods], verbs: [list] }
       - { apiGroups: [""], resources: [pods/proxy], verbs: [get] }
       - { apiGroups: [""], resources: [nodes], verbs: [get, list] }
+    inputs:
+      allNodes: { type: boolean, default: false, description: "Cover every GPU node, as a cluster-wide check: the target node is then only the handle the skill applies to" }
     outputs:
       gpus: { schema: ./schemas/dcgm-gpus.v1.json, description: "Per GPU: Xid, temperatures, power, utilisation, memory, ECC and remap counters; Xid or uncorrectable errors first" }
       nodes: { schema: ./schemas/dcgm-nodes.v1.json, description: "Per exporter: GPUs expected and reported, and the missing GPU indices" }
@@ -139,6 +145,8 @@ tasks:
       - { apiGroups: [""], resources: [pods], verbs: [list] }
       - { apiGroups: [""], resources: [pods/exec], verbs: [create, get] }
       - { apiGroups: [""], resources: [nodes], verbs: [get, list] }
+    inputs:
+      allNodes: { type: boolean, default: false, description: "Cover every GPU node, as a cluster-wide check: the target node is then only the handle the skill applies to" }
     outputs:
       nodes: { schema: ./schemas/smi-nodes.v1.json, description: "Per GPU node: the GPUs nvidia-smi lists and the ones it cannot reach, unreachable first" }
       counts: { schema: ./schemas/smi-counts.v1.json, description: "Pods, nodes asked, GPUs listed and unreachable" }

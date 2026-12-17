@@ -11,9 +11,9 @@ from k8s_cilium_health.inputs import object_name, probe_cidr, probe_fqdn
 from k8s_cilium_health.policy import cidr_group_map, policies_output
 
 
-def main(ctx, cidr="", fqdn="", name=""):
+def main(ctx, cidr="", fqdn="", name="", namespace=""):
     probe, host, wanted = probe_cidr(cidr), probe_fqdn(fqdn), object_name(name, "name")
-    _type, namespace = policy_target(ctx)
+    _type, namespace = policy_target(ctx, namespace)
     cnps, ccnps, ceps, groups = load_policies(ctx, namespace)
     policies = list(cnps) + list(ccnps or [])
     if wanted:

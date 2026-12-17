@@ -34,11 +34,11 @@ def observe_args(seconds, max_flows, namespace, server):
     return args
 
 
-def main(ctx, since="1h", node=""):
+def main(ctx, since="1h", node="", namespace=""):
     budget = Budget(BUDGET_SECONDS)
     seconds = parse_duration(since, "since", 60, 86400)
     wanted = object_name(node, "node")
-    _type, namespace = policy_target(ctx)
+    _type, namespace = policy_target(ctx, namespace)
     settings = ctx.settings
     max_flows = setting_int(settings, "max_flows", 1, 20000)
     max_agents = setting_int(settings, "max_agents", 1, 500)

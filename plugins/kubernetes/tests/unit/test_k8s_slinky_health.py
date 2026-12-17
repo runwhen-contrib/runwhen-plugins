@@ -78,3 +78,21 @@ def test_slinky_workloads_roles_and_nodesets():
           "status": {"readyReplicas": 1, "slurmDown": 0, "conditions": [{"type": "Ready", "status": "True"}], "selector": {"a": 1}}}
     v = slurm.cr_view(cr)
     assert v["controller"] == "slurm" and v["ready"] is True and v["status"] == {"readyReplicas": 1, "slurmDown": 0}
+
+
+def test_the_slurmctld_statefulset_target_reads_its_own_namespace():
+    from types import SimpleNamespace
+
+    import pytest
+    from k8s_slinky_health.errors import RwError
+    from k8s_slinky_health.fetch import namespace_target
+
+    def ctx(path, namespace=None):
+        return SimpleNamespace(resource=SimpleNamespace(type=None, path=path, name=path.rsplit("/", 1)[-1], namespace=namespace))
+
+    assert namespace_target(ctx("kubernetes/connections/c/namespaces/slurm/statefulsets/slurm-controller")) == "slurm"
+    assert namespace_target(ctx("kubernetes/connections/c/namespaces/hpc/statefulsets/slurm", "hpc")) == "hpc"
+    assert namespace_target(ctx("kubernetes/connections/c/namespaces/slurm")) == "slurm"
+    with pytest.raises(RwError) as exc:
+        namespace_target(ctx("kubernetes/connections/c/namespaces/slurm/deployments/slurm-restapi"))
+    assert exc.value.code == "invalid_input"
