@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Declare the alarm subject and its existing event identity field for the conversation v2 SDK. No permission changes.
+
 ## 0.1.0
 
 - New plugin for NVIDIA UFM Enterprise (REST API, 6.26).

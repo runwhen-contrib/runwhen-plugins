@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Declare the alert subject and its existing event identity field for the conversation v2 SDK. No permission changes.
+
 ## 0.2.0
 
 - Auth method `basic` reads one secret key, `credentials`, holding `<username>:<password>`, in place of

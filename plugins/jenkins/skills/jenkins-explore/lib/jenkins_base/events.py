@@ -100,6 +100,7 @@ def in_scope(full_name, roots):
 def payload(job, build, state, streak_start):
     full = job["fullName"]
     return {
+        "jobKey": subject_key(full),
         "job": {
             "fullName": full,
             "displayName": str(job.get("fullDisplayName") or full),

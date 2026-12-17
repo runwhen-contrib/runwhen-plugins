@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Declare the alert subject and its existing event identity field for the conversation v2 SDK. No permission changes.
+
 ## 0.1.0
 
 - New plugin for Prometheus Alertmanager (API v2).
