@@ -110,4 +110,15 @@ jobs:
       - run: >-
           pip install pytest pyyaml
           "runwhen-capability @ git+https://github.com/runwhen-contrib/runwhen-capability@${SDK_REF}"
-      - run: python -m pytest ci/tests porting/tools/tests -q
+      # Plugin tooling uses the conversation-v2 authoring SDK pinned above.
+      - name: Plugin tooling tests
+        run: python -m pytest ci/tests porting/tools/tests --ignore=ci/tests/test_runtime_sdk.py -q
+      # Runtime smoke tests exercise the SDK actually shipped in the runtime image.
+      # Keep this immutable pin aligned with runtimes/universal/Dockerfile and smoke.sh.
+      - name: Install runtime SDK
+        run: |
+          set -euo pipefail
+          pip install --force-reinstall --no-deps "runwhen-capability @ git+https://github.com/runwhen-contrib/runwhen-capability@e6b03bd29966e7213b3dc43129864ef7db5518e5"
+          python -c 'import importlib.metadata as m, json, sys; d=m.distribution("runwhen-capability"); assert json.loads(d.read_text("direct_url.json"))["vcs_info"]["commit_id"] == sys.argv[1]' "e6b03bd29966e7213b3dc43129864ef7db5518e5"
+      - name: Runtime SDK smoke tests
+        run: python -m pytest ci/tests/test_runtime_sdk.py -q
