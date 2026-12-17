@@ -27,7 +27,7 @@ BUDGET_SECONDS = 45  # inside the 60s task timeout
 def main(ctx, node=""):
     budget = Budget(BUDGET_SECONDS)
     wanted = object_name(node, "node")
-    policy_target(ctx)  # a connection or a namespace; agents are cluster-wide either way
+    policy_target(ctx)  # the agent DaemonSet (or a connection or namespace): agents are cluster-wide
     settings = ctx.settings
     max_agents = setting_int(settings, "max_agents", 1, 500)
     daemonset = load_daemonset(ctx, settings)

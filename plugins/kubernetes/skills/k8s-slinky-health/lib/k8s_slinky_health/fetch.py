@@ -7,7 +7,7 @@ from k8s_slinky_health.pods import pod_ready, pod_view
 from k8s_slinky_health.project import POD, WORKLOAD, Projection, kubectl_projected
 
 SKILL = "k8s-slinky-health"
-NAMESPACE = "kubernetes/namespace"
+NAMESPACE, STATEFULSET = "kubernetes/namespace", "kubernetes/statefulset"
 GROUP = "slinky.slurm.net"
 # Status and the few spec fields reported; spec.extraConf and the key references are not read.
 CR = Projection(
@@ -18,7 +18,19 @@ CONTROLLER_CONTAINER = "slurmctld"
 
 
 def namespace_target(ctx):
-    return target(ctx, SKILL, (NAMESPACE,))[1]
+    """The namespace the tasks read. The skill applies to the StatefulSet the slurm-operator creates for a
+    Controller (`app.kubernetes.io/name: slurmctld`), so that is its namespace; a namespace target (a
+    local run) is that namespace."""
+    rtype, name = target(ctx, SKILL, (NAMESPACE, STATEFULSET))
+    if rtype == NAMESPACE:
+        return name
+    namespace = getattr(ctx.resource, "namespace", None)
+    if not namespace:
+        segments = (getattr(ctx.resource, "path", None) or "").strip("/").split("/")
+        namespace = segments[segments.index("namespaces") + 1] if "namespaces" in segments[:-1] else None
+    if not namespace:
+        raise RwError("invalid_input", f"{SKILL}: the StatefulSet target names no namespace")
+    return namespace
 
 
 def load_crs(ctx, namespace, plural, required=False):

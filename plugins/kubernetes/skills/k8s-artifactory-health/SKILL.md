@@ -12,6 +12,7 @@ description: >-
 runwhen:
   appliesTo:
     types: [kubernetes/statefulset, kubernetes/deployment]
+    labels: { app: "artifactory" }
   tags: [health, artifactory, jfrog, readiness, liveness, router]
 ---
 
@@ -21,6 +22,10 @@ The target is the StatefulSet or Deployment that runs Artifactory (the `artifact
 the JFrog Helm chart, or an `artifactory-oss` one). Run it on a workload that is not Artifactory
 and every endpoint comes back `served: false`: the skill does not check that the workload is
 Artifactory.
+
+The skill applies only to a workload labelled `app: artifactory`, as the JFrog Artifactory charts
+labels it, so a cluster without one never offers it; label a workload installed another way to make
+it a target.
 
 One task, `health`, reaches each running pod, and each Service whose selector matches the
 pod template's labels, over HTTP through the API server's proxy

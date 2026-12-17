@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.10.0
+
+- Add-on skills apply only where their product runs. Each `appliesTo` now carries `labels`, the label
+  the product's own Helm chart or operator puts on its objects; papi matches them against a discovered
+  object's labels and refuses a run on anything else (`E_NOT_APPLICABLE`), so on a cluster without the
+  product these skills match nothing:
+  - `k8s-artifactory-health`: `app: artifactory` (JFrog charts).
+  - `k8s-jaeger-health`: `app.kubernetes.io/name: jaeger`.
+  - `k8s-jenkins-health`: `app.kubernetes.io/name: jenkins` (jenkinsci chart).
+  - `k8s-litellm-health`: `app.kubernetes.io/name: litellm`.
+  - `k8s-loki-health`: `app.kubernetes.io/name: loki`.
+  - `k8s-otelcollector-health`: `app.kubernetes.io/name: opentelemetry-collector` (the collector Helm
+    chart; a collector the OpenTelemetry Operator runs is not labelled so and no longer matches).
+  - `k8s-seaweedfs-health`: StatefulSets labelled `app.kubernetes.io/name: seaweedfs`; the namespace is
+    no longer a papi target (a local run can still use one).
+- Three skills change target, because the connection root and namespaces carry no product label:
+  - `k8s-cilium-health` targets the Cilium agent DaemonSet (`k8s-app: cilium`) instead of the cluster
+    or a namespace. New optional input `namespace` on `policies` and `hubble-drops` narrows them as a
+    namespace target did.
+  - `k8s-gpu-operator-health` targets GPU nodes (`nvidia.com/gpu.present: "true"`, set by the GPU
+    Operator) instead of the cluster or any node. New optional input `allNodes` on all four tasks gives
+    the cluster-wide view a cluster target gave.
+  - `k8s-slinky-health` targets the slurmctld StatefulSet of a Controller
+    (`app.kubernetes.io/name: slurmctld`, set by the slurm-operator) instead of its namespace, and reads
+    that StatefulSet's namespace.
+  - Their fixtures name the new targets (with the new inputs where the old target was a namespace or the
+    cluster); the recorded calls are unchanged.
+- Unchanged: skills for products common in enterprise clusters (`k8s-istio-health`, `k8s-vault-health`,
+  `k8s-redis-health`), `k8s-dynamo-health` (no fixed label confirmed on the Dynamo operator's workloads),
+  `k8s-chaos`, and the skills that already target a product's own CRD type (Argo CD, cert-manager, Flux,
+  Karpenter, Prometheus, the Postgres operators).
+
 ## 0.9.0
 
 - Permission checks fall back to discovered namespaces and the current namespace when namespace listing is refused. Scoped grants and evidence identify the namespaces checked and their source.

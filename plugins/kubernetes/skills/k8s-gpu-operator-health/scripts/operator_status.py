@@ -18,8 +18,8 @@ from k8s_gpu_operator_health.gpu import cluster_policy_view, component_of, drive
 from k8s_gpu_operator_health.pods import pod_counts, pod_sort_key, pod_view, workload_view
 
 
-def main(ctx):
-    node = gpu_target(ctx)
+def main(ctx, all_nodes=False):
+    node = gpu_target(ctx, all_nodes)
     settings = ctx.settings
     policies = load_cluster_policies(ctx)
     policy = sorted(policies, key=lambda p: p["metadata"]["name"])[0] if policies else None

@@ -1,7 +1,7 @@
 ---
 name: k8s-gpu-operator-health
 description: >-
-  NVIDIA GPU Operator and GPU node facts for a cluster or one node: the
+  NVIDIA GPU Operator and GPU node facts for one GPU node or all of them: the
   ClusterPolicy's state and which operands it runs (driver, toolkit, device
   plugin, DCGM, dcgm-exporter, GFD, validator) with each operand DaemonSet's
   ready and unavailable counts; per GPU node nvidia.com/gpu capacity against
@@ -15,7 +15,8 @@ description: >-
   ready.
 runwhen:
   appliesTo:
-    types: [kubernetes, kubernetes/node]
+    types: [kubernetes/node]
+    labels: { nvidia.com/gpu.present: "true" }
   tags: [health, gpu, nvidia, dcgm, gpu-operator]
 ---
 
@@ -24,7 +25,13 @@ runwhen:
 A GPU workload fails with CUDA or NCCL errors or restarts; a GPU pod stays `Pending`; an alert
 names an Xid (79 "fell off the bus", 48 double-bit ECC, 63/64 row remapping, 94/95 contained and
 uncontained ECC), high temperature or ECC; a node's allocatable GPUs dropped; or an operand of the
-GPU Operator is not ready after an upgrade. Target the node named in the alert, or the cluster.
+GPU Operator is not ready after an upgrade.
+
+The target is a GPU node: one labelled `nvidia.com/gpu.present: "true"`, which the GPU Operator
+sets on every node with an NVIDIA GPU. The skill applies to nothing else, so a cluster without the
+GPU Operator never offers it. Target the node named in the alert; for the cluster-wide view, target
+any GPU node and set `allNodes: true` (every task then covers every GPU node, as a cluster target
+did before 0.10.0).
 
 Start with `gpu-nodes` (cheap, API only): allocatable below capacity and pending GPU pods show
 whether capacity was lost and who is waiting for it. Then `nvidia-smi` or `dcgm-metrics` on the
@@ -41,7 +48,7 @@ namespace (no exec). `nvidia-smi` needs `pods/exec` in the operator namespace. N
   `components` (enabled and version per operand); `drivers` (NVIDIADriver objects, when the
   operator manages drivers that way); `operator` (the gpu-operator Deployment); `operands` (every
   DaemonSet in the operator namespace with `component`, `desired`, `ready`, `updated`,
-  `unavailable`, `images`; unavailable first). A node target adds `pods`: the operand pods on that
+  `unavailable`, `images`; unavailable first). A node target without `allNodes` adds `pods`: the operand pods on that
   node with readiness, restarts, `waiting` (CrashLoopBackOff, Init) and `lastTermination`.
 - `gpu-nodes`: per node `gpuCapacity` and `gpuAllocatable` (`allocatableBelowCapacity` true when
   the device plugin withdrew a GPU), `labelGpuCount`, `product`, `family`, `memoryMiB`,

@@ -50,7 +50,7 @@ tasks:
   - name: policies
     title: Cilium policies and what they select
     description: >-
-      The CiliumNetworkPolicies of the namespace (every namespace for a cluster target) and every
+      The CiliumNetworkPolicies of the namespace input (every namespace when it is empty) and every
       CiliumClusterwideNetworkPolicy: each one's Valid condition, description and change
       annotations, which CiliumEndpoints its endpointSelector selects (by their identity labels),
       and each ingress, egress and deny rule summarised: CIDRs (fromCIDR, fromCIDRSet, toCIDR,
@@ -70,6 +70,7 @@ tasks:
       cidr: { type: string, default: "", description: "An IP address or CIDR to test every rule against (e.g. 100.64.11.0/28); empty: no test" }
       fqdn: { type: string, default: "", description: "A DNS name to test every egress toFQDNs rule against (e.g. product.apis.f5.com); empty: no test" }
       name: { type: string, default: "", description: "Report only the policy with this name" }
+      namespace: { type: string, default: "", description: "Only this namespace's CiliumNetworkPolicies and endpoints (clusterwide policies are matched against its endpoints); empty: every namespace" }
     outputs:
       policies: { schema: ./schemas/policies.v1.json, description: "Each policy: Valid, selected endpoints, rules with CIDRs, entities, FQDNs and ports, and the cidr/fqdn test results; invalid first" }
       endpoints: { schema: ./schemas/endpoints.v1.json, description: "CiliumEndpoints with ingress/egress enforcement and the policies that select them; null when they could not be read" }
@@ -108,7 +109,7 @@ tasks:
       Flows Cilium dropped within the look-back window, from hubble observe --verdict DROPPED -o
       json run in an agent pod: through Hubble Relay for every node (the hubbleRelayServer
       setting), from one node's agent when node is given, or from each agent's local buffer when
-      the setting is empty. A namespace target keeps the flows to or from that namespace. Counts
+      the setting is empty. The namespace input keeps the flows to or from that namespace. Counts
       by drop reason (POLICY_DENIED, STALE_OR_UNROUTABLE_IP, ...) and groups by reason,
       direction, source and destination (namespace and workload for pods, the address and DNS
       names for anything outside the cluster), destination port and protocol, with the count,
@@ -125,6 +126,7 @@ tasks:
     inputs:
       since: { type: string, default: 1h, description: "Look-back window (1m to 1d), e.g. 30m, 1h, 6h" }
       node: { type: string, default: "", description: "Read only this node's agent (its local Hubble buffer, not the relay)" }
+      namespace: { type: string, default: "", description: "Only drops to or from pods in this namespace; empty: every namespace" }
     outputs:
       drops: { schema: ./schemas/drops.v1.json, description: "Total, counts by drop reason, and grouped drops with peers, port, count and first/last seen" }
       source: { schema: ./schemas/drop-source.v1.json, description: "Relay, one agent or each agent; the window and the pods asked" }

@@ -24,9 +24,9 @@ BUDGET_SECONDS = 100  # inside the task's 120s timeout
 ARGS = ["nvidia-smi", f"--query-gpu={','.join(SMI_FIELDS)}", "--format=csv,noheader,nounits"]
 
 
-def main(ctx):
+def main(ctx, all_nodes=False):
     budget = Budget(BUDGET_SECONDS)
-    node = gpu_target(ctx)
+    node = gpu_target(ctx, all_nodes)
     settings = ctx.settings
     max_nodes = setting_int(settings, "max_nodes", 1, 1000)
     ns = settings.operator_namespace

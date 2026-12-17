@@ -135,7 +135,13 @@ def matches_selector(labels, selector):
 
 # -------------------------------------------------------------- target ----
 
-_PLURALS = {"connections": "kubernetes/connection", "namespaces": "kubernetes/namespace", "nodes": "kubernetes/node"}
+_PLURALS = {
+    "connections": "kubernetes/connection",
+    "namespaces": "kubernetes/namespace",
+    "nodes": "kubernetes/node",
+    "daemonsets": "kubernetes/daemonset",
+    "statefulsets": "kubernetes/statefulset",
+}
 
 
 def target_type(ctx):
@@ -148,8 +154,8 @@ def target_type(ctx):
 
 
 def target(ctx, skill, allowed):
-    """(type, name) of the target: the connection ('kubernetes/connection', None), a namespace or a
-    node. A type not in `allowed` is invalid_input."""
+    """(type, name) of the target: the connection ('kubernetes/connection', None), a namespace, a
+    node, a DaemonSet or a StatefulSet. A type not in `allowed` is invalid_input."""
     rtype = target_type(ctx)
     if rtype in ("kubernetes", "kubernetes/connection"):
         rtype = "kubernetes/connection"

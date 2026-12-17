@@ -13,6 +13,7 @@ description: >-
 runwhen:
   appliesTo:
     types: [kubernetes/deployment, kubernetes/statefulset]
+    labels: { app.kubernetes.io/name: "jaeger" }
   tags: [health, jaeger, tracing, http, errors]
 ---
 
@@ -23,6 +24,10 @@ an all-in-one `jaeger`). The skill does not check that the workload is Jaeger: o
 workload `/api/services` answers HTML or 404 and the task fails with `internal` or `dependency`.
 It reads what Jaeger holds, so it tells you about traffic that is traced and stored: a service
 that is not instrumented, or whose spans carry no HTTP status attribute, shows no errors.
+
+The skill applies only to a workload labelled `app.kubernetes.io/name: jaeger`, as the Jaeger Helm
+chart labels it, so a cluster without one never offers it; label a workload installed another way to
+make it a target.
 
 The task asks the first Running pod (Ready ones first) over HTTP through the API server's pod
 proxy (`ctx.k8s_proxy_get`, which never follows a redirect). That

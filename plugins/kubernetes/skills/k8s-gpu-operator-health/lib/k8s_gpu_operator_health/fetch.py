@@ -29,9 +29,14 @@ GPU_POD = Projection(
 )
 
 
-def gpu_target(ctx):
-    """The node name for a node target, None for the cluster."""
-    return target(ctx, SKILL, (CONNECTION, NODE_TYPE))[1]
+def gpu_target(ctx, all_nodes=False):
+    """The node name for a node target, None for the cluster. The skill applies to GPU nodes
+    (`nvidia.com/gpu.present: "true"`, which the GPU Operator sets), so `all_nodes` is how a run on a
+    node asks the cluster-wide question; a connection target (a local run) is the cluster too."""
+    if not isinstance(all_nodes, bool):
+        raise RwError("invalid_input", f"allNodes must be true or false, got {all_nodes!r}")
+    node = target(ctx, SKILL, (CONNECTION, NODE_TYPE))[1]
+    return None if all_nodes else node
 
 
 def load_cluster_policies(ctx):

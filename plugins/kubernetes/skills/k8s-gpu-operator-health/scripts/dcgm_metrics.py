@@ -23,9 +23,9 @@ REQUEST_SECONDS = 20
 BUDGET_SECONDS = 100  # inside the task's 120s timeout
 
 
-def main(ctx):
+def main(ctx, all_nodes=False):
     budget = Budget(BUDGET_SECONDS)
-    node = gpu_target(ctx)
+    node = gpu_target(ctx, all_nodes)
     settings = ctx.settings
     ns = settings.operator_namespace
     ds = load_daemonset(ctx, ns, settings.dcgm_exporter_daemon_set)

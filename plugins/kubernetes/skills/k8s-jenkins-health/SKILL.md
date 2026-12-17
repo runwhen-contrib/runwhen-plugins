@@ -12,6 +12,7 @@ description: >-
 runwhen:
   appliesTo:
     types: [kubernetes/statefulset, kubernetes/deployment]
+    labels: { app.kubernetes.io/name: "jenkins" }
   tags: [health, jenkins, ci, queue, executors]
 ---
 
@@ -22,6 +23,10 @@ StatefulSet of the jenkinsci Helm chart). Run it on a workload that is not Jenki
 comes back `ok: false` or an error: the skill does not check that the workload is Jenkins. Start
 with `http-status` to see whether the controller answers; `queue` shows whether builds are waiting
 and whether the executors they need are online.
+
+The skill applies only to a workload labelled `app.kubernetes.io/name: jenkins`, as the jenkinsci
+Helm chart labels it, so a cluster without one never offers it; label a workload installed another
+way to make it a target.
 
 Both tasks reach each running pod over HTTP through the API server's pod proxy
 (`ctx.k8s_proxy_get`, which never follows a redirect): no exec, no

@@ -2,7 +2,7 @@
 name: k8s-slinky-health
 description: >-
   Slurm-on-Kubernetes (Slinky) facts for the namespace of a Slinky
-  Controller: the Controller, NodeSet, LoginSet, Accounting and RestApi
+  Controller (target its slurmctld StatefulSet): the Controller, NodeSet, LoginSet, Accounting and RestApi
   objects and every Slurm workload (slurmctld, slurmd workers, slurmdbd,
   slurmrestd, login) with its pods, nodes and GPUs; and Slurm's own view from
   scontrol in the slurmctld container: node states and reasons (down,
@@ -14,14 +14,17 @@ description: >-
   Kubernetes GPU pods stay Pending next to a Slurm NodeSet.
 runwhen:
   appliesTo:
-    types: [kubernetes/namespace]
+    types: [kubernetes/statefulset]
+    labels: { app.kubernetes.io/name: "slurmctld" }
   tags: [health, slurm, slinky, hpc, gpu]
 ---
 
 ## When to use
 
-The target is the namespace of a Slinky `Controller` (the one with the `slurm-controller-0`
-pod). Use it when Slurm users report jobs pending or failing, when a Slurm node is down or
+The target is the slurmctld StatefulSet the slurm-operator creates for a Slinky `Controller`
+(labelled `app.kubernetes.io/name: slurmctld`, the one with the `slurm-controller-0` pod); every
+task reads that StatefulSet's namespace. The skill applies to nothing else, so a cluster without
+Slinky never offers it. Use it when Slurm users report jobs pending or failing, when a Slurm node is down or
 drained, or when Kubernetes workloads cannot get GPUs on nodes that Slurm NodeSets share: a burst
 NodeSet scaled up for a reservation keeps its GPUs until the reservation and its jobs end.
 
