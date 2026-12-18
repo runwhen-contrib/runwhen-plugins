@@ -21,6 +21,11 @@
   run; later ones, and every one when that read fails, carry the state line alone. poll-issues returns up to
   500 envelopes in one output capped at 256 KiB, so this adds at most about 50 KB to a run, and only closed
   events carry it. The read failing never fails the run: the platform drops a poll whose status is not ok.
+- The `issue-agent` template turns chat on for members (`- chat: { access: members }`, `enabled: true`).
+  papi admits an event a person caused only when the agent passes its chat check (chat enabled, not paused,
+  the person a member), and it sets an agent's chat from this entry: without it, every issue a person
+  filed was refused as `actor_chat_denied`. Republish agents made from the 1.0.0 template, or turn chat on
+  for them, to have them answer people's issues.
 - No new tasks or permissions.
 
 ## 1.0.0
