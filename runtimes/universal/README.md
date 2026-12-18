@@ -41,7 +41,7 @@ Universal **1.2.2** moves the SDK to a commit that combines per-field credential
 (`fieldRefs`, SDK PR 70) and private file task inputs (PR 71, pinned in the source after 1.2.0
 and never built as a release). 1.2.0 and older resolve a connection's credentials as one reference
 and refuse a `fieldRefs` lease, so they must not run on a platform that issues per-field leases.
-The `digests` block still lists the previous release until this image is built and pinned.
+1.2.2 was never pinned or tagged: 1.3.0 ships the same SDK commit and supersedes it.
 
 Universal **1.3.0** adds the database clients in one release, so new database plugins need no runtime change:
 
@@ -58,8 +58,8 @@ Oracle 11gR2 or for Native Network Encryption without TLS) and the Cloud SQL Aut
 enforces connectors). `cryptography` (oracledb's dependency) bundles OpenSSL in its wheels; bump it when OpenSSL
 advisories land. The `trivy` job fails a change that leaves a fixable CRITICAL vulnerability in the image.
 
-1.3.0 builds on 1.2.2's SDK, so land it after 1.2.2 is pinned and tagged; until 1.3.0 is built and pinned, mysql
-tasks fail with `dependency`.
+The `digests` block lists the previous release (1.2.0) until 1.3.0 is built and pinned; until then, tasks that need
+these clients fail with `dependency`.
 
 ## Public git access, conversation tasks and publication
 
