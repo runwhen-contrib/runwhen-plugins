@@ -3,15 +3,17 @@ title: Linear
 docs: https://docs.runwhen.com/connectors/linear
 
 # --- what tools read (D38, D45) ---------------------------------------------
-# The API key is sent as the `Authorization` header to https://api.linear.app/graphql (no
-# `Bearer` prefix for a personal API key). A task never puts it in argv: curl reads it from the
+# The API key is sent as the `Authorization` header to LINEAR_API_URL, Linear's GraphQL endpoint
+# (https://api.linear.app/graphql unless the connection's apiUrl input names another; no `Bearer`
+# prefix for a personal API key). A task never puts either in argv: curl reads them from the
 # environment (linear_base/graphql.py).
 credentialTypes:
   linear/api-key:
     title: Linear API key
-    description: "A Linear personal API key, in LINEAR_API_KEY."
+    description: "A Linear personal API key, in LINEAR_API_KEY, and the GraphQL endpoint it is sent to, in LINEAR_API_URL."
     materialize:
-      env: [LINEAR_API_KEY]
+      env: [LINEAR_API_KEY, LINEAR_API_URL]
+      nonSecret: [LINEAR_API_URL]
 
 # --- how a credential reference becomes that type (D67) -----------------------
 # OAuth is not in 0.1.0: Linear's flow is the authorization-code grant, which needs a platform
@@ -19,11 +21,17 @@ credentialTypes:
 authMethods:
   api-key:
     title: Personal API key
-    description: "A personal API key from a Kubernetes Secret or the RunWhen store; the reference already is the credential type."
+    description: "A personal API key from a Kubernetes Secret or the RunWhen store (the key apiKey, or the reference's only key), sent to Linear's GraphQL endpoint or the one apiUrl names."
     produces: linear/api-key
     accepts: [k8s-secret, runwhen-store]
-    native: passthrough
+    script: auth/api_key.py     # a script, not a native passthrough, so the apiUrl input reaches tasks (as LINEAR_API_URL)
     inputs:
+      apiUrl:
+        type: string
+        required: false
+        default: https://api.linear.app/graphql
+        pattern: '^https://[^/?#@\s]+(/[^?#\s]*)?$'
+        description: Linear's GraphQL endpoint, https://api.linear.app/graphql unless a proxy or a test system answers for Linear. https only, with no user name, password, query or fragment; a URL with no path gets /graphql.
       eventIdentity:
         type: object
         required: false

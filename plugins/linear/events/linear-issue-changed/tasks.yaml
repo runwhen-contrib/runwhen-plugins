@@ -6,7 +6,7 @@ settings:
 tasks:
   - name: poll-issues
     title: Poll issues changed since a cursor
-    description: Lists the issues created or changed after the cursor (an updatedAt timestamp), oldest first, as trigger envelopes (subject, kind, self, version, match, payload) and returns the next cursor (output nextCursor). With no cursor it reads nothing and returns the current time as the cursor, so a new trigger starts from now. Read-only.
+    description: Lists the issues created or changed after the cursor (an updatedAt timestamp), oldest first, as trigger envelopes (subject, kind, self, version, match, payload) and returns the next cursor (output nextCursor). With no cursor it reads nothing and returns the current time as the cursor, so a new trigger starts from now. One more query reads the newest comments of up to 50 closed issues for their events' resolution. Read-only.
     script: scripts/poll_issues.py
     tags: [issue]
     readOnly: true
@@ -20,7 +20,7 @@ tasks:
       nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor to pass to the next run: the newest updatedAt emitted (when maxPages cut the run, the issues sharing the newest updatedAt read are held back to the next run)" }
   - name: get-issue-event
     title: Get an issue as an event
-    description: Re-fetches the issue named by an authenticated linear.issue occurrence reference, verifies its organization and source revision, and returns zero or one event. Issue removal emits deleted without fetching the removed issue. Comment events use the signed actor and comment revision. Comment creation carries its text and author; edits return no event. Polling also reads comments independently of issue updatedAt. Configure Issues and Comments webhooks for hard deletes. Read-only.
+    description: Re-fetches the issue named by an authenticated linear.issue occurrence reference, verifies its organization and source revision, and returns zero or one event. Issue removal emits deleted without fetching the removed issue. Comment events use the signed actor and comment revision. Comment creation carries its text and author; edits return no event. Polling also reads comments independently of issue updatedAt. Configure Issues and Comments webhooks for hard deletes. A closed issue's event carries resolution, read with one more query. Read-only.
     script: scripts/get_issue_event.py
     tags: [issue]
     readOnly: true

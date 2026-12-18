@@ -11,7 +11,10 @@ calls:
   - '30'
   - -X
   - POST
-  - https://api.linear.app/graphql
+  - --variable
+  - '%LINEAR_API_URL=https://api.linear.app/graphql'
+  - --expand-url
+  - '{{LINEAR_API_URL:trim}}'
   - -H
   - 'Content-Type: application/json'
   - --variable
@@ -70,7 +73,10 @@ calls:
   - '30'
   - -X
   - POST
-  - https://api.linear.app/graphql
+  - --variable
+  - '%LINEAR_API_URL=https://api.linear.app/graphql'
+  - --expand-url
+  - '{{LINEAR_API_URL:trim}}'
   - -H
   - 'Content-Type: application/json'
   - --variable
@@ -90,6 +96,39 @@ calls:
   rc: 0
   stdout: "{\n \"data\": {\n  \"viewer\": {\n   \"id\": \"u-me\",\n   \"organization\": {\n    \"id\"\
     : \"org-1\"\n   }\n  },\n  \"comments\": {\n   \"nodes\": [],\n   \"pageInfo\": {}\n  }\n }\n}\n200"
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%LINEAR_API_URL=https://api.linear.app/graphql'
+  - --expand-url
+  - '{{LINEAR_API_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%LINEAR_API_KEY'
+  - --expand-header
+  - 'Authorization: {{LINEAR_API_KEY:trim}}'
+  - --data
+  - '{"query":"query($ids: [ID!]) { issues(filter: {id: {in: $ids}}, first: 50, includeArchived: true)
+    { nodes { id comments(first: 10, orderBy: createdAt) { nodes { body createdAt user { id } } } } }
+    }","variables":{"ids":["i-099"]}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: "{\n \"data\": {\n  \"issues\": {\n   \"nodes\": [\n    {\n     \"id\": \"i-099\",\n     \"\
+    comments\": {\n      \"nodes\": [\n       {\n        \"body\": \"RunWhen: the keys were rotated; closing.\"\
+    ,\n        \"createdAt\": \"2026-11-30T11:55:00.000Z\",\n        \"user\": {\n         \"id\": \"\
+    u-me\"\n        }\n       },\n       {\n        \"body\": \"Rotated the signing keys in Vault and\
+    \ revoked the old pair.\",\n        \"createdAt\": \"2026-11-30T11:40:00.000Z\",\n        \"user\"\
+    : {\n         \"id\": \"u-ada\"\n        }\n       }\n      ]\n     }\n    }\n   ]\n  }\n }\n}\n200"
   stderr: ''
 expect:
   status: ok
@@ -206,6 +245,7 @@ expect:
           name: Ada
           email: ada@acme.test
         labels: *id003
+        resolution: "State: Done\nComment: Rotated the signing keys in Vault and revoked the old pair."
       actor:
         authority: org-1
         id: u-me

@@ -11,7 +11,10 @@ calls:
   - '30'
   - -X
   - POST
-  - https://api.linear.app/graphql
+  - --variable
+  - '%LINEAR_API_URL=https://api.linear.app/graphql'
+  - --expand-url
+  - '{{LINEAR_API_URL:trim}}'
   - -H
   - 'Content-Type: application/json'
   - --variable
@@ -40,6 +43,42 @@ calls:
     \n   },\n   \"history\": {\n    \"nodes\": [\n     {\n      \"createdAt\": \"2026-11-30T11:50:00.000Z\"\
     ,\n      \"actor\": {\n       \"id\": \"u-ada\"\n      }\n     }\n    ]\n   },\n   \"comments\": {\n\
     \    \"nodes\": []\n   }\n  }\n }\n}\n200"
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%LINEAR_API_URL=https://api.linear.app/graphql'
+  - --expand-url
+  - '{{LINEAR_API_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%LINEAR_API_KEY'
+  - --expand-header
+  - 'Authorization: {{LINEAR_API_KEY:trim}}'
+  - --data
+  - '{"query":"query($ids: [ID!]) { issues(filter: {id: {in: $ids}}, first: 50, includeArchived: true)
+    { nodes { id comments(first: 10, orderBy: createdAt) { nodes { body createdAt user { id } } } } }
+    }","variables":{"ids":["i-100"]}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: "{\n \"data\": {\n  \"issues\": {\n   \"nodes\": [\n    {\n     \"id\": \"i-100\",\n     \"\
+    comments\": {\n      \"nodes\": [\n       {\n        \"body\": \"Linked to PR #4812 (merged)\",\n\
+    \        \"createdAt\": \"2026-11-30T11:50:00.000Z\",\n        \"user\": null\n       },\n       {\n\
+    \        \"body\": \"Rolled back payment-gateway to 4.2.1; the 500s stopped at 11:46. Root cause:\
+    \ the new TLS pool leaked connections.\",\n        \"createdAt\": \"2026-11-30T11:48:00.000Z\",\n\
+    \        \"user\": {\n         \"id\": \"u-ada\"\n        }\n       },\n       {\n        \"body\"\
+    : \"Seeing 500s from payment-gateway since 11:02.\",\n        \"createdAt\": \"2026-11-30T11:10:00.000Z\"\
+    ,\n        \"user\": {\n         \"id\": \"u-bo\"\n        }\n       }\n      ]\n     }\n    }\n \
+    \  ]\n  }\n }\n}\n200"
   stderr: ''
 expect:
   status: ok
@@ -82,6 +121,7 @@ expect:
           name: Ada
           email: ada@acme.test
         labels: *id001
+        resolution: "State: Done\nComment: Rolled back payment-gateway to 4.2.1; the 500s stopped at 11:46. Root cause: the new TLS pool leaked connections."
       actor:
         authority: org-1
         id: u-ada

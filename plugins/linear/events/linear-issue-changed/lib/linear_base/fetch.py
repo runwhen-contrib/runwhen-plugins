@@ -9,10 +9,13 @@ from .issues import (
     COMMENTS_FIELDS,
     DETAIL_FIELDS,
     ISSUE_FIELDS,
+    RESOLUTION_ISSUES,
+    RESOLUTION_SCAN,
     envelope,
     issue_detail_from_node,
     issue_from_node,
     kind_of,
+    resolution,
 )
 
 PAGE_SIZE = 100
@@ -64,6 +67,15 @@ COMMENTS_QUERY = (
     + ISSUE_FIELDS
     + "} }"
     " pageInfo { hasPreviousPage startCursor } } }"
+)
+
+# The newest comments of the closed issues a run emits, for their `resolution`: one query.
+RESOLUTION_QUERY = (
+    "query($ids: [ID!]) { issues(filter: {id: {in: $ids}}, first: "
+    + str(RESOLUTION_ISSUES)
+    + ", includeArchived: true) { nodes { id comments(first: "
+    + str(RESOLUTION_SCAN)
+    + ", orderBy: createdAt) { nodes { body createdAt user { id } } } } } }"
 )
 
 TEAMS_QUERY = (
@@ -192,7 +204,32 @@ def poll_issues(ctx, cursor, max_pages):
                 break
             events.append(event)
         watermark = max(watermark, stamp)
-    return events, _stamp(watermark)
+    return _add_resolutions(ctx, events, viewer_id), _stamp(watermark)
+
+
+def _add_resolutions(ctx, events, viewer_id):
+    """Give every closed event its `resolution` (issues.resolution). One query reads the newest
+    comments of the first RESOLUTION_ISSUES closed issues; later ones carry the state name alone, as
+    every one does when that read fails. The failure is not reported with ctx.error: the platform
+    drops a poll or refetch whose status is not ok, and the events matter more than this."""
+    closed = [e for e in events if e.get("kind") == "closed"]
+    if not closed:
+        return events
+    ids = list(dict.fromkeys(e["payload"]["id"] for e in closed))[:RESOLUTION_ISSUES]
+    try:
+        data = query(ctx, RESOLUTION_QUERY, {"ids": ids})
+    except RwError:
+        data = {}
+    comments = {}
+    for node in ((data.get("issues") or {}).get("nodes")) or []:
+        if isinstance(node, dict) and node.get("id") in ids:
+            comments[node["id"]] = ((node.get("comments") or {}).get("nodes")) or []
+    for event in closed:
+        payload = event["payload"]
+        payload["resolution"] = resolution(
+            payload.get("state"), comments.get(payload["id"]), viewer_id
+        )
+    return events
 
 
 def _edited(comment):
@@ -355,9 +392,11 @@ def get_issue_event(ctx, ref):
         return []
     issue = issue_from_node(node)
     kind = kind_of(issue)
-    return [
-        envelope(issue, occurrence["actor"], viewer_id, kind, occurrence["version"], organization)
-    ]
+    return _add_resolutions(
+        ctx,
+        [envelope(issue, occurrence["actor"], viewer_id, kind, occurrence["version"], organization)],
+        viewer_id,
+    )
 
 
 def list_teams(ctx, max_pages):

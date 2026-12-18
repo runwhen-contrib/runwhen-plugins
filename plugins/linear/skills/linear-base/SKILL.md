@@ -27,8 +27,9 @@ not yet) delivering.
 `update-comment` rewrites one (so a status comment stays one comment), `set-issue-state` moves an
 issue to a named workflow state. Never close an issue without evidence the problem is gone.
 
-Every task talks to `https://api.linear.app/graphql` with the connection's API key, which reaches
-curl through the environment and never appears in a command line. The key needs Write access for
+Every task talks to the connection's GraphQL endpoint (`https://api.linear.app/graphql` unless its
+`apiUrl` input names another) with its API key, which reaches curl through the environment and
+never appears in a command line. The key needs Write access for
 the three writes.
 
 ## What each task tells you
