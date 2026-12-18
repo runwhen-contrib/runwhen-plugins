@@ -1,0 +1,38 @@
+# Hand-written from Splunk's REST API reference (https://help.splunk.com/en/splunk-enterprise/leverage-rest-apis/rest-api-reference/10.6); no live system was used.
+# splunkd answers 401 with `call not properly authenticated` for an expired, disabled or wrong token, so the
+# check fails with permission_denied rather than reporting rules denied.
+resource: splunk/connections/acme-prod
+inputs:
+  rules:
+  - capability: search
+  - capability: get_metadata
+now: '2026-12-17T21:40:12.651Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/authentication/current-context?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"messages":[{"type":"WARN","text":"call not properly authenticated"}]}
+
+    401'
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - permission_denied

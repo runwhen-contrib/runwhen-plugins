@@ -1,0 +1,64 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (Arvenna card processing, system
+# splunk: Splunk Enterprise 9.3.1), scenario hsm-west-link-down. `rwtask test` replays this file.
+# The issuer hosts' HSMPOOL_W errors.
+resource: splunk/connections/sut-214
+inputs:
+  query: index=cards_auth_prod "HSMPOOL_W" | stats count by host log_level
+  earliest: -30m
+now: '2026-12-17T21:43:23.266Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '120'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=search index=cards_auth_prod "HSMPOOL_W" | stats count by host log_level
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=-30m
+  - --data-urlencode
+  - latest_time=now
+  - --data-urlencode
+  - count=101
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"host"},{"name":"log_level"},{"name":"count"}],"results":[{"host":"wsx1lissap01","log_level":"ERROR","count":"241"},{"host":"wsx1lissap01","log_level":"WARN","count":"18"},{"host":"wsx1lissap02","log_level":"ERROR","count":"227"},{"host":"wsx1lissap02","log_level":"WARN","count":"16"}],"highlighted":{}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    results:
+      query: search index=cards_auth_prod "HSMPOOL_W" | stats count by host log_level
+      earliest: -30m
+      latest: now
+      fields:
+      - host
+      - log_level
+      - count
+      results:
+        $contains:
+        - host: wsx1lissap01
+          log_level: ERROR
+          count: '241'
+      count: 4
+      truncated: false
+      omitted: 0
+      messages: []

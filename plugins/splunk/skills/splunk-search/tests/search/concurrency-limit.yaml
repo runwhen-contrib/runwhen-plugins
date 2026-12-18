@@ -1,0 +1,46 @@
+# Hand-written from Splunk's REST API reference (https://help.splunk.com/en/splunk-enterprise/leverage-rest-apis/rest-api-reference/10.6); no live system was used.
+# The search head has reached its concurrent-search limit for the role: HTTP 503, reported as rate_limited.
+resource: splunk/connections/acme-prod
+inputs:
+  query: index=web error
+  earliest: -15m
+now: '2026-12-17T21:40:12.651Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '120'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=search index=web error
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=-15m
+  - --data-urlencode
+  - latest_time=now
+  - --data-urlencode
+  - count=101
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"messages":[{"type":"FATAL","text":"The maximum number of concurrent historical searches for this user based on their role quota has been reached. concurrency_limit=3"}]}
+
+    503'
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - rate_limited

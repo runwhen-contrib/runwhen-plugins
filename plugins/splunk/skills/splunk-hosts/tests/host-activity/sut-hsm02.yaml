@@ -1,0 +1,99 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (Arvenna card processing, system
+# splunk: Splunk Enterprise 9.3.1), scenario healthy. `rwtask test` replays this file.
+resource: splunk/connections/sut-214
+inputs:
+  host: wsx1hsm02
+  since: -6h
+now: '2026-12-17T21:41:16.206Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '120'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=| tstats count max(_time) as lastTime min(_time) as firstTime where index=* host=wsx1hsm02 by index sourcetype
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=-6h
+  - --data-urlencode
+  - latest_time=now
+  - --data-urlencode
+  - count=0
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"index"},{"name":"sourcetype"},{"name":"count"},{"name":"lastTime"},{"name":"firstTime"}],"results":[{"index":"hsm_prod","sourcetype":"thales:payshield","count":"156","lastTime":"1797543659","firstTime":"1797522180"}],"highlighted":{}}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '120'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=| tstats count where index=* host=wsx1hsm02 by _time span=1h
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=-6h
+  - --data-urlencode
+  - latest_time=now
+  - --data-urlencode
+  - count=0
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"_time"},{"name":"count"}],"results":[{"_time":"2026-12-17T15:00:00.000+00:00","count":"8"},{"_time":"2026-12-17T16:00:00.000+00:00","count":"26"},{"_time":"2026-12-17T17:00:00.000+00:00","count":"26"},{"_time":"2026-12-17T18:00:00.000+00:00","count":"26"},{"_time":"2026-12-17T19:00:00.000+00:00","count":"26"},{"_time":"2026-12-17T20:00:00.000+00:00","count":"26"},{"_time":"2026-12-17T21:00:00.000+00:00","count":"18"}],"highlighted":{}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    activity:
+      host: wsx1hsm02
+      since: -6h
+      span: 1h
+      lastEvent: '2026-12-17T21:40:59.000Z'
+      quietSeconds: 17
+      sources:
+        $contains:
+        - sourcetype: thales:payshield
+          count: 156
+          firstEvent: '2026-12-17T15:43:00.000Z'
+          lastEvent: '2026-12-17T21:40:59.000Z'
+          quietSeconds: 17
+          index: hsm_prod
+      timeline:
+        $contains:
+        - time: '2026-12-17T15:00:00.000Z'
+          count: 8
+      messages: []

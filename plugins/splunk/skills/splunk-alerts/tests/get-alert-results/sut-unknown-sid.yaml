@@ -1,0 +1,35 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (Arvenna card processing, system
+# splunk: Splunk Enterprise 9.3.1), scenario healthy. `rwtask test` replays this file.
+resource: splunk/connections/sut-214
+inputs:
+  sid: scheduler__svc_splunk_alerts__search__RMD5e1d97f7050611f1b_at_1797530400_99
+now: '2026-12-17T21:42:32.473Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '60'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs/scheduler__svc_splunk_alerts__search__RMD5e1d97f7050611f1b_at_1797530400_99/results?count=101&output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"messages":[{"type":"ERROR","text":"Unknown sid."}]}
+
+    404'
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found

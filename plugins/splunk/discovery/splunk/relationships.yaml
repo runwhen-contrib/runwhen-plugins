@@ -1,0 +1,24 @@
+# Edges the data states, matched to the target by index name (the index resource's name). Nothing is inferred
+# beyond reading index=... out of a saved search's SPL; macros and eventtypes can hide an index, hence 0.9.
+edgeTypes:
+  searches: { title: Searches }
+  sends_to: { title: Sends events to }
+rules:
+  - id: splunk.saved-search-searches-index
+    description: The saved search's SPL names the index (index=..., index IN (...), wildcards expanded)
+    edgeType: searches
+    from: { types: [saved-search] }
+    to: { types: [index] }
+    strategy: reference
+    params: { values: "indexes", scope: sameRoot }
+    direction: forward
+    confidence: 0.9
+  - id: splunk.host-sends-to-index
+    description: The host's events are in the index (| tstats by host, index over the discovery window)
+    edgeType: sends_to
+    from: { types: [host] }
+    to: { types: [index] }
+    strategy: reference
+    params: { values: "indexes", scope: sameRoot }
+    direction: forward
+    confidence: 1.0

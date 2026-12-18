@@ -1,0 +1,165 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (Arvenna card processing, system
+# splunk: Splunk Enterprise 9.3.1), scenario healthy. `rwtask test` replays this file.
+resource: splunk/connections/sut-214
+inputs:
+  alertsOnly: true
+  nameContains: emea_uk
+  limit: 3
+now: '2026-12-17T21:41:04.629Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/servicesNS/-/-/saved/searches?count=5000&output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"links":{"_reload":"/services/saved/searches/_reload"},"origin":"https://splunk-214.localhost:8014/services/saved/searches","updated":"2026-12-17T21:41:05+00:00","generator":{"build":"0b8d769cb912","version":"9.3.1"},"entry":[{"name":"EMEA_UK_ISS_Auths_9xx_5min","id":"https://splunk-214.localhost:8014/services/saved/searches/EMEA_UK_ISS_Auths_9xx_5min","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/EMEA_UK_ISS_Auths_9xx_5min","list":"/services/saved/searches/EMEA_UK_ISS_Auths_9xx_5min"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=cards_auth_prod
+    sourcetype=emea_prd_iss_auths_tux_logs (resp_code=91 OR resp_code=96) | stats count by dest | where count > 20","description":"More
+    than 20 authorisations answered 91 or 96 for one client in 5 minutes","cron_schedule":"*/5 * * * *","is_scheduled":true,"disabled":false,"actions":"email,webhook","alert.severity":"4","alert_type":"number
+    of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"1800s","dispatch.earliest_time":"-5m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"cards-l2@arvenna.example"}},{"name":"EMEA_UK_ISS_Authorizations (>1.5s over 5mins)","id":"https://splunk-214.localhost:8014/services/saved/searches/EMEA_UK_ISS_Authorizations
+    (>1.5s over 5mins)","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/EMEA_UK_ISS_Authorizations
+    (>1.5s over 5mins)","list":"/services/saved/searches/EMEA_UK_ISS_Authorizations (>1.5s over 5mins)"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=cards_auth_prod
+    sourcetype=emea_prd_iss_auths_tux_logs | stats avg(latency_s) as avg_latency count by dest | where avg_latency > 1.5 AND
+    count > 50","description":"Average issuer response time above 1.5 s over 5 minutes for a client with more than 50 authorisations","cron_schedule":"*/5
+    * * * *","is_scheduled":true,"disabled":false,"actions":"email,webhook","alert.severity":"4","alert_type":"number of events","alert_comparator":"greater
+    than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"1800s","dispatch.earliest_time":"-5m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"cards-l2@arvenna.example"}},{"name":"EMEA_UK_ISS_NoAuths_10min","id":"https://splunk-214.localhost:8014/services/saved/searches/EMEA_UK_ISS_NoAuths_10min","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/EMEA_UK_ISS_NoAuths_10min","list":"/services/saved/searches/EMEA_UK_ISS_NoAuths_10min"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=cards_auth_prod
+    sourcetype=emea_prd_iss_auths_tux_logs | stats count(eval(resp_code=\"00\")) as approved count as auths by dest | where
+    approved < 15","description":"Fewer than 15 approved authorisations for a client in the last 10 minutes","cron_schedule":"*/5
+    * * * *","is_scheduled":true,"disabled":false,"actions":"email","alert.severity":"3","alert_type":"number of events","alert_comparator":"greater
+    than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"3600s","dispatch.earliest_time":"-10m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"cards-l2@arvenna.example"}},{"name":"EMEA_UK_ISS_SponsorNotOnline","id":"https://splunk-214.localhost:8014/services/saved/searches/EMEA_UK_ISS_SponsorNotOnline","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/EMEA_UK_ISS_SponsorNotOnline","list":"/services/saved/searches/EMEA_UK_ISS_SponsorNotOnline"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=cards_auth_prod
+    sourcetype=emea_prd_iss_ulog \"sponsor monitor\" | rex \"(?<online>\\d+) of (?<total>\\d+) sponsors online\" | where online
+    < total","description":"The sponsor monitor reports a sponsor offline","cron_schedule":"*/5 * * * *","is_scheduled":true,"disabled":false,"actions":"email,webhook","alert.severity":"5","alert_type":"number
+    of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"900s","dispatch.earliest_time":"-5m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"cards-l2@arvenna.example"}},{"name":"EMEA_UK_SCH_High count of Stand-in on VISA","id":"https://splunk-214.localhost:8014/services/saved/searches/EMEA_UK_SCH_High
+    count of Stand-in on VISA","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/EMEA_UK_SCH_High
+    count of Stand-in on VISA","list":"/services/saved/searches/EMEA_UK_SCH_High count of Stand-in on VISA"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=cards_switch_prod
+    link=VISA-BASEI component=StandIn | stats count | where count > 25","description":"More than 25 Visa stand-in (STIP) advices
+    in 5 minutes","cron_schedule":"*/5 * * * *","is_scheduled":true,"disabled":false,"actions":"email,webhook","alert.severity":"4","alert_type":"number
+    of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"1800s","dispatch.earliest_time":"-5m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"cards-l2@arvenna.example"}},{"name":"EMEA_UK_SCH_High count of Stand-in on MASTERCARD","id":"https://splunk-214.localhost:8014/services/saved/searches/EMEA_UK_SCH_High
+    count of Stand-in on MASTERCARD","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/EMEA_UK_SCH_High
+    count of Stand-in on MASTERCARD","list":"/services/saved/searches/EMEA_UK_SCH_High count of Stand-in on MASTERCARD"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=cards_switch_prod
+    link=MC-BANKNET component=StandIn | stats count | where count > 25","description":"More than 25 Mastercard stand-in (STIP)
+    advices in 5 minutes","cron_schedule":"*/5 * * * *","is_scheduled":true,"disabled":false,"actions":"email,webhook","alert.severity":"4","alert_type":"number
+    of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"1800s","dispatch.earliest_time":"-5m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"cards-l2@arvenna.example"}},{"name":"PROD - ISS - Auth decline percentage alert - Clients
+    ALL","id":"https://splunk-214.localhost:8014/services/saved/searches/PROD - ISS - Auth decline percentage alert - Clients
+    ALL","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/PROD - ISS - Auth decline percentage
+    alert - Clients ALL","list":"/services/saved/searches/PROD - ISS - Auth decline percentage alert - Clients ALL"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=cards_auth_prod
+    sourcetype=emea_prd_iss_auths_tux_logs | eval bad=if(resp_code!=\"00\",1,0) | stats count sum(bad) as bad by dest | eval
+    pct=round(100*bad/count,1), hour=tonumber(strftime(now(),\"%H\")) | where count > 500 AND ((hour>=8 AND hour<21 AND pct
+    > 15) OR pct > 25)","description":"Declined or timed out above 15% (08:00-21:00) or 25% (overnight) for a client with
+    more than 500 authorisations in 5 minutes","cron_schedule":"*/5 * * * *","is_scheduled":true,"disabled":false,"actions":"email","alert.severity":"3","alert_type":"number
+    of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"3600s","dispatch.earliest_time":"-5m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"cards-l2@arvenna.example"}},{"name":"[EMEA][CARD][ISS][PROD] HSM FAILURE | API Failure_DAY","id":"https://splunk-214.localhost:8014/services/saved/searches/[EMEA][CARD][ISS][PROD]
+    HSM FAILURE | API Failure_DAY","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/[EMEA][CARD][ISS][PROD]
+    HSM FAILURE | API Failure_DAY","list":"/services/saved/searches/[EMEA][CARD][ISS][PROD] HSM FAILURE | API Failure_DAY"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=cards_auth_prod
+    sourcetype=emea_prd_iss_ulog (\"ISS_CAT:3105\" OR \"ISS_CAT:3107\") | stats count by host | where count > 10","description":"Issuer
+    hosts failing HSM commands","cron_schedule":"*/5 * * * *","is_scheduled":true,"disabled":false,"actions":"email,webhook","alert.severity":"5","alert_type":"number
+    of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"1800s","dispatch.earliest_time":"-5m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"cards-l2@arvenna.example"}},{"name":"HSM_PROD_Health_Warning","id":"https://splunk-214.localhost:8014/services/saved/searches/HSM_PROD_Health_Warning","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/HSM_PROD_Health_Warning","list":"/services/saved/searches/HSM_PROD_Health_Warning"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=hsm_prod
+    sourcetype=thales:payshield (WARNING OR ERROR) | stats count latest(_raw) as last by host","description":"payShield health
+    warnings","cron_schedule":"*/5 * * * *","is_scheduled":true,"disabled":false,"actions":"email","alert.severity":"2","alert_type":"number
+    of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"21600s","dispatch.earliest_time":"-60m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"cards-l2@arvenna.example"}},{"name":"EMEA_UK_TKN_500_httpstatus","id":"https://splunk-214.localhost:8014/services/saved/searches/EMEA_UK_TKN_500_httpstatus","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/EMEA_UK_TKN_500_httpstatus","list":"/services/saved/searches/EMEA_UK_TKN_500_httpstatus"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=cards_ws_prod
+    sourcetype=prd_tkn_usage_logs status=500 | stats count by uri | where count > 15","description":"Token API answering HTTP
+    500","cron_schedule":"*/5 * * * *","is_scheduled":true,"disabled":false,"actions":"email,webhook","alert.severity":"4","alert_type":"number
+    of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"1800s","dispatch.earliest_time":"-5m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"cards-l2@arvenna.example"}},{"name":"EMEA_UK_CARDAPI_NoTraffic_15min","id":"https://splunk-214.localhost:8014/services/saved/searches/EMEA_UK_CARDAPI_NoTraffic_15min","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/EMEA_UK_CARDAPI_NoTraffic_15min","list":"/services/saved/searches/EMEA_UK_CARDAPI_NoTraffic_15min"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=cards_ws_prod
+    sourcetype=prd_tkn_usage_logs | eval recent=if(_time >= relative_time(now(), \"-15m\"), 1, 0) | stats sum(recent) as requests
+    count as before by client | where requests = 0","description":"A client integration that called the card API in the last
+    4 hours sent nothing for 15 minutes","cron_schedule":"*/5 * * * *","is_scheduled":true,"disabled":false,"actions":"email","alert.severity":"3","alert_type":"number
+    of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"3600s","dispatch.earliest_time":"-4h","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"cards-l2@arvenna.example"}},{"name":"PHB_PROD_DeadLetterQ-Critical","id":"https://splunk-214.localhost:8014/services/saved/searches/PHB_PROD_DeadLetterQ-Critical","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/PHB_PROD_DeadLetterQ-Critical","list":"/services/saved/searches/PHB_PROD_DeadLetterQ-Critical"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=mqprod
+    sourcetype=mq:qstatus queue=PHB.DLQ | stats latest(curdepth) as depth | where depth > 50","description":"Payments hub
+    dead-letter queue above 50 messages","cron_schedule":"*/5 * * * *","is_scheduled":true,"disabled":false,"actions":"email,webhook","alert.severity":"5","alert_type":"number
+    of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"1800s","dispatch.earliest_time":"-5m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"payments-l2@arvenna.example"}},{"name":"PHB_PROD_AMQ Queues Growing Indefinitely","id":"https://splunk-214.localhost:8014/services/saved/searches/PHB_PROD_AMQ
+    Queues Growing Indefinitely","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/PHB_PROD_AMQ
+    Queues Growing Indefinitely","list":"/services/saved/searches/PHB_PROD_AMQ Queues Growing Indefinitely"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=mqprod
+    sourcetype=mq:qstatus | stats earliest(curdepth) as start latest(curdepth) as current by queue | where current > start
+    + 200","description":"A QMPHBW1 queue grew by more than 200 messages in 15 minutes","cron_schedule":"*/5 * * * *","is_scheduled":true,"disabled":false,"actions":"email","alert.severity":"3","alert_type":"number
+    of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"3600s","dispatch.earliest_time":"-15m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"payments-l2@arvenna.example"}},{"name":"PAAS - PROD - SEPA - Check inbound tech failures
+    every hour - Raise a P2 and callout PHB support","id":"https://splunk-214.localhost:8014/services/saved/searches/PAAS
+    - PROD - SEPA - Check inbound tech failures every hour - Raise a P2 and callout PHB support","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/PAAS
+    - PROD - SEPA - Check inbound tech failures every hour - Raise a P2 and callout PHB support","list":"/services/saved/searches/PAAS
+    - PROD - SEPA - Check inbound tech failures every hour - Raise a P2 and callout PHB support"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=payhub_prod
+    sourcetype=prd_phb_was_logs (PHB0417W OR PHB0501E) | stats count | where count > 0","description":"Payments that failed
+    for technical reasons in the last hour","cron_schedule":"5 * * * *","is_scheduled":true,"disabled":false,"actions":"email,webhook","alert.severity":"4","alert_type":"number
+    of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":false,"alert.suppress.period":"","dispatch.earliest_time":"-60m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    22:05:00 UTC","action.email.to":"payments-l2@arvenna.example"}},{"name":"CTM_PROD_Job execution has Failed","id":"https://splunk-214.localhost:8014/services/saved/searches/CTM_PROD_Job
+    execution has Failed","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/CTM_PROD_Job
+    execution has Failed","list":"/services/saved/searches/CTM_PROD_Job execution has Failed"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=controlm_prod
+    sourcetype=controlm:server STATUS=\"Ended NOT OK\" | table _time JOBNAME NODEID MSG","description":"A Control-M job ended
+    NOT OK","cron_schedule":"*/5 * * * *","is_scheduled":true,"disabled":false,"actions":"email,webhook","alert.severity":"4","alert_type":"number
+    of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"1800s","dispatch.earliest_time":"-5m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"platform-ops@arvenna.example"}},{"name":"MFT_PROD_Unprocessed files on wsx1lmftap01 >
+    30 min","id":"https://splunk-214.localhost:8014/services/saved/searches/MFT_PROD_Unprocessed files on wsx1lmftap01 > 30
+    min","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/MFT_PROD_Unprocessed files on
+    wsx1lmftap01 > 30 min","list":"/services/saved/searches/MFT_PROD_Unprocessed files on wsx1lmftap01 > 30 min"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=mft_prod
+    sourcetype=mft:transfer pending_files>0 | stats latest(pending_files) as files latest(pending_oldest_s) as oldest | where
+    oldest > 1800","description":"Outbound files waiting on the MFT gateway for more than 30 minutes","cron_schedule":"*/5
+    * * * *","is_scheduled":true,"disabled":false,"actions":"email,webhook","alert.severity":"4","alert_type":"number of events","alert_comparator":"greater
+    than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"3600s","dispatch.earliest_time":"-5m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"platform-ops@arvenna.example"}},{"name":"ZOS_PROD UK CICS high CPU","id":"https://splunk-214.localhost:8014/services/saved/searches/ZOS_PROD
+    UK CICS high CPU","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/ZOS_PROD UK CICS
+    high CPU","list":"/services/saved/searches/ZOS_PROD UK CICS high CPU"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=zos_prod
+    sourcetype=syncsort:smf110 CPU_PCT=* | stats avg(cpu_pct) as cpu by applid | where cpu > 80","description":"A CICS region
+    above 80% CPU over 5 minutes","cron_schedule":"*/5 * * * *","is_scheduled":true,"disabled":false,"actions":"email,webhook","alert.severity":"4","alert_type":"number
+    of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"1800s","dispatch.earliest_time":"-5m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"platform-ops@arvenna.example"}},{"name":"ZOS_PROD Critical background task CICS abends","id":"https://splunk-214.localhost:8014/services/saved/searches/ZOS_PROD
+    Critical background task CICS abends","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/ZOS_PROD
+    Critical background task CICS abends","list":"/services/saved/searches/ZOS_PROD Critical background task CICS abends"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=zos_prod
+    sourcetype=syncsort:syslog DFHAC2206 | stats count by tran | where count > 5","description":"More than 5 CICS abends of
+    one transaction in 5 minutes","cron_schedule":"*/5 * * * *","is_scheduled":true,"disabled":false,"actions":"email,webhook","alert.severity":"4","alert_type":"number
+    of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"1800s","dispatch.earliest_time":"-5m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"platform-ops@arvenna.example"}},{"name":"OS_PROD_FS_JBossLogs_90pct","id":"https://splunk-214.localhost:8014/services/saved/searches/OS_PROD_FS_JBossLogs_90pct","updated":"2026-12-17T21:41:05+00:00","links":{"alternate":"/services/saved/searches/OS_PROD_FS_JBossLogs_90pct","list":"/services/saved/searches/OS_PROD_FS_JBossLogs_90pct"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=os_linux
+    sourcetype=linux:df MountedOn=/opt/jboss/log UsePct>90 | stats latest(UsePct) by host","description":"JBoss log filesystem
+    above 90%","cron_schedule":"*/5 * * * *","is_scheduled":true,"disabled":false,"actions":"email","alert.severity":"2","alert_type":"number
+    of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"14400s","dispatch.earliest_time":"-5m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-17
+    21:45:00 UTC","action.email.to":"platform-ops@arvenna.example"}}],"paging":{"total":19,"perPage":5000,"offset":0},"messages":[]}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    savedSearches:
+      total: 8
+      omitted: 5
+      read: 19
+      complete: true
+      items:
+        $contains:
+        - name: EMEA_UK_CARDAPI_NoTraffic_15min
+          app: search
+          owner: nobody
+          sharing: app
+          description: A client integration that called the card API in the last 4 hours sent nothing for 15 minutes
+          search: index=cards_ws_prod sourcetype=prd_tkn_usage_logs | eval recent=if(_time >= relative_time(now(), "-15m"),
+            1, 0) | stats sum(recent) as requests count as before by client | where requests = 0
+          earliest: -4h
+          latest: now
+          scheduled: true
+          cronSchedule: '*/5 * * * *'
+          nextScheduledTime: 2026-12-17 21:45:00 UTC
+          disabled: false

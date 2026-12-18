@@ -1,0 +1,61 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (Arvenna card processing, system
+# splunk: Splunk Enterprise 9.3.1), scenario healthy. `rwtask test` replays this file.
+resource: splunk/connections/sut-214
+inputs:
+  since: -24h
+  limit: 10
+now: '2026-12-17T21:41:14.694Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '120'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=| metadata type=hosts index=*
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=-24h
+  - --data-urlencode
+  - latest_time=now
+  - --data-urlencode
+  - count=0
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"firstTime"},{"name":"lastTime"},{"name":"recentTime"},{"name":"totalCount"},{"name":"type"},{"name":"host"}],"results":[{"firstTime":"1797457281","lastTime":"1797543665","recentTime":"1797543666","totalCount":"14400","type":"hosts","host":"MVSA"},{"firstTime":"1797457761","lastTime":"1797543451","recentTime":"1797543452","totalCount":"173","type":"hosts","host":"ese1f5ltm01"},{"firstTime":"1797457357","lastTime":"1797543520","recentTime":"1797543521","totalCount":"576","type":"hosts","host":"ese1hsm01"},{"firstTime":"1797457484","lastTime":"1797543610","recentTime":"1797543611","totalCount":"576","type":"hosts","host":"ese1hsm02"},{"firstTime":"1797457278","lastTime":"1797543670","recentTime":"1797543671","totalCount":"89136","type":"hosts","host":"ese1lissap01"},{"firstTime":"1797457277","lastTime":"1797543675","recentTime":"1797543676","totalCount":"89136","type":"hosts","host":"ese1lissap02"},{"firstTime":"1797457287","lastTime":"1797543565","recentTime":"1797543566","totalCount":"1296","type":"hosts","host":"ese1lissdb01"},{"firstTime":"1797457289","lastTime":"1797543664","recentTime":"1797543665","totalCount":"5126","type":"hosts","host":"ese1lschap01"},{"firstTime":"1797457282","lastTime":"1797543673","recentTime":"1797543674","totalCount":"50904","type":"hosts","host":"ese1ltknap01"},{"firstTime":"1797457279","lastTime":"1797543665","recentTime":"1797543666","totalCount":"50904","type":"hosts","host":"ese1ltknap02"},{"firstTime":"1797457577","lastTime":"1797543649","recentTime":"1797543650","totalCount":"175","type":"hosts","host":"wsx1f5ltm01"},{"firstTime":"1797457453","lastTime":"1797543610","recentTime":"1797543611","totalCount":"576","type":"hosts","host":"wsx1hsm01"},{"firstTime":"1797457435","lastTime":"1797543619","recentTime":"1797543620","totalCount":"624","type":"hosts","host":"wsx1hsm02"},{"firstTime":"1797457477","lastTime":"1797543606","recentTime":"1797543607","totalCount":"1231","type":"hosts","host":"wsx1lctmap01"},{"firstTime":"1797457275","lastTime":"1797543674","recentTime":"1797543675","totalCount":"265536","type":"hosts","host":"wsx1lissap01"},{"firstTime":"1797457275","lastTime":"1797543674","recentTime":"1797543675","totalCount":"265536","type":"hosts","host":"wsx1lissap02"},{"firstTime":"1797471005","lastTime":"1797472295","recentTime":"1797472296","totalCount":"4","type":"hosts","host":"wsx1lissbt01"},{"firstTime":"1797457277","lastTime":"1797543431","recentTime":"1797543432","totalCount":"1296","type":"hosts","host":"wsx1lissdb01"},{"firstTime":"1797457336","lastTime":"1797543593","recentTime":"1797543594","totalCount":"1080","type":"hosts","host":"wsx1lmftap01"},{"firstTime":"1797457275","lastTime":"1797543674","recentTime":"1797543675","totalCount":"72624","type":"hosts","host":"wsx1lphbap01"},{"firstTime":"1797457275","lastTime":"1797543665","recentTime":"1797543666","totalCount":"72000","type":"hosts","host":"wsx1lphbap02"},{"firstTime":"1797457280","lastTime":"1797543622","recentTime":"1797543623","totalCount":"9577","type":"hosts","host":"wsx1lphbmq01"},{"firstTime":"1797457277","lastTime":"1797543674","recentTime":"1797543675","totalCount":"39600","type":"hosts","host":"wsx1lportap01"},{"firstTime":"1797457281","lastTime":"1797543673","recentTime":"1797543674","totalCount":"39600","type":"hosts","host":"wsx1lportap02"},{"firstTime":"1797457280","lastTime":"1797543674","recentTime":"1797543675","totalCount":"57600","type":"hosts","host":"wsx1lsanap01"},{"firstTime":"1797457386","lastTime":"1797543486","recentTime":"1797543487","totalCount":"288","type":"hosts","host":"wsx1lsanap02"},{"firstTime":"1797457286","lastTime":"1797543669","recentTime":"1797543670","totalCount":"5126","type":"hosts","host":"wsx1lschap01"},{"firstTime":"1797457291","lastTime":"1797543671","recentTime":"1797543672","totalCount":"50904","type":"hosts","host":"wsx1ltknap01"},{"firstTime":"1797457288","lastTime":"1797543666","recentTime":"1797543667","totalCount":"50904","type":"hosts","host":"wsx1ltknap02"},{"firstTime":"1797457282","lastTime":"1797543669","recentTime":"1797543670","totalCount":"46080","type":"hosts","host":"wsx1pafw01"},{"firstTime":"1797457429","lastTime":"1797539990","recentTime":"1797539991","totalCount":"820","type":"hosts","host":"wsx1wrptap01"}],"highlighted":{}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    hosts:
+      index: '*'
+      since: -24h
+      query: '| metadata type=hosts index=*'
+      total: 31
+      omitted: 21
+      items:
+        $contains:
+        - host: wsx1lissbt01
+          eventCount: 4
+          firstEvent: '2026-12-17T01:30:05.000Z'
+          lastEvent: '2026-12-17T01:51:35.000Z'
+          lastIndexed: '2026-12-17T01:51:36.000Z'
+          quietSeconds: 71379
+      messages: []

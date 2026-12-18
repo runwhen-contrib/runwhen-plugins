@@ -1,0 +1,36 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --expand-url import the credential from the environment)
+defaults: { credentials: splunk/api, timeout: 180s }
+settings:
+  searchTimeout: { type: integer, default: 120, min: 10, max: 170, description: "Seconds the index-activity search may take" }
+tasks:
+  - name: list-indexes
+    title: List indexes
+    description: Lists Splunk's event and metrics indexes (GET /services/data/indexes?datatype=all) with event count, size in MB, earliest and latest event time, retention in days and whether each is disabled or internal. Read-only.
+    script: scripts/list_indexes.py
+    tags: [index]
+    readOnly: true
+    idempotent: true
+    inputs:
+      nameContains: { type: string, default: "", description: "Only indexes whose name contains this text" }
+      includeInternal: { type: boolean, default: false, description: "Also list Splunk's internal indexes (_internal, _audit, _introspection, ...)" }
+      limit: { type: integer, default: 200, description: "Most indexes to list, 1-1000" }
+    outputs:
+      indexes: { schema: ./schemas/indexes.v1.json, description: "total, omitted, complete and items" }
+  - name: index-activity
+    title: Show what feeds an index
+    description: Counts one index's events by host, sourcetype or source since a time with | tstats (count, first and last event), quietest first, optionally only those silent for at least quietFor. Shows which feed of an index stopped. Read-only.
+    script: scripts/index_activity.py
+    tags: [index, data-freshness]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { capability: search }
+    inputs:
+      index: { type: string, description: "The index name, e.g. payhub_prod (a wildcard such as cards_* also works)" }
+      by: { type: string, default: "host", description: "Group by host, sourcetype or source" }
+      since: { type: string, default: "-24h", description: "Start of the window: a Splunk time modifier such as -4h or -7d" }
+      quietFor: { type: string, default: "", description: "Only items with no event for at least this long, e.g. 15m or 2h; empty for all" }
+      limit: { type: integer, default: 200, description: "Most items to list, 1-5000" }
+    outputs:
+      activity: { schema: ./schemas/activity.v1.json, description: "index, by, since, the query sent, total, omitted, items (value, count, firstEvent, lastEvent, quietSeconds) and messages" }

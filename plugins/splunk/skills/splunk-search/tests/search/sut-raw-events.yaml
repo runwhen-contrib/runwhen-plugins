@@ -1,0 +1,85 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (Arvenna card processing, system
+# splunk: Splunk Enterprise 9.3.1), scenario healthy. `rwtask test` replays this file.
+resource: splunk/connections/sut-214
+inputs:
+  query: index=hsm_prod sourcetype=thales:payshield
+  earliest: -10m
+  maxResults: 3
+now: '2026-12-17T21:40:57.427Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '120'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=search index=hsm_prod sourcetype=thales:payshield
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=-10m
+  - --data-urlencode
+  - latest_time=now
+  - --data-urlencode
+  - count=4
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"_bkt"},{"name":"_cd"},{"name":"_indextime"},{"name":"_raw"},{"name":"_serial"},{"name":"_si"},{"name":"_sourcetype"},{"name":"_time"},{"name":"host"},{"name":"index"},{"name":"linecount"},{"name":"source"},{"name":"sourcetype"},{"name":"splunk_server"},{"name":"app"},{"name":"check"},{"name":"date_hour"},{"name":"date_mday"},{"name":"date_minute"},{"name":"date_month"},{"name":"date_second"},{"name":"date_wday"},{"name":"date_year"},{"name":"date_zone"},{"name":"host_commands"},{"name":"host_ports_up"},{"name":"log_level"},{"name":"site"}],"results":[{"site":"wsx1","check":"cmdstats","host_commands":"1565","_time":"2026-12-17T21:40:19.981+00:00","_raw":"Dec
+    17 21:40:19 wsx1hsm02 payShield10K[0]: Host commands last 300s: 1565 (EC 42%, CY 35%, M0 9%, other 11%)","host":"wsx1hsm02","index":"hsm_prod","source":"udp:514","sourcetype":"thales:payshield","app":"wsx1hsm02","log_level":"INFO","linecount":"1","date_hour":"21","date_minute":"40","date_second":"19","date_mday":"17","date_wday":"thursday","date_month":"december","date_year":"2026","date_zone":"0","_serial":"0","_bkt":"hsm_prod~0~788defe2","_cd":"0:0","_indextime":"1797543620","_si":["wsx1lsplsh01","hsm_prod"],"_sourcetype":"thales:payshield","splunk_server":"wsx1lsplsh01"},{"site":"ese1","check":"cmdstats","host_commands":"1658","_time":"2026-12-17T21:40:10.727+00:00","_raw":"Dec
+    17 21:40:10 ese1hsm02 payShield10K[0]: Host commands last 300s: 1658 (EC 43%, CY 35%, M0 11%, other 12%)","host":"ese1hsm02","index":"hsm_prod","source":"udp:514","sourcetype":"thales:payshield","app":"ese1hsm02","log_level":"INFO","linecount":"1","date_hour":"21","date_minute":"40","date_second":"10","date_mday":"17","date_wday":"thursday","date_month":"december","date_year":"2026","date_zone":"0","_serial":"1","_bkt":"hsm_prod~0~788defe2","_cd":"0:1","_indextime":"1797543611","_si":["wsx1lsplsh01","hsm_prod"],"_sourcetype":"thales:payshield","splunk_server":"wsx1lsplsh01"},{"site":"wsx1","check":"health","host_ports_up":"2","_time":"2026-12-17T21:40:10.280+00:00","_raw":"Dec
+    17 21:40:10 wsx1hsm01 payShield10K[0]: Health check: PSU OK, fans OK, tamper OK, host ports 2/2 up","host":"wsx1hsm01","index":"hsm_prod","source":"udp:514","sourcetype":"thales:payshield","app":"wsx1hsm01","log_level":"INFO","linecount":"1","date_hour":"21","date_minute":"40","date_second":"10","date_mday":"17","date_wday":"thursday","date_month":"december","date_year":"2026","date_zone":"0","_serial":"2","_bkt":"hsm_prod~0~788defe2","_cd":"0:2","_indextime":"1797543611","_si":["wsx1lsplsh01","hsm_prod"],"_sourcetype":"thales:payshield","splunk_server":"wsx1lsplsh01"},{"site":"ese1","check":"health","host_ports_up":"2","_time":"2026-12-17T21:39:44.629+00:00","_raw":"Dec
+    17 21:39:44 ese1hsm02 payShield10K[0]: Health check: PSU OK, fans OK, tamper OK, host ports 2/2 up","host":"ese1hsm02","index":"hsm_prod","source":"udp:514","sourcetype":"thales:payshield","app":"ese1hsm02","log_level":"INFO","linecount":"1","date_hour":"21","date_minute":"39","date_second":"44","date_mday":"17","date_wday":"thursday","date_month":"december","date_year":"2026","date_zone":"0","_serial":"3","_bkt":"hsm_prod~0~788defe2","_cd":"0:3","_indextime":"1797543585","_si":["wsx1lsplsh01","hsm_prod"],"_sourcetype":"thales:payshield","splunk_server":"wsx1lsplsh01"}],"highlighted":{}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    results:
+      query: search index=hsm_prod sourcetype=thales:payshield
+      earliest: -10m
+      latest: now
+      fields:
+      - _raw
+      - _time
+      - host
+      - index
+      - source
+      - sourcetype
+      - app
+      - check
+      - host_commands
+      - host_ports_up
+      - log_level
+      - site
+      results:
+        $contains:
+        - site: wsx1
+          check: cmdstats
+          host_commands: '1565'
+          _time: '2026-12-17T21:40:19.981+00:00'
+          _raw: 'Dec 17 21:40:19 wsx1hsm02 payShield10K[0]: Host commands last 300s: 1565 (EC 42%, CY 35%, M0 9%, other 11%)'
+          host: wsx1hsm02
+          index: hsm_prod
+          source: udp:514
+          sourcetype: thales:payshield
+          app: wsx1hsm02
+          log_level: INFO
+      count: 3
+      truncated: true
+      omitted: 0
+      messages: []

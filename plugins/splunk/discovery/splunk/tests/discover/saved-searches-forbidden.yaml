@@ -1,0 +1,101 @@
+# Hand-written from Splunk's REST API reference (https://help.splunk.com/en/splunk-enterprise/leverage-rest-apis/rest-api-reference/10.6); no live system was used.
+# The role may not list saved searches (HTTP 403): that partition is forbidden and nothing of it is swept, while
+# indexes and hosts sync complete. The SUT's only identity may list everything, so it can't answer 403.
+resource: splunk/connections/acme-prod
+now: '2026-12-17T21:40:12.651Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/data/indexes?count=5000&datatype=all&output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"entry":[{"name":"web","content":{"datatype":"event","totalEventCount":"1200","currentDBSizeMB":"3","maxTime":"2026-12-17T21:39:00+0000","minTime":"2026-12-01T00:00:00+0000","frozenTimePeriodInSecs":"2592000","disabled":false}}],"paging":{"total":1,"perPage":5000,"offset":0},"messages":[]}
+
+    200'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/servicesNS/-/-/saved/searches?count=5000&output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"messages":[{"type":"ERROR","text":"You (user=svc_runwhen) do not have permission to perform this operation (requires capability: list_saved_searches)."}]}
+
+    403'
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '120'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=| tstats count max(_time) as lastTime min(_time) as firstTime where index=* by host index
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=-7d
+  - --data-urlencode
+  - latest_time=now
+  - --data-urlencode
+  - count=0
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"fields":[{"name":"host"},{"name":"index"},{"name":"count"},{"name":"lastTime"},{"name":"firstTime"}],"results":[{"host":"web01","index":"web","count":"1200","lastTime":"1797543540","firstTime":"1797000000"}],"messages":[]}
+
+    200'
+  stderr: ''
+expect:
+  status: partial
+  errorCodes:
+  - permission_denied
+  outputs:
+    summary:
+      counts:
+        index: 1
+        saved-search: 0
+        host: 1
+      partitions:
+        complete: 2
+        forbidden: 1

@@ -1,0 +1,63 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (Arvenna card processing, system
+# splunk: Splunk Enterprise 9.3.1), scenario mq-channel-still-points-at-old-sanctions-host. `rwtask test` replays this file.
+# The one payhub_prod host silent for 10 minutes or more.
+resource: splunk/connections/sut-214
+inputs:
+  index: payhub_prod
+  since: -2h
+  quietFor: 10m
+now: '2026-12-17T21:44:00.178Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '120'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=| tstats count max(_time) as lastTime min(_time) as firstTime where index=payhub_prod by host
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=-2h
+  - --data-urlencode
+  - latest_time=now
+  - --data-urlencode
+  - count=0
+  - -w
+  - '
+
+    %{http_code}'
+  rc: 0
+  stdout: '{"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"host"},{"name":"count"},{"name":"lastTime"},{"name":"firstTime"}],"results":[{"host":"wsx1lphbap01","count":"3448","lastTime":"1797543839","firstTime":"1797536641"},{"host":"wsx1lphbap02","count":"3417","lastTime":"1797543839","firstTime":"1797536640"},{"host":"wsx1lsanap01","count":"1444","lastTime":"1797542039","firstTime":"1797536643"},{"host":"wsx1lsanap02","count":"24","lastTime":"1797543839","firstTime":"1797536880"}],"highlighted":{}}
+
+    200'
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    activity:
+      index: payhub_prod
+      by: host
+      since: -2h
+      query: '| tstats count max(_time) as lastTime min(_time) as firstTime where index=payhub_prod by host'
+      total: 1
+      omitted: 0
+      items:
+        $contains:
+        - host: wsx1lsanap01
+          count: 1444
+          firstEvent: '2026-12-17T19:44:03.000Z'
+          lastEvent: '2026-12-17T21:13:59.000Z'
+          quietSeconds: 1801
+      messages: []
