@@ -94,7 +94,7 @@ import importlib.metadata as md
 import inspect
 import json
 
-import boto3, dateutil, jmespath, kubernetes, re2, requests, runwhen_capability, yaml  # noqa: F401,E401
+import boto3, dateutil, jmespath, kubernetes, oracledb, pymysql, pytds, re2, requests, runwhen_capability, yaml  # noqa: F401,E401
 from runwhen_capability.contracts import validate
 from runwhen_capability.plugin import compile_entries, validate_entries
 from runwhen_capability.serve import resolve_concurrency  # noqa: F401  (0.6.0: parallel runs per pod)
@@ -133,12 +133,20 @@ want = {
     "python-dateutil": "2.9.0.post0",
     "kubernetes": "37.0.3",
     "boto3": "1.44.12",
+    "PyMySQL": "1.1.2",
+    "oracledb": "26.2.0",
+    "python-tds": "1.17.1",
+    "cryptography": "51.0.1",
 }
 for name, version in want.items():
     got = md.version(name)
     if got != version:
         raise SystemExit(f"{name}: expected {version}, found {got}")
     print(name, got)
+# python-oracledb must stay in thin mode: the image ships no Oracle Client libraries (thick mode).
+if not oracledb.is_thin_mode():
+    raise SystemExit("oracledb: expected thin mode")
+print("oracledb thin mode")
 PY
 
 # The conversation ABI must work in the runtime, independently of the compiler on papi.
