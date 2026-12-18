@@ -16,6 +16,13 @@ SOURCE = {"id": "test", "url": "https://example.com/plugins"}
 
 def dependency(version="1.0.0"):
     tree = make_plugin_tree("example-events", version, skills=())
+    tree["connectors/example-events/connector.yaml"] = FileEntry(b"""apiVersion: runwhen.com/connector/v1
+title: Example events
+subjects:
+  item:
+    title: Item
+    key: [id]
+""")
     tree["events/changed/event.yaml"] = FileEntry(b"""apiVersion: runwhen.com/event/v1
 connector: example-events
 name: item.changed
@@ -29,7 +36,9 @@ sources:
     ref: id
     task: get-item
 """)
-    tree["events/changed/schemas/item.json"] = FileEntry(b'{"type":"object"}')
+    tree["events/changed/schemas/item.json"] = FileEntry(
+        b'{"type":"object","properties":{"id":{"type":"string"}},"required":["id"]}'
+    )
     tree["events/changed/tasks.yaml"] = FileEntry(b"""apiVersion: runwhen.com/tasks/v1
 tasks:
   - name: get-item

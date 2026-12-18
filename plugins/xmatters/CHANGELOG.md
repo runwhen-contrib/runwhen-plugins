@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Declare the alert subject and its existing event identity field for the conversation v2 SDK. No permission changes.
+
 ## 0.2.1
 
 - Use connector/connection terminology in plugin content. No permission changes.

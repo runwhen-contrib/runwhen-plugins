@@ -9,8 +9,9 @@ permissions:
   contents: read
 
 env:
-  # Integration SDK: credential field references and file inputs. The large-input runtime regression uses the same transport as the image.
-  SDK_REF: e6b03bd29966e7213b3dc43129864ef7db5518e5
+  # Authoring SDK: credential field references (#70), file inputs (#71) and conversation v2 / subjects (#72).
+  # Re-pin to the merge commit or release after SDK #72 merges.
+  SDK_REF: ada85e2cf76620daf1844ad01776c046922b59e5
 
 jobs:
   changed:
@@ -82,8 +83,8 @@ jobs:
         run: |
           set -euo pipefail
           # Units: skills/<n> -> <n>; connectors/<n> -> connector-<n>; discovery/<n> -> discovery-<n>;
-          # events/<n> -> event-<n>; conversations/<n> -> conversation-<n>.
-          for unit in plugins/${{ matrix.plugin }}/{skills,connectors,discovery,events,conversations}/*/; do
+          # events/<n> -> event-<n>; conversations/<n> -> conversation-<n>; notifications/<n> -> notification-<n>.
+          for unit in plugins/${{ matrix.plugin }}/{skills,connectors,discovery,events,conversations,notifications}/*/; do
             [ -f "$unit/tasks.yaml" ] || continue  # a connector with no tasks (plugin-tools git) has nothing to replay
             name="$(basename "$unit")"
             case "$unit" in
@@ -91,6 +92,7 @@ jobs:
               */discovery/*) name="discovery-$name" ;;
               */events/*) name="event-$name" ;;
               */conversations/*) name="conversation-$name" ;;
+              */notifications/*) name="notification-$name" ;;
             esac
             rwtask test "$name" --plugin-dir "plugins/${{ matrix.plugin }}"
           done
@@ -108,4 +110,15 @@ jobs:
       - run: >-
           pip install pytest pyyaml
           "runwhen-capability @ git+https://github.com/runwhen-contrib/runwhen-capability@${SDK_REF}"
-      - run: python -m pytest ci/tests porting/tools/tests -q
+      # Plugin tooling uses the conversation-v2 authoring SDK pinned above.
+      - name: Plugin tooling tests
+        run: python -m pytest ci/tests porting/tools/tests --ignore=ci/tests/test_runtime_sdk.py -q
+      # Runtime smoke tests exercise the SDK actually shipped in the runtime image.
+      # Keep this immutable pin aligned with runtimes/universal/Dockerfile and smoke.sh.
+      - name: Install runtime SDK
+        run: |
+          set -euo pipefail
+          pip install --force-reinstall --no-deps "runwhen-capability @ git+https://github.com/runwhen-contrib/runwhen-capability@e6b03bd29966e7213b3dc43129864ef7db5518e5"
+          python -c 'import importlib.metadata as m, json, sys; d=m.distribution("runwhen-capability"); assert json.loads(d.read_text("direct_url.json"))["vcs_info"]["commit_id"] == sys.argv[1]' "e6b03bd29966e7213b3dc43129864ef7db5518e5"
+      - name: Runtime SDK smoke tests
+        run: python -m pytest ci/tests/test_runtime_sdk.py -q

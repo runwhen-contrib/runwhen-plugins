@@ -12,7 +12,7 @@ from runwhen_capability.rwerrors import RwError
 ROOT = Path(__file__).resolve().parents[2]
 HEAD = "a" * 40
 NEXT = "b" * 40
-SUBJECT = {"type": "pull-request", "key": "example/demo#12"}
+SUBJECT = {"type": "pull-request", "key": "example/demo/12"}
 
 
 def load(monkeypatch):
@@ -397,3 +397,106 @@ def test_inline_marker_identity_uses_distinct_tuples(monkeypatch):
     assert len(vendor.reviews) == len(vendor.inline) == 2
     assert first["reviewId"] != second["reviewId"]
     assert first["findings"][0]["commentId"] != second["findings"][0]["commentId"]
+
+
+def test_subject_key_uses_connector_ordered_fields(monkeypatch):
+    api = load(monkeypatch)
+    assert api.subject_identity({"type": "pull-request", "key": "example/demo/12"}, {})[:2] == (
+        "example/demo",
+        "12",
+    )
+
+
+def test_review_reply_refetches_authority_and_reconciles(monkeypatch):
+    load(monkeypatch)
+    monkeypatch.syspath_prepend(str(ROOT / "conversations/pull-request/lib"))
+    import pr_reply
+
+    calls = []
+    posted = {
+        "id": 100,
+        "in_reply_to_id": 99,
+        "user": {"id": 8},
+        "html_url": "https://github.com/example/demo/pull/12#discussion_r100",
+    }
+
+    def call(ctx, path, **kwargs):
+        calls.append((path, kwargs))
+        if path.endswith("/pulls/comments/99"):
+            return {
+                "id": 99,
+                "pull_request_url": "https://api.github.com/repos/example/demo/pulls/12",
+            }
+        return posted
+
+    monkeypatch.setattr(pr_reply.github, "call", call)
+    monkeypatch.setattr(pr_reply, "inventory", lambda *args: [])
+    result = pr_reply.reply_conversation(
+        None,
+        {"type": "pull-request", "key": "example/demo/12"},
+        {},
+        {"kind": "final", "text": "Answer"},
+        "reply/one",
+        "99",
+    )
+    assert calls[-1][0] == "/repos/example/demo/pulls/12/comments/99/replies"
+    assert result["objects"][0]["id"]
+
+
+@pytest.mark.parametrize("code", ["permission_denied", "rate_limited", "internal"])
+def test_review_reply_never_falls_back_after_unconfirmed_error(monkeypatch, code):
+    load(monkeypatch)
+    import pr_reply
+
+    calls = []
+
+    def call(ctx, path, **kwargs):
+        calls.append(path)
+        raise RwError(code, "Unable to refetch")
+
+    monkeypatch.setattr(pr_reply.github, "call", call)
+    with pytest.raises(RwError) as caught:
+        pr_reply.reply_conversation(
+            None, SUBJECT, {}, {"kind": "final", "text": "Answer"}, "reply/error", "99"
+        )
+    assert caught.value.code == code
+    assert calls == ["/repos/example/demo/pulls/comments/99"]
+
+
+def test_issue_reply_fallback_requires_confirmed_parent_pull_request(monkeypatch):
+    load(monkeypatch)
+    import pr_reply
+
+    def call(ctx, path, **kwargs):
+        if "/pulls/comments/" in path:
+            raise RwError("not_found", "Not a review comment")
+        return {"issue_url": "https://api.github.com/repos/example/demo/issues/13"}
+
+    monkeypatch.setattr(pr_reply.github, "call", call)
+    monkeypatch.setattr(
+        pr_reply, "publish", lambda *args: pytest.fail("must refuse wrong PR before write")
+    )
+    with pytest.raises(RwError, match="another pull request"):
+        pr_reply.reply_conversation(
+            None, SUBJECT, {}, {"kind": "final", "text": "Answer"}, "reply/wrong-pr", "99"
+        )
+
+
+def test_issue_comment_reply_uses_report_after_confirming_parent(monkeypatch):
+    load(monkeypatch)
+    import pr_reply
+
+    def call(ctx, path, **kwargs):
+        if "/pulls/comments/" in path:
+            raise RwError("not_found", "Not a review comment")
+        return {"issue_url": "https://api.github.com/repos/example/demo/issues/12"}
+
+    monkeypatch.setattr(pr_reply.github, "call", call)
+    expected = {"objects": [{"id": "verified-pr-report"}]}
+    monkeypatch.setattr(pr_reply, "publish", lambda *args: expected)
+    assert (
+        pr_reply.reply_conversation(
+            None, SUBJECT, {}, {"kind": "final", "text": "Answer"}, "reply/issue", "99"
+        )
+        == expected
+    )

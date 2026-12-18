@@ -506,3 +506,13 @@ def test_auth_refuses_a_credential_without_both_parts(tmp_path, text):
     error = json.loads(out_err.read_text())
     assert error["code"] == "invalid_input" and "<user id>:<API token>" in error["message"]
     assert "11aaaa" not in error["message"]
+
+
+@pytest.mark.parametrize("full_name", ["Deployment/check", "folder/" + "job" * 100])
+def test_event_payload_exposes_the_canonical_subject_key(full_name):
+    event = events.envelope(
+        "created", {"fullName": full_name}, build(8, "FAILURE", T0), "FAILING", 8
+    )
+    assert event["payload"]["jobKey"] == event["subject"]["key"]
+    assert event["payload"]["jobKey"] == events.subject_key(full_name)
+    assert len(event["payload"]["jobKey"]) <= 255

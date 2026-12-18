@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Declare the job subject and expose its canonical `jobKey` in event payloads for the conversation v2 SDK. Long job names retain their existing bounded key. No permission changes.
+
 ## 0.2.0
 
 - Auth method `api-token` reads one secret key, `credentials`, holding `<user id>:<API token>`, in place of

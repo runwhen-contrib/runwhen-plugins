@@ -211,7 +211,7 @@ def envelope(comment, ref, kind, actor, bot_id, bot_login):
     return {
         "version": ref["version"] + ":" + kind + ":" + ref["comment_id"] + ":" + ref["guid"],
         "kind": "created" if addressed and ref["action"] == "created" else "updated",
-        "subject": {"type": "pull-request", "key": ref["repository"] + "#" + ref["number"]},
+        "subject": {"type": "pull-request", "key": ref["repository"] + "/" + ref["number"]},
         "actor": {"authority": ref["installation"], "id": actor},
         "self": is_self,
         "payload": payload,
@@ -451,7 +451,7 @@ def activity(ctx, value):
                 "kind": kinds[action],
                 "subject": {
                     "type": "pull-request",
-                    "key": payload["repository"] + "#" + payload["number"],
+                    "key": payload["repository"] + "/" + payload["number"],
                     "external_id": head["sha"],
                 },
                 "actor": {"authority": authority, "id": actor},

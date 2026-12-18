@@ -27,8 +27,8 @@ journal-author IDs, never an email match alone.
 
 ## What the customer sees
 
-- Customer comments use a separate `incident-comment` conversation approved in the agent's
-  subscription or outputs. The internal work-note conversation never writes customer comments.
+- Customer comments use a separate `comments` conversation approved in the agent's
+  subscription conversations. The internal work-note conversation never writes customer comments.
   Keep customer-facing text short, free of internal hostnames, credentials and speculation. Do not
   choose a customer-visible conversation yourself or treat internal conversation access as permission.
 - Never resolve an incident without evidence that the problem is gone: a check that now passes, a

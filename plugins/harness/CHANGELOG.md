@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Declare the execution subject and its existing event identity field for the conversation v2 SDK. No permission changes.
+
 ## 0.1.1
 
 - Events `execution.failed` and `execution.completed` poll only: papi refuses a webhook source without a

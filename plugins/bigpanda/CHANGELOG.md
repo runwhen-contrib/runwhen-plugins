@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Declare the incident subject and its existing event identity field for the conversation v2 SDK. No permission changes.
+
 ## 0.1.2
 
 - Use connector/connection terminology in plugin content. No permission changes.

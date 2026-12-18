@@ -62,9 +62,9 @@ threads, chunks or an operation ID. It refuses text over 40000 characters before
 not idempotent. An unclear outcome fails with “may have been posted; check the channel”; another
 post needs a new approval. Slack rate limits fail without immediate retry.
 
-For post-only delivery choose `incoming-webhook` and store `webhookUrl` in the runner credential
-reference. It produces `slack/webhook`, restricted to `conversations/thread:post`. The selected
-`open-webhook` task accepts no target, posts the supplied summary (or plain full text when absent)
+For one-way notifications choose `incoming-webhook` and store `webhookUrl` in the runner credential
+reference. It produces `slack/webhook`, used by `notifications/webhook`. The
+`notification-webhook/send` task accepts no target, posts the supplied summary (or plain full text when absent)
 and any supplied Continue in RunWhen link. It returns an empty objects list, no key and no thread
 state: the platform receipt is delivered without holding a conversation. It performs one write,
 never automatically retries an ambiguous outcome, and refuses text exceeding Slack's 40000-character

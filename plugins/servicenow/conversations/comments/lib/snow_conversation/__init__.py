@@ -8,7 +8,7 @@ from runwhen_capability import RwError
 
 from . import writes
 
-SUBJECT = "incident-comment"
+SUBJECT = "incident"
 
 
 def authority(ctx):
