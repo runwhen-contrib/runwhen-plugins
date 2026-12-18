@@ -154,7 +154,7 @@ def test_both_methods_produce_the_credential_type_the_tasks_declare():
         "SNOW_USERNAME",
     }
     methods = INTEGRATION["authMethods"]
-    assert list(methods) == ["basic", "oauth-password"]  # basic is the default: first
+    assert list(methods) == ["user", "basic", "oauth-password"]  # user is the default: first
     for name, method in methods.items():
         assert method["produces"] == "servicenow/api"
         assert (PLUGIN / "connectors" / "servicenow" / method["script"]).is_file(), name
@@ -167,3 +167,39 @@ def test_the_oauth_setup_asks_for_the_keys_the_script_reads():
     steps = INTEGRATION["authMethods"]["basic"]["setup"]["steps"]
     keys = [k["name"] for s in steps if s["type"] == "secret" for k in s["keys"]]
     assert keys == ["username", "password"]
+    steps = INTEGRATION["authMethods"]["user"]["setup"]["steps"]
+    keys = [k["name"] for s in steps if s["type"] == "secret" for k in s["keys"]]
+    assert keys == ["credentials"]
+
+
+def test_user_is_the_method_papi_lists_first():
+    """papi serves authMethods in jsonb key order (shorter names first, then bytewise), and a harness
+    binds the first method it can fill. `user`, the one-key method, must come first there."""
+    names = list(INTEGRATION["authMethods"])
+    assert min(names, key=lambda n: (len(n.encode()), n.encode())) == "user"
+
+
+def test_user_reads_one_key_split_on_the_first_colon(tmp_path):
+    code, env, error = run(basic, tmp_path, {"credentials": "svc:p@ss:w0rd\n"})
+    assert (code, error) == (0, None)
+    assert list(env) == ENV_NAMES
+    assert env["SNOW_USERNAME"] == "svc"
+    assert env["SNOW_AUTH"] == "Basic " + base64.b64encode(b"svc:p@ss:w0rd").decode()
+
+
+@pytest.mark.parametrize(
+    ("ref", "message"),
+    [
+        ({"credentials": "svc"}, "must be <username>:<password>"),
+        ({"credentials": ":pw-secret"}, "must be <username>:<password>"),
+        ({"credentials": "svc:"}, "must be <username>:<password>"),
+        ({"credentials": ""}, "empty"),
+        ({}, "no key credentials"),
+    ],
+)
+def test_user_refuses_a_bad_key_without_echoing_it(tmp_path, ref, message):
+    code, env, error = run(basic, tmp_path, ref)
+    assert (code, env) == (1, None)
+    assert error["code"] == "invalid_input"
+    assert message in error["message"]
+    assert "pw-secret" not in error["message"]

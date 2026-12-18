@@ -18,6 +18,37 @@ tasks:
       id: { type: string, description: "The incident's sys_id or number (INC0010001)" }
     outputs:
       incident: { schema: ./schemas/incident.v1.json, description: "The incident and its journal" }
+  - name: search-knowledge
+    title: Search the knowledge base
+    description: "Searches published knowledge articles (kb_knowledge, workflow_state=published) for keywords in the title, text, meta keywords or number, and returns the best matches with their text as plain text: articles holding every keyword first, then those holding the most, newest first. Use it to find a documented fix or runbook before working an incident, e.g. keywords `luna netscaler` or `\"socket timeout\" hsm`, or a KB number a close note cites. Read-only."
+    script: scripts/search_knowledge.py
+    tags: [knowledge, search]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { table: kb_knowledge, access: read }
+    inputs:
+      keywords: { type: string, description: "Words or \"quoted phrases\" to look for (product, component, error text, KB number); at most 8, words under 3 characters are ignored" }
+      limit: { type: integer, default: 5, min: 1, max: 20, description: "Most articles to return" }
+    outputs:
+      articles: { schema: ./schemas/knowledge.v1.json, description: "terms, total, more, and the articles: number, title, knowledge base, category, updated, matched terms and plain text" }
+  - name: find-similar-incidents
+    title: Find similar past incidents
+    description: "Finds resolved and closed incidents (state Resolved or Closed, opened in the last `days`) whose short description, description or close notes hold the keywords, and/or that are on the same configuration item, and returns how each was closed: close code, close notes and the KB articles they cite. Incidents holding every keyword come first, then those holding the most, newest first. Pass `incident` to match its configuration item and leave it out of the results. Use it to see whether this has happened before and what fixed it. Read-only."
+    script: scripts/find_similar_incidents.py
+    tags: [incident, search]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { table: incident, access: read }
+    inputs:
+      keywords: { type: string, default: "", description: "Words or \"quoted phrases\" to look for (component, host, error text); at most 8, words under 3 characters are ignored. Empty to match on the configuration item only" }
+      ci: { type: string, default: "", description: "Only incidents on this configuration item: its name or sys_id" }
+      incident: { type: string, default: "", description: "An incident number or sys_id: its configuration item is matched when ci is empty, and it is left out of the results" }
+      days: { type: integer, default: 365, min: 1, max: 3650, description: "How far back incidents were opened" }
+      limit: { type: integer, default: 10, min: 1, max: 50, description: "Most incidents to return" }
+    outputs:
+      incidents: { schema: ./schemas/similar-incidents.v1.json, description: "terms, ci, days, total, more, and the incidents: number, title, state, priority, CI, group, opened/resolved/closed times, close code, close notes, cited KB numbers, matched terms" }
   - name: list-assignment-groups
     title: List assignment groups
     description: Lists the names of the active assignment groups (sys_user_group), alphabetically. Fills the group choice of an agent template. Read-only.

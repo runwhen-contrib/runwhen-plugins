@@ -1,4 +1,22 @@
-# ServiceNow conversations
+# ServiceNow
+
+## Connecting
+
+The `user` auth method is the default: one secret key, `credentials`, holding
+`<username>:<password>` of a dedicated connection user (split on the first `:`, so the password may
+contain one). `basic` takes the same user as two keys, `username` and `password`, and
+`oauth-password` mints a token with the password grant; both need a credential with several keys,
+which papi does not hold for a plugin connection yet.
+
+## Finding prior fixes
+
+`snow-ticket-ops/find-similar-incidents` searches Resolved and Closed incidents by keyword (short
+description, description, close notes) and/or configuration item, and returns their close notes and
+the KB numbers those cite. `snow-ticket-ops/search-knowledge` searches published `kb_knowledge`
+articles. Both are encoded-query `LIKE` searches, so they work without the instance's text index.
+The connection user needs read access to the knowledge bases teams record fixes in.
+
+## Conversations
 
 `conversations/work-notes` appends internal work notes on an existing incident. Its
 `open` target is `{sys_id: <immutable incident ID>}`. Progress and final messages

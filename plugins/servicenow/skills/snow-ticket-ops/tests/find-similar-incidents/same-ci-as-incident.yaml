@@ -1,0 +1,99 @@
+# Recorded from rw-sut topology 215 (nordlys-ai-factory, a fictional AI neocloud), system
+# servicenow, with sut_bind.py and `rwtask test --record` on 2026-12-18. Its history holds the
+# published KB0010214 (BlueField-3 reflash checklist) and the closed INC0009412, whose close notes
+# cite it.
+resource: servicenow/connections/sut-215
+inputs:
+  incident: INC0010001
+now: '2026-12-18T19:35:11.053Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/incident?sysparm_display_value=all&sysparm_exclude_reference_link=true&sysparm_limit=1&sysparm_query=number%3DINC0010001&sysparm_fields=sys_id%2Cnumber%2Ccmdb_ci'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result":[{"sys_id":{"display_value":"6bd3c012d64fab16a1f5b3c0e9c22850","value":"6bd3c012d64fab16a1f5b3c0e9c22850"},"number":{"display_value":"INC0010001","value":"INC0010001"},"cmdb_ci":{"display_value":"Nordlys AI Factory - OSL1","value":"d41b63190206843afec8b9e65f4ce6fb"}}]}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/incident?sysparm_display_value=all&sysparm_exclude_reference_link=true&sysparm_limit=10&sysparm_query=stateIN6%2C7%5Eopened_at%3E%3Djavascript%3Ags.daysAgoStart%28365%29%5Ecmdb_ci%3Dd41b63190206843afec8b9e65f4ce6fb%5Esys_id%21%3D6bd3c012d64fab16a1f5b3c0e9c22850%5EORDERBYDESCopened_at&sysparm_fields=sys_id%2Cnumber%2Cshort_description%2Cdescription%2Cstate%2Cpriority%2Ccmdb_ci%2Cassignment_group%2Copened_at%2Cresolved_at%2Cclosed_at%2Cclose_code%2Cclose_notes'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result":[{"sys_id":{"display_value":"9a681175577884a72d7aca5cbe0d680a","value":"9a681175577884a72d7aca5cbe0d680a"},"number":{"display_value":"INC0009501","value":"INC0009501"},"short_description":{"display_value":"Quillon Retail reports HTTP 429 during promotion launch","value":"Quillon Retail reports HTTP 429 during promotion launch"},"description":{"display_value":"","value":""},"state":{"display_value":"Closed","value":"7"},"priority":{"display_value":"Priority 3","value":"3"},"cmdb_ci":{"display_value":"Nordlys AI Factory - OSL1","value":"d41b63190206843afec8b9e65f4ce6fb"},"assignment_group":{"display_value":"Customer Success","value":"714b48f983119433358db7af7450c334"},"opened_at":{"display_value":"2026-12-06 09:05:19","value":"2026-12-06 09:05:19"},"resolved_at":{"display_value":"2026-12-06 11:35:19","value":"2026-12-06 11:35:19"},"closed_at":{"display_value":"2026-12-06 11:35:19","value":"2026-12-06 11:35:19"},"close_code":{"display_value":"Closed/Resolved by Caller","value":"Closed/Resolved by Caller"},"close_notes":{"display_value":"Expected: tenant exceeded its 4M tokens/minute plan during the launch. Upsell discussed.","value":"Expected: tenant exceeded its 4M tokens/minute plan during the launch. Upsell discussed."}},{"sys_id":{"display_value":"dda7911023bd656134699295a48e8d72","value":"dda7911023bd656134699295a48e8d72"},"number":{"display_value":"INC0009455","value":"INC0009455"},"short_description":{"display_value":"Corvex Bio: fine-tuning job failed with NCCL timeout","value":"Corvex Bio: fine-tuning job failed with NCCL timeout"},"description":{"display_value":"","value":""},"state":{"display_value":"Closed","value":"7"},"priority":{"display_value":"Priority 3","value":"3"},"cmdb_ci":{"display_value":"Nordlys AI Factory - OSL1","value":"d41b63190206843afec8b9e65f4ce6fb"},"assignment_group":{"display_value":"GPU Platform","value":"54ca29f63dda4b1cbee6e0c3de97a03e"},"opened_at":{"display_value":"2026-11-29 14:40:02","value":"2026-11-29 14:40:02"},"resolved_at":{"display_value":"2026-11-29 20:46:42","value":"2026-11-29 20:46:42"},"closed_at":{"display_value":"2026-11-29 20:46:42","value":"2026-11-29 20:46:42"},"close_code":{"display_value":"Solved (Work Around)","value":"Solved (Work Around)"},"close_notes":{"display_value":"Job JobId=46211 hit an NCCL watchdog timeout after the tenant changed NCCL_IB_HCA. Advised using the cluster default; reran successfully.","value":"Job JobId=46211 hit an NCCL watchdog timeout after the tenant changed NCCL_IB_HCA. Advised using the cluster default; reran successfully."}}]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    incidents:
+      terms: []
+      ci: Nordlys AI Factory - OSL1
+      days: 365
+      total: 2
+      more: false
+      items:
+      - number: INC0009501
+        sys_id: 9a681175577884a72d7aca5cbe0d680a
+        short_description: Quillon Retail reports HTTP 429 during promotion launch
+        state: Closed
+        priority: Priority 3
+        cmdb_ci: Nordlys AI Factory - OSL1
+        assignment_group: Customer Success
+        opened_at: '2026-12-06 09:05:19'
+        resolved_at: '2026-12-06 11:35:19'
+        closed_at: '2026-12-06 11:35:19'
+        close_code: Closed/Resolved by Caller
+        close_notes: 'Expected: tenant exceeded its 4M tokens/minute plan during the launch. Upsell discussed.'
+        kb: []
+        matched: []
+        description: ''
+      - number: INC0009455
+        sys_id: dda7911023bd656134699295a48e8d72
+        short_description: 'Corvex Bio: fine-tuning job failed with NCCL timeout'
+        state: Closed
+        priority: Priority 3
+        cmdb_ci: Nordlys AI Factory - OSL1
+        assignment_group: GPU Platform
+        opened_at: '2026-11-29 14:40:02'
+        resolved_at: '2026-11-29 20:46:42'
+        closed_at: '2026-11-29 20:46:42'
+        close_code: Solved (Work Around)
+        close_notes: Job JobId=46211 hit an NCCL watchdog timeout after the tenant changed NCCL_IB_HCA.
+          Advised using the cluster default; reran successfully.
+        kb: []
+        matched: []
+        description: ''
