@@ -66,7 +66,7 @@ def test_plugin_tools_release_and_pr_checks_use_approved_immutable_sdks():
     assert sdk_commit == "9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674"
     # PR checks include the file-input transport exercised by the runtime smoke regression.
     # Other release tags keep their own pins.
-    assert checks["env"]["SDK_REF"] == "ada85e2cf76620daf1844ad01776c046922b59e5"
+    assert checks["env"]["SDK_REF"] == "e6b03bd29966e7213b3dc43129864ef7db5518e5"
     assert "SDK_REF" not in checks["jobs"]["plugin"].get("env", {})
     assert "SDK_REF" not in checks["jobs"]["ci"].get("env", {})
     install = checks["jobs"]["ci"]["steps"][2]["run"]

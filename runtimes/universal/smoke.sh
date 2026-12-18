@@ -100,7 +100,7 @@ from runwhen_capability.plugin import compile_entries, validate_entries
 from runwhen_capability.serve import resolve_concurrency  # noqa: F401  (0.6.0: parallel runs per pod)
 
 # A version-string check also passed with the older 0.7.0 compiler inherited from the base.
-sdk_ref = "ada85e2cf76620daf1844ad01776c046922b59e5"
+sdk_ref = "e6b03bd29966e7213b3dc43129864ef7db5518e5"
 provenance = json.loads(md.distribution("runwhen-capability").read_text("direct_url.json"))
 if provenance.get("vcs_info", {}).get("commit_id") != sdk_ref:
     raise SystemExit(f"runwhen-capability: expected SDK commit {sdk_ref}")
