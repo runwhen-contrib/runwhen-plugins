@@ -86,6 +86,9 @@ def test_plugin_tools_release_and_pr_checks_use_approved_immutable_sdks():
     )
     # Conversation plugins keep the conversation SDK; the rest keep their reviewed pin and other overrides.
     assert release["env"]["SDK_REF"][release_pin.end() :] == (
+        "(startsWith(github.ref_name, 'servicenow/v2.') || startsWith(github.ref_name, 'zabbix/v0.2.') || "
+        "startsWith(github.ref_name, 'bigpanda/v0.2.') || startsWith(github.ref_name, 'splunk/v0.2.') || "
+        "startsWith(github.ref_name, 'aws/v0.4.')) && '40ca1aba26184ac068c7169a72f94c648435e4af' || "
         "(startsWith(github.ref_name, 'github/v') || startsWith(github.ref_name, 'servicenow/v') || "
         "startsWith(github.ref_name, 'slack/v') || startsWith(github.ref_name, 'linear/v')) && '8b8be8618125669c537d0d26f886cd6b9c2f4d02' || "
         "(startsWith(github.ref_name, 'core/v') || "
