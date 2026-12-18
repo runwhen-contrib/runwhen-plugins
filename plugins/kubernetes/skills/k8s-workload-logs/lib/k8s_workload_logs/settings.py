@@ -12,6 +12,7 @@ INTEGERS = {
     "max_scan_lines": (1, 100000),
     "max_bytes_total": (1 << 20, 1 << 30),
     "scan_budget_seconds": (1, 600),
+    "max_rare_templates": (1, 1000),
 }
 
 

@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.11.0
+
+- `k8s-workload-logs` finds the few lines that matter in a log of thousands of probe lines. On rw-sut
+  topology 216 (`fx-print-refused-site-frozen`) an agent read the top of the backend's log, saw only
+  kubelet probes and `/metrics` scrapes, and missed 7 `WARNING app.cache refusing snapshot: fx_range`
+  lines spread through 4,063; no default category counted them.
+  - `recent-logs` takes `match`, a regular expression searched case-insensitively in every line
+    read; only matching lines are kept, before the `maxLines` cap. Each stream reports
+    `linesMatched`, `inspected` reports `linesRead` and `linesMatched`, and the artifact header
+    adds `(matched M of F read)`. New input `sinceSeconds` is passed to `kubectl logs --since`.
+    `tailLines` now goes up to 100000 (default still 200), and each stream says `tailReached` when
+    it returned `tailLines` lines, so older lines were not read.
+  - `error-patterns` (now titled "Error patterns and rare lines in logs") groups the lines it reads
+    into shapes: timestamps, IPs, UUIDs, hex ids and numbers masked, an HTTP status kept as its
+    class, indented lines folded into the line before. New outputs: `rareTemplates`, every shape
+    that is not common, rarest first, with count, pods, `previous` and a sample line (setting
+    `maxRareTemplates`, default 50), and `commonTemplates`, the shapes with at least 5% (and 10)
+    of a container's lines. `inspected.templates` counts lines, lines in common shapes,
+    continuation lines and distinct shapes.
+  - New default `patterns` category `warning` (`WARN`, `WARNING`, `level=warn`, klog's `W` lines).
+  - SKILL.md tells an agent to start with `error-patterns` over a `since` that covers the incident,
+    read `rareTemplates` first, and search with `match` instead of paging the artifact. `k8s-base`
+    points its `logs` users at both.
+  - Recorded fixtures against rw-sut topology 216's backend for both tasks.
+
 ## 0.10.0
 
 - Add-on skills apply only where their product runs. Each `appliesTo` now carries `labels`, the label
