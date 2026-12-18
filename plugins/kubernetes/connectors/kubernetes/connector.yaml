@@ -17,7 +17,7 @@ authMethods:
   kubeconfig:
     title: kubeconfig Secret
     produces: kubernetes/kubeconfig
-    accepts: [k8s-secret, vault, file]
+    accepts: [k8s-secret, runwhen-store]
     native: passthrough                      # the reference already is the type; runner writes it to the file
     contexts: true                           # one proposed connection per context (D50)
     inputs:
@@ -50,7 +50,7 @@ authMethods:
   gke:
     title: GKE
     produces: kubernetes/kubeconfig
-    accepts: [gcp-sa-key, cloud-identity]    # a vault or file reference matches by its content (gcp-sa-key)
+    accepts: [gcp-sa-key, cloud-identity]    # a secret reference matches by its content (gcp-sa-key)
     script: auth/gke.py                      # relative to this file's directory (connectors/kubernetes/), like every relPath
     inputs:
       project:  { type: string, required: true }
@@ -59,7 +59,7 @@ authMethods:
     setup:
       steps:
         - { id: cluster, type: input, inputs: [project, location, cluster] }
-        - { id: key, type: secret, content: gcp-sa-key }     # offers the runner's identity, RunWhen store, Secret, Vault, file
+        - { id: key, type: secret, content: gcp-sa-key }     # offers the runner's identity, RunWhen store or Kubernetes Secret
         - id: grant
           type: external-action
           when: { step: key, equals: cloud-identity }

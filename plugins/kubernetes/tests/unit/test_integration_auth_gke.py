@@ -623,7 +623,7 @@ def test_the_method_is_a_script_method_with_the_agreed_shape():
     assert "native" not in method
     assert (INTEGRATION / method["script"]).is_file()
     assert method["produces"] == "kubernetes/kubeconfig"
-    assert method["accepts"] == ["gcp-sa-key", "cloud-identity"]  # vault refs match by content
+    assert method["accepts"] == ["gcp-sa-key", "cloud-identity"]  # secret refs match by content
     assert method["inputs"] == {
         "project": {"type": "string", "required": True},
         "location": {"type": "string", "required": True},
@@ -633,7 +633,9 @@ def test_the_method_is_a_script_method_with_the_agreed_shape():
 
 
 def test_gke_access_confirmation_does_not_attest_to_a_new_iam_change():
-    step = next(s for s in integration()["authMethods"]["gke"]["setup"]["steps"] if s["id"] == "grant")
+    step = next(
+        s for s in integration()["authMethods"]["gke"]["setup"]["steps"] if s["id"] == "grant"
+    )
     assert step["when"] == {"step": "key", "equals": "cloud-identity"}
     # The admin may be reusing an identity that already has the required access.
     # Confirmation records the prerequisite, rather than claiming the example ran.
@@ -662,7 +664,15 @@ def test_a_compiled_auth_plan_for_the_method_fits_the_auth_plan_schema():
         "connector": "kubernetes@0.1.0",
         "authMethod": "gke",
         "credentialType": method["produces"],
-        "reference": {"kind": "vault", "ref": "secret/data/gke/prod-sa"},
+        "reference": {
+            "kind": "secret",
+            "fieldRefs": {
+                "value": {
+                    "store": "runwhen-store",
+                    "entry": "workspaces/example/connections/example/value",
+                }
+            },
+        },
         "method": {
             "script": {
                 "path": f"connectors/kubernetes/{method['script']}",

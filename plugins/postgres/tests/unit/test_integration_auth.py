@@ -179,7 +179,7 @@ def test_the_method_is_a_script_method_with_the_agreed_shape():
     assert method["script"] == "auth/password.py"
     assert "native" not in method
     assert method["produces"] == "postgres/libpq"
-    assert method["accepts"] == ["k8s-secret", "vault", "file"]
+    assert method["accepts"] == ["k8s-secret", "runwhen-store"]
     assert (INTEGRATION / method["script"]).is_file()
     inputs = method["inputs"]
     assert set(inputs) == {"host", "port", "user", "database", "sslmode"}
@@ -215,7 +215,16 @@ def test_a_compiled_auth_plan_for_the_method_fits_the_auth_plan_schema(tmp_path)
         "connector": "postgres@0.1.0",
         "authMethod": "password",
         "credentialType": method["produces"],
-        "reference": {"kind": "k8s-secret", "ref": "shop/orders-db-credentials"},
+        "reference": {
+            "kind": "secret",
+            "fieldRefs": {
+                "value": {
+                    "store": "k8s-secret",
+                    "secret": "orders-db-credentials",
+                    "field": "value",
+                }
+            },
+        },
         "method": {
             "script": {
                 "path": f"connectors/postgres/{method['script']}",

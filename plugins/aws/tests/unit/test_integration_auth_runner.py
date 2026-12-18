@@ -44,7 +44,11 @@ def plan(method, inputs=None):
         "connector": "aws@0.1.0",
         "authMethod": method,
         "credentialType": "aws/sdk",
-        "reference": {"kind": "k8s-secret", "ref": "rw/aws-prod", "content": "aws-access-key"},
+        "reference": {
+            "kind": "secret",
+            "fieldRefs": {"value": {"store": "k8s-secret", "secret": "aws-prod", "field": "value"}},
+            "content": "aws-access-key",
+        },
         # plugin-root relative for a v2 connector (§3 of the interface): the SDK reads it as is
         "method": {
             "script": {

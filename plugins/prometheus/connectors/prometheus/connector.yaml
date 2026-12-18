@@ -26,9 +26,9 @@ credentialTypes:
 authMethods:
   basic:
     title: Username and password (Basic)
-    description: "A read-only user from Prometheus's web config (basic_auth_users) or the reverse proxy in front of it, as one secret key, `credentials`, holding `<username>:<password>` (a Secret, Vault or a file), plus the server URL and, when Prometheus is served under a path, that path."
+    description: "A read-only user from Prometheus's web config (basic_auth_users) or the reverse proxy in front of it, as one secret key, `credentials`, holding `<username>:<password>` (a Kubernetes Secret or the RunWhen store), plus the server URL and, when Prometheus is served under a path, that path."
     produces: prometheus/http
-    accepts: [k8s-secret, vault, file]
+    accepts: [k8s-secret, runwhen-store]
     script: auth/basic.py
     inputs:
       serverUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "Prometheus's scheme and host only, e.g. https://prometheus.example.com (http only for a test system or an in-cluster service); a path goes in contextPath" }
@@ -51,9 +51,9 @@ authMethods:
         - { id: check, type: verify }
   bearer-token:
     title: Bearer token
-    description: "A token the server or the proxy in front of it accepts as `Authorization: Bearer <token>` (an oauth2-proxy or kube-rbac-proxy service account token, a Thanos or Mimir gateway token), from a Secret, Vault or a file, plus the server URL and any path prefix."
+    description: "A token the server or the proxy in front of it accepts as `Authorization: Bearer <token>` (an oauth2-proxy or kube-rbac-proxy service account token, a Thanos or Mimir gateway token), from a Kubernetes Secret or the RunWhen store, plus the server URL and any path prefix."
     produces: prometheus/http
-    accepts: [k8s-secret, vault, file]
+    accepts: [k8s-secret, runwhen-store]
     script: auth/bearer_token.py
     inputs:
       serverUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "Prometheus's (or the proxy's) scheme and host only, e.g. https://prometheus.example.com; a path goes in contextPath" }

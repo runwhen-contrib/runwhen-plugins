@@ -643,7 +643,13 @@ def test_a_compiled_auth_plan_for_each_method_fits_the_auth_plan_schema(method):
         "reference": (
             {"kind": "cloud-identity"}
             if method == "cloud-identity"
-            else {"kind": "k8s-secret", "ref": "rw/aws-prod", "content": "aws-access-key"}
+            else {
+                "kind": "secret",
+                "fieldRefs": {
+                    "value": {"store": "k8s-secret", "secret": "aws-prod", "field": "value"}
+                },
+                "content": "aws-access-key",
+            }
         ),
         "method": {
             "script": {
