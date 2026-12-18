@@ -91,7 +91,10 @@ def test_plugin_tools_release_and_pr_checks_use_approved_immutable_sdks():
     assert release["env"]["SDK_REF"][release_pin.end() :] == (
         "(startsWith(github.ref_name, 'servicenow/v2.') || startsWith(github.ref_name, 'zabbix/v0.2.') || "
         "startsWith(github.ref_name, 'bigpanda/v0.2.') || startsWith(github.ref_name, 'splunk/v0.2.') || "
-        "startsWith(github.ref_name, 'aws/v0.4.')) && '40ca1aba26184ac068c7169a72f94c648435e4af' || "
+        "startsWith(github.ref_name, 'aws/v0.4.') || startsWith(github.ref_name, 'kubernetes/v0.11.') || "
+        "startsWith(github.ref_name, 'alertmanager/v0.2.') || startsWith(github.ref_name, 'nvidia-ufm/v0.2.') || "
+        "startsWith(github.ref_name, 'github/v2.') || startsWith(github.ref_name, 'linear/v1.') || "
+        "startsWith(github.ref_name, 'slack/v2.')) && '40ca1aba26184ac068c7169a72f94c648435e4af' || "
         "(startsWith(github.ref_name, 'github/v') || startsWith(github.ref_name, 'servicenow/v') || "
         "startsWith(github.ref_name, 'slack/v') || startsWith(github.ref_name, 'linear/v')) && '8b8be8618125669c537d0d26f886cd6b9c2f4d02' || "
         "(startsWith(github.ref_name, 'core/v') || "
@@ -124,3 +127,43 @@ def test_plugin_tools_release_cannot_skip_sdk_gates_with_an_empty_repository_ove
         step = by_name[name]
         assert step["if"] == "env.SDK_REF != ''"
         assert "SDK_REF" not in step.get("env", {})
+
+
+def test_release_sdk_selection_by_tag():
+    """Evaluate the SDK_REF expression for tags: current releases use main, older tags keep their pins."""
+    import re
+
+    import yaml
+
+    expr = yaml.safe_load(
+        (Path(__file__).resolve().parents[2] / ".github/workflows/release.yml").read_text()
+    )["env"]["SDK_REF"]
+    body = expr[len("${{") : -len("}}")].strip()
+
+    def pick(tag):
+        # startsWith(...) chains of && / || over string literals: evaluate with python semantics.
+        py = re.sub(r"startsWith\(github\.ref_name, ('[^']*')\)", lambda m: f"tag.startswith({m.group(1)})", body)
+        py = py.replace("&&", " and ").replace("||", " or ")
+        return eval(py, {"tag": tag, "vars": type("V", (), {"SDK_REF": "var"})()})  # noqa: S307
+
+    main = "40ca1aba26184ac068c7169a72f94c648435e4af"
+    for tag in (
+        "plugin-tools/v2.3.0",
+        "servicenow/v2.0.0",
+        "zabbix/v0.2.0",
+        "bigpanda/v0.2.0",
+        "splunk/v0.2.0",
+        "aws/v0.4.0",
+        "kubernetes/v0.11.0",
+        "alertmanager/v0.2.0",
+        "nvidia-ufm/v0.2.0",
+        "github/v2.0.0",
+        "linear/v1.0.0",
+        "slack/v2.0.0",
+    ):
+        assert pick(tag) == main, tag
+    assert pick("plugin-tools/v2.2.0") == "9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674"
+    for tag in ("servicenow/v1.0.1", "slack/v1.0.1", "github/v1.1.0", "linear/v0.5.0"):
+        assert pick(tag) == "8b8be8618125669c537d0d26f886cd6b9c2f4d02", tag
+    assert pick("kubernetes/v0.10.0") == "44a10af4b601fb782190831b1844886c9a160e1c"
+    assert pick("core/v0.1.0") == "44a10af4b601fb782190831b1844886c9a160e1c"
