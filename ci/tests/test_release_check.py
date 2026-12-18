@@ -58,12 +58,15 @@ def test_plugin_tools_release_and_pr_checks_use_approved_immutable_sdks():
     release = yaml.safe_load((workflows / "release.yml").read_text())
     checks = yaml.safe_load((workflows / "plugins.yml").read_text())
     release_pin = re.match(
-        r"\$\{\{\s*startsWith\(github.ref_name, 'plugin-tools/v'\) && '([0-9a-f]{40})' \|\| ",
+        r"\$\{\{\s*startsWith\(github.ref_name, 'plugin-tools/v2\.3\.'\) && '([0-9a-f]{40})' \|\| "
+        r"startsWith\(github.ref_name, 'plugin-tools/v'\) && '([0-9a-f]{40})' \|\| ",
         release["env"]["SDK_REF"],
     )
     assert release_pin, "plugin-tools releases must select their SDK before any repository override"
-    sdk_commit = release_pin.group(1)
-    assert sdk_commit == "9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674"
+    # 2.3.x is gated on the SDK that knows subjects, conversation v2 and per-field credential references;
+    # 1.0.0 to 2.2.x keep the reviewed credential-free commit so those tags stay reproducible.
+    assert release_pin.group(1) == "40ca1aba26184ac068c7169a72f94c648435e4af"
+    assert release_pin.group(2) == "9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674"
     # Plugin PR checks use the authoring SDK with credential field references, file inputs and
     # conversation v2. Runtime smoke tests install their image's SDK separately; release tags keep their own pins.
     assert checks["env"]["SDK_REF"] == "40ca1aba26184ac068c7169a72f94c648435e4af"
@@ -105,7 +108,8 @@ def test_plugin_tools_release_cannot_skip_sdk_gates_with_an_empty_repository_ove
     # A nonempty immutable first branch makes SDK_REF nonempty for plugin-tools/v* even when
     # vars.SDK_REF is empty. None of the release gates may replace that environment or use vars.
     assert release["env"]["SDK_REF"].startswith(
-        "${{ startsWith(github.ref_name, 'plugin-tools/v') && '9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674' || "
+        "${{ startsWith(github.ref_name, 'plugin-tools/v2.3.') && '40ca1aba26184ac068c7169a72f94c648435e4af' || "
+        "startsWith(github.ref_name, 'plugin-tools/v') && '9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674' || "
     )
     job = release["jobs"]["release"]
     assert "SDK_REF" not in job.get("env", {})
