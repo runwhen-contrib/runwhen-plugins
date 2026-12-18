@@ -1,0 +1,61 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-217/namespaces/kafka/statefulsets/kafka
+inputs:
+  topic: crosscore.deployments
+now: '2026-12-18T12:46:57.894Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - kafka
+  - get
+  - statefulsets.apps
+  - kafka
+  - -o
+  - jsonpath={.spec.selector.matchLabels}
+  rc: 0
+  stdout: '{"app":"kafka"}'
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - kafka
+  - get
+  - pods
+  - -l
+  - app=kafka
+  - -o
+  - jsonpath={range .items[*]}{.metadata.name}{"\t"}{.status.phase}{"\t"}{.status.conditions[?(@.type=="Ready")].status}{"\t"}{.spec.nodeName}{"\t"}{.spec.containers[*].name}{"\n"}{end}
+  rc: 0
+  stdout: "kafka-0\tRunning\tTrue\tip-10-41-54-17.ec2.internal\tkafka\nkafka-1\tRunning\tTrue\tip-10-41-19-206.ec2.internal\t\
+    kafka\nkafka-2\tRunning\tTrue\tip-10-41-50-139.ec2.internal\tkafka\nkafka-3\tRunning\tTrue\tip-10-41-54-17.ec2.internal\t\
+    kafka\nkafka-4\tRunning\tTrue\tip-10-41-33-196.ec2.internal\tkafka\nkafka-5\tRunning\tTrue\tip-10-41-19-206.ec2.internal\t\
+    kafka\nkafka-6\tRunning\tTrue\tip-10-41-19-206.ec2.internal\tkafka\n"
+  stderr: ''
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-get-offsets.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --topic
+  - crosscore.deployments
+  rc: 1
+  stdout: ''
+  stderr: |
+    Error occurred: Could not match any topic-partitions with the specified filters
+    command terminated with exit code 1
+expect:
+  status: failed
+  errorCodes:
+  - not_found

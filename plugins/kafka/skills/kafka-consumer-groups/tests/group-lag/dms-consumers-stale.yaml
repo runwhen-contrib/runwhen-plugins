@@ -1,0 +1,283 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-217/namespaces/kafka/statefulsets/kafka
+now: '2026-12-18T12:46:22.535Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - kafka
+  - get
+  - statefulsets.apps
+  - kafka
+  - -o
+  - jsonpath={.spec.selector.matchLabels}
+  rc: 0
+  stdout: '{"app":"kafka"}'
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - kafka
+  - get
+  - pods
+  - -l
+  - app=kafka
+  - -o
+  - jsonpath={range .items[*]}{.metadata.name}{"\t"}{.status.phase}{"\t"}{.status.conditions[?(@.type=="Ready")].status}{"\t"}{.spec.nodeName}{"\t"}{.spec.containers[*].name}{"\n"}{end}
+  rc: 0
+  stdout: "kafka-0\tRunning\tTrue\tip-10-41-54-17.ec2.internal\tkafka\nkafka-1\tRunning\tTrue\tip-10-41-19-206.ec2.internal\t\
+    kafka\nkafka-2\tRunning\tTrue\tip-10-41-50-139.ec2.internal\tkafka\nkafka-3\tRunning\tTrue\tip-10-41-54-17.ec2.internal\t\
+    kafka\nkafka-4\tRunning\tTrue\tip-10-41-33-196.ec2.internal\tkafka\nkafka-5\tRunning\tTrue\tip-10-41-19-206.ec2.internal\t\
+    kafka\nkafka-6\tRunning\tTrue\tip-10-41-19-206.ec2.internal\tkafka\n"
+  stderr: ''
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-consumer-groups.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --describe
+  - --all-groups
+  - --state
+  rc: 0
+  stdout: |2
+
+    GROUP                                                   COORDINATOR (ID)          ASSIGNMENT-STRATEGY  STATE           #MEMBERS
+    connect-s3-sink-audit                                   kafka-2.kafka-headless.kafka.svc.cluster.local:9092 (2) range                Stable          2
+
+    GROUP                                                   COORDINATOR (ID)          ASSIGNMENT-STRATEGY  STATE           #MEMBERS
+    connect-s3-sink-decisions                               kafka-1.kafka-headless.kafka.svc.cluster.local:9092 (1) range                Stable          3
+
+    GROUP                                                   COORDINATOR (ID)          ASSIGNMENT-STRATEGY  STATE           #MEMBERS
+    dms-automotive                                          kafka-6.kafka-headless.kafka.svc.cluster.local:9092 (6) range                Stable          2
+
+    GROUP                                                   COORDINATOR (ID)          ASSIGNMENT-STRATEGY  STATE           #MEMBERS
+    dms-cobalt                                              kafka-5.kafka-headless.kafka.svc.cluster.local:9092 (5)                      Empty           0
+
+    GROUP                                                   COORDINATOR (ID)          ASSIGNMENT-STRATEGY  STATE           #MEMBERS
+    dms-fcsa                                                kafka-4.kafka-headless.kafka.svc.cluster.local:9092 (4) range                Stable          2
+
+    GROUP                                                   COORDINATOR (ID)          ASSIGNMENT-STRATEGY  STATE           #MEMBERS
+    dms-lakeshore                                           kafka-4.kafka-headless.kafka.svc.cluster.local:9092 (4) range                Stable          2
+
+    GROUP                                                   COORDINATOR (ID)          ASSIGNMENT-STRATEGY  STATE           #MEMBERS
+    dms-micro                                               kafka-6.kafka-headless.kafka.svc.cluster.local:9092 (6)                      Empty           0
+
+    GROUP                                                   COORDINATOR (ID)          ASSIGNMENT-STRATEGY  STATE           #MEMBERS
+    dms-northgate                                           kafka-5.kafka-headless.kafka.svc.cluster.local:9092 (5)                      Empty           0
+
+    GROUP                                                   COORDINATOR (ID)          ASSIGNMENT-STRATEGY  STATE           #MEMBERS
+    dms-offerlane                                           kafka-0.kafka-headless.kafka.svc.cluster.local:9092 (0) range                Stable          2
+
+    GROUP                                                   COORDINATOR (ID)          ASSIGNMENT-STRATEGY  STATE           #MEMBERS
+    dms-pinecrest                                           kafka-3.kafka-headless.kafka.svc.cluster.local:9092 (3) range                Stable          2
+  stderr: |2
+
+    Consumer group 'dms-cobalt' has no active members.
+
+    Consumer group 'dms-micro' has no active members.
+
+    Consumer group 'dms-northgate' has no active members.
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-consumer-groups.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --describe
+  - --all-groups
+  rc: 0
+  stdout: |2
+
+    GROUP                 TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                                             HOST            CLIENT-ID
+    connect-s3-sink-audit crosscore.audit 9          202682910       202682979       69              connector-consumer-s3-sink-audit-1-1c0b9df4-1eb7-b23e-2a4c-9645b7fbee37 /10.41.88.140   connector-consumer-s3-sink-audit-1
+    connect-s3-sink-audit crosscore.audit 11         212638292       212638362       70              connector-consumer-s3-sink-audit-1-1c0b9df4-1eb7-b23e-2a4c-9645b7fbee37 /10.41.88.140   connector-consumer-s3-sink-audit-1
+    connect-s3-sink-audit crosscore.audit 7          202334909       202334976       67              connector-consumer-s3-sink-audit-1-1c0b9df4-1eb7-b23e-2a4c-9645b7fbee37 /10.41.88.140   connector-consumer-s3-sink-audit-1
+    connect-s3-sink-audit crosscore.audit 8          206225089       206225156       67              connector-consumer-s3-sink-audit-1-1c0b9df4-1eb7-b23e-2a4c-9645b7fbee37 /10.41.88.140   connector-consumer-s3-sink-audit-1
+    connect-s3-sink-audit crosscore.audit 10         201949622       201949686       64              connector-consumer-s3-sink-audit-1-1c0b9df4-1eb7-b23e-2a4c-9645b7fbee37 /10.41.88.140   connector-consumer-s3-sink-audit-1
+    connect-s3-sink-audit crosscore.audit 6          206299663       206299729       66              connector-consumer-s3-sink-audit-1-1c0b9df4-1eb7-b23e-2a4c-9645b7fbee37 /10.41.88.140   connector-consumer-s3-sink-audit-1
+    connect-s3-sink-audit crosscore.audit 2          205640940       205641008       68              connector-consumer-s3-sink-audit-0-280843f3-fda5-9654-c6c9-0cc2276d4882 /10.41.72.18    connector-consumer-s3-sink-audit-0
+    connect-s3-sink-audit crosscore.audit 5          210724273       210724343       70              connector-consumer-s3-sink-audit-0-280843f3-fda5-9654-c6c9-0cc2276d4882 /10.41.72.18    connector-consumer-s3-sink-audit-0
+    connect-s3-sink-audit crosscore.audit 0          212315147       212315216       69              connector-consumer-s3-sink-audit-0-280843f3-fda5-9654-c6c9-0cc2276d4882 /10.41.72.18    connector-consumer-s3-sink-audit-0
+    connect-s3-sink-audit crosscore.audit 4          211109565       211109633       68              connector-consumer-s3-sink-audit-0-280843f3-fda5-9654-c6c9-0cc2276d4882 /10.41.72.18    connector-consumer-s3-sink-audit-0
+    connect-s3-sink-audit crosscore.audit 1          211196562       211196634       72              connector-consumer-s3-sink-audit-0-280843f3-fda5-9654-c6c9-0cc2276d4882 /10.41.72.18    connector-consumer-s3-sink-audit-0
+    connect-s3-sink-audit crosscore.audit 3          209978552       209978622       70              connector-consumer-s3-sink-audit-0-280843f3-fda5-9654-c6c9-0cc2276d4882 /10.41.72.18    connector-consumer-s3-sink-audit-0
+
+    GROUP                     TOPIC                     PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                                                 HOST            CLIENT-ID
+    connect-s3-sink-decisions crosscore.decision.events 8          181880886       181880989       103             connector-consumer-s3-sink-decisions-2-52206dc5-5b3f-3204-b43c-8f9523e4a2e0 /10.41.104.27   connector-consumer-s3-sink-decisions-2
+    connect-s3-sink-decisions crosscore.decision.events 9          178263710       178263812       102             connector-consumer-s3-sink-decisions-2-52206dc5-5b3f-3204-b43c-8f9523e4a2e0 /10.41.104.27   connector-consumer-s3-sink-decisions-2
+    connect-s3-sink-decisions crosscore.decision.events 10         180531193       180531296       103             connector-consumer-s3-sink-decisions-2-52206dc5-5b3f-3204-b43c-8f9523e4a2e0 /10.41.104.27   connector-consumer-s3-sink-decisions-2
+    connect-s3-sink-decisions crosscore.decision.events 11         177410703       177410807       104             connector-consumer-s3-sink-decisions-2-52206dc5-5b3f-3204-b43c-8f9523e4a2e0 /10.41.104.27   connector-consumer-s3-sink-decisions-2
+    connect-s3-sink-decisions crosscore.decision.events 0          176244571       176244672       101             connector-consumer-s3-sink-decisions-0-53b5662d-b8ae-febe-b85d-df842c5cdc90 /10.41.72.18    connector-consumer-s3-sink-decisions-0
+    connect-s3-sink-decisions crosscore.decision.events 1          177399905       177400009       104             connector-consumer-s3-sink-decisions-0-53b5662d-b8ae-febe-b85d-df842c5cdc90 /10.41.72.18    connector-consumer-s3-sink-decisions-0
+    connect-s3-sink-decisions crosscore.decision.events 2          182571927       182572031       104             connector-consumer-s3-sink-decisions-0-53b5662d-b8ae-febe-b85d-df842c5cdc90 /10.41.72.18    connector-consumer-s3-sink-decisions-0
+    connect-s3-sink-decisions crosscore.decision.events 3          177259539       177259641       102             connector-consumer-s3-sink-decisions-0-53b5662d-b8ae-febe-b85d-df842c5cdc90 /10.41.72.18    connector-consumer-s3-sink-decisions-0
+    connect-s3-sink-decisions crosscore.decision.events 4          182539533       182539639       106             connector-consumer-s3-sink-decisions-1-6fb9634b-755c-3bdf-2da9-77718fe1e056 /10.41.88.140   connector-consumer-s3-sink-decisions-1
+    connect-s3-sink-decisions crosscore.decision.events 5          182733891       182733995       104             connector-consumer-s3-sink-decisions-1-6fb9634b-755c-3bdf-2da9-77718fe1e056 /10.41.88.140   connector-consumer-s3-sink-decisions-1
+    connect-s3-sink-decisions crosscore.decision.events 6          179786162       179786266       104             connector-consumer-s3-sink-decisions-1-6fb9634b-755c-3bdf-2da9-77718fe1e056 /10.41.88.140   connector-consumer-s3-sink-decisions-1
+    connect-s3-sink-decisions crosscore.decision.events 7          180865918       180866020       102             connector-consumer-s3-sink-decisions-1-6fb9634b-755c-3bdf-2da9-77718fe1e056 /10.41.88.140   connector-consumer-s3-sink-decisions-1
+
+    GROUP           TOPIC                       PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                                    HOST            CLIENT-ID
+    dms-automotive  crosscore.deployment.events 8          360728          360728          0               consumer-dms-automotive-1-b114b460-a417-be54-e94a-0bb526f40e0d /10.8.82.116    consumer-dms-automotive-1
+    dms-automotive  crosscore.deployment.events 6          0               0               0               consumer-dms-automotive-1-b114b460-a417-be54-e94a-0bb526f40e0d /10.8.82.116    consumer-dms-automotive-1
+    dms-automotive  crosscore.deployment.events 9          0               0               0               consumer-dms-automotive-1-b114b460-a417-be54-e94a-0bb526f40e0d /10.8.82.116    consumer-dms-automotive-1
+    dms-automotive  crosscore.deployment.events 11         555946          555946          0               consumer-dms-automotive-1-b114b460-a417-be54-e94a-0bb526f40e0d /10.8.82.116    consumer-dms-automotive-1
+    dms-automotive  crosscore.deployment.events 10         309802          309802          0               consumer-dms-automotive-1-b114b460-a417-be54-e94a-0bb526f40e0d /10.8.82.116    consumer-dms-automotive-1
+    dms-automotive  crosscore.deployment.events 7          0               0               0               consumer-dms-automotive-1-b114b460-a417-be54-e94a-0bb526f40e0d /10.8.82.116    consumer-dms-automotive-1
+    dms-automotive  crosscore.deployment.events 0          280095          280095          0               consumer-dms-automotive-1-ae0c012e-5a19-0fa3-604b-0a848d91609b /10.8.17.11     consumer-dms-automotive-1
+    dms-automotive  crosscore.deployment.events 1          0               0               0               consumer-dms-automotive-1-ae0c012e-5a19-0fa3-604b-0a848d91609b /10.8.17.11     consumer-dms-automotive-1
+    dms-automotive  crosscore.deployment.events 3          738433          738433          0               consumer-dms-automotive-1-ae0c012e-5a19-0fa3-604b-0a848d91609b /10.8.17.11     consumer-dms-automotive-1
+    dms-automotive  crosscore.deployment.events 4          0               0               0               consumer-dms-automotive-1-ae0c012e-5a19-0fa3-604b-0a848d91609b /10.8.17.11     consumer-dms-automotive-1
+    dms-automotive  crosscore.deployment.events 2          505020          505020          0               consumer-dms-automotive-1-ae0c012e-5a19-0fa3-604b-0a848d91609b /10.8.17.11     consumer-dms-automotive-1
+    dms-automotive  crosscore.deployment.events 5          364972          364972          0               consumer-dms-automotive-1-ae0c012e-5a19-0fa3-604b-0a848d91609b /10.8.17.11     consumer-dms-automotive-1
+
+    GROUP           TOPIC                       PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+    dms-cobalt      crosscore.deployment.events 8          360714          360728          14              -               -               -
+    dms-cobalt      crosscore.deployment.events 6          0               0               0               -               -               -
+    dms-cobalt      crosscore.deployment.events 0          280084          280095          11              -               -               -
+    dms-cobalt      crosscore.deployment.events 9          0               0               0               -               -               -
+    dms-cobalt      crosscore.deployment.events 11         555924          555946          22              -               -               -
+    dms-cobalt      crosscore.deployment.events 7          0               0               0               -               -               -
+    dms-cobalt      crosscore.deployment.events 3          738403          738433          30              -               -               -
+    dms-cobalt      crosscore.deployment.events 4          0               0               0               -               -               -
+    dms-cobalt      crosscore.deployment.events 2          505000          505020          20              -               -               -
+    dms-cobalt      crosscore.deployment.events 5          364958          364972          14              -               -               -
+    dms-cobalt      crosscore.deployment.events 10         309790          309802          12              -               -               -
+    dms-cobalt      crosscore.deployment.events 1          0               0               0               -               -               -
+
+    GROUP           TOPIC                       PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                              HOST            CLIENT-ID
+    dms-fcsa        crosscore.deployment.events 8          360728          360728          0               consumer-dms-fcsa-1-fe46a9fe-cf44-89a6-e549-806d67ed93ea /10.8.145.134   consumer-dms-fcsa-1
+    dms-fcsa        crosscore.deployment.events 6          0               0               0               consumer-dms-fcsa-1-fe46a9fe-cf44-89a6-e549-806d67ed93ea /10.8.145.134   consumer-dms-fcsa-1
+    dms-fcsa        crosscore.deployment.events 9          0               0               0               consumer-dms-fcsa-1-fe46a9fe-cf44-89a6-e549-806d67ed93ea /10.8.145.134   consumer-dms-fcsa-1
+    dms-fcsa        crosscore.deployment.events 11         555946          555946          0               consumer-dms-fcsa-1-fe46a9fe-cf44-89a6-e549-806d67ed93ea /10.8.145.134   consumer-dms-fcsa-1
+    dms-fcsa        crosscore.deployment.events 10         309802          309802          0               consumer-dms-fcsa-1-fe46a9fe-cf44-89a6-e549-806d67ed93ea /10.8.145.134   consumer-dms-fcsa-1
+    dms-fcsa        crosscore.deployment.events 7          0               0               0               consumer-dms-fcsa-1-fe46a9fe-cf44-89a6-e549-806d67ed93ea /10.8.145.134   consumer-dms-fcsa-1
+    dms-fcsa        crosscore.deployment.events 0          280095          280095          0               consumer-dms-fcsa-1-f7581e77-6578-4b6c-473f-b95cfcd019c8 /10.8.25.147    consumer-dms-fcsa-1
+    dms-fcsa        crosscore.deployment.events 1          0               0               0               consumer-dms-fcsa-1-f7581e77-6578-4b6c-473f-b95cfcd019c8 /10.8.25.147    consumer-dms-fcsa-1
+    dms-fcsa        crosscore.deployment.events 3          738433          738433          0               consumer-dms-fcsa-1-f7581e77-6578-4b6c-473f-b95cfcd019c8 /10.8.25.147    consumer-dms-fcsa-1
+    dms-fcsa        crosscore.deployment.events 4          0               0               0               consumer-dms-fcsa-1-f7581e77-6578-4b6c-473f-b95cfcd019c8 /10.8.25.147    consumer-dms-fcsa-1
+    dms-fcsa        crosscore.deployment.events 2          505020          505020          0               consumer-dms-fcsa-1-f7581e77-6578-4b6c-473f-b95cfcd019c8 /10.8.25.147    consumer-dms-fcsa-1
+    dms-fcsa        crosscore.deployment.events 5          364972          364972          0               consumer-dms-fcsa-1-f7581e77-6578-4b6c-473f-b95cfcd019c8 /10.8.25.147    consumer-dms-fcsa-1
+
+    GROUP           TOPIC                       PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                                   HOST            CLIENT-ID
+    dms-lakeshore   crosscore.deployment.events 8          360728          360728          0               consumer-dms-lakeshore-1-fb02be44-ce9d-4e23-c74e-b05b97e71dbf /10.8.132.17    consumer-dms-lakeshore-1
+    dms-lakeshore   crosscore.deployment.events 6          0               0               0               consumer-dms-lakeshore-1-fb02be44-ce9d-4e23-c74e-b05b97e71dbf /10.8.132.17    consumer-dms-lakeshore-1
+    dms-lakeshore   crosscore.deployment.events 9          0               0               0               consumer-dms-lakeshore-1-fb02be44-ce9d-4e23-c74e-b05b97e71dbf /10.8.132.17    consumer-dms-lakeshore-1
+    dms-lakeshore   crosscore.deployment.events 11         555946          555946          0               consumer-dms-lakeshore-1-fb02be44-ce9d-4e23-c74e-b05b97e71dbf /10.8.132.17    consumer-dms-lakeshore-1
+    dms-lakeshore   crosscore.deployment.events 10         309802          309802          0               consumer-dms-lakeshore-1-fb02be44-ce9d-4e23-c74e-b05b97e71dbf /10.8.132.17    consumer-dms-lakeshore-1
+    dms-lakeshore   crosscore.deployment.events 7          0               0               0               consumer-dms-lakeshore-1-fb02be44-ce9d-4e23-c74e-b05b97e71dbf /10.8.132.17    consumer-dms-lakeshore-1
+    dms-lakeshore   crosscore.deployment.events 0          280095          280095          0               consumer-dms-lakeshore-1-462c4934-a8e3-7009-7d1c-968fe97c944f /10.8.8.63      consumer-dms-lakeshore-1
+    dms-lakeshore   crosscore.deployment.events 1          0               0               0               consumer-dms-lakeshore-1-462c4934-a8e3-7009-7d1c-968fe97c944f /10.8.8.63      consumer-dms-lakeshore-1
+    dms-lakeshore   crosscore.deployment.events 3          738433          738433          0               consumer-dms-lakeshore-1-462c4934-a8e3-7009-7d1c-968fe97c944f /10.8.8.63      consumer-dms-lakeshore-1
+    dms-lakeshore   crosscore.deployment.events 4          0               0               0               consumer-dms-lakeshore-1-462c4934-a8e3-7009-7d1c-968fe97c944f /10.8.8.63      consumer-dms-lakeshore-1
+    dms-lakeshore   crosscore.deployment.events 2          505020          505020          0               consumer-dms-lakeshore-1-462c4934-a8e3-7009-7d1c-968fe97c944f /10.8.8.63      consumer-dms-lakeshore-1
+    dms-lakeshore   crosscore.deployment.events 5          364972          364972          0               consumer-dms-lakeshore-1-462c4934-a8e3-7009-7d1c-968fe97c944f /10.8.8.63      consumer-dms-lakeshore-1
+
+    GROUP           TOPIC                       PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+    dms-micro       crosscore.deployment.events 8          360714          360728          14              -               -               -
+    dms-micro       crosscore.deployment.events 6          0               0               0               -               -               -
+    dms-micro       crosscore.deployment.events 0          280084          280095          11              -               -               -
+    dms-micro       crosscore.deployment.events 9          0               0               0               -               -               -
+    dms-micro       crosscore.deployment.events 11         555924          555946          22              -               -               -
+    dms-micro       crosscore.deployment.events 7          0               0               0               -               -               -
+    dms-micro       crosscore.deployment.events 3          738403          738433          30              -               -               -
+    dms-micro       crosscore.deployment.events 4          0               0               0               -               -               -
+    dms-micro       crosscore.deployment.events 2          505000          505020          20              -               -               -
+    dms-micro       crosscore.deployment.events 5          364958          364972          14              -               -               -
+    dms-micro       crosscore.deployment.events 10         309789          309802          13              -               -               -
+    dms-micro       crosscore.deployment.events 1          0               0               0               -               -               -
+
+    GROUP           TOPIC                       PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+    dms-northgate   crosscore.deployment.events 8          360714          360728          14              -               -               -
+    dms-northgate   crosscore.deployment.events 6          0               0               0               -               -               -
+    dms-northgate   crosscore.deployment.events 0          280084          280095          11              -               -               -
+    dms-northgate   crosscore.deployment.events 9          0               0               0               -               -               -
+    dms-northgate   crosscore.deployment.events 11         555924          555946          22              -               -               -
+    dms-northgate   crosscore.deployment.events 7          0               0               0               -               -               -
+    dms-northgate   crosscore.deployment.events 3          738403          738433          30              -               -               -
+    dms-northgate   crosscore.deployment.events 4          0               0               0               -               -               -
+    dms-northgate   crosscore.deployment.events 2          505000          505020          20              -               -               -
+    dms-northgate   crosscore.deployment.events 5          364958          364972          14              -               -               -
+    dms-northgate   crosscore.deployment.events 10         309790          309802          12              -               -               -
+    dms-northgate   crosscore.deployment.events 1          0               0               0               -               -               -
+
+    GROUP           TOPIC                       PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                                   HOST            CLIENT-ID
+    dms-offerlane   crosscore.deployment.events 8          360728          360728          0               consumer-dms-offerlane-1-4f3f6ee2-9c06-5a52-7562-1b7259232a00 /10.8.125.242   consumer-dms-offerlane-1
+    dms-offerlane   crosscore.deployment.events 6          0               0               0               consumer-dms-offerlane-1-4f3f6ee2-9c06-5a52-7562-1b7259232a00 /10.8.125.242   consumer-dms-offerlane-1
+    dms-offerlane   crosscore.deployment.events 9          0               0               0               consumer-dms-offerlane-1-4f3f6ee2-9c06-5a52-7562-1b7259232a00 /10.8.125.242   consumer-dms-offerlane-1
+    dms-offerlane   crosscore.deployment.events 11         555946          555946          0               consumer-dms-offerlane-1-4f3f6ee2-9c06-5a52-7562-1b7259232a00 /10.8.125.242   consumer-dms-offerlane-1
+    dms-offerlane   crosscore.deployment.events 10         309802          309802          0               consumer-dms-offerlane-1-4f3f6ee2-9c06-5a52-7562-1b7259232a00 /10.8.125.242   consumer-dms-offerlane-1
+    dms-offerlane   crosscore.deployment.events 7          0               0               0               consumer-dms-offerlane-1-4f3f6ee2-9c06-5a52-7562-1b7259232a00 /10.8.125.242   consumer-dms-offerlane-1
+    dms-offerlane   crosscore.deployment.events 0          280095          280095          0               consumer-dms-offerlane-1-3ba407f4-6077-1ca9-6422-f6f7bc87ce1a /10.8.41.216    consumer-dms-offerlane-1
+    dms-offerlane   crosscore.deployment.events 1          0               0               0               consumer-dms-offerlane-1-3ba407f4-6077-1ca9-6422-f6f7bc87ce1a /10.8.41.216    consumer-dms-offerlane-1
+    dms-offerlane   crosscore.deployment.events 3          738433          738433          0               consumer-dms-offerlane-1-3ba407f4-6077-1ca9-6422-f6f7bc87ce1a /10.8.41.216    consumer-dms-offerlane-1
+    dms-offerlane   crosscore.deployment.events 4          0               0               0               consumer-dms-offerlane-1-3ba407f4-6077-1ca9-6422-f6f7bc87ce1a /10.8.41.216    consumer-dms-offerlane-1
+    dms-offerlane   crosscore.deployment.events 2          505020          505020          0               consumer-dms-offerlane-1-3ba407f4-6077-1ca9-6422-f6f7bc87ce1a /10.8.41.216    consumer-dms-offerlane-1
+    dms-offerlane   crosscore.deployment.events 5          364972          364972          0               consumer-dms-offerlane-1-3ba407f4-6077-1ca9-6422-f6f7bc87ce1a /10.8.41.216    consumer-dms-offerlane-1
+
+    GROUP           TOPIC                       PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                                   HOST            CLIENT-ID
+    dms-pinecrest   crosscore.deployment.events 0          280095          280095          0               consumer-dms-pinecrest-1-d30623fc-6b8e-60e8-e545-43b8617ecf90 /10.8.86.203    consumer-dms-pinecrest-1
+    dms-pinecrest   crosscore.deployment.events 1          0               0               0               consumer-dms-pinecrest-1-d30623fc-6b8e-60e8-e545-43b8617ecf90 /10.8.86.203    consumer-dms-pinecrest-1
+    dms-pinecrest   crosscore.deployment.events 3          738433          738433          0               consumer-dms-pinecrest-1-d30623fc-6b8e-60e8-e545-43b8617ecf90 /10.8.86.203    consumer-dms-pinecrest-1
+    dms-pinecrest   crosscore.deployment.events 4          0               0               0               consumer-dms-pinecrest-1-d30623fc-6b8e-60e8-e545-43b8617ecf90 /10.8.86.203    consumer-dms-pinecrest-1
+    dms-pinecrest   crosscore.deployment.events 2          505020          505020          0               consumer-dms-pinecrest-1-d30623fc-6b8e-60e8-e545-43b8617ecf90 /10.8.86.203    consumer-dms-pinecrest-1
+    dms-pinecrest   crosscore.deployment.events 5          364972          364972          0               consumer-dms-pinecrest-1-d30623fc-6b8e-60e8-e545-43b8617ecf90 /10.8.86.203    consumer-dms-pinecrest-1
+    dms-pinecrest   crosscore.deployment.events 8          360728          360728          0               consumer-dms-pinecrest-1-db68d9a1-36b9-7892-4a1c-6e8ae0ca4ff0 /10.8.133.57    consumer-dms-pinecrest-1
+    dms-pinecrest   crosscore.deployment.events 6          0               0               0               consumer-dms-pinecrest-1-db68d9a1-36b9-7892-4a1c-6e8ae0ca4ff0 /10.8.133.57    consumer-dms-pinecrest-1
+    dms-pinecrest   crosscore.deployment.events 9          0               0               0               consumer-dms-pinecrest-1-db68d9a1-36b9-7892-4a1c-6e8ae0ca4ff0 /10.8.133.57    consumer-dms-pinecrest-1
+    dms-pinecrest   crosscore.deployment.events 11         555946          555946          0               consumer-dms-pinecrest-1-db68d9a1-36b9-7892-4a1c-6e8ae0ca4ff0 /10.8.133.57    consumer-dms-pinecrest-1
+    dms-pinecrest   crosscore.deployment.events 10         309802          309802          0               consumer-dms-pinecrest-1-db68d9a1-36b9-7892-4a1c-6e8ae0ca4ff0 /10.8.133.57    consumer-dms-pinecrest-1
+    dms-pinecrest   crosscore.deployment.events 7          0               0               0               consumer-dms-pinecrest-1-db68d9a1-36b9-7892-4a1c-6e8ae0ca4ff0 /10.8.133.57    consumer-dms-pinecrest-1
+  stderr: |2
+
+    Consumer group 'dms-cobalt' has no active members.
+
+    Consumer group 'dms-micro' has no active members.
+
+    Consumer group 'dms-northgate' has no active members.
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    lag:
+      summary:
+        groups: 10
+        withoutActiveMembers:
+        - dms-micro
+        - dms-cobalt
+        - dms-northgate
+        rebalancing: []
+      groups:
+        $contains:
+        - group: dms-northgate
+          state: Empty
+          members: 0
+          noActiveMembers: true
+          consumers: []
+          topics:
+          - crosscore.deployment.events
+          coordinatorBrokerId: 5
+        - group: dms-offerlane
+          state: Stable
+          members: 2
+          noActiveMembers: false
+          totalLag: 0
+        - group: connect-s3-sink-decisions
+          state: Stable
+          members: 3

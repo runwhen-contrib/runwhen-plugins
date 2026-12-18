@@ -1,0 +1,34 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: kubernetes/kubeconfig
+  timeout: 300s
+settings:
+  maxPartitions: { type: integer, default: 12, min: 1, max: 100, description: "Most partitions read (the ones with the highest end offsets)" }
+tasks:
+  - name: last-events
+    title: Last events on a Kafka topic
+    description: >-
+      Reads the newest records of a topic in a broker pod of the target Kafka StatefulSet (kubectl exec, no shell):
+      kafka-get-offsets.sh for each partition's start and end offsets, then kafka-console-consumer.sh from fixed
+      offsets per partition (no consumer group, with a timeout). Returns them newest first with timestamp, key and
+      value, and with `group` which ones that group has not consumed. Read-only.
+    script: scripts/last_events.py
+    tags: [kafka, events, records]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { apiGroups: [apps], resources: [statefulsets], verbs: [get] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/exec], verbs: [create, get] }
+    inputs:
+      topic: { type: string, description: "The topic" }
+      count: { type: integer, default: 5, min: 1, max: 50, description: "Newest records read per partition" }
+      partition: { type: integer, default: -1, description: "One partition; -1 for every non-empty partition" }
+      group: { type: string, default: "", description: "A consumer group: mark the records it has not consumed" }
+      limit: { type: integer, default: 20, min: 1, max: 500, description: "Most records returned, newest first" }
+      pod: { type: string, default: "", description: "Broker pod to run in; empty for the first Running and Ready one" }
+      container: { type: string, default: "", description: "Container with Kafka's CLIs; empty for the pod's first" }
+      bootstrapServer: { type: string, default: "localhost:9092", description: "Client listener as seen from inside the broker pod" }
+    outputs:
+      events: { schema: ./schemas/events.v1.json, description: "The broker used, the newest records (partition, offset, timestamp, key, value, consumedByGroup) and each partition's offsets and the group's lag" }

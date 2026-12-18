@@ -1,0 +1,51 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: kubernetes/kubeconfig
+  timeout: 120s
+settings:
+  maxRows: { type: integer, default: 200, min: 10, max: 5000, description: "Most partition rows returned per group" }
+tasks:
+  - name: group-lag
+    title: Kafka consumer group lag and state
+    description: >-
+      Runs kafka-consumer-groups.sh --describe --state and --describe (offsets) for every group, or `group`, in a
+      Running broker pod of the target Kafka StatefulSet (kubectl exec, no shell) and returns per group the state,
+      members, coordinator, total and max lag and per-partition committed offset, log-end offset and lag, groups
+      without active members first. Read-only.
+    script: scripts/group_lag.py
+    tags: [kafka, consumer-group, lag]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { apiGroups: [apps], resources: [statefulsets], verbs: [get] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/exec], verbs: [create, get] }
+    inputs:
+      group: { type: string, default: "", description: "One consumer group; empty for every group" }
+      pod: { type: string, default: "", description: "Broker pod to run in; empty for the first Running and Ready one" }
+      container: { type: string, default: "", description: "Container with Kafka's CLIs; empty for the pod's first" }
+      bootstrapServer: { type: string, default: "localhost:9092", description: "Client listener as seen from inside the broker pod" }
+    outputs:
+      lag: { schema: ./schemas/lag.v1.json, description: "The broker used, a summary (groups without active members, rebalancing, total lag) and per group state, members, coordinator, lag and per-partition offsets" }
+  - name: group-members
+    title: Kafka consumer group members
+    description: >-
+      Runs kafka-consumer-groups.sh --describe --group G --members --verbose in a broker pod and returns each
+      member's consumer id, client id, host and assigned partitions, or that the group has no active members.
+      Read-only.
+    script: scripts/group_members.py
+    tags: [kafka, consumer-group, members]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { apiGroups: [apps], resources: [statefulsets], verbs: [get] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/exec], verbs: [create, get] }
+    inputs:
+      group: { type: string, description: "The consumer group" }
+      pod: { type: string, default: "", description: "Broker pod to run in; empty for the first Running and Ready one" }
+      container: { type: string, default: "", description: "Container with Kafka's CLIs; empty for the pod's first" }
+      bootstrapServer: { type: string, default: "localhost:9092", description: "Client listener as seen from inside the broker pod" }
+    outputs:
+      members: { schema: ./schemas/members.v1.json, description: "The broker used, whether the group has active members, and each member with its assignment" }

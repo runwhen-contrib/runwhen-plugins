@@ -1,0 +1,106 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-217/namespaces/kafka/statefulsets/kafka
+now: '2026-12-18T12:46:54.365Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - kafka
+  - get
+  - statefulsets.apps
+  - kafka
+  - -o
+  - jsonpath={.spec.selector.matchLabels}
+  rc: 0
+  stdout: '{"app":"kafka"}'
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - kafka
+  - get
+  - pods
+  - -l
+  - app=kafka
+  - -o
+  - jsonpath={range .items[*]}{.metadata.name}{"\t"}{.status.phase}{"\t"}{.status.conditions[?(@.type=="Ready")].status}{"\t"}{.spec.nodeName}{"\t"}{.spec.containers[*].name}{"\n"}{end}
+  rc: 0
+  stdout: "kafka-0\tRunning\tTrue\tip-10-41-54-17.ec2.internal\tkafka\nkafka-1\tRunning\tTrue\tip-10-41-19-206.ec2.internal\t\
+    kafka\nkafka-2\tRunning\tTrue\tip-10-41-50-139.ec2.internal\tkafka\nkafka-3\tRunning\tTrue\tip-10-41-54-17.ec2.internal\t\
+    kafka\nkafka-4\tRunning\tTrue\tip-10-41-33-196.ec2.internal\tkafka\nkafka-5\tRunning\tTrue\tip-10-41-19-206.ec2.internal\t\
+    kafka\nkafka-6\tRunning\tTrue\tip-10-41-19-206.ec2.internal\tkafka\n"
+  stderr: ''
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-topics.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --describe
+  - --exclude-internal
+  rc: 0
+  stdout: "Topic: crosscore.audit\tTopicId: amSLCr3z44ErdAsdb13kYA\tPartitionCount: 12\tReplicationFactor:\
+    \ 3\tConfigs: min.insync.replicas=2,retention.ms=604800000\n\tTopic: crosscore.audit\tPartition: 0\t\
+    Leader: 2\tReplicas: 2,3,4\tIsr: 4,3,2\n\tTopic: crosscore.audit\tPartition: 1\tLeader: 3\tReplicas:\
+    \ 3,4,5\tIsr: 5,4,3\n\tTopic: crosscore.audit\tPartition: 2\tLeader: 4\tReplicas: 4,5,6\tIsr: 6,5,4\n\
+    \tTopic: crosscore.audit\tPartition: 3\tLeader: 5\tReplicas: 5,6,0\tIsr: 6,5,0\n\tTopic: crosscore.audit\t\
+    Partition: 4\tLeader: 6\tReplicas: 6,0,1\tIsr: 6,1,0\n\tTopic: crosscore.audit\tPartition: 5\tLeader:\
+    \ 0\tReplicas: 0,1,2\tIsr: 2,1,0\n\tTopic: crosscore.audit\tPartition: 6\tLeader: 1\tReplicas: 1,2,3\t\
+    Isr: 3,2,1\n\tTopic: crosscore.audit\tPartition: 7\tLeader: 2\tReplicas: 2,4,5\tIsr: 5,4,2\n\tTopic:\
+    \ crosscore.audit\tPartition: 8\tLeader: 3\tReplicas: 3,5,6\tIsr: 6,5,3\n\tTopic: crosscore.audit\t\
+    Partition: 9\tLeader: 4\tReplicas: 4,6,0\tIsr: 6,4,0\n\tTopic: crosscore.audit\tPartition: 10\tLeader:\
+    \ 5\tReplicas: 5,0,1\tIsr: 5,1,0\n\tTopic: crosscore.audit\tPartition: 11\tLeader: 6\tReplicas: 6,1,2\t\
+    Isr: 6,2,1\nTopic: crosscore.deployment.events\tTopicId: nBz2264ItvEtP4m9OoE6iw\tPartitionCount: 12\t\
+    ReplicationFactor: 3\tConfigs: min.insync.replicas=2,retention.ms=1209600000\n\tTopic: crosscore.deployment.events\t\
+    Partition: 0\tLeader: 2\tReplicas: 2,0,1\tIsr: 2,1,0\n\tTopic: crosscore.deployment.events\tPartition:\
+    \ 1\tLeader: 3\tReplicas: 3,1,2\tIsr: 3,2,1\n\tTopic: crosscore.deployment.events\tPartition: 2\t\
+    Leader: 4\tReplicas: 4,2,3\tIsr: 4,3,2\n\tTopic: crosscore.deployment.events\tPartition: 3\tLeader:\
+    \ 5\tReplicas: 5,3,4\tIsr: 5,4,3\n\tTopic: crosscore.deployment.events\tPartition: 4\tLeader: 6\t\
+    Replicas: 6,4,5\tIsr: 6,5,4\n\tTopic: crosscore.deployment.events\tPartition: 5\tLeader: 0\tReplicas:\
+    \ 0,5,6\tIsr: 6,5,0\n\tTopic: crosscore.deployment.events\tPartition: 6\tLeader: 1\tReplicas: 1,6,0\t\
+    Isr: 6,1,0\n\tTopic: crosscore.deployment.events\tPartition: 7\tLeader: 2\tReplicas: 2,1,3\tIsr: 3,2,1\n\
+    \tTopic: crosscore.deployment.events\tPartition: 8\tLeader: 3\tReplicas: 3,2,4\tIsr: 4,3,2\n\tTopic:\
+    \ crosscore.deployment.events\tPartition: 9\tLeader: 4\tReplicas: 4,3,5\tIsr: 5,4,3\n\tTopic: crosscore.deployment.events\t\
+    Partition: 10\tLeader: 5\tReplicas: 5,4,6\tIsr: 6,5,4\n\tTopic: crosscore.deployment.events\tPartition:\
+    \ 11\tLeader: 6\tReplicas: 6,5,0\tIsr: 6,5,0\nTopic: crosscore.decision.events\tTopicId: yOQdlLIGlzMM3-JYR5hRLg\t\
+    PartitionCount: 12\tReplicationFactor: 3\tConfigs: compression.type=lz4,min.insync.replicas=2,retention.ms=259200000\n\
+    \tTopic: crosscore.decision.events\tPartition: 0\tLeader: 1\tReplicas: 1,4,5\tIsr: 5,4,1\n\tTopic:\
+    \ crosscore.decision.events\tPartition: 1\tLeader: 2\tReplicas: 2,5,6\tIsr: 6,5,2\n\tTopic: crosscore.decision.events\t\
+    Partition: 2\tLeader: 3\tReplicas: 3,6,0\tIsr: 6,3,0\n\tTopic: crosscore.decision.events\tPartition:\
+    \ 3\tLeader: 4\tReplicas: 4,0,1\tIsr: 4,1,0\n\tTopic: crosscore.decision.events\tPartition: 4\tLeader:\
+    \ 5\tReplicas: 5,1,2\tIsr: 5,2,1\n\tTopic: crosscore.decision.events\tPartition: 5\tLeader: 6\tReplicas:\
+    \ 6,2,3\tIsr: 6,3,2\n\tTopic: crosscore.decision.events\tPartition: 6\tLeader: 0\tReplicas: 0,3,4\t\
+    Isr: 4,3,0\n\tTopic: crosscore.decision.events\tPartition: 7\tLeader: 1\tReplicas: 1,5,6\tIsr: 6,5,1\n\
+    \tTopic: crosscore.decision.events\tPartition: 8\tLeader: 2\tReplicas: 2,6,0\tIsr: 6,2,0\n\tTopic:\
+    \ crosscore.decision.events\tPartition: 9\tLeader: 3\tReplicas: 3,0,1\tIsr: 3,1,0\n\tTopic: crosscore.decision.events\t\
+    Partition: 10\tLeader: 4\tReplicas: 4,1,2\tIsr: 4,2,1\n\tTopic: crosscore.decision.events\tPartition:\
+    \ 11\tLeader: 5\tReplicas: 5,2,3\tIsr: 5,3,2\n"
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    topics:
+      summary:
+        topics: 3
+        partitions: 36
+        underReplicated: 0
+        leaderless: 0
+        notOnPreferredLeader: 0
+        brokersLeadingNothing: []
+      topics:
+        $containsWhere:
+          topic: crosscore.deployment.events
+          partitionCount: 12
+          replicationFactor: 3
+          underReplicated: 0

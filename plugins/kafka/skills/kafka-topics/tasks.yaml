@@ -1,0 +1,31 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: kubernetes/kubeconfig
+  timeout: 120s
+settings:
+  maxRows: { type: integer, default: 500, min: 10, max: 10000, description: "Most partition rows returned per topic" }
+tasks:
+  - name: topic-partitions
+    title: Kafka topic partitions, leaders and ISR
+    description: >-
+      Runs kafka-topics.sh --describe (all topics, or `topic`) in a Running broker pod of the target Kafka
+      StatefulSet (kubectl exec, no shell) and returns per topic the partition count, replication factor and config
+      overrides, per partition the leader, replicas and ISR, and counts of under-replicated, leaderless and
+      non-preferred-leader partitions and leaders per broker. Read-only.
+    script: scripts/topic_partitions.py
+    tags: [kafka, topics, partitions, isr]
+    readOnly: true
+    idempotent: true
+    permissions:
+      - { apiGroups: [apps], resources: [statefulsets], verbs: [get] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/exec], verbs: [create, get] }
+    inputs:
+      topic: { type: string, default: "", description: "One topic; empty for every topic" }
+      includeInternal: { type: boolean, default: false, description: "Include internal topics (__consumer_offsets, ...)" }
+      pod: { type: string, default: "", description: "Broker pod to run in; empty for the first Running and Ready one" }
+      container: { type: string, default: "", description: "Container with Kafka's CLIs; empty for the pod's first" }
+      bootstrapServer: { type: string, default: "localhost:9092", description: "Client listener as seen from inside the broker pod" }
+    outputs:
+      topics: { schema: ./schemas/topics.v1.json, description: "The broker used, a summary (under-replicated, leaderless, non-preferred leaders, leaders per broker) and per topic its partitions with leader, replicas and ISR" }
