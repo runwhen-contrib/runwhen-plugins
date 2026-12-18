@@ -2,7 +2,7 @@ name: runtime-universal
 
 # The universal@1 runtime image (runtimes/universal). PRs and branch pushes build it for
 # linux/amd64 and linux/arm64 and smoke-test both; pushes to main, v13/plugins and the milestone branches v13/plugins-m<N> also publish it.
-# Both builds are scanned with Trivy; a CRITICAL vulnerability that has a fix fails the run.
+# Both builds are scanned with Trivy; any CRITICAL vulnerability, fixed upstream or not, fails the run.
 # A tag runtimes/universal/v<semver> publishes nothing new: it checks that runtime.yaml pins
 # exactly the digests already pushed and adds the version tag to that image (runtimes/README.md).
 
@@ -119,8 +119,12 @@ jobs:
         run: docker run --rm -i --platform "${{ matrix.platform }}" --user 65532 --read-only --tmpfs /work:rw,mode=1777 --entrypoint sh runtime-universal:smoke -s < runtimes/universal/smoke.sh
       # Wiz and Trivy scan the published image, so the same scan runs here first. Trivy's own image,
       # pinned by digest (no third-party action), reads the built image from the Docker daemon.
-      # The job summary lists every HIGH and CRITICAL, fixed or not; the gate fails on a CRITICAL
-      # that has a fix, so an unfixed CVE in a base package cannot block every runtime change.
+      # The job summary lists every HIGH and CRITICAL, fixed or not. The gate fails on any CRITICAL,
+      # fixed or not, because customers' scanners count unfixed ones too and see no VEX or ignore
+      # list of ours. A new unfixed CRITICAL therefore blocks runtime changes until it is dealt with:
+      # remove the package, build the tool from a fixed release (as ssh is), or, as a last resort,
+      # an entry in a Trivy ignore file (--ignorefile, mounted into the container) with an `exp:`
+      # date and the reason.
       - name: Vulnerability scan (Trivy, ${{ matrix.platform }})
         env:
           TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
@@ -141,7 +145,7 @@ jobs:
             head -c 900000 "${RUNNER_TEMP}/trivy/report.txt"
             echo '```'
           } >> "${GITHUB_STEP_SUMMARY}"
-          trivy --skip-db-update --severity CRITICAL --ignore-unfixed --exit-code 1
+          trivy --skip-db-update --severity CRITICAL --exit-code 1
 
   publish:
     # Branch pushes only: a pull request (including one from a fork) never gets a write token

@@ -1,5 +1,6 @@
 """The universal runtime's Dockerfile, runtime.yaml, smoke.sh and lock files say the same thing."""
 
+import json
 import re
 from pathlib import Path
 
@@ -29,6 +30,9 @@ def test_sdk_version_default_is_the_runtime_tool():
 @pytest.mark.parametrize(
     "tool,dockerfile_arg",
     [
+        ("kubectl", "KUBECTL_VERSION"),
+        ("yq", "YQ_VERSION"),
+        ("ssh", "OPENSSH_VERSION"),
         ("helm", "HELM_VERSION"),
         ("oc", "OC_VERSION"),
         ("flux", "FLUX_VERSION"),
@@ -53,7 +57,7 @@ def test_smoke_checks_every_tool_at_its_version(tool):
 
 
 def test_every_downloaded_binary_has_a_checksum_per_arch():
-    for name in ("GKE_PLUGIN", "HELM", "OC", "FLUX", "ARGOCD", "AWSCLI"):
+    for name in ("GKE_PLUGIN", "KUBECTL", "YQ", "HELM", "OC", "FLUX", "ARGOCD", "AWSCLI"):
         for arch in ("AMD64", "ARM64"):
             assert re.search(
                 rf"^ARG {name}_SHA256_{arch}=[0-9a-f]{{64}}$", DOCKERFILE, re.MULTILINE
@@ -71,11 +75,37 @@ def test_python_lock_is_hash_pinned():
         assert pins and hashes >= len(pins), lock
 
 
-def test_openssh_client_is_installed_without_recommends():
-    m = re.search(r"apt-get install -y --no-install-recommends ([^;\n]+);", DOCKERFILE)
-    assert m, "Dockerfile has no apt-get install --no-install-recommends line"
-    assert "openssh-client" in m.group(1).split()
+def test_debian_packages_are_upgraded_and_mount_is_removed():
+    # The base never upgrades its Debian packages; every rebuild takes the fixes published so far.
+    m = re.search(r"apt-get update; \\\n\s+apt-get -y upgrade; \\\n", DOCKERFILE)
+    assert m, "the first install RUN does not run apt-get -y upgrade after apt-get update"
+    assert "apt-get purge -y mount;" in DOCKERFILE
+
+
+def test_ssh_is_openssh_built_from_the_pinned_release():
+    # Debian's openssh-client is not installed: trixie's carries CVE-2026-60002 with no fix.
+    m = re.search(r"apt-get install -y --no-install-recommends ([^;\n]+);", DOCKERFILE.split("\nFROM ${BASE_IMAGE}\n", 1)[1])
+    assert m, "the image stage has no apt-get install --no-install-recommends line"
+    assert not any(p.startswith("openssh") for p in m.group(1).split())
+    assert "FROM ${BASE_IMAGE} AS openssh" in DOCKERFILE
+    assert re.fullmatch(r"[0-9a-f]{64}", arg("OPENSSH_SHA256"))
+    assert 'echo "${OPENSSH_SHA256}  /tmp/openssh.tar.gz" | sha256sum -c -' in DOCKERFILE
+    assert "COPY --from=openssh /out/ /usr/bin/" in DOCKERFILE
     assert "-G -F /dev/null localhost" in SMOKE
+
+
+def test_the_openssh_sbom_names_the_built_release():
+    # Package scanners cannot see a binary with no dpkg record; the SBOM in the image names it.
+    sbom = json.loads((DIR / "sbom" / "openssh.cdx.json").read_text())
+    (component,) = sbom["components"]
+    version = arg("OPENSSH_VERSION")
+    assert component["name"] == "openssh" and component["version"] == version
+    assert component["purl"].startswith(f"pkg:generic/openssh@{version}?")
+    assert component["cpe"].startswith("cpe:2.3:a:openbsd:openssh:")
+    (dist,) = [r for r in component["externalReferences"] if r["type"] == "distribution"]
+    assert dist["url"].endswith(f"/openssh-{version}.tar.gz")
+    assert dist["hashes"] == [{"alg": "SHA-256", "content": arg("OPENSSH_SHA256")}]
+    assert "COPY sbom/openssh.cdx.json /usr/share/runwhen/sbom/openssh.cdx.json" in DOCKERFILE
 
 
 def test_the_runner_uid_has_a_passwd_entry_for_ssh():
