@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ServiceNow similar incidents",
+  "description": "Resolved and closed incidents matching the keywords and/or configuration item: those holding every keyword first, then those holding the most, newest first within each.",
+  "type": "object",
+  "properties": {
+    "terms": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The keywords searched, after dropping short words and duplicates; empty for a CI-only search"
+    },
+    "ci": { "type": "string", "description": "The configuration item matched, empty when none was" },
+    "days": { "type": "integer", "description": "How far back incidents were opened" },
+    "total": { "type": "integer", "minimum": 0 },
+    "more": {
+      "type": "boolean",
+      "description": "true when a query filled its page, so older matches may exist: add or sharpen keywords"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "number": { "type": "string" },
+          "sys_id": { "type": "string" },
+          "short_description": { "type": "string" },
+          "state": { "type": "string", "description": "display value: Resolved or Closed" },
+          "priority": { "type": "string", "description": "display value, e.g. 1 - Critical" },
+          "cmdb_ci": { "type": "string", "description": "the configuration item's name" },
+          "assignment_group": { "type": "string" },
+          "opened_at": { "type": "string", "description": "UTC YYYY-MM-DD HH:MM:SS" },
+          "resolved_at": { "type": "string" },
+          "closed_at": { "type": "string" },
+          "close_code": { "type": "string" },
+          "close_notes": { "type": "string", "description": "What the resolver wrote: usually the fix" },
+          "kb": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Knowledge articles (KB numbers) the close notes or description cite"
+          },
+          "matched": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The terms this incident holds"
+          },
+          "description": {
+            "type": "string",
+            "description": "The description, at most 1000 characters (cut with [...])"
+          }
+        },
+        "required": ["number", "sys_id", "short_description", "close_notes", "kb", "matched"]
+      }
+    }
+  },
+  "required": ["terms", "ci", "days", "total", "more", "items"]
+}

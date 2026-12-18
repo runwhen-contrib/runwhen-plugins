@@ -1,0 +1,119 @@
+# Recorded from rw-sut topology 215 (nordlys-ai-factory, a fictional AI neocloud), system
+# servicenow, with sut_bind.py and `rwtask test --record` on 2026-12-18: the check reads kb_knowledge
+# when a rule names it (search-knowledge declares that rule).
+resource: servicenow/connections/sut-215
+inputs:
+  principal: svc_runwhen
+  rules:
+  - table: kb_knowledge
+    access: read
+  - table: incident
+    access: read
+now: '2026-12-18T19:37:04.191Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/sys_user?sysparm_display_value=all&sysparm_limit=1&sysparm_offset=0&sysparm_query=user_name%3Dsvc_runwhen'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result":[{"sys_id":{"display_value":"122337fa7ebdcbebce915120d9c9c6e4","value":"122337fa7ebdcbebce915120d9c9c6e4"},"user_name":{"display_value":"svc_runwhen","value":"svc_runwhen"},"name":{"display_value":"RunWhen Integration","value":"RunWhen Integration"},"email":{"display_value":"svc_runwhen@example.com","value":"svc_runwhen@example.com"},"active":{"display_value":"true","value":"true"},"company":{"display_value":"","value":""},"sys_class_name":{"display_value":"sys_user","value":"sys_user"},"web_service_access_only":{"display_value":"true","value":"true"}}]}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/incident?sysparm_display_value=all&sysparm_limit=1&sysparm_offset=0&sysparm_fields=sys_id'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result":[{"sys_id":{"display_value":"c15a51c33af81f819f512d65b43a45b8","value":"c15a51c33af81f819f512d65b43a45b8"}}]}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/task_sla?sysparm_display_value=all&sysparm_limit=1&sysparm_offset=0&sysparm_fields=sys_id'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result":[{"sys_id":{"display_value":"1c63ce23fe128b1b371a0873c01613f9","value":"1c63ce23fe128b1b371a0873c01613f9"}}]}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SNOW_INSTANCE_URL'
+  - --variable
+  - '%SNOW_AUTH'
+  - --expand-url
+  - '{{SNOW_INSTANCE_URL:trim}}/api/now/table/kb_knowledge?sysparm_display_value=all&sysparm_limit=1&sysparm_offset=0&sysparm_fields=sys_id'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SNOW_AUTH:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"result":[{"sys_id":{"display_value":"f247869e90be291addc9803d8dfeefde","value":"f247869e90be291addc9803d8dfeefde"}}]}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    access:
+      rules:
+        $contains:
+          - { rule: { table: kb_knowledge, access: read }, verdict: granted }
+          - { rule: { table: incident, access: read }, verdict: granted }
+    principal: { user_name: svc_runwhen }

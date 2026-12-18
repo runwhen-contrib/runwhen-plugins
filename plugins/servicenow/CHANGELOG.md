@@ -1,8 +1,26 @@
-# 2.0.0
+# Changelog
+
+## 2.1.0
+
+- New read tasks in `snow-ticket-ops`, so an agent can find a fix someone already wrote down:
+  `search-knowledge` (published `kb_knowledge` articles by keyword, with their text as plain text)
+  and `find-similar-incidents` (Resolved and Closed incidents by keyword and/or configuration item,
+  with close code, close notes and the KB numbers they cite). Both are encoded-query `LIKE`
+  searches, which every instance answers: every keyword first, then the most keywords, newest first.
+- **Permission increase:** read on `kb_knowledge` (`search-knowledge` declares it; the permission
+  schema now lists the table, and the check reads it with `sysparm_limit=1`). The setup steps say
+  the connection user must be able to read the published articles of the knowledge bases teams
+  record fixes in. `find-similar-incidents` declares read on `incident`, which the connection
+  already needed.
+- New auth method `user`, now the first and the default: one secret key, `credentials`, holding
+  `<username>:<password>` (split on the first ':'). papi holds one key of a plugin connection's
+  credential, so `basic` (keys `username` and `password`) and `oauth-password` could not be
+  connected through it. `basic` and `oauth-password` are unchanged; existing connections keep
+  working. papi lists methods shorter names first, which puts `user` first there too.
+
+## 2.0.0
 
 - Breaking: declare connector subject fields and explicit conversation v2 targets. Agent templates configure conversations explicitly.
-
-# Changelog
 
 ## 1.0.1
 
