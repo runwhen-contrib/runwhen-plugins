@@ -1,0 +1,443 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-217/namespaces/kafka/statefulsets/kafka
+inputs:
+  topic: crosscore.deployment.events
+  group: dms-northgate
+  count: 3
+  limit: 10
+now: '2026-12-18T12:46:55.789Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - kafka
+  - get
+  - statefulsets.apps
+  - kafka
+  - -o
+  - jsonpath={.spec.selector.matchLabels}
+  rc: 0
+  stdout: '{"app":"kafka"}'
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - kafka
+  - get
+  - pods
+  - -l
+  - app=kafka
+  - -o
+  - jsonpath={range .items[*]}{.metadata.name}{"\t"}{.status.phase}{"\t"}{.status.conditions[?(@.type=="Ready")].status}{"\t"}{.spec.nodeName}{"\t"}{.spec.containers[*].name}{"\n"}{end}
+  rc: 0
+  stdout: "kafka-0\tRunning\tTrue\tip-10-41-54-17.ec2.internal\tkafka\nkafka-1\tRunning\tTrue\tip-10-41-19-206.ec2.internal\t\
+    kafka\nkafka-2\tRunning\tTrue\tip-10-41-50-139.ec2.internal\tkafka\nkafka-3\tRunning\tTrue\tip-10-41-54-17.ec2.internal\t\
+    kafka\nkafka-4\tRunning\tTrue\tip-10-41-33-196.ec2.internal\tkafka\nkafka-5\tRunning\tTrue\tip-10-41-19-206.ec2.internal\t\
+    kafka\nkafka-6\tRunning\tTrue\tip-10-41-19-206.ec2.internal\tkafka\n"
+  stderr: ''
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-get-offsets.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --topic
+  - crosscore.deployment.events
+  rc: 0
+  stdout: |
+    crosscore.deployment.events:0:280095
+    crosscore.deployment.events:1:0
+    crosscore.deployment.events:10:309802
+    crosscore.deployment.events:11:555947
+    crosscore.deployment.events:2:505020
+    crosscore.deployment.events:3:738433
+    crosscore.deployment.events:4:0
+    crosscore.deployment.events:5:364972
+    crosscore.deployment.events:6:0
+    crosscore.deployment.events:7:0
+    crosscore.deployment.events:8:360729
+    crosscore.deployment.events:9:0
+  stderr: ''
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-get-offsets.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --topic
+  - crosscore.deployment.events
+  - --time
+  - earliest
+  rc: 0
+  stdout: |
+    crosscore.deployment.events:0:274017
+    crosscore.deployment.events:1:0
+    crosscore.deployment.events:10:303079
+    crosscore.deployment.events:11:543882
+    crosscore.deployment.events:2:494061
+    crosscore.deployment.events:3:722409
+    crosscore.deployment.events:4:0
+    crosscore.deployment.events:5:357052
+    crosscore.deployment.events:6:0
+    crosscore.deployment.events:7:0
+    crosscore.deployment.events:8:352901
+    crosscore.deployment.events:9:0
+  stderr: ''
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-consumer-groups.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --describe
+  - --group
+  - dms-northgate
+  rc: 0
+  stdout: |2
+
+    GROUP           TOPIC                       PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+    dms-northgate   crosscore.deployment.events 8          360714          360729          15              -               -               -
+    dms-northgate   crosscore.deployment.events 6          0               0               0               -               -               -
+    dms-northgate   crosscore.deployment.events 0          280084          280095          11              -               -               -
+    dms-northgate   crosscore.deployment.events 9          0               0               0               -               -               -
+    dms-northgate   crosscore.deployment.events 11         555924          555947          23              -               -               -
+    dms-northgate   crosscore.deployment.events 7          0               0               0               -               -               -
+    dms-northgate   crosscore.deployment.events 3          738403          738433          30              -               -               -
+    dms-northgate   crosscore.deployment.events 4          0               0               0               -               -               -
+    dms-northgate   crosscore.deployment.events 2          505000          505020          20              -               -               -
+    dms-northgate   crosscore.deployment.events 5          364958          364972          14              -               -               -
+    dms-northgate   crosscore.deployment.events 10         309790          309802          12              -               -               -
+    dms-northgate   crosscore.deployment.events 1          0               0               0               -               -               -
+  stderr: |2
+
+    Consumer group 'dms-northgate' has no active members.
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-console-consumer.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --topic
+  - crosscore.deployment.events
+  - --partition
+  - '0'
+  - --offset
+  - '280092'
+  - --max-messages
+  - '3'
+  - --timeout-ms
+  - '15000'
+  - --property
+  - print.timestamp=true
+  - --property
+  - print.partition=true
+  - --property
+  - print.offset=true
+  - --property
+  - print.key=true
+  rc: 0
+  stdout: "CreateTime:1797597497782\tPartition:0\tOffset:280092\tlakeshore\t{\"eventId\":\"1e550890-013b-8b7b-d31a-d6fa0432f550\"\
+    ,\"eventType\":\"CONFIG_CHECKPOINT\",\"tenant\":\"lakeshore\",\"publishedAt\":\"2026-12-18T12:38:17.782Z\"\
+    ,\"deployments\":19,\"configChecksum\":\"sha256:f83778c441730878\"}\nCreateTime:1797597709578\tPartition:0\t\
+    Offset:280093\tlakeshore\t{\"eventId\":\"8a105f53-e111-8e47-4490-e7bf0a787072\",\"eventType\":\"CONFIG_CHECKPOINT\"\
+    ,\"tenant\":\"lakeshore\",\"publishedAt\":\"2026-12-18T12:41:49.578Z\",\"deployments\":19,\"configChecksum\"\
+    :\"sha256:f83778c441730878\"}\nCreateTime:1797597919269\tPartition:0\tOffset:280094\tlakeshore\t{\"\
+    eventId\":\"4924e776-45ff-8d8b-f3a0-a73bec566f41\",\"eventType\":\"CONFIG_CHECKPOINT\",\"tenant\"\
+    :\"lakeshore\",\"publishedAt\":\"2026-12-18T12:45:19.269Z\",\"deployments\":19,\"configChecksum\"\
+    :\"sha256:f83778c441730878\"}\n"
+  stderr: |
+    Processed a total of 3 messages
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-console-consumer.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --topic
+  - crosscore.deployment.events
+  - --partition
+  - '2'
+  - --offset
+  - '505017'
+  - --max-messages
+  - '3'
+  - --timeout-ms
+  - '15000'
+  - --property
+  - print.timestamp=true
+  - --property
+  - print.partition=true
+  - --property
+  - print.offset=true
+  - --property
+  - print.key=true
+  rc: 0
+  stdout: "CreateTime:1797597713119\tPartition:2\tOffset:505017\tautomotive\t{\"eventId\":\"d6eaa40e-c127-8459-8558-2b91e9d8d8f2\"\
+    ,\"eventType\":\"CONFIG_CHECKPOINT\",\"tenant\":\"automotive\",\"publishedAt\":\"2026-12-18T12:41:53.119Z\"\
+    ,\"deployments\":28,\"configChecksum\":\"sha256:ac76cee992828bbd\"}\nCreateTime:1797597829655\tPartition:2\t\
+    Offset:505018\tautomotive\t{\"eventId\":\"add4befd-a4ee-321f-c9c4-11616e603e92\",\"eventType\":\"\
+    DEPLOYMENT_PUBLISHED\",\"tenant\":\"automotive\",\"publishedAt\":\"2026-12-18T12:43:49.655Z\",\"workflow\"\
+    :\"AccountOpening_v7\",\"version\":216,\"publishedBy\":\"cc-deploy-pipeline\"}\nCreateTime:1797597945555\t\
+    Partition:2\tOffset:505019\tautomotive\t{\"eventId\":\"860467c9-2f5d-bf8d-4d56-14ab39d67b14\",\"eventType\"\
+    :\"CONFIG_CHECKPOINT\",\"tenant\":\"automotive\",\"publishedAt\":\"2026-12-18T12:45:45.555Z\",\"deployments\"\
+    :28,\"configChecksum\":\"sha256:ac76cee992828bbd\"}\n"
+  stderr: |
+    Processed a total of 3 messages
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-console-consumer.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --topic
+  - crosscore.deployment.events
+  - --partition
+  - '3'
+  - --offset
+  - '738430'
+  - --max-messages
+  - '3'
+  - --timeout-ms
+  - '15000'
+  - --property
+  - print.timestamp=true
+  - --property
+  - print.partition=true
+  - --property
+  - print.offset=true
+  - --property
+  - print.key=true
+  rc: 0
+  stdout: "CreateTime:1797597818298\tPartition:3\tOffset:738430\tfcsa\t{\"eventId\":\"0023099c-1da7-52ba-cb58-86e56c9b5fa6\"\
+    ,\"eventType\":\"CONFIG_CHECKPOINT\",\"tenant\":\"fcsa\",\"publishedAt\":\"2026-12-18T12:43:38.298Z\"\
+    ,\"deployments\":31,\"configChecksum\":\"sha256:eafd890af449a8ce\"}\nCreateTime:1797597897673\tPartition:3\t\
+    Offset:738431\tnorthgate\t{\"eventId\":\"c914cac6-f9cb-3c0e-a4b2-14c941f625d0\",\"eventType\":\"CONFIG_CHECKPOINT\"\
+    ,\"tenant\":\"northgate\",\"publishedAt\":\"2026-12-18T12:44:57.673Z\",\"deployments\":30,\"configChecksum\"\
+    :\"sha256:7476e374f9430a96\"}\nCreateTime:1797597976753\tPartition:3\tOffset:738432\tnorthgate\t{\"\
+    eventId\":\"1f5a0421-7392-9163-d6b9-44d03d6fd5d3\",\"eventType\":\"CONFIG_CHECKPOINT\",\"tenant\"\
+    :\"northgate\",\"publishedAt\":\"2026-12-18T12:46:16.753Z\",\"deployments\":30,\"configChecksum\"\
+    :\"sha256:7476e374f9430a96\"}\n"
+  stderr: |
+    Processed a total of 3 messages
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-console-consumer.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --topic
+  - crosscore.deployment.events
+  - --partition
+  - '5'
+  - --offset
+  - '364969'
+  - --max-messages
+  - '3'
+  - --timeout-ms
+  - '15000'
+  - --property
+  - print.timestamp=true
+  - --property
+  - print.partition=true
+  - --property
+  - print.offset=true
+  - --property
+  - print.key=true
+  rc: 0
+  stdout: "CreateTime:1797597552167\tPartition:5\tOffset:364969\tcobalt\t{\"eventId\":\"5b5312b0-0c5b-b024-9bc7-cf07595db781\"\
+    ,\"eventType\":\"CONFIG_CHECKPOINT\",\"tenant\":\"cobalt\",\"publishedAt\":\"2026-12-18T12:39:12.167Z\"\
+    ,\"deployments\":31,\"configChecksum\":\"sha256:42e77518bdfc4158\"}\nCreateTime:1797597714478\tPartition:5\t\
+    Offset:364970\tcobalt\t{\"eventId\":\"f98204a6-fac5-2b73-1616-92d46ba1f790\",\"eventType\":\"CONFIG_CHECKPOINT\"\
+    ,\"tenant\":\"cobalt\",\"publishedAt\":\"2026-12-18T12:41:54.478Z\",\"deployments\":31,\"configChecksum\"\
+    :\"sha256:42e77518bdfc4158\"}\nCreateTime:1797597875552\tPartition:5\tOffset:364971\tcobalt\t{\"eventId\"\
+    :\"2fa293a3-801c-99f0-fd21-2ed075bc5e93\",\"eventType\":\"CONFIG_CHECKPOINT\",\"tenant\":\"cobalt\"\
+    ,\"publishedAt\":\"2026-12-18T12:44:35.552Z\",\"deployments\":31,\"configChecksum\":\"sha256:42e77518bdfc4158\"\
+    }\n"
+  stderr: |
+    Processed a total of 3 messages
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-console-consumer.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --topic
+  - crosscore.deployment.events
+  - --partition
+  - '8'
+  - --offset
+  - '360726'
+  - --max-messages
+  - '3'
+  - --timeout-ms
+  - '15000'
+  - --property
+  - print.timestamp=true
+  - --property
+  - print.partition=true
+  - --property
+  - print.offset=true
+  - --property
+  - print.key=true
+  rc: 0
+  stdout: "CreateTime:1797597689735\tPartition:8\tOffset:360726\tpinecrest\t{\"eventId\":\"82d9bd63-d8be-e921-28d0-9fb257dab3c0\"\
+    ,\"eventType\":\"CONFIG_CHECKPOINT\",\"tenant\":\"pinecrest\",\"publishedAt\":\"2026-12-18T12:41:29.735Z\"\
+    ,\"deployments\":18,\"configChecksum\":\"sha256:0babcbe889ef2920\"}\nCreateTime:1797597852886\tPartition:8\t\
+    Offset:360727\tpinecrest\t{\"eventId\":\"88779ba8-461c-d8b5-2c44-9c6d1e1096e7\",\"eventType\":\"CONFIG_CHECKPOINT\"\
+    ,\"tenant\":\"pinecrest\",\"publishedAt\":\"2026-12-18T12:44:12.886Z\",\"deployments\":18,\"configChecksum\"\
+    :\"sha256:0babcbe889ef2920\"}\nCreateTime:1797598014794\tPartition:8\tOffset:360728\tpinecrest\t{\"\
+    eventId\":\"a5c6c5c6-5e0a-1ca3-c438-31aa0fe9f531\",\"eventType\":\"DEPLOYMENT_PUBLISHED\",\"tenant\"\
+    :\"pinecrest\",\"publishedAt\":\"2026-12-18T12:46:54.794Z\",\"workflow\":\"OfferCheck_v2\",\"version\"\
+    :225,\"publishedBy\":\"cc-deploy-pipeline\",\"change\":\"CHG0130079\"}\n"
+  stderr: |
+    Processed a total of 3 messages
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-console-consumer.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --topic
+  - crosscore.deployment.events
+  - --partition
+  - '10'
+  - --offset
+  - '309799'
+  - --max-messages
+  - '3'
+  - --timeout-ms
+  - '15000'
+  - --property
+  - print.timestamp=true
+  - --property
+  - print.partition=true
+  - --property
+  - print.offset=true
+  - --property
+  - print.key=true
+  rc: 0
+  stdout: "CreateTime:1797597529834\tPartition:10\tOffset:309799\tofferlane\t{\"eventId\":\"44690341-eca9-5b55-277a-3336a8883d80\"\
+    ,\"eventType\":\"STRATEGY_UPDATED\",\"tenant\":\"offerlane\",\"publishedAt\":\"2026-12-18T12:38:49.834Z\"\
+    ,\"workflow\":\"LoginRisk_v5\",\"strategy\":\"LoginRiskStrategy\",\"version\":135,\"publishedBy\"\
+    :\"pco-strategy-sync\"}\nCreateTime:1797597721122\tPartition:10\tOffset:309800\tofferlane\t{\"eventId\"\
+    :\"24e1f5db-adbc-2c7d-e0e5-14e09548dd46\",\"eventType\":\"CONFIG_CHECKPOINT\",\"tenant\":\"offerlane\"\
+    ,\"publishedAt\":\"2026-12-18T12:42:01.122Z\",\"deployments\":23,\"configChecksum\":\"sha256:4e377d3468b45fb9\"\
+    }\nCreateTime:1797597910693\tPartition:10\tOffset:309801\tofferlane\t{\"eventId\":\"b16a5149-5d77-8afa-5cfd-372204210daf\"\
+    ,\"eventType\":\"DEPLOYMENT_PUBLISHED\",\"tenant\":\"offerlane\",\"publishedAt\":\"2026-12-18T12:45:10.693Z\"\
+    ,\"workflow\":\"IDProofing_v4\",\"version\":112,\"publishedBy\":\"cc-deploy-pipeline\",\"change\"\
+    :\"CHG0130187\"}\n"
+  stderr: |
+    Processed a total of 3 messages
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-console-consumer.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --topic
+  - crosscore.deployment.events
+  - --partition
+  - '11'
+  - --offset
+  - '555944'
+  - --max-messages
+  - '3'
+  - --timeout-ms
+  - '15000'
+  - --property
+  - print.timestamp=true
+  - --property
+  - print.partition=true
+  - --property
+  - print.offset=true
+  - --property
+  - print.key=true
+  rc: 0
+  stdout: "CreateTime:1797597799471\tPartition:11\tOffset:555944\tmicro\t{\"eventId\":\"4aded7e1-1f5b-9253-6806-34a7f11deb3e\"\
+    ,\"eventType\":\"CONFIG_CHECKPOINT\",\"tenant\":\"micro\",\"publishedAt\":\"2026-12-18T12:43:19.471Z\"\
+    ,\"deployments\":17,\"configChecksum\":\"sha256:efa4bb6b3b93e2e1\"}\nCreateTime:1797597904929\tPartition:11\t\
+    Offset:555945\tmicro\t{\"eventId\":\"6ba5d5f3-3420-b1aa-7e9f-af70a901ff06\",\"eventType\":\"STRATEGY_UPDATED\"\
+    ,\"tenant\":\"micro\",\"publishedAt\":\"2026-12-18T12:45:04.929Z\",\"workflow\":\"IDProofing_v4\"\
+    ,\"strategy\":\"IDProofingStrategy\",\"version\":135,\"publishedBy\":\"pco-strategy-sync\"}\nCreateTime:1797598009868\t\
+    Partition:11\tOffset:555946\tmicro\t{\"eventId\":\"ba0798c0-3011-f34d-cb9c-f16583e3df2b\",\"eventType\"\
+    :\"CONFIG_CHECKPOINT\",\"tenant\":\"micro\",\"publishedAt\":\"2026-12-18T12:46:49.868Z\",\"deployments\"\
+    :17,\"configChecksum\":\"sha256:efa4bb6b3b93e2e1\"}\n"
+  stderr: |
+    Processed a total of 3 messages
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      topic: crosscore.deployment.events
+      group:
+        group: dms-northgate
+        state: no-active-members
+      events:
+        $containsWhere:
+          consumedByGroup: false
+          key: northgate

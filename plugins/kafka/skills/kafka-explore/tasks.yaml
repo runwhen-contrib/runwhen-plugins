@@ -1,0 +1,33 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1
+defaults:
+  credentials: kubernetes/kubeconfig
+  timeout: 120s
+settings:
+  maxOutputBytes: { type: integer, default: 65536, min: 1024, max: 1048576, description: "Most bytes of command output returned (the rest is cut; truncated says so)" }
+tasks:
+  - name: kafka-cli
+    title: Run a read-only Kafka admin command
+    description: >-
+      Runs one allow-listed, read-only Kafka CLI command in a Running broker pod of the target Kafka StatefulSet
+      (kubectl exec, no shell; the task supplies --bootstrap-server) and returns its output. Allowed:
+      kafka-topics.sh --list/--describe, kafka-consumer-groups.sh --list/--describe/--reset-offsets --dry-run,
+      kafka-get-offsets.sh, kafka-console-consumer.sh --topic --partition --max-messages (no --group),
+      kafka-configs.sh --describe, kafka-log-dirs.sh --describe, kafka-metadata-quorum.sh describe,
+      kafka-broker-api-versions.sh. Anything else is refused (invalid_input). For exploration and as a fallback.
+      Read-only.
+    script: scripts/kafka_cli.py
+    explore: true
+    tags: [kafka, explore, cli]
+    readOnly: true
+    permissions:
+      - { apiGroups: [apps], resources: [statefulsets], verbs: [get] }
+      - { apiGroups: [""], resources: [pods], verbs: [list] }
+      - { apiGroups: [""], resources: [pods/exec], verbs: [create, get] }
+    inputs:
+      command: { type: string, description: "The command, e.g. kafka-configs.sh --describe --entity-type topics --entity-name orders" }
+      pod: { type: string, default: "", description: "Broker pod to run in; empty for the first Running and Ready one" }
+      container: { type: string, default: "", description: "Container with Kafka's CLIs; empty for the pod's first" }
+      bootstrapServer: { type: string, default: "localhost:9092", description: "Client listener as seen from inside the broker pod" }
+    outputs:
+      result: { schema: ./schemas/result.v1.json, description: "The pod, container and argv used, and the command's stdout and stderr (capped at maxOutputBytes)" }

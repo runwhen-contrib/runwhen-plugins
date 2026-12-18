@@ -1,0 +1,151 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-217/namespaces/kafka/statefulsets/kafka
+inputs:
+  topic: crosscore.decision.events
+  count: 2
+  limit: 5
+  partition: 3
+now: '2026-12-18T12:47:20.353Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - kafka
+  - get
+  - statefulsets.apps
+  - kafka
+  - -o
+  - jsonpath={.spec.selector.matchLabels}
+  rc: 0
+  stdout: '{"app":"kafka"}'
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - kafka
+  - get
+  - pods
+  - -l
+  - app=kafka
+  - -o
+  - jsonpath={range .items[*]}{.metadata.name}{"\t"}{.status.phase}{"\t"}{.status.conditions[?(@.type=="Ready")].status}{"\t"}{.spec.nodeName}{"\t"}{.spec.containers[*].name}{"\n"}{end}
+  rc: 0
+  stdout: "kafka-0\tRunning\tTrue\tip-10-41-54-17.ec2.internal\tkafka\nkafka-1\tRunning\tTrue\tip-10-41-19-206.ec2.internal\t\
+    kafka\nkafka-2\tRunning\tTrue\tip-10-41-50-139.ec2.internal\tkafka\nkafka-3\tRunning\tTrue\tip-10-41-54-17.ec2.internal\t\
+    kafka\nkafka-4\tRunning\tTrue\tip-10-41-33-196.ec2.internal\tkafka\nkafka-5\tRunning\tTrue\tip-10-41-19-206.ec2.internal\t\
+    kafka\nkafka-6\tRunning\tTrue\tip-10-41-19-206.ec2.internal\tkafka\n"
+  stderr: ''
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-get-offsets.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --topic
+  - crosscore.decision.events
+  rc: 0
+  stdout: |
+    crosscore.decision.events:0:176244838
+    crosscore.decision.events:1:177400176
+    crosscore.decision.events:10:180531466
+    crosscore.decision.events:11:177410974
+    crosscore.decision.events:2:182572204
+    crosscore.decision.events:3:177259808
+    crosscore.decision.events:4:182539811
+    crosscore.decision.events:5:182734167
+    crosscore.decision.events:6:179786435
+    crosscore.decision.events:7:180866191
+    crosscore.decision.events:8:181881160
+    crosscore.decision.events:9:178263981
+  stderr: ''
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-get-offsets.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --topic
+  - crosscore.decision.events
+  - --time
+  - earliest
+  rc: 0
+  stdout: |
+    crosscore.decision.events:0:175418935
+    crosscore.decision.events:1:176568859
+    crosscore.decision.events:10:179685475
+    crosscore.decision.events:11:176579606
+    crosscore.decision.events:2:181716649
+    crosscore.decision.events:3:176429148
+    crosscore.decision.events:4:181684409
+    crosscore.decision.events:5:181877854
+    crosscore.decision.events:6:178943936
+    crosscore.decision.events:7:180018631
+    crosscore.decision.events:8:181028844
+    crosscore.decision.events:9:177428615
+  stderr: ''
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-console-consumer.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --topic
+  - crosscore.decision.events
+  - --partition
+  - '3'
+  - --offset
+  - '177259806'
+  - --max-messages
+  - '2'
+  - --timeout-ms
+  - '15000'
+  - --property
+  - print.timestamp=true
+  - --property
+  - print.partition=true
+  - --property
+  - print.offset=true
+  - --property
+  - print.key=true
+  rc: 0
+  stdout: "CreateTime:1797598040322\tPartition:3\tOffset:177259806\tbec1de2b-9cf7-3714-272e-47ed65f3a6c1\t\
+    {\"requestId\":\"bec1de2b-9cf7-3714-272e-47ed65f3a6c1\",\"tenantId\":\"fcsa-ivs\",\"workflow\":\"\
+    OfferCheck_v2\",\"decision\":\"ACCEPT\",\"score\":415,\"steps\":5,\"durationMs\":252,\"decidedAt\"\
+    :\"2026-12-18T12:47:20.322Z\"}\nCreateTime:1797598040666\tPartition:3\tOffset:177259807\t104334ba-2e34-c7e4-355c-31d85ebfa107\t\
+    {\"requestId\":\"104334ba-2e34-c7e4-355c-31d85ebfa107\",\"tenantId\":\"northgate-prod\",\"workflow\"\
+    :\"CitizenIDV_v3\",\"decision\":\"ACCEPT\",\"score\":741,\"steps\":6,\"durationMs\":725,\"decidedAt\"\
+    :\"2026-12-18T12:47:20.666Z\"}\n"
+  stderr: |
+    Processed a total of 2 messages
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    events:
+      topic: crosscore.decision.events
+      eventsOmitted: 0
+      events:
+        $containsWhere:
+          partition: 3

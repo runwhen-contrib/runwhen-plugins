@@ -1,0 +1,74 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-217/namespaces/kafka/statefulsets/kafka
+inputs:
+  group: dms-offerlane
+now: '2026-12-18T12:47:17.473Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - kafka
+  - get
+  - statefulsets.apps
+  - kafka
+  - -o
+  - jsonpath={.spec.selector.matchLabels}
+  rc: 0
+  stdout: '{"app":"kafka"}'
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - kafka
+  - get
+  - pods
+  - -l
+  - app=kafka
+  - -o
+  - jsonpath={range .items[*]}{.metadata.name}{"\t"}{.status.phase}{"\t"}{.status.conditions[?(@.type=="Ready")].status}{"\t"}{.spec.nodeName}{"\t"}{.spec.containers[*].name}{"\n"}{end}
+  rc: 0
+  stdout: "kafka-0\tRunning\tTrue\tip-10-41-54-17.ec2.internal\tkafka\nkafka-1\tRunning\tTrue\tip-10-41-19-206.ec2.internal\t\
+    kafka\nkafka-2\tRunning\tTrue\tip-10-41-50-139.ec2.internal\tkafka\nkafka-3\tRunning\tTrue\tip-10-41-54-17.ec2.internal\t\
+    kafka\nkafka-4\tRunning\tTrue\tip-10-41-33-196.ec2.internal\tkafka\nkafka-5\tRunning\tTrue\tip-10-41-19-206.ec2.internal\t\
+    kafka\nkafka-6\tRunning\tTrue\tip-10-41-19-206.ec2.internal\tkafka\n"
+  stderr: ''
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-consumer-groups.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --describe
+  - --group
+  - dms-offerlane
+  - --members
+  - --verbose
+  rc: 0
+  stdout: |2
+
+    GROUP           CONSUMER-ID                                                   HOST            CLIENT-ID                #PARTITIONS     ASSIGNMENT
+    dms-offerlane   consumer-dms-offerlane-1-4f3f6ee2-9c06-5a52-7562-1b7259232a00 /10.8.125.242   consumer-dms-offerlane-1 6               crosscore.deployment.events(6,7,8,9,10,11)
+    dms-offerlane   consumer-dms-offerlane-1-3ba407f4-6077-1ca9-6422-f6f7bc87ce1a /10.8.41.216    consumer-dms-offerlane-1 6               crosscore.deployment.events(0,1,2,3,4,5)
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    members:
+      group: dms-offerlane
+      noActiveMembers: false
+      members:
+        $contains:
+        - group: dms-offerlane
+          clientId: consumer-dms-offerlane-1
+          partitions: 6

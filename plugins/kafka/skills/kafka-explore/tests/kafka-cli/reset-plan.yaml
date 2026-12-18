@@ -1,0 +1,89 @@
+# Recorded by `rwtask test --record`. Review it before committing: `calls` holds what the
+# tools printed. `expect.outputs` is left for you to add -- `outputs: {name: value}` is a
+# subset match (a dict by key, a list or a scalar whole; `{$contains: [..]}` and
+# `{$containsWhere: {..}}` look inside a list). `expect.artifacts` does the same for
+# artifact files. `rwtask test` replays this file.
+resource: kubernetes/connections/sut-217/namespaces/kafka/statefulsets/kafka
+inputs:
+  command: kafka-consumer-groups.sh --reset-offsets --group dms-cobalt --topic crosscore.deployment.events
+    --to-latest --dry-run
+now: '2026-12-18T12:46:59.369Z'
+calls:
+- argv:
+  - kubectl
+  - -n
+  - kafka
+  - get
+  - statefulsets.apps
+  - kafka
+  - -o
+  - jsonpath={.spec.selector.matchLabels}
+  rc: 0
+  stdout: '{"app":"kafka"}'
+  stderr: ''
+- argv:
+  - kubectl
+  - -n
+  - kafka
+  - get
+  - pods
+  - -l
+  - app=kafka
+  - -o
+  - jsonpath={range .items[*]}{.metadata.name}{"\t"}{.status.phase}{"\t"}{.status.conditions[?(@.type=="Ready")].status}{"\t"}{.spec.nodeName}{"\t"}{.spec.containers[*].name}{"\n"}{end}
+  rc: 0
+  stdout: "kafka-0\tRunning\tTrue\tip-10-41-54-17.ec2.internal\tkafka\nkafka-1\tRunning\tTrue\tip-10-41-19-206.ec2.internal\t\
+    kafka\nkafka-2\tRunning\tTrue\tip-10-41-50-139.ec2.internal\tkafka\nkafka-3\tRunning\tTrue\tip-10-41-54-17.ec2.internal\t\
+    kafka\nkafka-4\tRunning\tTrue\tip-10-41-33-196.ec2.internal\tkafka\nkafka-5\tRunning\tTrue\tip-10-41-19-206.ec2.internal\t\
+    kafka\nkafka-6\tRunning\tTrue\tip-10-41-19-206.ec2.internal\tkafka\n"
+  stderr: ''
+- argv:
+  - kubectl
+  - exec
+  - -n
+  - kafka
+  - kafka-0
+  - -c
+  - kafka
+  - --
+  - kafka-consumer-groups.sh
+  - --bootstrap-server
+  - localhost:9092
+  - --reset-offsets
+  - --group
+  - dms-cobalt
+  - --topic
+  - crosscore.deployment.events
+  - --to-latest
+  - --dry-run
+  rc: 0
+  stdout: "\nGROUP                          TOPIC                          PARTITION  NEW-OFFSET     \n\
+    dms-cobalt                     crosscore.deployment.events    8          360729         \ndms-cobalt\
+    \                     crosscore.deployment.events    6          0              \ndms-cobalt      \
+    \               crosscore.deployment.events    0          280095         \ndms-cobalt            \
+    \         crosscore.deployment.events    9          0              \ndms-cobalt                  \
+    \   crosscore.deployment.events    11         555947         \ndms-cobalt                     crosscore.deployment.events\
+    \    7          0              \ndms-cobalt                     crosscore.deployment.events    3 \
+    \         738433         \ndms-cobalt                     crosscore.deployment.events    4       \
+    \   0              \ndms-cobalt                     crosscore.deployment.events    2          505020\
+    \         \ndms-cobalt                     crosscore.deployment.events    5          364972      \
+    \   \ndms-cobalt                     crosscore.deployment.events    10         309802         \ndms-cobalt\
+    \                     crosscore.deployment.events    1          0              \n"
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    result:
+      argv:
+      - kafka-consumer-groups.sh
+      - --bootstrap-server
+      - localhost:9092
+      - --reset-offsets
+      - --group
+      - dms-cobalt
+      - --topic
+      - crosscore.deployment.events
+      - --to-latest
+      - --dry-run
+      truncated: false
