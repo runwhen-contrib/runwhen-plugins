@@ -23,7 +23,6 @@ credentialTypes:
 # POST /dologin, /ufmRestV3 with an access token. The token comes first: it is UFM's documented way
 # for automation, needs no password at rest and can be revoked alone. Basic is for UFMs where tokens
 # are not used. Sessions are not offered: they need a login per run and expire on a UFM restart.
-# papi holds one key of a plugin connection's credential, so Basic's user and password are one key.
 authMethods:
   access-token:
     title: Access token
@@ -60,7 +59,7 @@ authMethods:
         - { id: check, type: verify }
   basic:
     title: Username and password
-    description: "A dedicated UFM user in the Monitoring Only group (local or LDAP) as one secret key, `credentials`, holding `<username>:<password>` (a Kubernetes Secret or the RunWhen store), plus the UFM server URL. Sent as Basic authentication on /ufmRest."
+    description: "A dedicated UFM user in the Monitoring Only group (local or LDAP), its user name and password as the keys `username` and `password` (a Kubernetes Secret or the RunWhen store), plus the UFM server URL. Sent as Basic authentication on /ufmRest."
     produces: nvidia-ufm/rest
     accepts: [k8s-secret, runwhen-store]
     script: auth/basic.py
@@ -79,7 +78,7 @@ authMethods:
             (4 to 30 letters, digits, `_` or `-`), give it a strong password and the group Monitoring Only. With
             LDAP authentication, use an LDAP account whose group maps to Monitoring Only instead.
           confirm: I created the Monitoring Only user
-        - { id: credentials, type: secret, keys: [{ name: credentials, title: "Username:password" }] }
+        - { id: credentials, type: secret, keys: [{ name: username, title: Username }, { name: password, title: Password }] }
         - { id: check, type: verify }
 
 # --- what a task may declare and a connection verifies (CD3) ----------------

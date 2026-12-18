@@ -119,12 +119,12 @@ def test_the_connector_and_discovery_name_tasks_that_exist():
     assert disc["task"] in {t["name"] for t in yaml.safe_load((ROOT / "discovery/nvidia-ufm/tasks.yaml").read_text())["tasks"]}
 
 
-def test_every_auth_method_lists_the_secret_key_its_script_reads():
+def test_every_auth_method_lists_the_secret_keys_its_script_reads():
     connector = yaml.safe_load((CONNECTOR / "connector.yaml").read_text())
     for name, method in connector["authMethods"].items():
         keys = [k["name"] for s in method["setup"]["steps"] if s["type"] == "secret" for k in s["keys"]]
         script = load_script(Path(method["script"]).stem)
-        assert keys == [script.KEY], name
+        assert keys == list(script.KEYS), name
         assert "k8s-secret" in method["accepts"] and "ufmUrl" in method["inputs"]
     assert list(connector["authMethods"]) == ["access-token", "basic"]
 
@@ -372,8 +372,9 @@ def test_token_auth_builds_env(tmp_path):
                                      ("UFM_AUTH", "Basic czQYeCfKIeXqlwSqtorunOPysaSp2r"), ("UFM_VERIFY_TLS", "false")]
 
 
-def test_basic_auth_builds_env_and_splits_on_the_first_colon(tmp_path):
-    (tmp_path / "credentials").write_text("runwhen-ro:pa:ss\n")
+def test_basic_auth_builds_env_from_username_and_password(tmp_path):
+    (tmp_path / "username").write_text("runwhen-ro\n")
+    (tmp_path / "password").write_text("pa:ss\n")
     env = {"RW_AUTH_REF_DIR": str(tmp_path), "RW_AUTH_INPUT_UFM_URL": "http://ufm-215.localhost:8219"}
     built = dict(basic_auth.build(env))
     assert built["UFM_API_URL"] == "http://ufm-215.localhost:8219/ufmRest" and built["UFM_VERIFY_TLS"] == "true"
@@ -388,12 +389,19 @@ def test_auth_refuses_a_bad_url_without_echoing_the_secret(tmp_path, url):
     assert "SECRET" not in exc.value.message
 
 
-@pytest.mark.parametrize("value", ["no-colon", ":password", "user:", "us er:pw"])
-def test_basic_auth_refuses_a_bad_pair_without_echoing_it(tmp_path, value):
-    (tmp_path / "credentials").write_text(value)
+@pytest.mark.parametrize("keys, named", [
+    ({"username": "us er", "password": "s3cret"}, "username"),
+    ({"username": "us:er", "password": "s3cret"}, "username"),
+    ({"username": "runwhen-ro"}, "password"),
+    ({"username": "runwhen-ro", "password": ""}, "password"),
+    ({"credentials": "runwhen-ro:s3cret"}, "username"),
+])
+def test_basic_auth_refuses_a_bad_or_missing_key_without_echoing_it(tmp_path, keys, named):
+    for key, value in keys.items():
+        (tmp_path / key).write_text(value)
     with pytest.raises(basic_auth.AuthError) as exc:
         basic_auth.build({"RW_AUTH_REF_DIR": str(tmp_path), "RW_AUTH_INPUT_UFM_URL": "https://ufm.example.com"})
-    assert "password" not in exc.value.message.replace("<password>", "")
+    assert named in exc.value.message and "s3cret" not in exc.value.message
 
 
 def test_auth_script_writes_the_error_file(tmp_path):

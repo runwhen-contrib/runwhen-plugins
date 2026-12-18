@@ -294,32 +294,37 @@ def test_discovery_names_and_counts():
 # --- auth scripts ---------------------------------------------------------------------------
 
 
-def _env(tmp_path, key=None, value=None, url="https://prom.example.com", context=""):
+def _env(tmp_path, keys=None, url="https://prom.example.com", context=""):
     ref = tmp_path / "ref"
     ref.mkdir()
-    if key:
+    for key, value in (keys or {}).items():
         (ref / key).write_text(value + "\n")
     return {"RW_AUTH_REF_DIR": str(ref), "RW_AUTH_INPUT_SERVER_URL": url, "RW_AUTH_INPUT_CONTEXT_PATH": context,
             "RW_AUTH_OUT_ENV": str(tmp_path / "env"), "RW_AUTH_OUT_ERROR": str(tmp_path / "err")}
 
 
 def test_basic_builds_header_and_joins_context(tmp_path):
-    env = _env(tmp_path, "credentials", "runwhen-ro:p:a ss", context="/prometheus/")
+    env = _env(tmp_path, {"username": "runwhen-ro", "password": "p:a ss"}, context="/prometheus/")
     assert basic.main(env) == 0
     lines = (tmp_path / "env").read_text().splitlines()
     assert lines[0] == "PROMETHEUS_URL=https://prom.example.com/prometheus"
     assert lines[1] == "PROMETHEUS_AUTH_HEADER=Authorization: Basic cnVud2hlbi1ybzpwOmEgc3M="
 
 
-def test_basic_refuses_a_key_without_colon(tmp_path):
-    env = _env(tmp_path, "credentials", "justapassword")
+@pytest.mark.parametrize("keys, named", [
+    ({"username": "run:when", "password": "justapassword"}, "username"),
+    ({"username": "runwhen"}, "password"),
+    ({"credentials": "runwhen:justapassword"}, "username"),
+])
+def test_basic_refuses_a_bad_or_missing_key(tmp_path, keys, named):
+    env = _env(tmp_path, keys)
     assert basic.main(env) == 1
     err = json.loads((tmp_path / "err").read_text())
-    assert err["code"] == "invalid_input" and "justapassword" not in err["message"]
+    assert err["code"] == "invalid_input" and named in err["message"] and "justapassword" not in err["message"]
 
 
 def test_bearer_and_none(tmp_path):
-    env = _env(tmp_path, "bearerToken", "Bearer abc.def")
+    env = _env(tmp_path, {"bearerToken": "Bearer abc.def"})
     assert bearer.main(env) == 0
     assert (tmp_path / "env").read_text().splitlines()[1] == "PROMETHEUS_AUTH_HEADER=Authorization: Bearer abc.def"
     other = tmp_path / "n"
@@ -331,5 +336,5 @@ def test_bearer_and_none(tmp_path):
 
 @pytest.mark.parametrize("url", ["https://prom.example.com/prometheus", "prom.example.com", "ftp://x"])
 def test_auth_refuses_bad_url(tmp_path, url):
-    env = _env(tmp_path, "bearerToken", "t", url=url)
+    env = _env(tmp_path, {"bearerToken": "t"}, url=url)
     assert bearer.main(env) == 1

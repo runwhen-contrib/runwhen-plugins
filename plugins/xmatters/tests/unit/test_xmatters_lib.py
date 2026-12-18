@@ -358,10 +358,12 @@ def test_discovery_forbidden_partition():
 # --- auth scripts ---------------------------------------------------------------------------
 
 
-def _ref(tmp_path, username, password):
+def _ref(tmp_path, username=None, password=None, **keys):
     ref = tmp_path / "ref"
     ref.mkdir()
-    (ref / "credentials").write_text(f"{username}:{password}\n")
+    for key, value in {"username": username, "password": password, **keys}.items():
+        if value is not None:
+            (ref / key).write_text(f"{value}\n")
     return str(ref)
 
 
@@ -385,6 +387,20 @@ def test_basic_main_writes_error_without_secret(tmp_path):
     env = {"RW_AUTH_REF_DIR": _ref(tmp_path, username="", password="secret-value"), "RW_AUTH_INPUT_INSTANCE_URL": "https://a.xmatters.com", "RW_AUTH_OUT_ERROR": str(err), "RW_AUTH_OUT_ENV": str(tmp_path / "env")}
     assert basic.main(env) == 1
     assert "secret-value" not in err.read_text() and json.loads(err.read_text())["code"] == "invalid_input"
+
+
+@pytest.mark.parametrize("keys, named", [
+    ({"username": "run:when", "password": "secret-value"}, "username"),
+    ({"username": "runwhen"}, "password"),
+    ({"credentials": "runwhen:secret-value"}, "username"),
+])
+def test_basic_refuses_a_bad_or_missing_key(tmp_path, keys, named):
+    err = tmp_path / "err"
+    env = {"RW_AUTH_REF_DIR": _ref(tmp_path, **keys), "RW_AUTH_INPUT_INSTANCE_URL": "https://a.xmatters.com",
+           "RW_AUTH_OUT_ERROR": str(err), "RW_AUTH_OUT_ENV": str(tmp_path / "env")}
+    assert basic.main(env) == 1
+    message = json.loads(err.read_text())["message"]
+    assert named in message and "secret-value" not in message
 
 
 class _Response(io.BytesIO):
@@ -434,7 +450,7 @@ def test_oauth_needs_client_id(tmp_path):
         oauth.build(env, lambda *a, **k: None)
 
 
-def test_oauth_splits_on_the_first_colon(tmp_path):
+def test_oauth_keeps_a_colon_in_the_password(tmp_path):
     seen = {}
 
     def opener(request, timeout):

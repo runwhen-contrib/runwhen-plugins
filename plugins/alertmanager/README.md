@@ -8,8 +8,8 @@ writes to Alertmanager: no alert is posted and no silence is created or expired.
 
 Pick the auth method the server takes:
 
-- `basic`: a user from Alertmanager's web config (`basic_auth_users`) or the proxy in front of it. Store one key,
-  `credentials`, holding `<username>:<password>` (papi keeps one secret key per plugin connection).
+- `basic`: a user from Alertmanager's web config (`basic_auth_users`) or the proxy in front of it. Store its username
+  and password under the keys `username` and `password`.
 - `bearer-token`: a token the proxy in front accepts, under the key `bearerToken`.
 - `none`: an open server the runner reaches directly (`http://alertmanager-operated.monitoring:9093`); needs the
   universal runtime 1.1.3 or later.

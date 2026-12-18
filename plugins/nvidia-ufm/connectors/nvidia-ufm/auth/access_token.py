@@ -23,6 +23,7 @@ import sys
 
 URL = re.compile(r"^https?://[^/\s]+$")
 KEY = "accessToken"
+KEYS = (KEY,)  # every reference key this script reads
 PREFIX = "/ufmRestV3"
 
 

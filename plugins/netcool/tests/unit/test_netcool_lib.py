@@ -374,7 +374,8 @@ def test_bad_cursor():
 def test_auth_script_writes_the_environment(tmp_path):
     ref = tmp_path / "ref"
     ref.mkdir()
-    (ref / "credentials").write_text("runwhen_ro:p:ss w0rd\n")
+    (ref / "username").write_text("runwhen_ro\n")
+    (ref / "password").write_text("p:ss w0rd\n")
     out = tmp_path / "env"
     env = {"RW_AUTH_REF_DIR": str(ref), "RW_AUTH_OUT_ENV": str(out), "RW_AUTH_OUT_ERROR": str(tmp_path / "err"),
            "RW_AUTH_INPUT_OBJECTSERVER_URL": "https://netcool.example.com:8080/", "RW_AUTH_INPUT_OBJECTSERVER": "NCOMS"}
@@ -393,7 +394,8 @@ def test_auth_script_writes_the_environment(tmp_path):
 def test_auth_script_refuses_bad_inputs(tmp_path, url, name):
     ref = tmp_path / "ref"
     ref.mkdir()
-    (ref / "credentials").write_text("u:secret-value")
+    (ref / "username").write_text("u")
+    (ref / "password").write_text("secret-value")
     err = tmp_path / "err"
     env = {"RW_AUTH_REF_DIR": str(ref), "RW_AUTH_OUT_ENV": str(tmp_path / "env"), "RW_AUTH_OUT_ERROR": str(err),
            "RW_AUTH_INPUT_OBJECTSERVER_URL": url, "RW_AUTH_INPUT_OBJECTSERVER": name}
@@ -402,15 +404,21 @@ def test_auth_script_refuses_bad_inputs(tmp_path, url, name):
     assert payload["code"] == "invalid_input" and "secret-value" not in payload["message"]
 
 
-@pytest.mark.parametrize("text", ["secret-value", "u:", ":secret-value"])
-def test_auth_script_refuses_a_credential_without_both_parts(tmp_path, text):
+@pytest.mark.parametrize("keys, named", [
+    ({"username": "u"}, "password"),
+    ({"password": "secret-value"}, "username"),
+    ({"username": "u:x", "password": "secret-value"}, "username"),
+    ({"credentials": "u:secret-value"}, "username"),
+])
+def test_auth_script_refuses_a_credential_without_both_keys(tmp_path, keys, named):
     ref = tmp_path / "ref"
     ref.mkdir()
-    (ref / "credentials").write_text(text)
+    for key, value in keys.items():
+        (ref / key).write_text(value)
     err = tmp_path / "err"
     env = {"RW_AUTH_REF_DIR": str(ref), "RW_AUTH_OUT_ENV": str(tmp_path / "env"), "RW_AUTH_OUT_ERROR": str(err),
            "RW_AUTH_INPUT_OBJECTSERVER_URL": "https://netcool.example.com:8080"}
     assert auth.main(env) == 1
     payload = json.loads(err.read_text())
-    assert payload["code"] == "invalid_input" and "<username>:<password>" in payload["message"]
+    assert payload["code"] == "invalid_input" and named in payload["message"]
     assert "secret-value" not in payload["message"]

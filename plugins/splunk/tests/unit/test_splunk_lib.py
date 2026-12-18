@@ -265,17 +265,23 @@ def test_token_auth(tmp_path):
         token_auth.build(env)
 
 
-def test_basic_auth_splits_on_the_first_colon(tmp_path):
+def test_basic_auth_reads_username_and_password(tmp_path):
     (tmp_path / "ref").mkdir()
-    (tmp_path / "ref/credentials").write_text("svc_runwhen:pa:ss\n")
+    (tmp_path / "ref/username").write_text("svc_runwhen\n")
+    (tmp_path / "ref/password").write_text("pa:ss\n")
     env = {"RW_AUTH_REF_DIR": str(tmp_path / "ref"), "RW_AUTH_INPUT_MANAGEMENT_URL": "https://splunk.example.com:8089"}
     pairs = dict(password_auth.build(env))
     assert pairs["SPLUNK_AUTHORIZATION"] == "Basic " + base64.b64encode(b"svc_runwhen:pa:ss").decode()
     assert pairs["SPLUNK_VERIFY_TLS"] == "true"
-    (tmp_path / "ref/credentials").write_text("no-colon\n")
+    (tmp_path / "ref/username").write_text("svc:runwhen\n")
     with pytest.raises(password_auth.AuthError) as exc:
         password_auth.build(env)
-    assert "no-colon" not in exc.value.message
+    assert "username" in exc.value.message and "svc:runwhen" not in exc.value.message
+    (tmp_path / "ref/username").unlink()
+    (tmp_path / "ref/credentials").write_text("svc_runwhen:pa:ss\n")
+    with pytest.raises(password_auth.AuthError) as exc:
+        password_auth.build(env)
+    assert "username" in exc.value.message and "pa:ss" not in exc.value.message
 
 
 # ------------------------------------------------------------------ copies

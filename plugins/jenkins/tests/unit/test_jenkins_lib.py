@@ -451,10 +451,11 @@ def test_build_log_match():
 # --- auth script -------------------------------------------------------------------------
 
 
-def write_ref(tmp_path, user="svc-runwhen", token="11" + "a" * 32, text=None):
+def write_ref(tmp_path, user="svc-runwhen", token="11" + "a" * 32, keys=None):
     ref = tmp_path / "ref"
     ref.mkdir()
-    (ref / "credentials").write_text(f"{user}:{token}\n" if text is None else text)
+    for key, value in (keys if keys is not None else {"userId": user + "\n", "apiToken": token + "\n"}).items():
+        (ref / key).write_text(value)
     return ref
 
 
@@ -489,22 +490,27 @@ def test_auth_refuses_bad_inputs(tmp_path, inputs, user):
     assert error["code"] == "invalid_input" and "11aaaa" not in error["message"]
 
 
-def test_auth_splits_on_the_first_colon(tmp_path):
+def test_auth_keeps_a_colon_in_the_token(tmp_path):
     ref = write_ref(tmp_path, token="11a:b")
     env = {"RW_AUTH_REF_DIR": str(ref), "RW_AUTH_INPUT_CONTROLLER_URL": "https://ci.example.com"}
     pairs = dict(auth.build(env))
     assert pairs["JENKINS_USER_ID"] == "svc-runwhen" and pairs["JENKINS_API_TOKEN"] == "11a:b"
 
 
-@pytest.mark.parametrize("text", ["11aaaaaaaa\n", "svc:\n", ":11aaaaaaaa\n"])
-def test_auth_refuses_a_credential_without_both_parts(tmp_path, text):
-    ref = write_ref(tmp_path, text=text)
+@pytest.mark.parametrize("keys, named", [
+    ({"userId": "svc\n"}, "apiToken"),
+    ({"apiToken": "11aaaaaaaa\n"}, "userId"),
+    ({"userId": "svc:x\n", "apiToken": "11aaaaaaaa\n"}, "userId"),
+    ({"credentials": "svc:11aaaaaaaa\n"}, "userId"),
+])
+def test_auth_refuses_a_credential_without_both_keys(tmp_path, keys, named):
+    ref = write_ref(tmp_path, keys=keys)
     out_err = tmp_path / "err"
     env = {"RW_AUTH_REF_DIR": str(ref), "RW_AUTH_OUT_ENV": str(tmp_path / "env"), "RW_AUTH_OUT_ERROR": str(out_err),
            "RW_AUTH_INPUT_CONTROLLER_URL": "https://ci.example.com"}
     assert auth.main(env) == 1
     error = json.loads(out_err.read_text())
-    assert error["code"] == "invalid_input" and "<user id>:<API token>" in error["message"]
+    assert error["code"] == "invalid_input" and named in error["message"]
     assert "11aaaa" not in error["message"]
 
 

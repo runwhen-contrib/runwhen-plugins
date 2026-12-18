@@ -214,23 +214,41 @@ def test_explore_denies(path):
         explore.normalize(path)
 
 
-def _env(tmp_path, key=None, value=None, url="https://am.example.com", context=""):
+def _env(tmp_path, keys=None, url="https://am.example.com", context=""):
     ref = tmp_path / "ref"
     ref.mkdir()
-    if key:
+    for key, value in (keys or {}).items():
         (ref / key).write_text(value + "\n")
     return {"RW_AUTH_REF_DIR": str(ref), "RW_AUTH_INPUT_SERVER_URL": url, "RW_AUTH_INPUT_CONTEXT_PATH": context,
             "RW_AUTH_OUT_ENV": str(tmp_path / "env"), "RW_AUTH_OUT_ERROR": str(tmp_path / "err")}
 
 
 def test_auth_scripts(tmp_path):
-    for name, module, key, value, header in (
-        ("b", basic, "credentials", "u:p", "Authorization: Basic dTpw"),
-        ("t", bearer, "bearerToken", "tok", "Authorization: Bearer tok"),
-        ("n", none, None, None, "Authorization:"),
+    for name, module, keys, header in (
+        ("b", basic, {"username": "u", "password": "p"}, "Authorization: Basic dTpw"),
+        ("t", bearer, {"bearerToken": "tok"}, "Authorization: Bearer tok"),
+        ("n", none, None, "Authorization:"),
     ):
         d = tmp_path / name
         d.mkdir()
-        assert module.main(_env(d, key, value, context="/alertmanager")) == 0
+        assert module.main(_env(d, keys, context="/alertmanager")) == 0
         lines = (d / "env").read_text().splitlines()
         assert lines == ["ALERTMANAGER_URL=https://am.example.com/alertmanager", f"ALERTMANAGER_AUTH_HEADER={header}"]
+
+
+def test_basic_reads_username_and_password_keys(tmp_path):
+    # The password may hold ':' (Basic splits on the first one); the username may not.
+    ok = tmp_path / "ok"
+    ok.mkdir()
+    assert basic.main(_env(ok, {"username": "runwhen", "password": "pa:ss"})) == 0
+    assert "ALERTMANAGER_AUTH_HEADER=Authorization: Basic cnVud2hlbjpwYTpzcw==" in (ok / "env").read_text()
+    for name, keys, named in (
+        ("colon", {"username": "run:when", "password": "s3cret"}, "username"),
+        ("nopass", {"username": "runwhen"}, "password"),
+        ("joined", {"credentials": "runwhen:s3cret"}, "username"),
+    ):
+        d = tmp_path / name
+        d.mkdir()
+        assert basic.main(_env(d, keys)) == 1
+        err = json.loads((d / "err").read_text())
+        assert err["code"] == "invalid_input" and named in err["message"] and "s3cret" not in err["message"]

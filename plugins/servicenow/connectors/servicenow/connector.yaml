@@ -20,37 +20,9 @@ credentialTypes:
 
 # --- how a credential reference becomes that type (D67) -----------------------
 authMethods:
-  # `user` comes first: papi orders methods shorter names first, and it is the method a connection can use today,
-  # because papi holds one key of a plugin's credential (`basic` and `oauth-password` need several).
-  user:
-    title: Username and password, one key
-    description: "A dedicated connection user with the itil and rest_api_explorer roles; the reference holds one key, `credentials`, with `<username>:<password>` (split on the first ':'). The default."
-    produces: servicenow/api
-    accepts: [k8s-secret, runwhen-store]
-    script: auth/basic.py
-    inputs:
-      instanceUrl: { type: string, required: true, pattern: "^https?://[^/\\s]+$", description: "The instance URL, https://<name>.service-now.com (http only for a fixture instance)" }
-    setup:
-      steps:
-        - { id: instance, type: input, inputs: [instanceUrl] }
-        - id: create-user
-          type: external-action
-          title: Create the connection user in ServiceNow
-          actor: ServiceNow admin
-          instructions: >-
-            In ServiceNow, open User Administration › Users › New. Create a user named
-            `runwhen-{{connection.name}}` with Web service access only enabled and a strong password, then
-            grant it the roles `itil` and `rest_api_explorer`. The user needs read access to incident,
-            task_sla, change_request, sys_user, sys_user_group, sys_journal_field and kb_knowledge, and write
-            access to incident for the skills that post notes or resolve. To search knowledge it must be able
-            to read the published articles of the knowledge bases teams record fixes in: check that their
-            Can read user criteria include it.
-          confirm: I created the user
-        - { id: credentials, type: secret, keys: [{ name: credentials, title: "Username:password" }] }
-        - { id: check, type: verify }
   basic:
     title: Username and password
-    description: "A dedicated connection user with the itil and rest_api_explorer roles; the reference holds its username and password as two keys."
+    description: "A dedicated connection user with the itil and rest_api_explorer roles; the reference holds its username and password as the keys `username` and `password`. The default."
     produces: servicenow/api
     accepts: [k8s-secret, runwhen-store]
     script: auth/basic.py

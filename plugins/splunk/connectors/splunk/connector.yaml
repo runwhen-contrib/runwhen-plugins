@@ -19,8 +19,8 @@ credentialTypes:
 # --- how a credential reference becomes that type (D67) -----------------------
 # An authentication token is Splunk's way for a service account to call the REST API (Splunk Cloud included).
 # Token authentication is off by default in Splunk Enterprise, so `password` (a native or LDAP user's password, sent
-# as HTTP Basic) covers deployments that keep it off. Both take one secret key: the platform holds one key per plugin
-# credential. papi lists methods shortest name first, so `token` stays the first method a harness tries.
+# as HTTP Basic) covers deployments that keep it off. papi lists methods shortest name first, so `token` stays the
+# first method a harness tries.
 authMethods:
   token:
     title: Authentication token
@@ -59,7 +59,7 @@ authMethods:
         - { id: check, type: verify }
   password:
     title: Username and password
-    description: "A read-only Splunk user and its password as one secret key, `credentials`, holding `<username>:<password>` (a Kubernetes Secret or the RunWhen store), plus the management URL. Sent as HTTP Basic authentication; for deployments without token authentication."
+    description: "A read-only Splunk user's name and password as the keys `username` and `password` (a Kubernetes Secret or the RunWhen store), plus the management URL. Sent as HTTP Basic authentication; for deployments without token authentication."
     produces: splunk/api
     accepts: [k8s-secret, runwhen-store]
     script: auth/password.py
@@ -82,7 +82,8 @@ authMethods:
         - id: credentials
           type: secret
           keys:
-            - { name: credentials, title: "Username:password" }
+            - { name: username, title: Username }
+            - { name: password, title: Password }
         - { id: check, type: verify }
 
 # --- what a task may declare and a connection verifies (CD3) ----------------

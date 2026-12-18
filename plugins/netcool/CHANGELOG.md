@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- Breaking: auth method `basic` reads the keys `username` and `password` again, in place of 0.2.0's one key,
+  `credentials`, holding `<username>:<password>`. That one key was a workaround for papi holding one secret key
+  per plugin connection; papi has taken per-field credential references since 468-platform#4567. Re-point an
+  existing connection's reference at a Secret (or RunWhen store entries) with the two keys. The environment the
+  auth script writes is unchanged, so tasks and fixtures are too.
+
 ## 0.3.0
 
 - Declare the alert subject and its existing event identity field for the conversation v2 SDK. No permission changes.

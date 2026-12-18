@@ -11,7 +11,8 @@ feeds that went quiet; Splunk's triggered alerts can start agent runs. Nothing i
    capability. Create a service user with only that role.
 2. Either create an authentication token for that user (Settings › Tokens; token authentication is off by default
    in Splunk Enterprise, so enable it first) and store it under the key `token`, or store
-   `<username>:<password>` under the key `credentials`, in a Kubernetes Secret, a Vault path or a file.
+   the user's name and password under the keys `username` and `password`, in a Kubernetes Secret or the RunWhen
+   store.
 3. Create a connection with the `token` (or `password`) method and the management URL, scheme, host and port only
    (`https://splunk.example.com:8089`). Set `verifyTls` to false only while splunkd still serves its default
    self-signed certificate. The check reports each capability granted or denied.

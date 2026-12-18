@@ -1,9 +1,8 @@
 """Auth script for the `basic` method of the netcool connector (D67, CONTRACTS F7).
 
-Runs in the executor before the task script. It turns the credential reference (a Secret, Vault path or file
-holding the ObjectServer user's name and password as one key, `credentials`, in the form
-`<username>:<password>`) and the connection's inputs into the
-`netcool/objectserver` environment, by writing `NAME=value` lines to $RW_AUTH_OUT_ENV:
+Runs in the executor before the task script. It turns the credential reference (a Kubernetes Secret or RunWhen
+store entries holding the ObjectServer user's name and password under the keys `username` and `password`)
+and the connection's inputs into the `netcool/objectserver` environment, by writing `NAME=value` lines to $RW_AUTH_OUT_ENV:
 
     NETCOOL_OBJECTSERVER_URL NETCOOL_OBJECTSERVER NETCOOL_USERNAME NETCOOL_AUTH
 
@@ -11,8 +10,8 @@ NETCOOL_OBJECTSERVER_URL is the `objectserverUrl` input (scheme, host and port) 
 REST interface's root; tasks add /<database>/<table>. NETCOOL_OBJECTSERVER is the optional `objectserver`
 input (NCOMS), empty when not given. NETCOOL_AUTH is the Authorization header value, `Basic <base64 of
 username:password>`: the ObjectServer HTTP interface supports only Basic authentication.
-Reference: the key `credentials` of $RW_AUTH_REF_DIR, split on its first ':' (a username can't hold one, a
-password may). One key because the platform holds one key of a plugin's credential. Inputs: $RW_AUTH_INPUT_OBJECTSERVER_URL,
+Reference: the keys `username` and `password` of $RW_AUTH_REF_DIR (Basic authentication's own rule: a username
+can't hold a ':', a password may). Inputs: $RW_AUTH_INPUT_OBJECTSERVER_URL,
 $RW_AUTH_INPUT_OBJECTSERVER. On a bad reference or input it writes one `{code, message}` JSON line to
 $RW_AUTH_OUT_ERROR and exits 1. It never prints the password, and no message it writes contains it.
 """
@@ -26,6 +25,8 @@ import sys
 URL = re.compile(r"^https?://[^/\s]+$")
 NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 REST_ROOT = "/objectserver/restapi"
+USERNAME_KEY = "username"
+PASSWORD_KEY = "password"
 
 
 class AuthError(Exception):
@@ -78,13 +79,13 @@ def read_objectserver(env):
     return value
 
 
-def read_pair(ref_dir, key, first, second):
-    """`<first>:<second>` from one reference key, split on the first ':'. Basic authentication's own rule: the
-    user part can't hold a ':', the secret part can. The message names the form, never the value."""
-    user, sep, secret = read_key(ref_dir, key).partition(":")
-    if not sep or not user.strip() or not secret:
-        raise AuthError("invalid_input", f"the credential key {key} must be {first}:{second}")
-    return user.strip(), secret
+def read_login(ref_dir):
+    """(username, password) from their two keys. HTTP Basic joins them with ':', so the username can't hold
+    one (the password can). Messages name the key, never a value."""
+    user = read_key(ref_dir, USERNAME_KEY).strip()
+    if not user or ":" in user:
+        raise AuthError("invalid_input", f"the credential key {USERNAME_KEY} must be a username without ':'")
+    return user, read_key(ref_dir, PASSWORD_KEY)
 
 
 def build(env):
@@ -92,7 +93,7 @@ def build(env):
     url = read_url(env)
     objectserver = read_objectserver(env)
     ref_dir = env.get("RW_AUTH_REF_DIR")
-    username, password = read_pair(ref_dir, "credentials", "<username>", "<password>")
+    username, password = read_login(ref_dir)
     token = base64.b64encode(f"{username}:{password}".encode()).decode("ascii")
     return [
         ("NETCOOL_OBJECTSERVER_URL", url + REST_ROOT),
