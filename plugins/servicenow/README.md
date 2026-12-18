@@ -55,3 +55,9 @@ hostname, so existing open incident subjects must be restarted with the new key.
 
 Offline fixtures are synthetic. Live vendor checks and deployment are separate
 from these recorded SDK tests.
+
+## Closed incidents
+
+An incident event whose incident is Resolved, Closed or Canceled carries `resolution`: its state,
+close code and close notes as text, cut to 2000 characters (omitted when the incident has neither a
+close code nor close notes). RunWhen's learning runs read it as a closed case's reference answer.
