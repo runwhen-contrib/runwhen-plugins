@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Credentials are bound per field: the `access-key` and `assume-role` methods declare `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`
+  (and an optional `AWS_SESSION_TOKEN`), each read from its own Kubernetes Secret field or RunWhen store entry. The retired
+  `vault`, `papi` and `file` stores are no longer accepted. No permission changes.
+
 ## 0.3.0
 
 - Plugin format v2 (D158 D159 D160 D162): the connector, discovery and platform tasks move out of
