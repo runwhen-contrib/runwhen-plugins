@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.3.0
+
+- No change to the sync or validate-upload tasks. This release moves the SDK that gates the release
+  (validate, replay, compile) from the reviewed credential-free commit to runwhen-capability main
+  (`40ca1aba26184ac068c7169a72f94c648435e4af`), so the plugin is checked against the schema it is
+  expected to sync: subjects, conversation v2 and per-field credential references.
+- Sync validates and compiles each source tag with the SDK installed in the task runtime
+  (`universal@1`), not with the SDK that released this plugin. A registry that must accept plugins
+  declaring `subjects` (servicenow 2.x, zabbix, bigpanda, splunk 0.2.x and aws 0.4.x) needs a
+  universal runtime image built on that SDK commit or a later one; plugin-tools 2.2.0 or 2.3.0 on
+  an older runtime rejects them with `E_SCHEMA: 'subjects' is not a key of this file`.
+
 ## 2.2.0
 
 - Add the git connector’s public auth method: the same sync task reads public repositories without

@@ -36,6 +36,16 @@ Public access requires SDK support for the explicit `none` reference in the plat
 runtime. The currently pinned universal runtime SDK does not yet support that reference; update
 the runtime SDK before using the public auth method.
 
+## SDK and runtime
+
+`sync` and `validate-upload` validate and compile with the SDK installed in the task runtime
+(`universal@1`). The plugin's own release is gated separately, by the SDK pinned for its tag in the
+release workflow. A plugin that declares subjects, conversation v2 or per-field credential
+references is accepted only when the universal runtime registered with the platform was built on
+an SDK that knows them (runwhen-capability `40ca1aba26184ac068c7169a72f94c648435e4af` or later);
+older runtimes reject it with `E_SCHEMA`. Update the runtime, not this plugin, to change what sync
+accepts.
+
 ## Tasks
 
 The source `id` accepts lower-case letters, digits and hyphens, beginning with a letter or digit
