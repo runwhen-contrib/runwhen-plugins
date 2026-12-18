@@ -1,0 +1,51 @@
+# Recorded with `rwtask test --record` against rw-sut topology 217 (experian-na-identity-decisioning), system mysql-farsprod,
+# scenario fars-router-stale-metadata-after-switchover, bound with the create-runwhen-plugin skill's sut_bind.py (the `password` method on the SUT
+# credential; the MySQL user name <account>+<system>-<topology> picks the SUT system). `calls` holds mysqlq.py's own
+# invocation (argv: mysql <request JSON>: the queries and timeouts, never a credential) and what it printed.
+# `rwtask test` replays this file.
+resource: mysql/connections/farsprod
+now: '2026-12-18T13:17:14.652Z'
+calls:
+- argv:
+  - mysql
+  - '{"connectTimeout":10,"queries":[{"name":"status","sql":"SELECT VARIABLE_NAME AS name, VARIABLE_VALUE AS value FROM performance_schema.global_status
+    WHERE VARIABLE_NAME IN (''Threads_connected'', ''Threads_running'', ''Max_used_connections'', ''Max_used_connections_time'',
+    ''Aborted_connects'', ''Aborted_clients'', ''Connections'', ''Uptime'')"},{"name":"variables","sql":"SELECT VARIABLE_NAME
+    AS name, VARIABLE_VALUE AS value FROM performance_schema.global_variables WHERE VARIABLE_NAME IN (''max_connections'',
+    ''max_user_connections'', ''wait_timeout'', ''hostname'', ''read_only'')"},{"name":"byAccount","sql":"SELECT USER AS user,
+    SUBSTRING_INDEX(HOST, '':'', 1) AS host, COUNT(*) AS sessions, SUM(CASE WHEN COMMAND NOT IN (''Sleep'', ''Daemon'') THEN
+    1 ELSE 0 END) AS active, MAX(CASE WHEN COMMAND NOT IN (''Sleep'', ''Daemon'') THEN TIME END) AS longestActiveSeconds,
+    MAX(CASE WHEN COMMAND = ''Sleep'' THEN TIME END) AS longestIdleSeconds FROM information_schema.PROCESSLIST WHERE ID <>
+    CONNECTION_ID() GROUP BY USER, SUBSTRING_INDEX(HOST, '':'', 1) ORDER BY sessions DESC, user, host LIMIT 201"},{"name":"accounts","sql":"SELECT
+    COUNT(*) AS n FROM (SELECT 1 FROM information_schema.PROCESSLIST WHERE ID <> CONNECTION_ID() GROUP BY USER, SUBSTRING_INDEX(HOST,
+    '':'', 1)) a"},{"name":"byCommand","sql":"SELECT COMMAND AS command, COALESCE(STATE, '''') AS state, COUNT(*) AS sessions,
+    MAX(TIME) AS longestSeconds FROM information_schema.PROCESSLIST WHERE ID <> CONNECTION_ID() GROUP BY COMMAND, COALESCE(STATE,
+    '''') ORDER BY sessions DESC, command, state LIMIT 50"},{"name":"byDatabase","sql":"SELECT COALESCE(DB, '''') AS db, COUNT(*)
+    AS sessions FROM information_schema.PROCESSLIST WHERE ID <> CONNECTION_ID() GROUP BY COALESCE(DB, '''') ORDER BY sessions
+    DESC, db LIMIT 50"},{"name":"longest","sql":"SELECT ID AS pid, USER AS user, SUBSTRING_INDEX(HOST, '':'', 1) AS host,
+    DB AS db, COMMAND AS command, TIME AS seconds, STATE AS state, INFO AS info FROM information_schema.PROCESSLIST WHERE
+    ID <> CONNECTION_ID() AND COMMAND NOT IN (''Sleep'', ''Daemon'', ''Binlog Dump'', ''Binlog Dump GTID'') AND USER NOT IN
+    (''system user'', ''event_scheduler'') ORDER BY TIME DESC, ID LIMIT 10"}],"statementTimeoutMs":30000}'
+  rc: 0
+  stdout: '{"results":{"accounts":{"columns":["n"],"rows":[[4]]},"byAccount":{"columns":["user","host","sessions","active","longestActiveSeconds","longestIdleSeconds"],"rows":[["fars_app","mckfarsap01",30,0,null,4],["fars_app","mckfarsap02",30,0,null,3],["system
+    user","",6,6,6494440,null],["event_scheduler","localhost",1,0,null,null]]},"byCommand":{"columns":["command","state","sessions","longestSeconds"],"rows":[["Sleep","",60,4],["Query","Waiting
+    for an event from Coordinator",4,3],["Connect","waiting for handler commit",1,6494440],["Daemon","Waiting on empty queue",1,6494480],["Query","Replica
+    has read all relay log; waiting for more updates",1,0]]},"byDatabase":{"columns":["db","sessions"],"rows":[["fars_archive",60],["",7]]},"longest":{"columns":["pid","user","host","db","command","seconds","state","info"],"rows":[]},"status":{"columns":["name","value"],"rows":[["Aborted_clients","2059"],["Aborted_connects","819"],["Connections","435492"],["Max_used_connections","99"],["Max_used_connections_time","2026-10-07
+    22:15:54"],["Threads_connected","62"],["Threads_running","6"],["Uptime","6494480"]]},"variables":{"columns":["name","value"],"rows":[["hostname","mckfarsmy02"],["max_connections","1000"],["max_user_connections","0"],["read_only","ON"],["wait_timeout","28800"]]}},"server":{"connectionId":4900023,"tls":"TLSv1.3","version":"8.0.40"}}
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    connections:
+      server:
+        hostname: mckfarsmy02
+        readOnly: true
+      byAccount:
+        items:
+          $containsWhere:
+            user: fars_app
+            host: mckfarsap01
+            sessions: 30

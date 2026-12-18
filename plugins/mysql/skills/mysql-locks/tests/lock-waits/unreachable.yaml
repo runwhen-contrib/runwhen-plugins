@@ -1,0 +1,32 @@
+# Hand-written from MySQL's documented error messages and PyMySQL's behaviour; no live system was used.
+# The connect timeout expires (a firewall drops the packets).
+# The argv is what the task builds with its default settings (lib/<pkg>/db.py argv()). `rwtask test` replays this file.
+resource: mysql/connections/fraudprod
+now: '2026-12-18T13:30:00.000Z'
+calls:
+- argv:
+  - mysql
+  - '{"connectTimeout":10,"queries":[{"name":"waits","sql":"SELECT w.REQUESTING_ENGINE_TRANSACTION_ID AS waitingTrx, w.BLOCKING_ENGINE_TRANSACTION_ID
+    AS blockingTrx, rl.OBJECT_SCHEMA AS lockSchema, rl.OBJECT_NAME AS lockTable, rl.INDEX_NAME AS lockIndex, rl.LOCK_TYPE
+    AS lockType, rl.LOCK_MODE AS waitingMode, bl.LOCK_MODE AS blockingMode, rt.trx_mysql_thread_id AS waitingPid, TIMESTAMPDIFF(SECOND,
+    rt.trx_wait_started, NOW()) AS waitSeconds, rt.trx_query AS waitingQuery, rp.USER AS waitingUser, SUBSTRING_INDEX(rp.HOST,
+    '':'', 1) AS waitingHost, bt.trx_mysql_thread_id AS blockingPid, bt.trx_state AS blockingTrxState, TIMESTAMPDIFF(SECOND,
+    bt.trx_started, NOW()) AS blockingTrxAgeSeconds, bt.trx_rows_locked AS blockingRowsLocked, bt.trx_rows_modified AS blockingRowsModified,
+    bt.trx_query AS blockingQuery, bp.USER AS blockingUser, SUBSTRING_INDEX(bp.HOST, '':'', 1) AS blockingHost, bp.DB AS blockingDb,
+    bp.COMMAND AS blockingCommand, bp.TIME AS blockingTime FROM performance_schema.data_lock_waits w JOIN performance_schema.data_locks
+    rl ON rl.ENGINE_LOCK_ID = w.REQUESTING_ENGINE_LOCK_ID JOIN performance_schema.data_locks bl ON bl.ENGINE_LOCK_ID = w.BLOCKING_ENGINE_LOCK_ID
+    LEFT JOIN information_schema.INNODB_TRX rt ON rt.trx_id = w.REQUESTING_ENGINE_TRANSACTION_ID LEFT JOIN information_schema.INNODB_TRX
+    bt ON bt.trx_id = w.BLOCKING_ENGINE_TRANSACTION_ID LEFT JOIN information_schema.PROCESSLIST rp ON rp.ID = rt.trx_mysql_thread_id
+    LEFT JOIN information_schema.PROCESSLIST bp ON bp.ID = bt.trx_mysql_thread_id ORDER BY waitSeconds DESC LIMIT 5000"},{"name":"status","sql":"SELECT
+    VARIABLE_NAME AS name, VARIABLE_VALUE AS value FROM performance_schema.global_status WHERE VARIABLE_NAME IN (''Innodb_row_lock_current_waits'',
+    ''Innodb_row_lock_waits'', ''Innodb_row_lock_time_max'', ''Innodb_deadlocks'')"},{"name":"timeout","sql":"SELECT @@innodb_lock_wait_timeout
+    AS lockWaitTimeout"}],"statementTimeoutMs":30000}'
+  rc: 2
+  stdout: ''
+  stderr: 'mysql-error 2003: Can''t connect to MySQL server on ''mckfrdmy01.experian.example'' (timed out)
+
+    '
+expect:
+  status: failed
+  errorCodes:
+  - timeout

@@ -1,0 +1,24 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 >= 1.3.0 ships PyMySQL
+defaults: { credentials: mysql/client, timeout: 60s }
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 10000, description: "Most entries a list output returns; the total and the number left out are reported beside it" }
+  connectTimeout: { type: duration, default: 10s, description: "How long the client waits for a connection" }
+  statementTimeout: { type: duration, default: 30s, description: "max_execution_time of the session; a SELECT that runs longer is stopped (timeout)" }
+tasks:
+  - name: check-permissions
+    title: Check permissions
+    description: Reads the connecting account's grants (SHOW GRANTS, which needs no privilege) and reports, per MySQL privilege rule (global, or on a schema), granted, denied or unverified (a privilege that may come through a role). Read-only.
+    script: scripts/check_permissions.py
+    tags: [permission-check]
+    readOnly: true
+    timeout: 120s
+    inputs:
+      rules:
+        type: object[]
+        schema:   # any non-empty object: a rule that is not a mysql permission gets its own `unverified` entry
+          type: object
+          minProperties: 1
+        description: "Permissions to test, in the connector's permission shape; at most 500. The report has one entry per rule, in this order"
+    outputs:
+      access: { kind: rw.access.v1, description: "One entry per rule, in input order: hash, the rule, granted | denied | unverified, and evidence (the grant line that covers it)." }

@@ -1,0 +1,73 @@
+# Recorded with `rwtask test --record` against rw-sut topology 217 (experian-na-identity-decisioning), system mysql-fraudprod,
+# scenario prod-fix-validation-long-transactions, bound with the create-runwhen-plugin skill's sut_bind.py (the `password` method on the SUT
+# credential; the MySQL user name <account>+<system>-<topology> picks the SUT system). `calls` holds mysqlq.py's own
+# invocation (argv: mysql <request JSON>: the queries and timeouts, never a credential) and what it printed.
+# `rwtask test` replays this file.
+resource: mysql/connections/fraudprod
+now: '2026-12-18T13:16:57.174Z'
+calls:
+- argv:
+  - mysql
+  - '{"connectTimeout":10,"queries":[{"name":"status","sql":"SELECT VARIABLE_NAME AS name, VARIABLE_VALUE AS value FROM performance_schema.global_status
+    WHERE VARIABLE_NAME IN (''Threads_connected'', ''Threads_running'', ''Max_used_connections'', ''Max_used_connections_time'',
+    ''Aborted_connects'', ''Aborted_clients'', ''Connections'', ''Uptime'')"},{"name":"variables","sql":"SELECT VARIABLE_NAME
+    AS name, VARIABLE_VALUE AS value FROM performance_schema.global_variables WHERE VARIABLE_NAME IN (''max_connections'',
+    ''max_user_connections'', ''wait_timeout'', ''hostname'', ''read_only'')"},{"name":"byAccount","sql":"SELECT USER AS user,
+    SUBSTRING_INDEX(HOST, '':'', 1) AS host, COUNT(*) AS sessions, SUM(CASE WHEN COMMAND NOT IN (''Sleep'', ''Daemon'') THEN
+    1 ELSE 0 END) AS active, MAX(CASE WHEN COMMAND NOT IN (''Sleep'', ''Daemon'') THEN TIME END) AS longestActiveSeconds,
+    MAX(CASE WHEN COMMAND = ''Sleep'' THEN TIME END) AS longestIdleSeconds FROM information_schema.PROCESSLIST WHERE ID <>
+    CONNECTION_ID() GROUP BY USER, SUBSTRING_INDEX(HOST, '':'', 1) ORDER BY sessions DESC, user, host LIMIT 201"},{"name":"accounts","sql":"SELECT
+    COUNT(*) AS n FROM (SELECT 1 FROM information_schema.PROCESSLIST WHERE ID <> CONNECTION_ID() GROUP BY USER, SUBSTRING_INDEX(HOST,
+    '':'', 1)) a"},{"name":"byCommand","sql":"SELECT COMMAND AS command, COALESCE(STATE, '''') AS state, COUNT(*) AS sessions,
+    MAX(TIME) AS longestSeconds FROM information_schema.PROCESSLIST WHERE ID <> CONNECTION_ID() GROUP BY COMMAND, COALESCE(STATE,
+    '''') ORDER BY sessions DESC, command, state LIMIT 50"},{"name":"byDatabase","sql":"SELECT COALESCE(DB, '''') AS db, COUNT(*)
+    AS sessions FROM information_schema.PROCESSLIST WHERE ID <> CONNECTION_ID() GROUP BY COALESCE(DB, '''') ORDER BY sessions
+    DESC, db LIMIT 50"},{"name":"longest","sql":"SELECT ID AS pid, USER AS user, SUBSTRING_INDEX(HOST, '':'', 1) AS host,
+    DB AS db, COMMAND AS command, TIME AS seconds, STATE AS state, INFO AS info FROM information_schema.PROCESSLIST WHERE
+    ID <> CONNECTION_ID() AND COMMAND NOT IN (''Sleep'', ''Daemon'', ''Binlog Dump'', ''Binlog Dump GTID'') AND USER NOT IN
+    (''system user'', ''event_scheduler'') ORDER BY TIME DESC, ID LIMIT 10"}],"statementTimeoutMs":30000}'
+  rc: 0
+  stdout: '{"results":{"accounts":{"columns":["n"],"rows":[[11]]},"byAccount":{"columns":["user","host","sessions","active","longestActiveSeconds","longestIdleSeconds"],"rows":[["pid_app","mckpidapp01",20,7,43,1],["pid_app","mckpidapp02",20,5,35,2],["pid_app","mckpidapp03",20,8,42,1],["pid_app","mckpidapp04",20,8,43,2],["xmllog_app","mckxmlgwl01",16,3,0,0],["xmllog_app","mckxmlgwl02",16,1,0,1],["deviceid_app","mckdevid01",12,1,0,1],["deviceid_app","mckdevid02",12,0,null,1],["system
+    user","",6,6,5894379,null],["event_scheduler","localhost",1,0,null,null],["pid_support","mckpidtools01",1,1,501,null]]},"byCommand":{"columns":["command","state","sessions","longestSeconds"],"rows":[["Sleep","",103,2],["Query","executing",29,43],["Query","Waiting
+    for an event from Coordinator",4,5894379],["Query","update",4,0],["Connect","waiting for handler commit",1,5894379],["Daemon","Waiting
+    on empty queue",1,5894419],["Query","Replica has read all relay log; waiting for more updates",1,5894379],["Query","updating
+    main table",1,501]]},"byDatabase":{"columns":["db","sessions"],"rows":[["ien",81],["pid_xmllog",32],["deviceid",24],["",7]]},"longest":{"columns":["pid","user","host","db","command","seconds","state","info"],"rows":[[4471009,"pid_support","mckpidtools01","ien","Query",501,"updating
+    main table","UPDATE ien_identity_element e JOIN idw_fix_validation v ON v.element_id = e.element_id SET e.vendor_status
+    = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1'' /* INC0845511 IDwise status fix validation
+    - IEN has no lower environment */"],[4445476,"pid_app","mckpidapp01","ien","Query",43,"executing","SELECT element_id,
+    element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 24398722 FOR SHARE"],[4445521,"pid_app","mckpidapp04","ien","Query",43,"executing","SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 10773477
+    FOR SHARE"],[4445500,"pid_app","mckpidapp03","ien","Query",42,"executing","SELECT element_id, element_type, vendor_status,
+    risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 17560902 FOR SHARE"],[4445469,"pid_app","mckpidapp01","ien","Query",41,"executing","SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 24708186
+    FOR SHARE"],[4445387,"pid_app","mckpidapp04","ien","Query",39,"executing","SELECT element_id, element_type, vendor_status,
+    risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 12781973 FOR SHARE"],[4445355,"pid_app","mckpidapp02","ien","Query",35,"executing","SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 9053665
+    FOR SHARE"],[4445531,"pid_app","mckpidapp04","ien","Query",33,"executing","SELECT element_id, element_type, vendor_status,
+    risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 36704652 FOR SHARE"],[4445477,"pid_app","mckpidapp01","ien","Query",28,"executing","SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 16161673
+    FOR SHARE"],[4445515,"pid_app","mckpidapp03","ien","Query",27,"executing","SELECT element_id, element_type, vendor_status,
+    risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 8928007 FOR SHARE"]]},"status":{"columns":["name","value"],"rows":[["Aborted_clients","1887"],["Aborted_connects","43"],["Connections","590208"],["Max_used_connections","190"],["Max_used_connections_time","2026-10-14
+    15:56:38"],["Threads_connected","139"],["Threads_running","40"],["Uptime","5894419"]]},"variables":{"columns":["name","value"],"rows":[["hostname","mckfrdmy01"],["max_connections","2000"],["max_user_connections","0"],["read_only","OFF"],["wait_timeout","28800"]]}},"server":{"connectionId":4900020,"tls":"TLSv1.3","version":"8.0.40"}}
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    connections:
+      visibility: full
+      server:
+        hostname: mckfrdmy01
+      byAccount:
+        items:
+          $containsWhere:
+            user: pid_app
+            host: mckpidapp01
+            sessions: 20
+      longestRunning:
+        $containsWhere:
+          pid: 4471009
+          user: pid_support
+          host: mckpidtools01

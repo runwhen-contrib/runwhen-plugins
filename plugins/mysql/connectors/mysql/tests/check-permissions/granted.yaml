@@ -1,0 +1,62 @@
+# Recorded with `rwtask test --record` against rw-sut topology 217 (experian-na-identity-decisioning), system mysql-fraudprod,
+# scenario healthy, bound with the create-runwhen-plugin skill's sut_bind.py (the `password` method on the SUT
+# credential; the MySQL user name <account>+<system>-<topology> picks the SUT system). `calls` holds mysqlq.py's own
+# invocation (argv: mysql <request JSON>: the queries and timeouts, never a credential) and what it printed.
+# `rwtask test` replays this file.
+resource: mysql/connections/fraudprod
+inputs:
+  rules:
+  - privilege: PROCESS
+  - privilege: REPLICATION CLIENT
+  - privilege: SELECT
+    schema: performance_schema
+  - privilege: SELECT
+    schema: sys
+  - privilege: SELECT
+    schema: ien
+  - privilege: CONNECTION_ADMIN
+  - bogus: 1
+now: '2026-12-18T13:17:21.278Z'
+calls:
+- argv:
+  - mysql
+  - '{"connectTimeout":10,"queries":[{"name":"grants","sql":"SHOW GRANTS"},{"name":"user","sql":"SELECT CURRENT_USER() AS
+    account"}],"statementTimeoutMs":30000}'
+  rc: 0
+  stdout: '{"results":{"grants":{"columns":["Grants for runwhen_ro@%"],"rows":[["GRANT PROCESS, REPLICATION CLIENT ON *.*
+    TO `runwhen_ro`@`%`"],["GRANT SELECT ON `performance_schema`.* TO `runwhen_ro`@`%`"],["GRANT SELECT, EXECUTE ON `sys`.*
+    TO `runwhen_ro`@`%`"],["GRANT SELECT ON `mysql_innodb_cluster_metadata`.* TO `runwhen_ro`@`%`"]]},"user":{"columns":["account"],"rows":[["runwhen_ro@%"]]}},"server":{"connectionId":4900029,"tls":"TLSv1.3","version":"8.0.40"}}
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    access:
+      rules:
+        $contains:
+        - rule:
+            privilege: PROCESS
+          verdict: granted
+        - rule:
+            privilege: REPLICATION CLIENT
+          verdict: granted
+        - rule:
+            privilege: SELECT
+            schema: performance_schema
+          verdict: granted
+        - rule:
+            privilege: SELECT
+            schema: sys
+          verdict: granted
+        - rule:
+            privilege: SELECT
+            schema: ien
+          verdict: denied
+        - rule:
+            privilege: CONNECTION_ADMIN
+          verdict: denied
+        - rule:
+            bogus: 1
+          verdict: unverified

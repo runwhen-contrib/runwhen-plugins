@@ -1,0 +1,19 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 >= 1.3.0 ships PyMySQL
+defaults: { credentials: mysql/client, timeout: 60s }
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 10000, description: "Most entries a list output returns; the total and the number left out are reported beside it" }
+  connectTimeout: { type: duration, default: 10s, description: "How long the client waits for a connection" }
+  statementTimeout: { type: duration, default: 30s, description: "max_execution_time of the session; a SELECT that runs longer is stopped (timeout)" }
+tasks:
+  - name: lock-waits
+    title: "Lock waits and blocking chains"
+    description: "Every InnoDB transaction waiting for a row or table lock that another holds (performance_schema.data_lock_waits and data_locks, information_schema.INNODB_TRX, PROCESSLIST): the waiter's session, how long it has waited, the table, index and lock mode, who blocks it and its depth in the chain; and the root blockers (blockers that wait for nothing) with their account, client host, transaction age, rows locked and modified, statement (literals replaced by ?) and how many sessions wait behind them. Plus the server's row-lock counters and innodb_lock_wait_timeout. Read-only."
+    script: scripts/lock_waits.py
+    tags: [health, locks, blocking]
+    readOnly: true
+    permissions:
+      - { privilege: PROCESS }                                   # INNODB_TRX and every session in PROCESSLIST
+      - { privilege: SELECT, schema: performance_schema }        # data_lock_waits, data_locks, global_status
+    outputs:
+      lockWaits: { schema: ./schemas/lock-waits.v1.json, description: "Waiters with their blockers and chain depth, root blockers with what they hold and how many wait behind them (each cut to maxItems), and the row-lock counters" }

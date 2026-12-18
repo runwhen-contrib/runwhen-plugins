@@ -1,0 +1,42 @@
+# Recorded with `rwtask test --record` against rw-sut topology 217 (experian-na-identity-decisioning), system aurora-pid,
+# scenario healthy, bound with the create-runwhen-plugin skill's sut_bind.py (the `password` method on the SUT
+# credential; the MySQL user name <account>+<system>-<topology> picks the SUT system). `calls` holds mysqlq.py's own
+# invocation (argv: mysql <request JSON>: the queries and timeouts, never a credential) and what it printed.
+# `rwtask test` replays this file.
+resource: mysql/connections/pid-cloud-db
+now: '2026-12-18T13:17:23.908Z'
+calls:
+- argv:
+  - mysql
+  - '{"connectTimeout":10,"queries":[{"name":"server","sql":"SELECT @@hostname AS hostname, @@port AS port, @@version AS version,
+    @@version_comment AS versionComment, @@server_uuid AS serverUuid, @@read_only AS readOnly, @@super_read_only AS superReadOnly,
+    CURRENT_USER() AS currentUser"},{"name":"aurora","sql":"SELECT @@aurora_version AS auroraVersion"},{"name":"group","sql":"SELECT
+    MEMBER_ROLE AS role, MEMBER_STATE AS state, @@group_replication_group_name AS groupName FROM performance_schema.replication_group_members
+    WHERE MEMBER_ID = @@server_uuid"},{"name":"schemata","sql":"SELECT SCHEMA_NAME AS name FROM information_schema.SCHEMATA
+    ORDER BY SCHEMA_NAME"},{"name":"digests","sql":"SELECT SCHEMA_NAME AS name, SUM(COUNT_STAR) AS statements FROM performance_schema.events_statements_summary_by_digest
+    WHERE SCHEMA_NAME IS NOT NULL GROUP BY SCHEMA_NAME ORDER BY SCHEMA_NAME"},{"name":"sessions","sql":"SELECT DB AS name,
+    COUNT(*) AS sessions FROM information_schema.PROCESSLIST WHERE DB IS NOT NULL GROUP BY DB ORDER BY DB"}],"statementTimeoutMs":30000}'
+  rc: 0
+  stdout: '{"results":{"aurora":{"columns":["auroraVersion"],"rows":[["3.08.0"]]},"digests":{"columns":["name","statements"],"rows":[["pid",3674406701]]},"group":{"error":{"code":1193,"message":"Unknown
+    system variable ''group_replication_group_name''"}},"schemata":{"columns":["name"],"rows":[["information_schema"],["performance_schema"],["sys"]]},"server":{"columns":["hostname","port","version","versionComment","serverUuid","readOnly","superReadOnly","currentUser"],"rows":[["ip-10-60-21-14",3306,"8.0.mysql_aurora.3.08.0","Source
+    distribution","f13e6cbb-a14e-11ef-2574-5817fe294ce6",0,0,"runwhen_ro@%"]]},"sessions":{"columns":["name","sessions"],"rows":[["mysql",1],["pid",120]]}},"server":{"connectionId":4900031,"tls":"TLSv1.3","version":"8.0.40"}}
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    instance:
+      flavor: aurora
+      role: writer
+      auroraVersion: 3.08.0
+    schemas:
+      total: 1
+      items:
+        $containsWhere:
+          name: pid
+  artifacts:
+    sync:
+      contains:
+      - '"apiVersion": "rw.discovery.v1"'
