@@ -1,0 +1,44 @@
+# Recorded with `rwtask test --record` against rw-sut topology 217 (experian-na-identity-decisioning), system mysql-fraudprod,
+# scenario healthy, bound with the create-runwhen-plugin skill's sut_bind.py (the `password` method on the SUT
+# credential; the MySQL user name <account>+<system>-<topology> picks the SUT system). `calls` holds mysqlq.py's own
+# invocation (argv: mysql <request JSON>: the queries and timeouts, never a credential) and what it printed.
+# `rwtask test` replays this file.
+resource: mysql/connections/fraudprod
+now: '2026-12-18T13:17:15.767Z'
+calls:
+- argv:
+  - mysql
+  - '{"connectTimeout":10,"queries":[{"name":"waits","sql":"SELECT w.REQUESTING_ENGINE_TRANSACTION_ID AS waitingTrx, w.BLOCKING_ENGINE_TRANSACTION_ID
+    AS blockingTrx, rl.OBJECT_SCHEMA AS lockSchema, rl.OBJECT_NAME AS lockTable, rl.INDEX_NAME AS lockIndex, rl.LOCK_TYPE
+    AS lockType, rl.LOCK_MODE AS waitingMode, bl.LOCK_MODE AS blockingMode, rt.trx_mysql_thread_id AS waitingPid, TIMESTAMPDIFF(SECOND,
+    rt.trx_wait_started, NOW()) AS waitSeconds, rt.trx_query AS waitingQuery, rp.USER AS waitingUser, SUBSTRING_INDEX(rp.HOST,
+    '':'', 1) AS waitingHost, bt.trx_mysql_thread_id AS blockingPid, bt.trx_state AS blockingTrxState, TIMESTAMPDIFF(SECOND,
+    bt.trx_started, NOW()) AS blockingTrxAgeSeconds, bt.trx_rows_locked AS blockingRowsLocked, bt.trx_rows_modified AS blockingRowsModified,
+    bt.trx_query AS blockingQuery, bp.USER AS blockingUser, SUBSTRING_INDEX(bp.HOST, '':'', 1) AS blockingHost, bp.DB AS blockingDb,
+    bp.COMMAND AS blockingCommand, bp.TIME AS blockingTime FROM performance_schema.data_lock_waits w JOIN performance_schema.data_locks
+    rl ON rl.ENGINE_LOCK_ID = w.REQUESTING_ENGINE_LOCK_ID JOIN performance_schema.data_locks bl ON bl.ENGINE_LOCK_ID = w.BLOCKING_ENGINE_LOCK_ID
+    LEFT JOIN information_schema.INNODB_TRX rt ON rt.trx_id = w.REQUESTING_ENGINE_TRANSACTION_ID LEFT JOIN information_schema.INNODB_TRX
+    bt ON bt.trx_id = w.BLOCKING_ENGINE_TRANSACTION_ID LEFT JOIN information_schema.PROCESSLIST rp ON rp.ID = rt.trx_mysql_thread_id
+    LEFT JOIN information_schema.PROCESSLIST bp ON bp.ID = bt.trx_mysql_thread_id ORDER BY waitSeconds DESC LIMIT 5000"},{"name":"status","sql":"SELECT
+    VARIABLE_NAME AS name, VARIABLE_VALUE AS value FROM performance_schema.global_status WHERE VARIABLE_NAME IN (''Innodb_row_lock_current_waits'',
+    ''Innodb_row_lock_waits'', ''Innodb_row_lock_time_max'', ''Innodb_deadlocks'')"},{"name":"timeout","sql":"SELECT @@innodb_lock_wait_timeout
+    AS lockWaitTimeout"}],"statementTimeoutMs":30000}'
+  rc: 0
+  stdout: '{"results":{"status":{"columns":["name","value"],"rows":[["Innodb_deadlocks","93"],["Innodb_row_lock_current_waits","0"],["Innodb_row_lock_time_max","2311"],["Innodb_row_lock_waits","93227"]]},"timeout":{"columns":["lockWaitTimeout"],"rows":[[50]]},"waits":{"columns":["waitingTrx","blockingTrx","lockSchema","lockTable","lockIndex","lockType","waitingMode","blockingMode","waitingPid","waitSeconds","waitingQuery","waitingUser","waitingHost","blockingPid","blockingTrxState","blockingTrxAgeSeconds","blockingRowsLocked","blockingRowsModified","blockingQuery","blockingUser","blockingHost","blockingDb","blockingCommand","blockingTime"],"rows":[]}},"server":{"connectionId":4900024,"tls":"TLSv1.3","version":"8.0.40"}}
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    lockWaits:
+      waiters:
+        items: []
+        total: 0
+      rootBlockers:
+        items: []
+        total: 0
+      maxDepth: 0
+      status:
+        currentWaits: 0

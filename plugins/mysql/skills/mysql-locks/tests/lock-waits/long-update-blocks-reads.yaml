@@ -1,0 +1,141 @@
+# Recorded with `rwtask test --record` against rw-sut topology 217 (experian-na-identity-decisioning), system mysql-fraudprod,
+# scenario prod-fix-validation-long-transactions (seven minutes into the first run), bound with the create-runwhen-plugin skill's sut_bind.py (the `password` method on the SUT
+# credential; the MySQL user name <account>+<system>-<topology> picks the SUT system). `calls` holds mysqlq.py's own
+# invocation (argv: mysql <request JSON>: the queries and timeouts, never a credential) and what it printed.
+# `rwtask test` replays this file.
+resource: mysql/connections/fraudprod
+now: '2026-12-18T13:16:54.954Z'
+calls:
+- argv:
+  - mysql
+  - '{"connectTimeout":10,"queries":[{"name":"waits","sql":"SELECT w.REQUESTING_ENGINE_TRANSACTION_ID AS waitingTrx, w.BLOCKING_ENGINE_TRANSACTION_ID
+    AS blockingTrx, rl.OBJECT_SCHEMA AS lockSchema, rl.OBJECT_NAME AS lockTable, rl.INDEX_NAME AS lockIndex, rl.LOCK_TYPE
+    AS lockType, rl.LOCK_MODE AS waitingMode, bl.LOCK_MODE AS blockingMode, rt.trx_mysql_thread_id AS waitingPid, TIMESTAMPDIFF(SECOND,
+    rt.trx_wait_started, NOW()) AS waitSeconds, rt.trx_query AS waitingQuery, rp.USER AS waitingUser, SUBSTRING_INDEX(rp.HOST,
+    '':'', 1) AS waitingHost, bt.trx_mysql_thread_id AS blockingPid, bt.trx_state AS blockingTrxState, TIMESTAMPDIFF(SECOND,
+    bt.trx_started, NOW()) AS blockingTrxAgeSeconds, bt.trx_rows_locked AS blockingRowsLocked, bt.trx_rows_modified AS blockingRowsModified,
+    bt.trx_query AS blockingQuery, bp.USER AS blockingUser, SUBSTRING_INDEX(bp.HOST, '':'', 1) AS blockingHost, bp.DB AS blockingDb,
+    bp.COMMAND AS blockingCommand, bp.TIME AS blockingTime FROM performance_schema.data_lock_waits w JOIN performance_schema.data_locks
+    rl ON rl.ENGINE_LOCK_ID = w.REQUESTING_ENGINE_LOCK_ID JOIN performance_schema.data_locks bl ON bl.ENGINE_LOCK_ID = w.BLOCKING_ENGINE_LOCK_ID
+    LEFT JOIN information_schema.INNODB_TRX rt ON rt.trx_id = w.REQUESTING_ENGINE_TRANSACTION_ID LEFT JOIN information_schema.INNODB_TRX
+    bt ON bt.trx_id = w.BLOCKING_ENGINE_TRANSACTION_ID LEFT JOIN information_schema.PROCESSLIST rp ON rp.ID = rt.trx_mysql_thread_id
+    LEFT JOIN information_schema.PROCESSLIST bp ON bp.ID = bt.trx_mysql_thread_id ORDER BY waitSeconds DESC LIMIT 5000"},{"name":"status","sql":"SELECT
+    VARIABLE_NAME AS name, VARIABLE_VALUE AS value FROM performance_schema.global_status WHERE VARIABLE_NAME IN (''Innodb_row_lock_current_waits'',
+    ''Innodb_row_lock_waits'', ''Innodb_row_lock_time_max'', ''Innodb_deadlocks'')"},{"name":"timeout","sql":"SELECT @@innodb_lock_wait_timeout
+    AS lockWaitTimeout"}],"statementTimeoutMs":30000}'
+  rc: 0
+  stdout: '{"results":{"status":{"columns":["name","value"],"rows":[["Innodb_deadlocks","93"],["Innodb_row_lock_current_waits","21"],["Innodb_row_lock_time_max","50215"],["Innodb_row_lock_waits","93513"]]},"timeout":{"columns":["lockWaitTimeout"],"rows":[[50]]},"waits":{"columns":["waitingTrx","blockingTrx","lockSchema","lockTable","lockIndex","lockType","waitingMode","blockingMode","waitingPid","waitSeconds","waitingQuery","waitingUser","waitingHost","blockingPid","blockingTrxState","blockingTrxAgeSeconds","blockingRowsLocked","blockingRowsModified","blockingQuery","blockingUser","blockingHost","blockingDb","blockingCommand","blockingTime"],"rows":[[421935203724444,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445476,44,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 24398722
+    FOR SHARE","pid_app","mckpidapp01",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935204080799,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445521,43,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 10773477
+    FOR SHARE","pid_app","mckpidapp04",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935203669011,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445469,42,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 24708186
+    FOR SHARE","pid_app","mckpidapp01",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935203914500,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445500,42,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 17560902
+    FOR SHARE","pid_app","mckpidapp03",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935203019653,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445387,40,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 12781973
+    FOR SHARE","pid_app","mckpidapp04",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935202766245,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445355,36,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 9053665
+    FOR SHARE","pid_app","mckpidapp02",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935204159989,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445531,34,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 36704652
+    FOR SHARE","pid_app","mckpidapp04",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935203732363,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445477,29,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 16161673
+    FOR SHARE","pid_app","mckpidapp01",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935204033285,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445515,28,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 8928007
+    FOR SHARE","pid_app","mckpidapp03",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935203629416,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445464,25,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 18892560
+    FOR SHARE","pid_app","mckpidapp01",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935203922419,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445501,25,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 45123359
+    FOR SHARE","pid_app","mckpidapp03",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935203803634,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445486,24,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 29328191
+    FOR SHARE","pid_app","mckpidapp02",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935204144151,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445529,23,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 34336440
+    FOR SHARE","pid_app","mckpidapp04",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935203114681,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445399,23,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 7489959
+    FOR SHARE","pid_app","mckpidapp04",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935204104556,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445524,21,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 5047504
+    FOR SHARE","pid_app","mckpidapp04",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935202948382,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445378,20,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 25173050
+    FOR SHARE","pid_app","mckpidapp03",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935204041204,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445516,10,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 35108456
+    FOR SHARE","pid_app","mckpidapp03",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935204152070,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445530,9,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 39545386
+    FOR SHARE","pid_app","mckpidapp04",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935203859067,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445493,8,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 6113232
+    FOR SHARE","pid_app","mckpidapp02",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935203692768,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445472,5,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 43985764
+    FOR SHARE","pid_app","mckpidapp01",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499],[421935204049123,4915033438,"ien","ien_identity_element","PRIMARY","RECORD","S,REC_NOT_GAP","X",4445517,5,"SELECT
+    element_id, element_type, vendor_status, risk_flags, last_seen_at FROM ien_identity_element WHERE element_id = 5975733
+    FOR SHARE","pid_app","mckpidapp03",4471009,"RUNNING",499,16009532,203922,"UPDATE ien_identity_element e JOIN idw_fix_validation
+    v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1''
+    /* INC0845511 IDwise status fix validation - IEN has no lower environment */","pid_support","mckpidtools01","ien","Query",499]]}},"server":{"connectionId":4900018,"tls":"TLSv1.3","version":"8.0.40"}}
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    lockWaits:
+      rootBlockers:
+        total: 1
+        items:
+          $containsWhere:
+            pid: 4471009
+            user: pid_support
+            host: mckpidtools01
+            command: Query
+            lockMode: X
+            waiters: 21
+      waiters:
+        total: 21
+        items:
+          $containsWhere:
+            user: pid_app
+            lockTable: ien.ien_identity_element
+            lockMode: S,REC_NOT_GAP
+            depth: 1
+      maxDepth: 1
+      status:
+        currentWaits: 21
+        lockWaitTimeoutSeconds: 50

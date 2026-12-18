@@ -1,0 +1,35 @@
+# Hand-written from MySQL's documented error messages and PyMySQL's behaviour; no live system was used.
+# An account with SELECT on performance_schema and a role: PROCESS is not granted directly, and roles are not expanded.
+# The argv is what the task builds with its default settings (lib/<pkg>/db.py argv()). `rwtask test` replays this file.
+resource: mysql/connections/pid-cloud-db
+inputs:
+  rules:
+  - privilege: SELECT
+    schema: performance_schema
+  - privilege: PROCESS
+now: '2026-12-18T13:30:00.000Z'
+calls:
+- argv:
+  - mysql
+  - '{"connectTimeout":10,"queries":[{"name":"grants","sql":"SHOW GRANTS"},{"name":"user","sql":"SELECT CURRENT_USER() AS
+    account"}],"statementTimeoutMs":30000}'
+  rc: 0
+  stdout: '{"results":{"grants":{"columns":["Grants for monitor@%"],"rows":[["GRANT USAGE ON *.* TO `monitor`@`%`"],["GRANT
+    SELECT ON `performance_schema`.* TO `monitor`@`%`"],["GRANT `rds_superuser_role`@`%` TO `monitor`@`%`"]]},"user":{"columns":["account"],"rows":[["monitor@%"]]}},"server":{"connectionId":812,"tls":"TLSv1.3","version":"8.0.mysql_aurora.3.08.0"}}
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    access:
+      rules:
+        $contains:
+        - rule:
+            privilege: SELECT
+            schema: performance_schema
+          verdict: granted
+        - rule:
+            privilege: PROCESS
+          verdict: unverified

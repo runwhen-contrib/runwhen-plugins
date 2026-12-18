@@ -1,0 +1,49 @@
+# Recorded with `rwtask test --record` against rw-sut topology 217 (experian-na-identity-decisioning), system aurora-connect,
+# scenario healthy, bound with the create-runwhen-plugin skill's sut_bind.py (the `password` method on the SUT
+# credential; the MySQL user name <account>+<system>-<topology> picks the SUT system). `calls` holds mysqlq.py's own
+# invocation (argv: mysql <request JSON>: the queries and timeouts, never a credential) and what it printed.
+# `rwtask test` replays this file.
+resource: mysql/connections/connect-inquiries
+now: '2026-12-18T13:17:19.082Z'
+calls:
+- argv:
+  - mysql
+  - '{"connectTimeout":10,"queries":[{"name":"server","sql":"SELECT @@hostname AS hostname, @@port AS port, @@server_uuid
+    AS serverUuid, @@read_only AS readOnly, @@super_read_only AS superReadOnly, @@version AS version"},{"name":"aurora","sql":"SELECT
+    @@aurora_version AS auroraVersion, @@innodb_read_only AS innodbReadOnly"},{"name":"group","sql":"SELECT @@group_replication_group_name
+    AS groupName, @@group_replication_single_primary_mode AS singlePrimary"},{"name":"members","sql":"SELECT MEMBER_ID AS
+    memberId, MEMBER_HOST AS host, MEMBER_PORT AS port, MEMBER_STATE AS state, MEMBER_ROLE AS role, MEMBER_VERSION AS version
+    FROM performance_schema.replication_group_members ORDER BY MEMBER_HOST"},{"name":"memberStats","sql":"SELECT MEMBER_ID
+    AS memberId, COUNT_TRANSACTIONS_IN_QUEUE AS certifierQueue, COUNT_TRANSACTIONS_REMOTE_IN_APPLIER_QUEUE AS applierQueue,
+    COUNT_CONFLICTS_DETECTED AS conflicts FROM performance_schema.replication_group_member_stats"},{"name":"channels","sql":"SELECT
+    c.CHANNEL_NAME AS channel, c.SERVICE_STATE AS receiver, a.SERVICE_STATE AS applier, c.LAST_ERROR_NUMBER AS lastErrorNumber,
+    c.LAST_ERROR_MESSAGE AS lastErrorMessage, c.LAST_HEARTBEAT_TIMESTAMP AS lastHeartbeat, c.SOURCE_UUID AS sourceUuid FROM
+    performance_schema.replication_connection_status c LEFT JOIN performance_schema.replication_applier_status a ON a.CHANNEL_NAME
+    = c.CHANNEL_NAME ORDER BY c.CHANNEL_NAME"},{"name":"auroraReplicas","sql":"SELECT SERVER_ID AS instance, SESSION_ID AS
+    sessionId, REPLICA_LAG_IN_MILLISECONDS AS lagMs, LAST_UPDATE_TIMESTAMP AS lastUpdate FROM information_schema.REPLICA_HOST_STATUS
+    ORDER BY SERVER_ID"},{"name":"routers","sql":"SELECT address, version, last_check_in AS lastCheckIn, TIMESTAMPDIFF(SECOND,
+    last_check_in, NOW()) AS sinceCheckInSeconds FROM mysql_innodb_cluster_metadata.routers ORDER BY address"}],"statementTimeoutMs":30000}'
+  rc: 0
+  stdout: '{"results":{"aurora":{"columns":["auroraVersion","innodbReadOnly"],"rows":[["3.08.0",0]]},"auroraReplicas":{"columns":["instance","sessionId","lagMs","lastUpdate"],"rows":[["connect-inquiries-1","MASTER_SESSION_ID",0.0,"2026-12-18
+    13:17:19.053279"],["connect-inquiries-2","6cb4b998-5d9d-11ef-05dd-d45d3a4add98",25.733,"2026-12-18 13:17:19.053279"],["connect-inquiries-3","55c1add8-c3b8-11ef-ed55-05017a7e71c5",27.26,"2026-12-18
+    13:17:19.053279"]]},"channels":{"columns":["channel","receiver","applier","lastErrorNumber","lastErrorMessage","lastHeartbeat","sourceUuid"],"rows":[]},"group":{"error":{"code":1193,"message":"Unknown
+    system variable ''group_replication_group_name''"}},"memberStats":{"columns":["memberId","certifierQueue","applierQueue","conflicts"],"rows":[]},"members":{"columns":["memberId","host","port","state","role","version"],"rows":[]},"routers":{"error":{"code":1142,"message":"SELECT
+    command denied to user ''runwhen_ro''@''127.0.0.1'' for table ''routers''"}},"server":{"columns":["hostname","port","serverUuid","readOnly","superReadOnly","version"],"rows":[["ip-10-62-11-21",3306,"218944ea-e067-11ef-9e0e-f7d16587c999",0,0,"8.0.mysql_aurora.3.08.0"]]}},"server":{"connectionId":4900027,"tls":"TLSv1.3","version":"8.0.40"}}
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    replication:
+      server:
+        role: writer
+        auroraVersion: 3.08.0
+        readOnly: false
+      groupReplication: null
+      routers: null
+      auroraReplicas:
+        $containsWhere:
+          instance: connect-inquiries-1
+          writer: true

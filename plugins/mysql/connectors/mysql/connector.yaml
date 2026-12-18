@@ -1,0 +1,72 @@
+# source: 41a-connector-spec.md "## connector.yaml"; modelled on plugins/postgres 0.3.0.
+apiVersion: runwhen.com/connector/v1
+title: MySQL
+docs: https://docs.runwhen.com/connectors/mysql
+
+# --- what tools read (D38, D45) ---------------------------------------------
+# Every task runs lib/<pkg>/mysqlq.py (PyMySQL) through `sh -c` with a static argv; mysqlq.py reads the connection
+# from these variables, so no host, user or password is ever in argv. Env only (an auth plan materializes env or one
+# file). A custom CA bundle (verify_ca / verify_identity) comes later, with its own credential type or method.
+credentialTypes:
+  mysql/client:
+    title: MySQL client connection
+    description: "The connection a MySQL client makes: MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE (may be empty) and MYSQL_SSL_MODE (disabled, preferred or required)."
+    materialize:
+      env: [MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE, MYSQL_SSL_MODE]
+      # Only MYSQL_PASSWORD is secret: a database named `mysql` or a user `runwhen_ro` must not be redacted from output.
+      nonSecret: [MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_DATABASE, MYSQL_SSL_MODE]
+
+# --- how a credential reference becomes that type (D67) -----------------------
+authMethods:
+  password:
+    title: Account and password
+    description: "A MySQL account and its password, from a Kubernetes Secret or the RunWhen store (key `password`); the inputs supply host, port, user, the default schema and the TLS mode (default required). Works with caching_sha2_password (MySQL 8) and mysql_native_password (Aurora MySQL 3)."
+    produces: mysql/client
+    accepts: [k8s-secret, runwhen-store]
+    script: auth/password.py
+    inputs:
+      host: { type: string, required: true, description: "Server, router or cluster endpoint host name or address (MYSQL_HOST)" }
+      port: { type: integer, default: 3306, min: 1, max: 65535, description: "Port (MYSQL_PORT): 3306 for mysqld and Aurora, 6446 for MySQL Router's read-write port" }
+      user: { type: string, required: true, description: "Account to connect as (MYSQL_USER), ideally a dedicated monitoring account" }
+      database: { type: string, default: "", description: "Default schema (MYSQL_DATABASE); empty for none, which is what the skills need" }
+      sslMode: { type: enum, enum: [disabled, preferred, required], default: required, description: "TLS (MYSQL_SSL_MODE): required encrypts and fails when the server offers no TLS; preferred encrypts when offered; the server certificate is not verified" }
+    setup:
+      steps:
+        - { id: endpoint, type: input, inputs: [host, port, user, database, sslMode] }
+        - id: create-account
+          type: external-action
+          title: Give RunWhen a read-only monitoring account
+          actor: Database administrator
+          instructions: >-
+            Create an account for RunWhen and grant it only what monitoring needs, for example:
+            `CREATE USER 'runwhen_ro'@'%' IDENTIFIED BY '<password>';`
+            `GRANT PROCESS, REPLICATION CLIENT ON *.* TO 'runwhen_ro'@'%';`
+            `GRANT SELECT ON performance_schema.* TO 'runwhen_ro'@'%';`
+            `GRANT SELECT, EXECUTE ON sys.* TO 'runwhen_ro'@'%';`
+            and on an InnoDB Cluster `GRANT SELECT ON mysql_innodb_cluster_metadata.* TO 'runwhen_ro'@'%';`.
+            RunWhen never writes: every session is SET SESSION TRANSACTION READ ONLY, and it reads no application schema.
+          confirm: The account exists with these grants
+        - { id: password, type: secret, keys: [{ name: password, title: Password }] }
+        - { id: check, type: verify }
+
+# --- what a task may declare and a connection verifies (CD3) ----------------
+permissions:
+  schema: ./schemas/mysql-permission.json       # one permission = a global privilege or a privilege on a schema
+check: check-permissions
+
+# --- "that looks like one of mine" (D54) -----------------------------------
+# A Kubernetes Service (not headless) that exposes port 3306. MySQL Router (6446) and ProxySQL (6033) are not
+# proposed: a proposal on them would need the backend's account anyway.
+recognizers:
+  - id: kubernetes-service
+    description: A Kubernetes Service (not headless) that exposes port 3306.
+    from: kubernetes/service
+    when:
+      - doc:
+          "spec.ports[?port==`3306`].port | [0]": 3306
+          "spec.clusterIP != 'None'": true
+    propose:
+      name: "{{namespace}}-{{name}}"
+      identity: { host: "{{name}}.{{namespace}}.svc", port: 3306 }
+      authMethod: password
+      inputs: { host: "{{name}}.{{namespace}}.svc", port: 3306 }

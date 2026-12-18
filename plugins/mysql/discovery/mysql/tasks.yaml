@@ -1,0 +1,24 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 >= 1.3.0 ships PyMySQL
+defaults: { credentials: mysql/client, timeout: 60s }
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 10000, description: "Most entries a list output returns; the total and the number left out are reported beside it" }
+  connectTimeout: { type: duration, default: 10s, description: "How long the client waits for a connection" }
+  statementTimeout: { type: duration, default: 30s, description: "max_execution_time of the session; a SELECT that runs longer is stopped (timeout)" }
+tasks:
+  - name: discover
+    title: Discover the server and its schemas
+    description: Reads which server the connection lands on (host, version, Group Replication or Aurora role, read-only) and the application schemas it serves, from what a monitoring account can see (information_schema.SCHEMATA, the statement digests' default schemas, the sessions' default schemas), as facts and as an rw.discovery.v1 sync. Read-only.
+    script: scripts/discover.py
+    tags: [discovery, inventory]
+    readOnly: true
+    timeout: 600s
+    credentials: [mysql/client, runwhen/sync]
+    permissions:
+      - { privilege: PROCESS }                                   # every session's default schema
+      - { privilege: SELECT, schema: performance_schema }        # statement digests, Group Replication members
+    outputs:
+      summary: { kind: rw.discovery.summary.v1, description: "Counts, partitions, and per-step errors" }
+      instance: { schema: ./schemas/instance.v1.json, description: "Host, port, version, flavor (mysql, group-replication, aurora), role and read-only state, server UUID, the account" }
+      schemas: { schema: ./schemas/schemas.v1.json, description: "Application schemas with where each was seen and how many statements and sessions use it, cut to maxItems" }
+      sync: { artifact: { contentType: application/json, maxSize: 20Mi }, description: "The whole rw.discovery.v1 sync (open, item batches, commit) for this connection's schemas" }

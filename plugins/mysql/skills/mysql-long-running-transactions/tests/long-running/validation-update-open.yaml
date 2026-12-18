@@ -1,0 +1,56 @@
+# Recorded with `rwtask test --record` against rw-sut topology 217 (experian-na-identity-decisioning), system mysql-fraudprod,
+# scenario prod-fix-validation-long-transactions (seven minutes into the first run), bound with the create-runwhen-plugin skill's sut_bind.py (the `password` method on the SUT
+# credential; the MySQL user name <account>+<system>-<topology> picks the SUT system). `calls` holds mysqlq.py's own
+# invocation (argv: mysql <request JSON>: the queries and timeouts, never a credential) and what it printed.
+# `rwtask test` replays this file.
+resource: mysql/connections/fraudprod
+now: '2026-12-18T13:16:56.055Z'
+calls:
+- argv:
+  - mysql
+  - '{"connectTimeout":10,"queries":[{"name":"trx","sql":"SELECT t.trx_id AS trxId, t.trx_state AS state, t.trx_started AS
+    started, TIMESTAMPDIFF(SECOND, t.trx_started, NOW()) AS ageSeconds, t.trx_mysql_thread_id AS pid, t.trx_rows_locked AS
+    rowsLocked, t.trx_rows_modified AS rowsModified, t.trx_lock_structs AS lockStructs, t.trx_tables_locked AS tablesLocked,
+    t.trx_isolation_level AS isolation, t.trx_is_read_only AS readOnly, t.trx_operation_state AS operation, t.trx_query AS
+    query, TIMESTAMPDIFF(SECOND, t.trx_wait_started, NOW()) AS waitSeconds, p.USER AS user, SUBSTRING_INDEX(p.HOST, '':'',
+    1) AS host, p.DB AS db, p.COMMAND AS command, p.TIME AS commandSeconds, p.STATE AS threadState FROM information_schema.INNODB_TRX
+    t LEFT JOIN information_schema.PROCESSLIST p ON p.ID = t.trx_mysql_thread_id WHERE t.trx_mysql_thread_id <> CONNECTION_ID()
+    AND TIMESTAMPDIFF(SECOND, t.trx_started, NOW()) >= 60 ORDER BY t.trx_started, t.trx_id LIMIT 200"},{"name":"trxCount","sql":"SELECT
+    COUNT(*) AS n FROM information_schema.INNODB_TRX WHERE trx_mysql_thread_id <> CONNECTION_ID() AND TIMESTAMPDIFF(SECOND,
+    trx_started, NOW()) >= 60"},{"name":"blocking","sql":"SELECT BLOCKING_ENGINE_TRANSACTION_ID AS trxId, COUNT(*) AS waiters
+    FROM performance_schema.data_lock_waits GROUP BY BLOCKING_ENGINE_TRANSACTION_ID"},{"name":"statements","sql":"SELECT ID
+    AS pid, USER AS user, SUBSTRING_INDEX(HOST, '':'', 1) AS host, DB AS db, TIME AS seconds, STATE AS state, INFO AS info
+    FROM information_schema.PROCESSLIST WHERE ID <> CONNECTION_ID() AND COMMAND = ''Query'' AND USER NOT IN (''system user'',
+    ''event_scheduler'') AND TIME >= 60 ORDER BY TIME DESC, ID LIMIT 200"}],"statementTimeoutMs":30000}'
+  rc: 0
+  stdout: '{"results":{"blocking":{"columns":["trxId","waiters"],"rows":[[4915033438,21]]},"statements":{"columns":["pid","user","host","db","seconds","state","info"],"rows":[[4471009,"pid_support","mckpidtools01","ien",500,"updating
+    main table","UPDATE ien_identity_element e JOIN idw_fix_validation v ON v.element_id = e.element_id SET e.vendor_status
+    = v.expected_status, e.validated_at = NOW() WHERE v.batch_id = ''INC0845511-1'' /* INC0845511 IDwise status fix validation
+    - IEN has no lower environment */"]]},"trx":{"columns":["trxId","state","started","ageSeconds","pid","rowsLocked","rowsModified","lockStructs","tablesLocked","isolation","readOnly","operation","query","waitSeconds","user","host","db","command","commandSeconds","threadState"],"rows":[["4915033438","RUNNING","2026-12-18
+    13:08:36",500,4471009,16044805,204371,104187,2,"REPEATABLE READ",0,"updating or deleting","UPDATE ien_identity_element
+    e JOIN idw_fix_validation v ON v.element_id = e.element_id SET e.vendor_status = v.expected_status, e.validated_at = NOW()
+    WHERE v.batch_id = ''INC0845511-1'' /* INC0845511 IDwise status fix validation - IEN has no lower environment */",null,"pid_support","mckpidtools01","ien","Query",500,"updating
+    main table"]]},"trxCount":{"columns":["n"],"rows":[[1]]}},"server":{"connectionId":4900019,"tls":"TLSv1.3","version":"8.0.40"}}
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    longRunning:
+      transactions:
+        total: 1
+        items:
+          $containsWhere:
+            pid: 4471009
+            user: pid_support
+            host: mckpidtools01
+            db: ien
+            state: RUNNING
+            idleInTransaction: false
+            operation: updating or deleting
+            blockingWaiters: 21
+            ageSeconds: 500
+      statements:
+        total: 1

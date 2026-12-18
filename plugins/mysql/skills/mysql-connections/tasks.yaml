@@ -1,0 +1,19 @@
+apiVersion: runwhen.com/tasks/v1
+runtime: universal@1          # universal@1 >= 1.3.0 ships PyMySQL
+defaults: { credentials: mysql/client, timeout: 60s }
+settings:
+  maxItems: { type: integer, default: 200, min: 1, max: 10000, description: "Most entries a list output returns; the total and the number left out are reported beside it" }
+  connectTimeout: { type: duration, default: 10s, description: "How long the client waits for a connection" }
+  statementTimeout: { type: duration, default: 30s, description: "max_execution_time of the session; a SELECT that runs longer is stopped (timeout)" }
+tasks:
+  - name: connections
+    title: "Connections"
+    description: "Sessions on the server the connection lands on: Threads_connected and Threads_running against max_connections, the high-water mark and aborted connections; sessions by account (user and client host) with how many are active and the longest active and idle times; by command and state; by default schema; and the ten longest-running statements (literals replaced by ?). Read-only."
+    script: scripts/connections.py
+    tags: [health, connections, sessions]
+    readOnly: true
+    permissions:
+      - { privilege: PROCESS }                                   # every session, not only the account's own
+      - { privilege: SELECT, schema: performance_schema }        # global_status, global_variables
+    outputs:
+      connections: { schema: ./schemas/connections.v1.json, description: "Totals against max_connections, sessions by account, command/state and schema (each cut), the longest-running statements, and visibility full or own" }

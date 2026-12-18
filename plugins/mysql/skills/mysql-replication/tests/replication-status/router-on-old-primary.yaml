@@ -1,0 +1,54 @@
+# Recorded with `rwtask test --record` against rw-sut topology 217 (experian-na-identity-decisioning), system mysql-farsprod,
+# scenario fars-router-stale-metadata-after-switchover, bound with the create-runwhen-plugin skill's sut_bind.py (the `password` method on the SUT
+# credential; the MySQL user name <account>+<system>-<topology> picks the SUT system). `calls` holds mysqlq.py's own
+# invocation (argv: mysql <request JSON>: the queries and timeouts, never a credential) and what it printed.
+# `rwtask test` replays this file.
+resource: mysql/connections/farsprod
+now: '2026-12-18T13:17:13.556Z'
+calls:
+- argv:
+  - mysql
+  - '{"connectTimeout":10,"queries":[{"name":"server","sql":"SELECT @@hostname AS hostname, @@port AS port, @@server_uuid
+    AS serverUuid, @@read_only AS readOnly, @@super_read_only AS superReadOnly, @@version AS version"},{"name":"aurora","sql":"SELECT
+    @@aurora_version AS auroraVersion, @@innodb_read_only AS innodbReadOnly"},{"name":"group","sql":"SELECT @@group_replication_group_name
+    AS groupName, @@group_replication_single_primary_mode AS singlePrimary"},{"name":"members","sql":"SELECT MEMBER_ID AS
+    memberId, MEMBER_HOST AS host, MEMBER_PORT AS port, MEMBER_STATE AS state, MEMBER_ROLE AS role, MEMBER_VERSION AS version
+    FROM performance_schema.replication_group_members ORDER BY MEMBER_HOST"},{"name":"memberStats","sql":"SELECT MEMBER_ID
+    AS memberId, COUNT_TRANSACTIONS_IN_QUEUE AS certifierQueue, COUNT_TRANSACTIONS_REMOTE_IN_APPLIER_QUEUE AS applierQueue,
+    COUNT_CONFLICTS_DETECTED AS conflicts FROM performance_schema.replication_group_member_stats"},{"name":"channels","sql":"SELECT
+    c.CHANNEL_NAME AS channel, c.SERVICE_STATE AS receiver, a.SERVICE_STATE AS applier, c.LAST_ERROR_NUMBER AS lastErrorNumber,
+    c.LAST_ERROR_MESSAGE AS lastErrorMessage, c.LAST_HEARTBEAT_TIMESTAMP AS lastHeartbeat, c.SOURCE_UUID AS sourceUuid FROM
+    performance_schema.replication_connection_status c LEFT JOIN performance_schema.replication_applier_status a ON a.CHANNEL_NAME
+    = c.CHANNEL_NAME ORDER BY c.CHANNEL_NAME"},{"name":"auroraReplicas","sql":"SELECT SERVER_ID AS instance, SESSION_ID AS
+    sessionId, REPLICA_LAG_IN_MILLISECONDS AS lagMs, LAST_UPDATE_TIMESTAMP AS lastUpdate FROM information_schema.REPLICA_HOST_STATUS
+    ORDER BY SERVER_ID"},{"name":"routers","sql":"SELECT address, version, last_check_in AS lastCheckIn, TIMESTAMPDIFF(SECOND,
+    last_check_in, NOW()) AS sinceCheckInSeconds FROM mysql_innodb_cluster_metadata.routers ORDER BY address"}],"statementTimeoutMs":30000}'
+  rc: 0
+  stdout: '{"results":{"aurora":{"error":{"code":1193,"message":"Unknown system variable ''aurora_version''"}},"auroraReplicas":{"error":{"code":1109,"message":"Unknown
+    table ''REPLICA_HOST_STATUS'' in information_schema"}},"channels":{"columns":["channel","receiver","applier","lastErrorNumber","lastErrorMessage","lastHeartbeat","sourceUuid"],"rows":[["group_replication_applier","ON","ON",0,"",null,""]]},"group":{"columns":["groupName","singlePrimary"],"rows":[["3ebb6f4c-8fa4-11ef-bd96-fc43b8044e38","ON"]]},"memberStats":{"columns":["memberId","certifierQueue","applierQueue","conflicts"],"rows":[["728064a6-06ae-11ef-7f24-4b7c86c8ce08",0,0,0],["6fb27e89-3907-11ef-5776-68e8f756626f",0,3,0],["031584fb-cda9-11ef-3324-981827ccecb1",0,0,0],["2e44ce8f-eacb-11ef-9828-99d4ecbc0812",0,0,0],["ff46d68f-b686-11ef-a4d6-cca687efdc22",0,0,0]]},"members":{"columns":["memberId","host","port","state","role","version"],"rows":[["728064a6-06ae-11ef-7f24-4b7c86c8ce08","mckfarsmy01",3306,"ONLINE","SECONDARY","8.0.40"],["6fb27e89-3907-11ef-5776-68e8f756626f","mckfarsmy02",3306,"ONLINE","SECONDARY","8.0.40"],["031584fb-cda9-11ef-3324-981827ccecb1","mckfarsmy03",3306,"ONLINE","SECONDARY","8.0.40"],["2e44ce8f-eacb-11ef-9828-99d4ecbc0812","mckfarsmy04",3306,"ONLINE","PRIMARY","8.0.40"],["ff46d68f-b686-11ef-a4d6-cca687efdc22","mckfarsmy05",3306,"ONLINE","SECONDARY","8.0.40"]]},"routers":{"columns":["address","version","lastCheckIn","sinceCheckInSeconds"],"rows":[["mckfarsap01","8.0.40","2026-12-18
+    10:03:05",11648],["mckfarsap02","8.0.40","2026-12-18 10:03:05",11648]]},"server":{"columns":["hostname","port","serverUuid","readOnly","superReadOnly","version"],"rows":[["mckfarsmy02",3306,"6fb27e89-3907-11ef-5776-68e8f756626f",1,1,"8.0.40"]]}},"server":{"connectionId":4900022,"tls":"TLSv1.3","version":"8.0.40"}}
+
+    '
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    replication:
+      server:
+        hostname: mckfarsmy02
+        role: secondary
+        readOnly: true
+        superReadOnly: true
+      groupReplication:
+        primary:
+        - mckfarsmy04
+        online: 5
+        total: 5
+        thisMember:
+          role: SECONDARY
+          state: ONLINE
+      routers:
+        $containsWhere:
+          address: mckfarsap01
+          sinceCheckInSeconds: 11648

@@ -1,0 +1,32 @@
+# Hand-written from MySQL's documented error messages and PyMySQL's behaviour; no live system was used.
+# A runtime older than universal@1 1.3.0 has no PyMySQL.
+# The argv is what the task builds with its default settings (lib/<pkg>/db.py argv()). `rwtask test` replays this file.
+resource: mysql/connections/fraudprod
+now: '2026-12-18T13:30:00.000Z'
+calls:
+- argv:
+  - mysql
+  - '{"connectTimeout":10,"queries":[{"name":"server","sql":"SELECT @@hostname AS hostname, @@port AS port, @@server_uuid
+    AS serverUuid, @@read_only AS readOnly, @@super_read_only AS superReadOnly, @@version AS version"},{"name":"aurora","sql":"SELECT
+    @@aurora_version AS auroraVersion, @@innodb_read_only AS innodbReadOnly"},{"name":"group","sql":"SELECT @@group_replication_group_name
+    AS groupName, @@group_replication_single_primary_mode AS singlePrimary"},{"name":"members","sql":"SELECT MEMBER_ID AS
+    memberId, MEMBER_HOST AS host, MEMBER_PORT AS port, MEMBER_STATE AS state, MEMBER_ROLE AS role, MEMBER_VERSION AS version
+    FROM performance_schema.replication_group_members ORDER BY MEMBER_HOST"},{"name":"memberStats","sql":"SELECT MEMBER_ID
+    AS memberId, COUNT_TRANSACTIONS_IN_QUEUE AS certifierQueue, COUNT_TRANSACTIONS_REMOTE_IN_APPLIER_QUEUE AS applierQueue,
+    COUNT_CONFLICTS_DETECTED AS conflicts FROM performance_schema.replication_group_member_stats"},{"name":"channels","sql":"SELECT
+    c.CHANNEL_NAME AS channel, c.SERVICE_STATE AS receiver, a.SERVICE_STATE AS applier, c.LAST_ERROR_NUMBER AS lastErrorNumber,
+    c.LAST_ERROR_MESSAGE AS lastErrorMessage, c.LAST_HEARTBEAT_TIMESTAMP AS lastHeartbeat, c.SOURCE_UUID AS sourceUuid FROM
+    performance_schema.replication_connection_status c LEFT JOIN performance_schema.replication_applier_status a ON a.CHANNEL_NAME
+    = c.CHANNEL_NAME ORDER BY c.CHANNEL_NAME"},{"name":"auroraReplicas","sql":"SELECT SERVER_ID AS instance, SESSION_ID AS
+    sessionId, REPLICA_LAG_IN_MILLISECONDS AS lagMs, LAST_UPDATE_TIMESTAMP AS lastUpdate FROM information_schema.REPLICA_HOST_STATUS
+    ORDER BY SERVER_ID"},{"name":"routers","sql":"SELECT address, version, last_check_in AS lastCheckIn, TIMESTAMPDIFF(SECOND,
+    last_check_in, NOW()) AS sinceCheckInSeconds FROM mysql_innodb_cluster_metadata.routers ORDER BY address"}],"statementTimeoutMs":30000}'
+  rc: 3
+  stdout: ''
+  stderr: 'dependency: PyMySQL is not installed in this runtime (universal@1 >= 1.3.0 has it)
+
+    '
+expect:
+  status: failed
+  errorCodes:
+  - dependency
