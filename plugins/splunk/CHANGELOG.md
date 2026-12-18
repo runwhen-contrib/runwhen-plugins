@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- Declare the alert subject and its existing event identity field (`savedSearch`) for the conversation v2 SDK. No permission changes.
+- Auth methods accept a Kubernetes Secret or the RunWhen store (the retired vault and file stores are removed).
+
 ## 0.1.0
 
 - New plugin for Splunk Enterprise and Splunk Cloud (management REST API).
