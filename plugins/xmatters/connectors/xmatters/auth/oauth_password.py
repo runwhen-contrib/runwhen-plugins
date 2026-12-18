@@ -2,9 +2,8 @@
 
 Runs in the executor before the task script. It mints an access token with xMatters' OAuth2
 password grant (`POST <instance>/api/xm/1/oauth2/token`, form fields grant_type=password,
-client_id, username, password) from the credential reference (the key `credentials` of
-$RW_AUTH_REF_DIR, `<username>:<password>` split on its first ':'; one key because the platform holds one key
-of a plugin's credential) and the connection's inputs `instanceUrl` and `clientId`
+client_id, username, password) from the credential reference (the keys `username` and
+`password` of $RW_AUTH_REF_DIR) and the connection's inputs `instanceUrl` and `clientId`
 ($RW_AUTH_INPUT_INSTANCE_URL, $RW_AUTH_INPUT_CLIENT_ID), and writes the `xmatters/api`
 environment to $RW_AUTH_OUT_ENV:
 
@@ -28,6 +27,8 @@ import urllib.request
 URL = re.compile(r"^https?://[^/\s]+$")
 CLIENT_ID = re.compile(r"^[A-Za-z0-9-]{8,64}$")
 API = "/api/xm/1"
+USERNAME_KEY = "username"
+PASSWORD_KEY = "password"
 TIMEOUT = 30
 
 
@@ -114,13 +115,13 @@ def mint_token(base, form, opener=urllib.request.urlopen):
     return token
 
 
-def read_pair(ref_dir, key, first, second):
-    """`<first>:<second>` from one reference key, split on the first ':'. Basic authentication's own rule: the
-    user part can't hold a ':', the secret part can. The message names the form, never the value."""
-    user, sep, secret = read_key(ref_dir, key).partition(":")
-    if not sep or not user.strip() or not secret:
-        raise AuthError("invalid_input", f"the credential key {key} must be {first}:{second}")
-    return user.strip(), secret
+def read_login(ref_dir):
+    """(username, password) from their two keys, for the password grant's form fields. Messages name the key,
+    never a value."""
+    user = read_key(ref_dir, USERNAME_KEY).strip()
+    if not user:
+        raise AuthError("invalid_input", f"the credential key {USERNAME_KEY} is empty")
+    return user, read_key(ref_dir, PASSWORD_KEY)
 
 
 def build(env, opener=urllib.request.urlopen):
@@ -128,7 +129,7 @@ def build(env, opener=urllib.request.urlopen):
     base = read_instance_url(env) + API
     client_id = read_client_id(env)
     ref_dir = env.get("RW_AUTH_REF_DIR")
-    username, password = read_pair(ref_dir, "credentials", "<username>", "<password>")
+    username, password = read_login(ref_dir)
     form = {"grant_type": "password", "client_id": client_id, "username": username, "password": password}
     token = mint_token(base, form, opener)
     return [

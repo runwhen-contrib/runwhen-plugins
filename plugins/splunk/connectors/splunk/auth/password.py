@@ -1,7 +1,7 @@
 """Auth script for the `password` method of the splunk connector (D67, CONTRACTS F7).
 
-Runs in the executor before the task script. It turns the credential reference (a Secret, Vault path or file holding
-a Splunk user and its password as one key, `credentials`, in the form `<username>:<password>`) and the connection's
+Runs in the executor before the task script. It turns the credential reference (a Kubernetes Secret or RunWhen store
+entries holding a Splunk user's name and password under the keys `username` and `password`) and the connection's
 inputs into the `splunk/api` environment, by writing `NAME=value` lines to $RW_AUTH_OUT_ENV:
 
     SPLUNK_URL SPLUNK_AUTHORIZATION SPLUNK_VERIFY_TLS
@@ -9,8 +9,8 @@ inputs into the `splunk/api` environment, by writing `NAME=value` lines to $RW_A
 SPLUNK_URL is the management endpoint, scheme + host + port (https://splunk.example.com:8089). SPLUNK_AUTHORIZATION
 is `Basic <base64 of username:password>`, which tasks send as the Authorization header through curl's environment,
 never argv; splunkd's management port accepts HTTP Basic authentication for a native or LDAP user.
-Reference: key `credentials` of $RW_AUTH_REF_DIR, split on its first ':' (a Splunk username can't hold one, a
-password may). One key because the platform holds one key of a plugin's credential. Inputs:
+Reference: keys `username` and `password` of $RW_AUTH_REF_DIR (Basic authentication's own rule: a username can't
+hold a ':', a password may). Inputs:
 $RW_AUTH_INPUT_MANAGEMENT_URL, $RW_AUTH_INPUT_VERIFY_TLS. On a bad reference or input it writes one
 `{code, message}` JSON line to $RW_AUTH_OUT_ERROR and exits 1. It never prints the password, and no message it
 writes contains it.
@@ -23,7 +23,8 @@ import re
 import sys
 
 URL = re.compile(r"^https?://[^/\s]+$")
-KEY = "credentials"
+USERNAME_KEY = "username"
+PASSWORD_KEY = "password"
 
 
 class AuthError(Exception):
@@ -56,16 +57,13 @@ def read_key(ref_dir, key):
     return text
 
 
-def read_pair(ref_dir):
-    """(username, password) from `<username>:<password>`, split on the first ':'. The message names the form,
-    never the value."""
-    user, sep, password = read_key(ref_dir, KEY).partition(":")
-    user = user.strip()
-    if not sep or not user or not password:
-        raise AuthError("invalid_input", f"the credential key {KEY} must be <username>:<password>")
-    if any(c.isspace() for c in user):
-        raise AuthError("invalid_input", "the Splunk username must not contain spaces")
-    return user, password
+def read_login(ref_dir):
+    """(username, password) from their two keys. HTTP Basic joins them with ':', so the username can't hold one
+    (the password can), nor spaces. Messages name the key, never a value."""
+    user = read_key(ref_dir, USERNAME_KEY).strip()
+    if not user or ":" in user or any(c.isspace() for c in user):
+        raise AuthError("invalid_input", f"the credential key {USERNAME_KEY} must be a Splunk username without ':' or spaces")
+    return user, read_key(ref_dir, PASSWORD_KEY)
 
 
 def read_management_url(env):
@@ -93,7 +91,7 @@ def build(env):
     """The splunk/api environment as an ordered list of (NAME, value)."""
     url = read_management_url(env)
     verify = read_verify_tls(env)
-    user, password = read_pair(env.get("RW_AUTH_REF_DIR"))
+    user, password = read_login(env.get("RW_AUTH_REF_DIR"))
     basic = base64.b64encode(f"{user}:{password}".encode("utf-8")).decode("ascii")
     return [("SPLUNK_URL", url), ("SPLUNK_AUTHORIZATION", f"Basic {basic}"), ("SPLUNK_VERIFY_TLS", verify)]
 

@@ -2,11 +2,9 @@
 
 ## Connecting
 
-The `user` auth method is the default: one secret key, `credentials`, holding
-`<username>:<password>` of a dedicated connection user (split on the first `:`, so the password may
-contain one). `basic` takes the same user as two keys, `username` and `password`, and
-`oauth-password` mints a token with the password grant; both need a credential with several keys,
-which papi does not hold for a plugin connection yet.
+The `basic` auth method is the default: a dedicated connection user's name and password under the
+keys `username` and `password` (the password may contain `:`). `oauth-password` takes the same user
+plus an OAuth client (`clientId`, `clientSecret`) and mints a token with the password grant.
 
 ## Finding prior fixes
 

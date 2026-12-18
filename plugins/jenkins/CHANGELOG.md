@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- Breaking: auth method `api-token` reads the keys `userId` and `apiToken` again, in place of 0.2.0's one key,
+  `credentials`, holding `<user id>:<API token>`. That one key was a workaround for papi holding one secret key
+  per plugin connection; papi has taken per-field credential references since 468-platform#4567. Re-point an
+  existing connection's reference at a Secret (or RunWhen store entries) with the two keys. The environment the
+  auth script writes is unchanged, so tasks and fixtures are too.
+
 ## 0.3.0
 
 - Declare the job subject and expose its canonical `jobKey` in event payloads for the conversation v2 SDK. Long job names retain their existing bounded key. No permission changes.

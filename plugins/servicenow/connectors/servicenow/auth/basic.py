@@ -1,16 +1,14 @@
-"""Auth script for the `user` and `basic` methods of the servicenow connector (D67, CONTRACTS F7).
+"""Auth script for the `basic` method of the servicenow connector (D67, CONTRACTS F7).
 
-Runs in the executor before the task script. It turns the credential reference (a Secret, Vault
-path or file holding the connection user's name and password) and the connection's `instanceUrl`
+Runs in the executor before the task script. It turns the credential reference (a Kubernetes Secret
+or RunWhen store entries holding the connection user's name and password) and the connection's `instanceUrl`
 input into the `servicenow/api` environment, by writing `NAME=value` lines to $RW_AUTH_OUT_ENV:
 
     SNOW_INSTANCE_URL SNOW_USERNAME SNOW_AUTH
 
 SNOW_AUTH is the Authorization header value, `Basic <base64 of username:password>`.
-Reference, in $RW_AUTH_REF_DIR: `user` has one key, `credentials`, holding `<username>:<password>`
-(split on the first ':', Basic authentication's own rule: a password may hold one, a user name
-can't), because the platform holds one key of a plugin's credential; `basic` has the keys
-`username` and `password`. Input: $RW_AUTH_INPUT_INSTANCE_URL.
+Reference: the keys `username` and `password` of $RW_AUTH_REF_DIR (Basic authentication's own rule: a
+password may hold a ':', a user name can't). Input: $RW_AUTH_INPUT_INSTANCE_URL.
 On a bad reference or input it writes one `{code, message}` JSON line to $RW_AUTH_OUT_ERROR and
 exits 1. It never prints the password, and no message it writes contains it.
 """
@@ -22,7 +20,6 @@ import re
 import sys
 
 URL = re.compile(r"^https?://[^/\s]+$")
-PAIR_KEY = "credentials"
 
 
 class AuthError(Exception):
@@ -58,27 +55,7 @@ def read_key(ref_dir, key):
 
 
 def read_user(ref_dir):
-    """(username, password): from the one key `credentials` (`<username>:<password>`, the `user`
-    method), else from the keys `username` and `password` (the `basic` method). A message names
-    the form, never the value."""
-
-    def has(key):
-        return bool(ref_dir) and os.path.exists(os.path.join(ref_dir, key))
-
-    if has(PAIR_KEY):
-        username, sep, password = read_key(ref_dir, PAIR_KEY).partition(":")
-        username = username.strip()
-        if not sep or not username or not password:
-            raise AuthError(
-                "invalid_input", f"the credential key {PAIR_KEY} must be <username>:<password>"
-            )
-        return username, password
-    if ref_dir and os.path.isdir(ref_dir) and not has("username") and not has("password"):
-        raise AuthError(
-            "invalid_input",
-            f"the credential reference has no key {PAIR_KEY} (<username>:<password>), "
-            "nor username and password",
-        )
+    """(username, password) from the keys `username` and `password`. A message names the key, never the value."""
     return read_key(ref_dir, "username"), read_key(ref_dir, "password")
 
 

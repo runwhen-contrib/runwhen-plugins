@@ -10,12 +10,12 @@ alarms as they are raised, recur and clear. Nothing in this plugin writes to UFM
    (RunWhen only reads).
 2. Signed in as that user, open **Settings › Access Tokens** and create a token (or
    `POST /ufmRest/app/tokens` with the user's credentials). Store it under the key `accessToken` in a
-   Kubernetes Secret, a Vault path or a file.
+   Kubernetes Secret or the RunWhen store.
 3. Create a connection with the `access-token` method and the UFM server URL, scheme and host only
    (`https://ufm.example.com`). Set `verifyTls: false` only for a UFM still on its self-signed certificate.
 
-Without tokens, the `basic` method takes the same user as one key, `credentials`, holding
-`<username>:<password>` (a local or LDAP user). The token method calls `/ufmRestV3`, Basic calls `/ufmRest`;
+Without tokens, the `basic` method takes the same user's name and password under the keys `username` and
+`password` (a local or LDAP user). The token method calls `/ufmRestV3`, Basic calls `/ufmRest`;
 the routes are the same.
 
 ## What it adds

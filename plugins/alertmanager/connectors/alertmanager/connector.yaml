@@ -19,12 +19,11 @@ credentialTypes:
       nonSecret: [ALERTMANAGER_URL]
 
 # --- how a credential reference becomes that type (D67) -----------------------
-# papi holds one secret key per plugin connection, so Basic reads one key holding `<username>:<password>`.
 # Not in 0.1.0: mutual TLS and a private CA, Grafana Mimir's multi-tenant Alertmanager (X-Scope-OrgID).
 authMethods:
   basic:
     title: Username and password (Basic)
-    description: "A user from Alertmanager's web config (basic_auth_users) or the reverse proxy in front of it, as one secret key, `credentials`, holding `<username>:<password>` (a Kubernetes Secret or the RunWhen store), plus the server URL and, when Alertmanager is served under a path, that path."
+    description: "A user from Alertmanager's web config (basic_auth_users) or the reverse proxy in front of it, its username and password as the keys `username` and `password` (a Kubernetes Secret or the RunWhen store), plus the server URL and, when Alertmanager is served under a path, that path."
     produces: alertmanager/http
     accepts: [k8s-secret, runwhen-store]
     script: auth/basic.py
@@ -45,7 +44,7 @@ authMethods:
             (status, receivers, alerts, silences); to keep the identity read-only, let the proxy allow GET only.
             Keep the plain password for the next step.
           confirm: I created the user
-        - { id: credentials, type: secret, keys: [{ name: credentials, title: "Username:password" }] }
+        - { id: credentials, type: secret, keys: [{ name: username, title: Username }, { name: password, title: Password }] }
         - { id: check, type: verify }
   bearer-token:
     title: Bearer token

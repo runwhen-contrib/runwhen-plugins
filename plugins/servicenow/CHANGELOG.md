@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0.0
+
+- Breaking: auth method `user` is removed. It read one key, `credentials`, holding `<username>:<password>`, a
+  workaround for papi holding one secret key per plugin connection; papi has taken per-field credential
+  references since 468-platform#4567, so `basic` (keys `username` and `password`, the same user) is the default
+  again and `oauth-password` can be connected too. `user` existed in 2.1.0 and 2.2.0 only, neither tagged; move
+  a connection on it to `basic` with a reference to a Secret (or RunWhen store entries) with the two keys.
+- No new tasks, inputs or permissions.
+
 ## 2.2.0
 
 - Incident events (`incident.assigned`, `incident.updated`, `incident.sla_warning`) of an incident in the

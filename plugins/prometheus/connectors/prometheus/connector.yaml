@@ -19,14 +19,13 @@ credentialTypes:
       nonSecret: [PROMETHEUS_URL]
 
 # --- how a credential reference becomes that type (D67) -----------------------
-# papi holds one secret key per plugin connection, so Basic reads one key holding `<username>:<password>`.
 # Not in 0.1.0: SigV4 (Amazon Managed Service for Prometheus), Google and Azure managed Prometheus
 # (their own token exchanges), a multi-tenant X-Scope-OrgID header (Mimir, Cortex), mutual TLS and a
 # private CA (an auth plan materializes environment variables or one file, not both).
 authMethods:
   basic:
     title: Username and password (Basic)
-    description: "A read-only user from Prometheus's web config (basic_auth_users) or the reverse proxy in front of it, as one secret key, `credentials`, holding `<username>:<password>` (a Kubernetes Secret or the RunWhen store), plus the server URL and, when Prometheus is served under a path, that path."
+    description: "A read-only user from Prometheus's web config (basic_auth_users) or the reverse proxy in front of it, its username and password as the keys `username` and `password` (a Kubernetes Secret or the RunWhen store), plus the server URL and, when Prometheus is served under a path, that path."
     produces: prometheus/http
     accepts: [k8s-secret, runwhen-store]
     script: auth/basic.py
@@ -47,7 +46,7 @@ authMethods:
             admin APIs (--web.enable-admin-api) and remote write off, or block /api/v1/admin and
             /api/v1/write at the proxy for this user. Keep the plain password for the next step.
           confirm: I created the user
-        - { id: credentials, type: secret, keys: [{ name: credentials, title: "Username:password" }] }
+        - { id: credentials, type: secret, keys: [{ name: username, title: Username }, { name: password, title: Password }] }
         - { id: check, type: verify }
   bearer-token:
     title: Bearer token

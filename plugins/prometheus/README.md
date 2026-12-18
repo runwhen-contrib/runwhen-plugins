@@ -8,8 +8,8 @@ signals of a GPU inference rack in one call. Nothing in this plugin writes to Pr
 
 Pick the auth method the server takes:
 
-- `basic`: a user from Prometheus's web config (`basic_auth_users`) or the proxy in front of it. Store one key,
-  `credentials`, holding `<username>:<password>` (papi keeps one secret key per plugin connection).
+- `basic`: a user from Prometheus's web config (`basic_auth_users`) or the proxy in front of it. Store its username
+  and password under the keys `username` and `password`.
 - `bearer-token`: a token the proxy in front accepts (oauth2-proxy, kube-rbac-proxy, a gateway), under the key
   `bearerToken`.
 - `none`: an open server the runner reaches directly (`http://prometheus-operated.monitoring:9090`); needs the

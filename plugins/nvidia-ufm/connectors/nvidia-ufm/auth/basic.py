@@ -1,8 +1,8 @@
 """Auth script for the `basic` method of the nvidia-ufm connector (D67, CONTRACTS F7).
 
-Runs in the executor before the task script. It turns the credential reference (a Secret, Vault
-path or file holding a UFM user and its password as one key, `credentials`, in the form
-`<username>:<password>`) and the connection's inputs into the `nvidia-ufm/rest` environment, by
+Runs in the executor before the task script. It turns the credential reference (a Kubernetes Secret
+or RunWhen store entries holding a UFM user's name and password under the keys `username` and
+`password`) and the connection's inputs into the `nvidia-ufm/rest` environment, by
 writing `NAME=value` lines to $RW_AUTH_OUT_ENV:
 
     UFM_URL UFM_API_URL UFM_AUTH UFM_VERIFY_TLS
@@ -11,8 +11,8 @@ UFM_URL is `ufmUrl` (scheme and host). UFM_API_URL is UFM_URL + /ufmRest, the pr
 Basic authentication (local and LDAP users). UFM_AUTH is `Basic <base64 of username:password>`.
 Tasks send it through curl's environment, never argv. UFM_VERIFY_TLS is `true` unless the
 verifyTls input is false.
-Reference: key `credentials` of $RW_AUTH_REF_DIR, split on its first ':' (a UFM user name can't hold
-one; a password may). One key because papi holds one key of a plugin connection's credential.
+Reference: keys `username` and `password` of $RW_AUTH_REF_DIR (Basic authentication's own rule: a
+user name can't hold a ':', a password may).
 Inputs: $RW_AUTH_INPUT_UFM_URL, $RW_AUTH_INPUT_VERIFY_TLS. On a bad reference or input it writes one
 `{code, message}` JSON line to $RW_AUTH_OUT_ERROR and exits 1. It never prints the password, and no
 message it writes contains it.
@@ -25,7 +25,9 @@ import re
 import sys
 
 URL = re.compile(r"^https?://[^/\s]+$")
-KEY = "credentials"
+USERNAME_KEY = "username"
+PASSWORD_KEY = "password"
+KEYS = (USERNAME_KEY, PASSWORD_KEY)  # every reference key this script reads
 PREFIX = "/ufmRest"
 
 
@@ -59,16 +61,13 @@ def read_key(ref_dir, key):
     return text
 
 
-def read_pair(ref_dir, key):
-    """(username, password) from `<username>:<password>`, split on the first ':'. The message names
-    the form, never the value."""
-    user, sep, password = read_key(ref_dir, key).partition(":")
-    user = user.strip()
-    if not sep or not user or not password:
-        raise AuthError("invalid_input", f"the credential key {key} must be <username>:<password>")
-    if any(c.isspace() for c in user):
-        raise AuthError("invalid_input", "the UFM user name must not contain spaces")
-    return user, password
+def read_login(ref_dir):
+    """(username, password) from their two keys. HTTP Basic joins them with ':', so the user name can't hold
+    one (the password can). Messages name the key, never a value."""
+    user = read_key(ref_dir, USERNAME_KEY).strip()
+    if not user or ":" in user or any(c.isspace() for c in user):
+        raise AuthError("invalid_input", f"the credential key {USERNAME_KEY} must be a UFM user name without ':' or spaces")
+    return user, read_key(ref_dir, PASSWORD_KEY)
 
 
 def read_url(env):
@@ -93,7 +92,7 @@ def build(env):
     """The nvidia-ufm/rest environment as an ordered list of (NAME, value)."""
     url = read_url(env)
     verify = read_verify_tls(env)
-    user, password = read_pair(env.get("RW_AUTH_REF_DIR"), KEY)
+    user, password = read_login(env.get("RW_AUTH_REF_DIR"))
     header = base64.b64encode(f"{user}:{password}".encode("utf-8")).decode("ascii")
     return [
         ("UFM_URL", url),
