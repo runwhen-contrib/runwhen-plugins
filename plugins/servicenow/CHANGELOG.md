@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.2.0
+
+- Incident events (`incident.assigned`, `incident.updated`, `incident.sla_warning`) of an incident in the
+  Resolved, Closed or Canceled state carry `resolution`: the state, close code and close notes as text
+  (`State: ...`, `Close code: ...`, `Close notes: ...` lines), cut to 2000 characters, when the incident has
+  a close code or close notes. RunWhen's learning runs take a captured closed case's reference answer only
+  from the payload keys `resolution`, `comments` and `worklog`, so until now every ServiceNow case arrived
+  without one. `close_code` and `close_notes` stay in the payload unchanged.
+  Work notes stay in `journal` only, with no `worklog` key: on an incident RunWhen worked, the newest
+  are often its own agent's, and repeating them would grow a poll's output.
+- No new tasks, inputs or permissions.
+
 ## 2.1.0
 
 - New read tasks in `snow-ticket-ops`, so an agent can find a fix someone already wrote down:

@@ -36,6 +36,9 @@ INCIDENT_FIELDS = [
 JOURNAL_FIELDS = ["sys_id", "element", "element_id", "value", "sys_created_on", "sys_created_by"]
 PRINCIPAL_ENV = "SNOW_USERNAME"
 JOURNAL_CHUNK = 50  # incidents per journal query: keeps the URL short
+# Characters of an event's `resolution`. It repeats close_code and close_notes, which stay whole in
+# the payload; a poll returns up to 500 envelopes in one output, which the SDK caps at 256 KiB.
+RESOLUTION_LIMIT = 2000
 
 
 def stamp(moment):
@@ -155,6 +158,24 @@ def payload(row, journal):
     }
 
 
+def resolution(doc):
+    """How a terminal incident was closed, as text: its state, close code and close notes, cut to
+    RESOLUTION_LIMIT characters. None when the incident is not Resolved, Closed or Canceled, or has
+    neither a close code nor close notes. RunWhen's learning runs take a closed event's `resolution`
+    as the case's reference answer; they do not read close_code or close_notes."""
+    if not is_terminal(doc["state"]) or not (doc["close_code"] or doc["close_notes"]):
+        return None
+    lines = [f"State: {doc['state']}"]
+    if doc["close_code"]:
+        lines.append(f"Close code: {doc['close_code']}")
+    if doc["close_notes"]:
+        lines.append(f"Close notes: {doc['close_notes']}")
+    text = "\n".join(lines)
+    if len(text) <= RESOLUTION_LIMIT:
+        return text
+    return text[: RESOLUTION_LIMIT - 1].rstrip() + "…"
+
+
 def version(updated_on, mod_count):
     """A monotonic string per record: the update time, then the modification count."""
     return f"{updated_on}#{int(mod_count):06d}"
@@ -173,6 +194,9 @@ def incident_event(doc, kind, who, ver=None, extra=None, instance=""):
     body["keyFields"] = {"instance": host.lower(), "sys_id": doc["sys_id"]}
     if extra:
         body.update(extra)
+    closed_as = resolution(doc)
+    if closed_as:
+        body["resolution"] = closed_as
     return {
         "subject": {
             "type": "incident",
