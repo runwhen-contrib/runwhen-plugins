@@ -95,7 +95,10 @@ What is allowed is decided by settings the agent cannot change:
 - A workload that is crash-looping or not ready: `kubernetes:k8s-workload-health/rollout-status`,
   then `kubernetes:k8s-workload-logs/error-patterns`.
 - Many logs or a pattern across pods: `kubernetes:k8s-workload-logs/recent-logs` returns the
-  text as an artifact and is bounded better than `logs` here.
+  text as an artifact and is bounded better than `logs` here, and its `match` input keeps
+  only the lines a regular expression matches (`logs` here cannot grep). To find what is
+  unusual in a long log of probe lines, `kubernetes:k8s-workload-logs/error-patterns` lists
+  its rare line shapes with counts and a sample each.
 - Events and warnings in a namespace: `kubernetes:k8s-namespace-health`.
 - Node pressure or capacity: `kubernetes:k8s-node-health`.
 - Changing something: `kubernetes:k8s-workload-ops` (scale, restart, rollback), which asks

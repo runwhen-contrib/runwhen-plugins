@@ -14,7 +14,7 @@ from pathlib import Path
 import jsonschema
 import pytest
 import yaml
-from k8s_workload_logs import fetch, logs, traces, workload
+from k8s_workload_logs import fetch, logs, templates, traces, workload
 from k8s_workload_logs.errors import RwError
 from k8s_workload_logs.k8s import classify_error
 
@@ -448,6 +448,7 @@ class FakeCtx:
             "max_scan_lines": 5000,
             "max_bytes_total": 64 << 20,
             "scan_budget_seconds": 60,
+            "max_rare_templates": 50,
             "exclude_containers": SETTINGS["excludeContainers"],
             "patterns": SETTINGS["patterns"],
             "ignore": SETTINGS["ignore"],
@@ -760,7 +761,7 @@ def test_since_accepts_milliseconds_and_rounds_up():
     assert any("--since=90s" in c for c in ctx.calls)
 
 
-@pytest.mark.parametrize("bad", [0, -1, 5001, "200", None])
+@pytest.mark.parametrize("bad", [0, -1, 100001, "200", None])
 def test_bad_tail_lines_is_invalid_input(bad):
     ctx = noisy_ctx(LOGS)
     with pytest.raises(RwError) as exc:
@@ -810,6 +811,7 @@ def test_outputs_validate_against_their_schemas():
 def test_defaults_in_tasks_yaml_are_usable():
     assert set(logs.compile_patterns(SETTINGS["patterns"])) == {
         "error",
+        "warning",
         "exception",
         "fatal",
         "oom",
@@ -1058,6 +1060,8 @@ def test_recent_logs_writes_to_rw_out_and_fails_clearly_without_it(tmp_path, mon
         ("max_pods", 10**6),
         ("max_pods", "20"),
         ("max_lines", True),
+        ("max_rare_templates", 0),
+        ("max_rare_templates", 1001),
     ],
 )
 @pytest.mark.parametrize("name", ALL_SCRIPTS)
@@ -1077,6 +1081,7 @@ def test_tasks_yaml_declares_ranges_for_the_numeric_settings():
         "maxScanLines",
         "maxBytesTotal",
         "scanBudgetSeconds",
+        "maxRareTemplates",
     ):
         spec = TASKS["settings"][key]
         assert spec["min"] <= spec["default"] <= spec["max"], key
@@ -1234,3 +1239,359 @@ def test_compile_patterns_accepts_any_mapping_and_still_rejects_other_types():
 
 def test_the_patterns_setting_documents_snake_case_category_names():
     assert "snake_case" in TASKS["settings"]["patterns"]["description"]
+
+
+# ================================================== finding the few lines ====
+# A log that is thousands of probe lines around a few meaningful ones (rw-sut topology 216's
+# backend: ~4,000 kubelet-probe and /metrics lines, 7 `WARNING app.cache refusing snapshot`).
+# recent-logs' `match` and `sinceSeconds`, the `warning` category and error-patterns' line shapes.
+
+PROBES = [
+    'INFO:     10.128.78.33:{port} - "GET /readyz HTTP/1.1" 200 OK',
+    'INFO:     10.128.78.33:{port} - "GET /healthz HTTP/1.1" 200 OK',
+    'INFO:     10.8.115.42:{port} - "GET /metrics HTTP/1.1" 200 OK',
+]
+REFUSED = "2026-12-17 21:{m:02d}:51,548 WARNING app.cache refusing snapshot: fx_range"
+
+
+def probe_log(lines=4000, refusals=7):
+    """`lines` probe and scrape lines with `refusals` warnings spread through them (none in the
+    newest 2000 lines, where the artifact's cap would keep them anyway)."""
+    out = [PROBES[i % 3].format(port=30000 + i) for i in range(lines)]
+    for k in range(refusals):
+        out.insert(100 + k * 200, REFUSED.format(m=k))
+    return "\n".join(out) + "\n"
+
+
+def backend_ctx(log):
+    return noisy_ctx([(["logs", "noisy-7cc85fc74-bzrdb", "app"], log), (["logs"], "")])
+
+
+# ------------------------------------------------------- recent-logs match ----
+
+
+def test_match_keeps_only_matching_lines_and_says_how_many_of_how_many(rw_out):
+    ctx = backend_ctx(probe_log())
+    out = script("recent_logs").main(ctx, tail_lines=5000, match="refusing snapshot")
+    app = next(s for s in out["streams"] if s["container"] == "app")
+    assert (app["lines"], app["linesMatched"], app["linesFetched"]) == (7, 7, 4007)
+    assert app["truncated"] is False and app["tailReached"] is False
+    assert out["inspected"]["linesRead"] == 4007 and out["inspected"]["linesMatched"] == 7
+    body = artifact(rw_out)
+    assert "==> noisy-7cc85fc74-bzrdb/app [current] 7 lines (matched 7 of 4007 read)\n" in body
+    assert "==> noisy-7cc85fc74-bzrdb/quiet [current] 0 lines (matched 0 of 0 read)\n" in body
+    assert body.count("refusing snapshot: fx_range") == 7 and "/readyz" not in body
+
+
+def test_match_is_applied_before_the_max_lines_cap(rw_out):
+    """Without match the 2000 newest lines hold none of the warnings; with it they all survive."""
+    log = probe_log(lines=4000, refusals=7)
+    plain = backend_ctx(log)
+    script("recent_logs").main(plain, tail_lines=5000)
+    assert "refusing snapshot" not in artifact(rw_out)
+    ctx = backend_ctx(log)
+    ctx.settings.max_lines = 5
+    out = script("recent_logs").main(ctx, tail_lines=5000, match="WARN")
+    app = out["streams"][0]
+    assert (app["lines"], app["linesMatched"], app["truncated"]) == (5, 7, True)
+    kept = [line for line in artifact(rw_out).splitlines() if "refusing" in line]
+    assert kept == [REFUSED.format(m=m) for m in range(2, 7)]  # the newest of the matches
+
+
+def test_match_is_case_insensitive_and_a_regex():
+    ctx = backend_ctx("ERROR one\nwarning two\nWARN three\ninfo four\n")
+    out = script("recent_logs").main(ctx, match=r"warn(ing)?\b|^error")
+    assert out["streams"][0]["linesMatched"] == 3
+
+
+def test_match_sees_the_line_before_redaction_but_the_artifact_is_redacted(rw_out):
+    ctx = backend_ctx("login password=hunter2 failed\nok\n")
+    out = script("recent_logs").main(ctx, match="hunter2")
+    assert out["streams"][0]["linesMatched"] == 1
+    assert "hunter2" not in artifact(rw_out) and "password=[REDACTED]" in artifact(rw_out)
+
+
+def test_without_match_the_index_and_header_are_unchanged(rw_out):
+    out = script("recent_logs").main(noisy_ctx(LOGS), tail_lines=50)
+    assert all("linesMatched" not in s for s in out["streams"])
+    assert "linesMatched" not in out["inspected"] and out["inspected"]["linesRead"] == 140
+    assert "matched" not in artifact(rw_out)
+
+
+def test_since_seconds_is_passed_to_kubectl_logs():
+    ctx = noisy_ctx(LOGS)
+    script("recent_logs").main(ctx, since_seconds=21600, tail_lines=5000)
+    logcalls = [c for c in ctx.calls if "logs" in c]
+    assert logcalls and all("--since=21600s" in c and "--tail=5000" in c for c in logcalls)
+    ctx = noisy_ctx(LOGS)
+    script("recent_logs").main(ctx)
+    assert not any(a.startswith("--since") for c in ctx.calls for a in c)
+
+
+def test_tail_reached_says_older_lines_may_not_have_been_read():
+    ctx = backend_ctx("\n".join(f"line {i}" for i in range(300)) + "\n")
+    out = script("recent_logs").main(ctx, tail_lines=300)
+    assert [s["tailReached"] for s in out["streams"]] == [True, False]
+
+
+@pytest.mark.parametrize(
+    "inputs",
+    [
+        {"match": "(unclosed"},
+        {"match": "x" * 201},
+        {"match": 5},
+        {"since_seconds": 0},
+        {"since_seconds": -60},
+        {"since_seconds": 30 * 86400 + 1},
+        {"since_seconds": "3600"},
+        {"since_seconds": True},
+    ],
+)
+def test_bad_match_or_since_seconds_is_invalid_input_before_any_kubectl_call(inputs):
+    ctx = noisy_ctx(LOGS)
+    with pytest.raises(RwError) as exc:
+        script("recent_logs").main(ctx, **inputs)
+    assert exc.value.code == "invalid_input" and ctx.calls == []
+
+
+def test_tail_lines_above_five_thousand_is_allowed_for_searching():
+    ctx = noisy_ctx(LOGS)
+    script("recent_logs").main(ctx, tail_lines=100000, match="x")
+    assert any("--tail=100000" in c for c in ctx.calls)
+
+
+def test_reduce_stream_keeps_only_what_the_artifact_can_show():
+    text = "".join(f"l{i}\n" for i in range(10000))
+    r = logs.reduce_stream(stream(), text, len(text), keep=2000)
+    assert len(r["lines"]) == 2000 and r["lines"][-1] == "l9999" and r["fetched"] == 10000
+    assert r["available"] == 10000 and r["matched"] is None
+
+
+def test_matching_stops_when_the_budget_runs_out(monkeypatch):
+    ticker = Ticker()
+    monkeypatch.setattr(logs, "time", types.SimpleNamespace(monotonic=ticker))
+    ctx = backend_ctx(probe_log())
+    ctx.settings.scan_budget_seconds = 3
+    out = script("recent_logs").main(ctx, tail_lines=5000, match="refusing")
+    assert any(code == "timeout" and scope == "scan" for code, scope, _m in ctx.errors)
+    assert [u["reason"] for u in out["unavailable"]] == [logs.SKIPPED_BUDGET]
+
+
+def test_recent_logs_outputs_with_match_validate_against_their_schemas():
+    task = next(t for t in TASKS["tasks"] if t["name"] == "recent-logs")
+    out = script("recent_logs").main(backend_ctx(probe_log()), match="warn", since_seconds=60)
+    for key, decl in task["outputs"].items():
+        if "schema" in decl:
+            schema = json.loads((SKILL / decl["schema"]).read_text())
+            jsonschema.validate(out[key], schema, cls=jsonschema.Draft202012Validator)
+    assert {"match", "sinceSeconds"} <= set(task["inputs"])
+    assert task["inputs"]["tailLines"]["default"] == 200 and SETTINGS["maxLines"] == 2000
+
+
+# ----------------------------------------------------------- warning category ----
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "2026-12-17 21:35:51,548 WARNING app.cache refusing snapshot: fx_range",
+        'level=warn ts=2026-12-17T21:35:51Z msg="slow upstream"',
+        '{"level":"warning","msg":"retrying"}',
+        "W1217 21:35:51.123456       1 reflector.go:561] watch closed",
+        "[WARN] disk 81% full",
+    ],
+)
+def test_warning_lines_count_in_their_own_category(line):
+    assert "warning" in rows_for(line + "\n")[0]
+
+
+@pytest.mark.parametrize(
+    "line", ["warnings=0 errors=0", "forewarned is forearmed", "swarm joined", "Walter 1217 x"]
+)
+def test_warning_category_stays_quiet_on_other_lines(line):
+    assert "warning" not in rows_for(line + "\n")[0]
+
+
+# ------------------------------------------------------------- line shapes ----
+
+
+@pytest.mark.parametrize(
+    "line, shape",
+    [
+        (
+            'INFO:     10.128.78.33:37320 - "GET /readyz HTTP/1.1" 200 OK',
+            'INFO: <ip> - "GET /readyz HTTP/<n>" <2xx> OK',
+        ),
+        (
+            "2026-12-17 21:35:51,548 WARNING app.cache refusing snapshot: fx_range",
+            "<ts> WARNING app.cache refusing snapshot: fx_range",
+        ),
+        (
+            '10.244.0.1 - - [03/Nov/2026:19:16:20 +0000] "GET / HTTP/1.1" 200 896 "-" "kube-probe/1.37"',
+            '<ip> - - [<ts>] "GET / HTTP/<n>" <2xx> <n> "-" "kube-probe/<n>"',
+        ),
+        (
+            "Dec 17 19:16:20 node-1 kubelet[812]: synced in 12ms",
+            "<ts> node-<n> kubelet[<n>]: synced in <n>ms",
+        ),
+        (
+            "I1217 19:16:20.123456       1 controller.go:123] synced pod default/web-7cc85fc74-bzrdb",
+            "I1217 <ts> <n> controller.go:<n>] synced pod default/web-<id>-bzrdb",
+        ),
+        (
+            "request 3f2b8c1e-9a4d-4b7e-8f00-1c2d3e4f5a6b trace=4bf92f3577b34da6 ptr 0x7f3a2c",
+            "request <id> trace=<id> ptr <hex>",
+        ),
+        (
+            '{"status":503,"latency_ms":12.5,"path":"/api/v1/rate"}',
+            '{"status":<5xx>,"latency_ms":<n>,"path":"/api/v1/rate"}',
+        ),
+        ("  indented   and   spaced  ", "indented and spaced"),
+    ],
+)
+def test_template_masks_the_variable_parts(line, shape):
+    assert templates.template(line) == shape
+
+
+def test_template_keeps_the_http_status_class_so_a_500_is_its_own_shape():
+    ok = templates.template('INFO:     10.8.161.107:32864 - "GET /api/v1/rate HTTP/1.1" 200 OK')
+    bad = templates.template('INFO:     10.8.161.107:32864 - "GET /api/v1/rate HTTP/1.1" 503 OK')
+    assert ok != bad and "<5xx>" in bad
+
+
+def test_template_redacts_credentials_before_masking():
+    shape = templates.template("auth password=hunter2 key AKIAI44QH8DHBEXAMPLE token=abc123")
+    assert "hunter2" not in shape and "AKIA" not in shape and "abc123" not in shape
+
+
+def counter_for(text, stream_=None):
+    tc = templates.TemplateCounter()
+    tc.add(stream_ or stream("p", "app"), logs.split_lines(text))
+    return tc
+
+
+def test_probe_shapes_are_common_and_the_warnings_are_rare_with_a_sample():
+    rare, common, stats = counter_for(probe_log()).summary()
+    assert [(c["template"], c["count"]) for c in common] == [
+        ('INFO: <ip> - "GET /readyz HTTP/<n>" <2xx> OK', 1334),
+        ('INFO: <ip> - "GET /healthz HTTP/<n>" <2xx> OK', 1333),
+        ('INFO: <ip> - "GET /metrics HTTP/<n>" <2xx> OK', 1333),
+    ]
+    assert rare == [
+        {
+            "container": "app",
+            "template": "<ts> WARNING app.cache refusing snapshot: fx_range",
+            "count": 7,
+            "pods": ["p"],
+            "previous": False,
+            "sample": REFUSED.format(m=0),
+            "truncated": False,
+        }
+    ]
+    assert stats == {
+        "lines": 4007,
+        "linesInCommon": 4000,
+        "continuationLines": 0,
+        "distinct": 4,
+        "common": 3,
+        "overflowLines": 0,
+    }
+
+
+def test_rare_shapes_are_rarest_first_and_remember_pods_and_previous_runs():
+    tc = templates.TemplateCounter()
+    tc.add(stream("p1", "app"), ["GET /a 200"] * 3 + ["boom 1"] + ["slow 5ms"] * 2)
+    tc.add(stream("p2", "app", previous=True), ["boom 2", "slow 9ms"])
+    rare, common, _ = tc.summary()
+    assert common == []  # nothing reaches COMMON_MIN lines
+    assert [(r["template"], r["count"]) for r in rare] == [
+        ("boom <n>", 2),
+        ("GET /a <n>", 3),
+        ("slow <n>ms", 3),
+    ]
+    assert rare[0]["pods"] == ["p1", "p2"] and rare[0]["previous"] is True
+    assert rare[0]["sample"] == "boom 1"
+
+
+def test_indented_lines_fold_into_the_line_before_and_blank_lines_are_skipped():
+    tb = (
+        "ERROR:    Exception in ASGI application\nTraceback (most recent call last):\n"
+        '  File "/app/main.py", line 114, in rate_example\n    return load()\n\n'
+        "FileNotFoundError: [Errno 2] No such file or directory: '/app/contracts/x.json'\n"
+    )
+    rare, _common, stats = counter_for(tb).summary()
+    assert stats["continuationLines"] == 2 and stats["lines"] == 3
+    assert [r["template"] for r in rare] == [
+        "ERROR: Exception in ASGI application",
+        "FileNotFoundError: [Errno <n>] No such file or directory: '/app/contracts/x.json'",
+        "Traceback (most recent call last):",
+    ]
+
+
+def test_common_needs_a_share_of_the_container_and_a_minimum_count():
+    tc = templates.TemplateCounter()
+    tc.add(stream("p", "a"), ["probe"] * 9 + ["x"])
+    tc.add(
+        stream("p", "b"),
+        ["probe"] * 40 + [f"line {chr(97 + i % 26)}{i // 26}" for i in range(1000)],
+    )
+    rare, common, _ = tc.summary()
+    assert common == []  # 9 of a's 10 lines is under COMMON_MIN; 40 of b's 1040 under 5%
+    assert ("a", "probe") in {(r["container"], r["template"]) for r in rare}
+
+
+def test_distinct_shapes_are_bounded_and_the_rest_counted():
+    tc = templates.TemplateCounter(max_distinct=5)
+    tc.add(stream(), [f"msg {chr(97 + i)}" for i in range(8)])
+    rare, _common, stats = tc.summary()
+    assert len(rare) == 5 and stats["overflowLines"] == 3 and stats["lines"] == 8
+
+
+def test_shape_counting_stops_when_the_budget_runs_out():
+    tc = templates.TemplateCounter()
+    assert tc.add(stream(), ["x"] * 2000, logs.Budget(3, clock=Ticker())) is False
+    assert (
+        0 < tc.summary()[1][0]["count"] < 2000
+        and tc.summary()[1][0]["count"] % logs.CHECK_EVERY == 0
+    )
+
+
+def test_long_templates_and_samples_are_clipped():
+    rare, _c, _s = counter_for("y" * 3000 + "\n").summary()
+    assert len(rare[0]["template"]) == 1024 and len(rare[0]["sample"]) == 1024
+    assert rare[0]["truncated"] is True
+
+
+# ------------------------------------------------- error-patterns end to end ----
+
+
+def test_error_patterns_surfaces_warnings_no_category_used_to_count():
+    out = script("error_patterns").main(backend_ctx(probe_log()), since="6h")
+    warning = [r for r in out["patterns"] if r["category"] == "warning"]
+    assert [(r["container"], r["count"]) for r in warning] == [("app", 7)]
+    assert [(r["template"], r["count"]) for r in out["rareTemplates"]] == [
+        ("<ts> WARNING app.cache refusing snapshot: fx_range", 7)
+    ]
+    assert sum(c["count"] for c in out["commonTemplates"]) == 4000
+    ins = out["inspected"]
+    assert ins["templates"]["linesInCommon"] == 4000 and ins["total"]["rareTemplates"] == 1
+
+
+def test_rare_templates_are_capped_by_max_rare_templates_and_max_items():
+    log = "".join(f"event {chr(97 + i % 26)}{chr(97 + i // 26)}\n" for i in range(60))
+    ctx = backend_ctx(log)
+    ctx.settings.max_rare_templates = 10
+    out = script("error_patterns").main(ctx)
+    assert len(out["rareTemplates"]) == 10
+    assert out["inspected"]["total"]["rareTemplates"] == 60
+    assert out["inspected"]["omitted"]["rareTemplates"] == 50
+    ctx = backend_ctx(log)
+    ctx.settings.max_items = 4
+    assert len(script("error_patterns").main(ctx)["rareTemplates"]) == 4
+
+
+def test_error_patterns_skips_shapes_of_excluded_containers():
+    ctx = backend_ctx(probe_log())
+    ctx.settings.exclude_containers = ["app"]
+    out = script("error_patterns").main(ctx)
+    assert out["rareTemplates"] == [] and out["commonTemplates"] == []

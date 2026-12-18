@@ -21,7 +21,7 @@ settings:
     default: 2000
     min: 1
     max: 100000
-    description: Most log lines recent-logs writes to the artifact in total; when streams exceed it each keeps its newest lines
+    description: Most log lines recent-logs writes to the artifact in total (with match, the matching lines; match is applied first); when streams exceed it each keeps its newest lines
   maxScanLines:
     type: integer
     default: 5000
@@ -39,7 +39,13 @@ settings:
     default: 60
     min: 1
     max: 600
-    description: Wall-clock seconds for reading and scanning logs; when it runs out the task stops, counts are partial, and the result carries a timeout error with scope scan (also bounds a slow regular expression in patterns, which is otherwise only limited to 20 patterns of 200 characters each matched against the first 8192 characters of a line)
+    description: Wall-clock seconds for reading and scanning logs; when it runs out the task stops, counts are partial, and the result carries a timeout error with scope scan (also bounds a slow regular expression in patterns or recent-logs' match, which is otherwise only limited to 20 patterns of 200 characters each matched against the first 8192 characters of a line)
+  maxRareTemplates:
+    type: integer
+    default: 50
+    min: 1
+    max: 1000
+    description: Most entries error-patterns lists in rareTemplates (rarest first; also bounded by maxItems); inspected.total and inspected.omitted say how many rare shapes there were and how many were left out
   excludeContainers:
     type: string[]
     default: [istio-proxy, linkerd-proxy, vault-agent, vault-agent-init]
@@ -49,6 +55,7 @@ settings:
     schema: { type: object, additionalProperties: { type: string, maxLength: 200 }, maxProperties: 20 }
     default:
       error: '\b(error|err)s?\b'
+      warning: '\bwarn(ing)?\b|^w\d{4}\s'
       exception: 'exception'
       fatal: '\b(fatal|panic)\b'
       oom: 'out[ _-]?of[ _-]?memory|\boom\b|oomkill'
@@ -70,8 +77,12 @@ tasks:
       The last tailLines lines of every container (init containers included) in
       each pod the workload owns, as one text artifact with a header per
       container, plus the previous run's log of every container that restarted.
-      Containers whose log cannot be read right now (waiting to start) are
-      listed in unavailable with the reason.
+      With match (a regular expression, case-insensitive) only the lines it
+      matches are kept, before the maxLines cap, and each stream says how many
+      lines matched of how many were read: use it to find a message in a long
+      log instead of paging the artifact. sinceSeconds limits the read to that
+      window. Containers whose log cannot be read right now (waiting to start)
+      are listed in unavailable with the reason.
     script: scripts/recent_logs.py
     tags: [logs]
     readOnly: true
@@ -81,22 +92,29 @@ tasks:
       - { apiGroups: [""], resources: [pods], verbs: [get, list] }
       - { apiGroups: [""], resources: [pods/log], verbs: [get] }
     inputs:
-      tailLines: { type: integer, default: 200, min: 1, max: 5000, description: Lines read from the end of each container's log }
+      tailLines: { type: integer, default: 200, min: 1, max: 100000, description: "Lines read from the end of each container's log (within sinceSeconds when set). More than maxLines (2000) only helps with match; a stream with tailReached true may have older lines that were not read" }
       container: { type: string, required: false, description: Read only the container with this name }
+      match: { type: string, required: false, description: "Regular expression (Python syntax, case-insensitive, at most 200 characters): keep only the lines it matches, for example 'warn|error' or a phrase from error-patterns' rareTemplates. Every line read is searched before the maxLines cap" }
+      sinceSeconds: { type: integer, required: false, min: 1, max: 2592000, description: "Read only lines newer than this many seconds (kubectl logs --since); with a large tailLines, search a whole window such as the hours since the problem started" }
     outputs:
-      logs: { artifact: { contentType: text/plain, maxSize: 20Mi }, description: "Log text, one '==> pod/container [current|previous]' header per stream" }
-      streams: { schema: ./schemas/streams.v1.json, description: "Lines kept per stream; truncated when maxLines cut it" }
+      logs: { artifact: { contentType: text/plain, maxSize: 20Mi }, description: "Log text, one '==> pod/container [current|previous] N lines' header per stream, with '(matched M of F read)' when match is set" }
+      streams: { schema: ./schemas/streams.v1.json, description: "Lines kept per stream; truncated when maxLines cut it, linesMatched with match, tailReached when the stream returned tailLines lines" }
       unavailable: { schema: ./schemas/unavailable.v1.json, description: "Containers with no readable log, and why" }
-      inspected: { schema: ./schemas/logs-inspected.v1.json, description: "Pods and containers looked at, bytes read, list totals and omissions" }
+      inspected: { schema: ./schemas/logs-inspected.v1.json, description: "Pods and containers looked at, bytes and lines read, lines matched, list totals and omissions" }
 
   - name: error-patterns
-    title: Error patterns in logs
+    title: Error patterns and rare lines in logs
     description: >-
       For each container of each pod the workload owns (current and previous
       run), the number of log lines within since that match each category of the
-      patterns setting (default: error, exception, fatal or panic, out of
-      memory, connection refused or reset, timeout, HTTP 5xx), with up to three
-      sample lines per category. A line counts once in every category it matches.
+      patterns setting (default: error, warning, exception, fatal or panic, out
+      of memory, connection refused or reset, timeout, HTTP 5xx, auth, resource,
+      failed), with up to three sample lines per category; and the log's line
+      shapes (timestamps, numbers, IPs and ids masked): the rare shapes, rarest
+      first with a sample line each, and the few common shapes (probes,
+      /metrics scrapes) that make up most of the log. A message no category
+      names, such as an application's own warning, still shows as a rare shape.
+      A line counts once in every category it matches.
     script: scripts/error_patterns.py
     tags: [logs, errors]
     readOnly: true
@@ -106,12 +124,14 @@ tasks:
       - { apiGroups: [""], resources: [pods], verbs: [get, list] }
       - { apiGroups: [""], resources: [pods/log], verbs: [get] }
     inputs:
-      since: { type: duration, default: 1h, description: Look-back window passed to kubectl logs --since }
+      since: { type: duration, default: 1h, description: "Look-back window passed to kubectl logs --since; make it cover when the problem started, because a message logged once an hour can be missing from the last hour" }
     outputs:
       patterns: { schema: ./schemas/patterns.v1.json, description: "Categories with at least one match per container, highest count first" }
+      rareTemplates: { schema: ./schemas/templates.v1.json, description: "Line shapes that are not common, rarest first: the masked template, how many lines, which pods, whether a previous run printed it, and one sample line" }
+      commonTemplates: { schema: ./schemas/common-templates.v1.json, description: "The shapes with at least 5% (and 10) of a container's lines, most frequent first, at most 10: what most of the log is" }
       scanned: { schema: ./schemas/streams.v1.json, description: "Lines read per stream; truncated when maxScanLines was reached (older lines in the window were not read)" }
       unavailable: { schema: ./schemas/unavailable.v1.json, description: "Containers with no readable log, and why" }
-      inspected: { schema: ./schemas/pattern-inspected.v1.json, description: "Pods and containers looked at, lines skipped by ignore" }
+      inspected: { schema: ./schemas/pattern-inspected.v1.json, description: "Pods and containers looked at, lines skipped by ignore, line-shape counts (lines, lines in common shapes, indented continuation lines, distinct shapes)" }
 
   - name: stacktraces
     title: Stack traces in logs

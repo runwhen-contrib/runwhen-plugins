@@ -205,6 +205,7 @@ def stream_index(
     truncated,
     bytes_cut=False,
     line_truncated=False,
+    **extra,
 ):
     return {
         "pod": stream["pod"],
@@ -216,6 +217,7 @@ def stream_index(
         "truncated": truncated,
         "bytesCut": bytes_cut,
         "lineTruncated": line_truncated,
+        **extra,
     }
 
 
@@ -233,45 +235,88 @@ def scanned_entry(stream, lines, size, scan_lines):
     )
 
 
-def reduce_stream(stream, text, size):
-    """One stream for recent-logs: its lines redacted and clipped, so the raw text can be dropped."""
+def compile_match(match):
+    """The recent-logs `match` input -> compiled regex (searched case-insensitively), or None when
+    not given. Not a string, longer than MAX_PATTERN_CHARS or not a valid regex raises invalid_input."""
+    if match is None:
+        return None
+    if not isinstance(match, str):
+        raise RwError("invalid_input", f"match must be a regular expression, got {match!r}")
+    if len(match) > MAX_PATTERN_CHARS:
+        raise RwError("invalid_input", f"match is longer than {MAX_PATTERN_CHARS} characters")
+    try:
+        return re.compile(match, re.IGNORECASE)
+    except re.error as exc:
+        raise RwError("invalid_input", f"match is not a valid regex: {exc}") from None
+
+
+def reduce_stream(stream, text, size, match=None, keep=None, budget=None):
+    """One stream for recent-logs: the lines `match` selects (every line without it), the newest
+    `keep` of them redacted and clipped, so the raw text can be dropped. Matching sees the line as
+    read, before redaction. `complete` is False when `budget` ran out while matching (the newer
+    lines were not searched)."""
     lines = split_lines(text)
+    fetched, matched, complete = len(lines), None, True
+    if match is not None:
+        selected = []
+        for n, line in enumerate(lines):
+            if budget is not None and n % CHECK_EVERY == 0 and budget.expired():
+                complete = False
+                break
+            if match.search(line):
+                selected.append(line)
+        lines, matched = selected, len(selected)
+    available = len(lines)
+    if keep is not None and available > keep:
+        lines = lines[available - int(keep) :]  # recent_logs never keeps more of one stream
     clipped = [clip(line) for line in lines]
     return {
         "stream": stream,
         "lines": [t for t, _c in clipped],
-        "fetched": len(lines),
+        "available": available,  # lines the artifact could show: matched, or every line read
+        "fetched": fetched,
+        "matched": matched,
         "bytesCut": bytes_cut(size),
         "lineTruncated": any(c for _t, c in clipped),
+        "complete": complete,
     }
 
 
-def recent_logs(reduced, max_lines):
-    """[reduce_stream results] -> (sections, index). `sections` is [(stream, kept lines)];
-    when the streams together exceed `max_lines`, each is cut to its newest lines."""
-    keep = allocate([len(r["lines"]) for r in reduced], max_lines)
+def recent_logs(reduced, max_lines, tail=None):
+    """[reduce_stream results] -> (sections, index). `sections` is [(stream, kept lines, reduced)];
+    when the streams together exceed `max_lines`, each is cut to its newest lines. With `tail`,
+    each index entry says whether the stream returned that many lines (`tailReached`: older
+    lines may exist that were not read); with `match`, how many lines matched."""
+    keep = allocate([r["available"] for r in reduced], max_lines)
     sections, index = [], []
     for r, n in zip(reduced, keep):
         kept = r["lines"][len(r["lines"]) - n :] if n else []
-        sections.append((r["stream"], kept))
+        sections.append((r["stream"], kept, r))
+        extra = {} if r["matched"] is None else {"linesMatched": r["matched"]}
+        if tail is not None:
+            extra["tailReached"] = r["fetched"] >= tail
         index.append(
             stream_index(
                 r["stream"],
                 len(kept),
                 r["fetched"],
-                n < r["fetched"],
+                n < r["available"],
                 r["bytesCut"],
                 r["lineTruncated"],
+                **extra,
             )
         )
     return sections, index
 
 
-def render_section(stream, lines):
-    """Artifact text for one stream: a header line, then its lines."""
+def render_section(stream, lines, reduced=None):
+    """Artifact text for one stream: a header line, then its lines. With `match`, the header
+    also says how many lines matched of how many were read."""
     kind = "previous" if stream["previous"] else "current"
     init = " init" if stream["init"] else ""
     header = f"==> {stream['pod']}/{stream['container']}{init} [{kind}] {len(lines)} lines"
+    if reduced is not None and reduced["matched"] is not None:
+        header += f" (matched {reduced['matched']} of {reduced['fetched']} read)"
     return header + "\n" + "".join(line + "\n" for line in lines)
 
 
