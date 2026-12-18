@@ -7,7 +7,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 DIR = ROOT / "runtimes" / "universal"
-SDK_REF = "0729f8d525879997faca296316fba781555598d9"
+SDK_REF = "ada85e2cf76620daf1844ad01776c046922b59e5"
 
 
 def test_runtime_installs_the_credential_free_sdk_at_an_immutable_commit():

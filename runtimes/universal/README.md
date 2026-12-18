@@ -31,11 +31,17 @@ and az telemetry are off.
 lock never moves them. One exception: `python-dateutil` is `2.9.0.post0` (the base has 4.0.0)
 because `botocore` requires `< 3`; `pip check` passes for the whole venv. `SDK_VERSION` in the
 Dockerfile checks the package version in `runtime.yaml` `tools.runwhen-capability`. `SDK_REF`
-pins the installed SDK to `0729f8d525879997faca296316fba781555598d9`, replacing the base's SDK
+pins the installed SDK to `ada85e2cf76620daf1844ad01776c046922b59e5`, replacing the base's SDK
 without resolving its dependencies. Build and smoke checks verify pip's recorded git commit;
 smoke also verifies the dependency-aware validate/compile APIs and executes a Python task with
 more than 1 MiB of inputs through the private file transport. A package version of `0.7.0`
 alone cannot distinguish these unreleased SDK changes.
+
+Universal **1.2.2** moves the SDK to a commit that combines per-field credential references
+(`fieldRefs`, SDK PR 70), private file task inputs (PR 71, pinned in the source after 1.2.0 and never built as a release) and the subjects and
+messaging contracts (PR 72). 1.2.0 and older resolve a connection's credentials as one reference
+and refuse a `fieldRefs` lease, so they must not run on a platform that issues per-field leases.
+The `digests` block still lists the previous release until this image is built and pinned.
 
 ## Public git access, conversation tasks and publication
 

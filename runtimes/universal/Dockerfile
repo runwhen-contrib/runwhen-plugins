@@ -18,7 +18,7 @@ FROM ${BASE_IMAGE}
 # commits report 0.7.0, so the package version alone cannot identify the compiler contract.
 # Keep the inherited toolbox base pinned and replace only its SDK without resolving dependencies.
 ARG SDK_VERSION=0.7.0
-ARG SDK_REF=0729f8d525879997faca296316fba781555598d9
+ARG SDK_REF=ada85e2cf76620daf1844ad01776c046922b59e5
 ARG TARGETARCH
 
 # The base is Debian (trixie) with apt, so git, tzdata and openssh-client (ssh, for the linux-ssh
@@ -228,7 +228,7 @@ ENV CLOUDSDK_PYTHON=python3 \
 # so blank the ones that would make this image look like rw-task (a label cannot be removed in a
 # child image, only emptied) and say what it is. RUNTIME_VERSION equals runtime.yaml's version
 # (ci/tests/test_universal_runtime.py checks it).
-ARG RUNTIME_VERSION=1.2.0
+ARG RUNTIME_VERSION=1.2.2
 LABEL io.runwhen.capability="" \
       io.runwhen.sbom="" \
       com.runwhen.capability.manifest.v1="" \
