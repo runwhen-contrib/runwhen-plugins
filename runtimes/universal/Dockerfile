@@ -202,7 +202,7 @@ RUN install -d -m 0755 /usr/share/keyrings \
     && rm -rf /var/lib/apt/lists/*
 
 # Python libraries for skills, hash-locked into the SDK venv (/opt/venv): requests, PyYAML, jmespath,
-# python-dateutil, kubernetes, boto3, PyMySQL and their dependencies. requirements.in says which versions
+# python-dateutil, kubernetes, boto3, the database clients (PyMySQL, oracledb, python-tds) and their dependencies. requirements.in says which versions
 # follow the base and why (python-dateutil goes below 3 because botocore requires it). The lock
 # repeats the base's own pins for what the SDK depends on, so `pip check` passes for both.
 COPY requirements.txt /tmp/requirements.txt

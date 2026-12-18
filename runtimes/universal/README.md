@@ -18,7 +18,7 @@ see Dockerfile): python 3.12, the `runwhen-capability` SDK with `google-re2`, `k
 | `aws` (CLI v2) | `awscli-exe-linux-<arch>-<version>.zip`, sha256 per arch |
 | `az` | PyPI into its own venv `/opt/az`, `requirements-az.txt` with hashes |
 | `gcloud` | Google's apt repository at an exact version, repository key pinned by sha256; `bq`, `gsutil` and the bundled python are removed |
-| `requests`, `PyYAML`, `jmespath`, `python-dateutil`, `kubernetes`, `boto3`, `PyMySQL` (the mysql plugin's client) | `requirements.txt` with hashes, installed into the SDK venv |
+| `requests`, `PyYAML`, `jmespath`, `python-dateutil`, `kubernetes`, `boto3`, and the database clients `PyMySQL`, `oracledb` (thin mode) and `python-tds` | `requirements.txt` with hashes, installed into the SDK venv |
 
 The Dockerfile has a comment with the vendor's checksum URL at every pinned download. Builds are
 `linux/amd64` and `linux/arm64` only.
@@ -43,8 +43,23 @@ and never built as a release). 1.2.0 and older resolve a connection's credential
 and refuse a `fieldRefs` lease, so they must not run on a platform that issues per-field leases.
 The `digests` block still lists the previous release until this image is built and pinned.
 
-Universal **1.3.0** adds PyMySQL 1.1.2 (pure Python, hash-locked) for the mysql plugin. It builds on 1.2.2's SDK, so
-land it after 1.2.2 is pinned and tagged; until 1.3.0 is built and pinned, mysql tasks fail with `dependency`.
+Universal **1.3.0** adds the database clients in one release, so new database plugins need no runtime change:
+
+| Family | Client | Covers |
+|---|---|---|
+| MySQL | `PyMySQL` 1.1.2, pure Python | MySQL, Aurora and RDS for MySQL (IAM tokens over the cleartext plugin), Cloud SQL for MySQL, MariaDB |
+| Postgres | the base's `psql` (libpq) | Postgres, Aurora and RDS for PostgreSQL, Cloud SQL for PostgreSQL, AlloyDB |
+| Oracle | `oracledb` 26.2.0 in thin mode | Oracle Database 12.1 and later: on-premises, RAC, Exadata, RDS for Oracle, Autonomous Database (TLS, or mutual TLS with a PEM wallet) |
+| SQL Server | `python-tds` 1.17.1, pure Python | SQL Server, Cloud SQL for SQL Server |
+
+IAM tokens come from what the image already has: boto3 for RDS and Aurora, gcloud for Cloud SQL. Two things are left
+out on purpose, because each would add native libraries to scan: Oracle Instant Client (thick mode, needed only for
+Oracle 11gR2 or for Native Network Encryption without TLS) and the Cloud SQL Auth Proxy (needed only where an instance
+enforces connectors). `cryptography` (oracledb's dependency) bundles OpenSSL in its wheels; bump it when OpenSSL
+advisories land. The `trivy` job fails a change that leaves a fixable CRITICAL vulnerability in the image.
+
+1.3.0 builds on 1.2.2's SDK, so land it after 1.2.2 is pinned and tagged; until 1.3.0 is built and pinned, mysql
+tasks fail with `dependency`.
 
 ## Public git access, conversation tasks and publication
 
