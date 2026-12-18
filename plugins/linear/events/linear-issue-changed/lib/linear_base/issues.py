@@ -26,6 +26,15 @@ DESCRIPTION_LIMIT = 16000  # characters of the description get-issue returns
 COMMENT_LIMIT = 4000  # characters of each comment body get-issue returns
 SNIPPET_LIMIT = 300  # characters of a list or search row's descriptionSnippet
 
+# A closed event's `resolution`, which RunWhen's learning runs read as the case's reference answer:
+# the state name and the newest comment a person wrote. poll-issues returns up to 500 envelopes in
+# one output capped at 256 KiB, so only closed events carry it, a run reads comments for at most
+# RESOLUTION_ISSUES of them (their RESOLUTION_SCAN newest comments, in one query), and the comment is
+# cut to RESOLUTION_COMMENT_LIMIT characters: at most about 50 KB more per run.
+RESOLUTION_ISSUES = 50
+RESOLUTION_SCAN = 10
+RESOLUTION_COMMENT_LIMIT = 1000
+
 CLOSED_STATES = ("completed", "canceled")
 # An issue whose createdAt and updatedAt are this close is the creation itself, not a later edit.
 CREATED_WINDOW_SECONDS = 2.0
@@ -122,6 +131,28 @@ def kind_of(issue):
     except (ValueError, KeyError):
         return "updated"
     return "created" if gap < CREATED_WINDOW_SECONDS else "updated"
+
+
+def resolution(state, comments, viewer_id):
+    """A closed issue's `resolution`: `State: <name>`, then `Comment: <body>` for the newest of
+    `comments` that a person other than the connection's own user (`viewer_id`, whom RunWhen's agent
+    posts as) wrote, cut at a word to RESOLUTION_COMMENT_LIMIT characters and ended with an
+    ellipsis when cut. An integration's comment has no user and is skipped."""
+    state = state or {}
+    lines = [f"State: {state.get('name') or state.get('type') or ''}"]
+    human = [
+        c
+        for c in comments or []
+        if isinstance(c, dict)
+        and (c.get("user") or {}).get("id")
+        and c["user"]["id"] != viewer_id
+        and (c.get("body") or "").strip()
+    ]
+    if human:
+        newest = max(human, key=lambda c: c.get("createdAt") or "")
+        body, cut = clip(newest["body"].strip(), RESOLUTION_COMMENT_LIMIT)
+        lines.append("Comment: " + body + ("…" if cut else ""))
+    return "\n".join(lines)
 
 
 def envelope(issue, actor_id, viewer_id, kind=None, version=None, organization=None):

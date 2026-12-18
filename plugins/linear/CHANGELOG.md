@@ -1,8 +1,31 @@
-# 1.0.0
+# Changelog
+
+## 1.1.0
+
+- New optional connection input `apiUrl`: the GraphQL endpoint every task calls, by default
+  `https://api.linear.app/graphql`, so a connection can reach Linear through a proxy or reach a test system
+  that answers for it. It must be https, with no user name, password, query or fragment; a URL with no path
+  gets `/graphql`. Tasks read it as `LINEAR_API_URL` (not secret) and keep sending the key only in the
+  `Authorization` header. argv holds a curl template (`--variable %LINEAR_API_URL=<default>`,
+  `--expand-url`), never the URL, so a fixture replays whatever endpoint it was recorded against; every
+  recorded call's argv changed accordingly.
+- The `api-key` auth method runs a script (`auth/api_key.py`) instead of the native passthrough, because a
+  passthrough cannot hand an input to tasks. The method name, the reference and its key are unchanged: the
+  script reads `apiKey`, or the reference's only key whatever it is called, as the passthrough did. Existing
+  connections need no change.
+- Closed `issue.changed` events (state type completed or canceled, from poll-issues and get-issue-event) carry
+  `resolution`: `State: <state name>`, then `Comment: <text>` for the newest comment a person other than the
+  connection's own user wrote, cut to 1000 characters. RunWhen's learning runs take a captured closed case's
+  reference answer only from the payload keys `resolution`, `comments` and `worklog`, so until now every
+  Linear case arrived without one. One more query reads the 10 newest comments of up to 50 closed issues per
+  run; later ones, and every one when that read fails, carry the state line alone. poll-issues returns up to
+  500 envelopes in one output capped at 256 KiB, so this adds at most about 50 KB to a run, and only closed
+  events carry it. The read failing never fails the run: the platform drops a poll whose status is not ok.
+- No new tasks or permissions.
+
+## 1.0.0
 
 - Breaking: declare connector subject fields and explicit conversation v2 targets. Agent templates configure conversations explicitly.
-
-# Changelog
 
 ## 0.6.0
 

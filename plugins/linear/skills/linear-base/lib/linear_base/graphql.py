@@ -8,6 +8,11 @@ header (`--expand-header`). A personal API key is sent without a `Bearer` prefix
 the trailing newline a key read from a file or Secret often has, which would otherwise end up
 inside the header.
 
+The request goes to LINEAR_API_URL, the GraphQL endpoint the connection's auth script wrote (the
+apiUrl input, by default Linear's own), imported the same way (`--expand-url`). When it is not set
+curl falls back to DEFAULT_URL. argv holds only the template, so a recorded run replays whatever
+endpoint it was recorded against.
+
 A failure raises RwError with a D64 code: permission_denied (no or an empty LINEAR_API_KEY, 401,
 403, an authentication or forbidden GraphQL error), rate_limited (429, a ratelimited GraphQL error), not_found (an entity
 that does not exist), unreachable (curl cannot connect, a 5xx), timeout, dependency (no curl) or
@@ -20,7 +25,8 @@ import subprocess
 
 from .errors import RwError
 
-URL = "https://api.linear.app/graphql"
+DEFAULT_URL = "https://api.linear.app/graphql"
+URL_ENV = "LINEAR_API_URL"
 MAX_TIME = 30
 MESSAGE_LIMIT = 512
 _SLACK = 5.0
@@ -67,7 +73,10 @@ def query(ctx, text, variables=None):
         str(MAX_TIME),
         "-X",
         "POST",
-        URL,
+        "--variable",
+        f"%{URL_ENV}={DEFAULT_URL}",
+        "--expand-url",
+        "{{" + URL_ENV + ":trim}}",
         "-H",
         "Content-Type: application/json",
         "--variable",
