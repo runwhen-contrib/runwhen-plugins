@@ -94,7 +94,11 @@ def test_plugin_tools_release_and_pr_checks_use_approved_immutable_sdks():
         "startsWith(github.ref_name, 'aws/v0.4.') || startsWith(github.ref_name, 'kubernetes/v0.11.') || "
         "startsWith(github.ref_name, 'alertmanager/v0.2.') || startsWith(github.ref_name, 'nvidia-ufm/v0.2.') || "
         "startsWith(github.ref_name, 'github/v2.') || startsWith(github.ref_name, 'linear/v1.') || "
-        "startsWith(github.ref_name, 'slack/v2.')) && '40ca1aba26184ac068c7169a72f94c648435e4af' || "
+        "startsWith(github.ref_name, 'slack/v2.') || startsWith(github.ref_name, 'servicenow/v3.') || "
+        "startsWith(github.ref_name, 'splunk/v0.3.') || startsWith(github.ref_name, 'alertmanager/v0.3.') || "
+        "startsWith(github.ref_name, 'nvidia-ufm/v0.3.') || startsWith(github.ref_name, 'prometheus/v0.2.') || "
+        "startsWith(github.ref_name, 'jenkins/v0.4.') || startsWith(github.ref_name, 'netcool/v0.4.') || "
+        "startsWith(github.ref_name, 'xmatters/v0.4.')) && '40ca1aba26184ac068c7169a72f94c648435e4af' || "
         "(startsWith(github.ref_name, 'github/v') || startsWith(github.ref_name, 'servicenow/v') || "
         "startsWith(github.ref_name, 'slack/v') || startsWith(github.ref_name, 'linear/v')) && '8b8be8618125669c537d0d26f886cd6b9c2f4d02' || "
         "(startsWith(github.ref_name, 'core/v') || "
@@ -160,8 +164,19 @@ def test_release_sdk_selection_by_tag():
         "github/v2.0.0",
         "linear/v1.0.0",
         "slack/v2.0.0",
+        "servicenow/v3.0.0",
+        "splunk/v0.3.0",
+        "alertmanager/v0.3.0",
+        "nvidia-ufm/v0.3.0",
+        "prometheus/v0.2.0",
+        "jenkins/v0.4.0",
+        "netcool/v0.4.0",
+        "xmatters/v0.4.0",
     ):
         assert pick(tag) == main, tag
+    # Their one-key predecessors keep the pins they were released with.
+    for tag in ("jenkins/v0.2.0", "netcool/v0.2.0", "xmatters/v0.2.1", "prometheus/v0.1.0"):
+        assert pick(tag) == "var", tag
     assert pick("plugin-tools/v2.2.0") == "9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674"
     for tag in ("servicenow/v1.0.1", "slack/v1.0.1", "github/v1.1.0", "linear/v0.5.0"):
         assert pick(tag) == "8b8be8618125669c537d0d26f886cd6b9c2f4d02", tag
