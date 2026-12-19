@@ -36,16 +36,16 @@ expect() {
   esac
 }
 
-expect kubectl v1.37.1 "$(kubectl version --client)"
+expect kubectl v1.37.4 "$(kubectl version --client)"
 expect helm v4.3.2 "$(helm version --short)"
-expect oc 5.0.1 "$(oc version --client)"
+expect oc 5.0.7 "$(oc version --client)"
 expect flux 2.10.1 "$(flux --version)"
-expect argocd v3.6.3 "$(argocd version --client)"
-expect aws aws-cli/2.39.3 "$(aws --version)"
+expect argocd v3.6.7 "$(argocd version --client)"
+expect aws aws-cli/2.44.4 "$(aws --version)"
 # `az version` asks PyPI for updates; read the installed package instead, so the check stays offline.
 expect az 2.92.0 "$(/opt/az/bin/python -c 'import importlib.metadata as m; print(m.version("azure-cli"))')"
-expect gcloud 592.0.0 "$(gcloud --version)"
-expect yq v4.53.6 "$(yq --version)"
+expect gcloud 596.0.1 "$(gcloud --version)"
+expect yq v4.55.1 "$(yq --version)"
 # Debian's jq 1.7.1 reports itself as "jq-1.7".
 expect jq jq-1.7 "$(jq --version)"
 expect curl 8.14.1 "$(curl --version | head -n 1)"
@@ -55,7 +55,7 @@ expect git 2.47.3 "$(git --version)"
 getent passwd "$(id -u)" >/dev/null || { echo "uid $(id -u) has no /etc/passwd entry; ssh refuses to run" >&2; exit 1; }
 # `ssh -V` prints to stderr. `-G` resolves a configuration and exits: no network, no ssh_config
 # (`-T`, as the plugin passes it, keeps the "Pseudo-terminal will not be allocated" notice away).
-expect ssh OpenSSH_10.0p2 "$(ssh -V 2>&1)"
+expect ssh OpenSSH_10.6p2 "$(ssh -V 2>&1)"
 expect "ssh -G" "hostname localhost" "$(ssh -T -G -F /dev/null localhost)"
 expect psql 17.12 "$(psql --version)"
 expect redis-cli 8.0.2 "$(redis-cli --version)"
@@ -74,7 +74,7 @@ gcloud storage --help >/dev/null
 gcloud config list --format=json >/dev/null
 [ "${CLOUDSDK_PYTHON:-}" = "python3" ] || { echo "CLOUDSDK_PYTHON is not python3" >&2; exit 1; }
 [ -z "${AWS_PAGER-unset}" ] || { echo "AWS_PAGER is not empty" >&2; exit 1; }
-# gsutil, bq and gcloud's bundled python are not in the image.
+# gsutil, bq, gcloud-crc32c and gcloud's bundled python are not in the image.
 for tool in gsutil bq; do
   if command -v "$tool" >/dev/null 2>&1; then
     echo "unexpected tool in the image: $tool" >&2
@@ -82,6 +82,7 @@ for tool in gsutil bq; do
   fi
 done
 [ ! -e /usr/lib/google-cloud-sdk/platform/bundledpythonunix ] || { echo "bundled python is in the image" >&2; exit 1; }
+[ ! -e /usr/lib/google-cloud-sdk/bin/gcloud-crc32c ] || { echo "gcloud-crc32c is in the image" >&2; exit 1; }
 
 # CronJob spec.timeZone is resolved with zoneinfo. The system files prove the apt tzdata install:
 # the PyPI tzdata package in the venv would let the zoneinfo call below pass without it.

@@ -12,12 +12,17 @@ see Dockerfile): python 3.12, the `runwhen-capability` SDK with `google-re2`, `k
 
 | Added | How it is pinned |
 | --- | --- |
-| `git`, `tzdata`, `openssh-client` (`ssh`) | Debian packages (not version-pinned; the pushed digest is the pin) |
+| `git`, `tzdata` | Debian packages (not version-pinned; the pushed digest is the pin) |
+| `ssh`, `scp`, `sftp`, `ssh-keygen`, `ssh-keyscan` | OpenSSH portable built from the upstream release tarball (sha256 from the release notes) in a build stage; named in `/usr/share/runwhen/sbom/openssh.cdx.json` |
+| `kubectl`, `yq` (replacing the base's) | release binary by version, sha256 per arch |
 | `gke-gcloud-auth-plugin` | Cloud SDK component tarball by revision, sha256 per arch |
 | `helm`, `oc`, `flux`, `argocd` | release tarball or binary by version, sha256 per arch |
 | `aws` (CLI v2) | `awscli-exe-linux-<arch>-<version>.zip`, sha256 per arch |
 | `az` | PyPI into its own venv `/opt/az`, `requirements-az.txt` with hashes |
-| `gcloud` | Google's apt repository at an exact version, repository key pinned by sha256; `bq`, `gsutil` and the bundled python are removed |
+| `gcloud` | Google's apt repository at an exact version, repository key pinned by sha256; `bq`, `gsutil`, `gcloud-crc32c` and the bundled python are removed |
+
+It also runs `apt-get upgrade`, so the base's Debian packages carry every fix published by build
+time, and removes the `mount` package.
 | `requests`, `PyYAML`, `jmespath`, `python-dateutil`, `kubernetes`, `boto3`, and the database clients `PyMySQL`, `oracledb` (thin mode) and `python-tds` | `requirements.txt` with hashes, installed into the SDK venv |
 
 The Dockerfile has a comment with the vendor's checksum URL at every pinned download. Builds are
@@ -56,10 +61,26 @@ IAM tokens come from what the image already has: boto3 for RDS and Aurora, gclou
 out on purpose, because each would add native libraries to scan: Oracle Instant Client (thick mode, needed only for
 Oracle 11gR2 or for Native Network Encryption without TLS) and the Cloud SQL Auth Proxy (needed only where an instance
 enforces connectors). `cryptography` (oracledb's dependency) bundles OpenSSL in its wheels; bump it when OpenSSL
-advisories land. The `trivy` job fails a change that leaves a fixable CRITICAL vulnerability in the image.
+advisories land.
 
 The `digests` block lists the previous release (1.2.0) until 1.3.0 is built and pinned; until then, tasks that need
 these clients fail with `dependency`.
+
+Universal **1.3.0** is also a security rebuild. Trivy on its first build (`sha-398207b`, never pinned) reported
+1 CRITICAL and 192 HIGH findings per platform. This build removes the CRITICAL and about 70 of the HIGHs.
+What changed:
+- **Debian packages:** `apt-get upgrade` takes every Debian fix published by build time (openssl, glibc,
+  zlib, zstd, pcre2, shadow, apt). `mount` is removed.
+- **ssh:** OpenSSH 10.6p2 is built from source. Trixie's `openssh-client` has CVE-2026-60002 (CRITICAL)
+  and five HIGHs that Debian rates `<no-dsa>`, and scanners report them even against the trixie-backports
+  build.
+- **kubectl and yq:** this image replaces the base's copies with kubectl 1.37.4 and yq 4.55.1.
+- **Other bumps:** argocd 3.6.7, oc 5.0.7, gke-gcloud-auth-plugin 0.5.22, gcloud 596.0.1 (without `gcloud-crc32c`),
+  AWS CLI 2.44.4 (bundled Python 3.14.10), and semver 3.2.2 in the az venv.
+
+The remaining HIGHs are in Debian packages with no fix and in Go binaries waiting for upstream
+releases built with Go 1.27.5 or 1.26.12. The `trivy` job fails a change that leaves any CRITICAL in
+the image, fixed upstream or not, because customers' scanners count both.
 
 ## Public git access, conversation tasks and publication
 
@@ -98,6 +119,12 @@ entry. The runner runs every task as uid 65532, which the base never created, so
 `nonroot` (uid and gid 65532, home `/nonexistent`, shell `nologin`). A container started as uid
 65532 without a group now gets gid 65532 from that entry instead of 0. `smoke.sh` checks
 `ssh -V`, an offline `ssh -T -G -F /dev/null localhost`, and that the uid it runs as has an entry.
+
+Since **1.3.0**, ssh is OpenSSH portable built from the upstream release, not Debian's package.
+Trixie's `openssh-client` carries CVE-2026-60002 (CRITICAL) with no Debian fix. The build has no dpkg
+record, so no Debian security update reaches it either. Move `OPENSSH_VERSION` and `OPENSSH_SHA256`
+(Dockerfile) and `sbom/openssh.cdx.json` together on every OpenSSH advisory
+(https://www.openssh.org/security.html). Go back to Debian's package once trixie ships a fix.
 
 ## Size budget
 
