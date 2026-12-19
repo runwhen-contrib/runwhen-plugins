@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+- The `issue-agent` template sets `concurrency: 5` on its `issue.changed` subscription, so up to five issues are
+  worked at once instead of one. An issue that arrives while five are being worked is skipped, not queued, and is
+  worked only if a later event for it arrives. Needs a papi that accepts `concurrency` in subscriptions.yaml
+  (468-platform `v13/finesse`) and runwhen-capability with the matching schema; an older papi refuses the
+  template.
+- No new tasks, inputs or permissions.
+
 ## 1.1.0
 
 - New optional connection input `apiUrl`: the GraphQL endpoint every task calls, by default

@@ -69,7 +69,7 @@ def test_plugin_tools_release_and_pr_checks_use_approved_immutable_sdks():
     assert release_pin.group(2) == "9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674"
     # Plugin PR checks use the authoring SDK with credential field references, file inputs and
     # conversation v2. Runtime smoke tests install their image's SDK separately; release tags keep their own pins.
-    assert checks["env"]["SDK_REF"] == "40ca1aba26184ac068c7169a72f94c648435e4af"
+    assert checks["env"]["SDK_REF"] == "373da830afb85e8635780706ccce7a4fe5e1535a"
     assert "SDK_REF" not in checks["jobs"]["plugin"].get("env", {})
     assert "SDK_REF" not in checks["jobs"]["ci"].get("env", {})
     install = checks["jobs"]["ci"]["steps"][2]["run"]
@@ -89,6 +89,8 @@ def test_plugin_tools_release_and_pr_checks_use_approved_immutable_sdks():
     )
     # Conversation plugins keep the conversation SDK; the rest keep their reviewed pin and other overrides.
     assert release["env"]["SDK_REF"][release_pin.end() :] == (
+        "(startsWith(github.ref_name, 'servicenow/v3.1.') || startsWith(github.ref_name, 'linear/v1.2.')) "
+        "&& '373da830afb85e8635780706ccce7a4fe5e1535a' || "
         "(startsWith(github.ref_name, 'servicenow/v2.') || startsWith(github.ref_name, 'zabbix/v0.2.') || "
         "startsWith(github.ref_name, 'bigpanda/v0.2.') || startsWith(github.ref_name, 'splunk/v0.2.') || "
         "startsWith(github.ref_name, 'aws/v0.4.') || startsWith(github.ref_name, 'kubernetes/v0.11.') || "
@@ -177,6 +179,10 @@ def test_release_sdk_selection_by_tag():
     # Their one-key predecessors keep the pins they were released with.
     for tag in ("jenkins/v0.2.0", "netcool/v0.2.0", "xmatters/v0.2.1", "prometheus/v0.1.0"):
         assert pick(tag) == "var", tag
+    # Templates that set subscription concurrency need the SDK that accepts it (runwhen-capability #74).
+    for tag in ("servicenow/v3.1.0", "linear/v1.2.0"):
+        assert pick(tag) == "373da830afb85e8635780706ccce7a4fe5e1535a", tag
+    assert pick("linear/v1.1.0") == main
     assert pick("plugin-tools/v2.2.0") == "9e4a9413aafb4b4d25ce7cb0aa4e066b377bd674"
     for tag in ("servicenow/v1.0.1", "slack/v1.0.1", "github/v1.1.0", "linear/v0.5.0"):
         assert pick(tag) == "8b8be8618125669c537d0d26f886cd6b9c2f4d02", tag

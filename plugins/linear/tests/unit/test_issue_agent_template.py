@@ -35,12 +35,13 @@ def test_the_compiled_and_rendered_template_declares_chat_for_members():
     assert chats == [{"chat": {"access": "members"}, "enabled": True}]
 
 
-def test_the_issue_subscription_is_unchanged():
+def test_the_issue_subscription_works_up_to_five_issues_at_once():
     files = compile_tree(load_dir(PLUGIN))["agents"]["issue-agent"]["files"]
     [event] = [s for s in rendered(files["subscriptions.yaml"]) if "event" in s]
     assert event == {
         "event": "linear-sut/issue.changed",
         "match": {"teamKey": ["OPS", "ENG"]},
         "session": "continuous",
+        "concurrency": 5,
         "conversations": ["source"],
     }
