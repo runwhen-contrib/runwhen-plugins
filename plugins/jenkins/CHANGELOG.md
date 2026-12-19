@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- `check` with no rules fails with permission_denied when `GET /me/api/json` answers 403 or answers as the
+  anonymous user, instead of passing: neither proves the credential reached Jenkins.
+
 ## 0.4.0
 
 - Breaking: auth method `api-token` reads the keys `userId` and `apiToken` again, in place of 0.2.0's one key,

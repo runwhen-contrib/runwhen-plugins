@@ -101,7 +101,10 @@ def test_plugin_tools_release_and_pr_checks_use_approved_immutable_sdks():
         "startsWith(github.ref_name, 'splunk/v0.3.') || startsWith(github.ref_name, 'alertmanager/v0.3.') || "
         "startsWith(github.ref_name, 'nvidia-ufm/v0.3.') || startsWith(github.ref_name, 'prometheus/v0.2.') || "
         "startsWith(github.ref_name, 'jenkins/v0.4.') || startsWith(github.ref_name, 'netcool/v0.4.') || "
-        "startsWith(github.ref_name, 'xmatters/v0.4.')) && '40ca1aba26184ac068c7169a72f94c648435e4af' || "
+        "startsWith(github.ref_name, 'xmatters/v0.4.') || startsWith(github.ref_name, 'postgres/v0.4.') || "
+        "startsWith(github.ref_name, 'azure/v0.4.') || startsWith(github.ref_name, 'gcp/v0.4.') || "
+        "startsWith(github.ref_name, 'linux-ssh/v0.2.') || startsWith(github.ref_name, 'harness/v0.2.') || "
+        "startsWith(github.ref_name, 'carbon-black-app-control/v0.2.')) && '40ca1aba26184ac068c7169a72f94c648435e4af' || "
         "(startsWith(github.ref_name, 'github/v') || startsWith(github.ref_name, 'servicenow/v') || "
         "startsWith(github.ref_name, 'slack/v') || startsWith(github.ref_name, 'linear/v')) && '8b8be8618125669c537d0d26f886cd6b9c2f4d02' || "
         "(startsWith(github.ref_name, 'core/v') || "
@@ -175,8 +178,22 @@ def test_release_sdk_selection_by_tag():
         "jenkins/v0.4.0",
         "netcool/v0.4.0",
         "xmatters/v0.4.0",
+        "kubernetes/v0.11.1",
+        "alertmanager/v0.3.1",
+        "prometheus/v0.2.1",
+        "jenkins/v0.4.1",
+        "zabbix/v0.2.1",
+        "postgres/v0.4.0",
+        "azure/v0.4.0",
+        "gcp/v0.4.0",
+        "linux-ssh/v0.2.0",
+        "harness/v0.2.0",
+        "carbon-black-app-control/v0.2.0",
     ):
         assert pick(tag) == main, tag
+    # Their releases before per-field credential references keep whatever the repository variable names.
+    for tag in ("postgres/v0.3.0", "azure/v0.3.0", "gcp/v0.3.0", "linux-ssh/v0.1.0", "harness/v0.1.1"):
+        assert pick(tag) == "var", tag
     # Their one-key predecessors keep the pins they were released with.
     for tag in ("jenkins/v0.2.0", "netcool/v0.2.0", "xmatters/v0.2.1", "prometheus/v0.1.0"):
         assert pick(tag) == "var", tag

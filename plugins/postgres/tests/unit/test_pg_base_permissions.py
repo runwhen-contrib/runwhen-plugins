@@ -79,6 +79,37 @@ def test_rules_that_cannot_be_evaluated_do_not_need_a_database_for_the_facts(run
     assert fake_psql.calls == []
 
 
+def test_no_rules_connects_once_with_a_trivial_query_and_reports_nothing(run_script, fake_psql):
+    fake_psql.on("SELECT 1", stdout="1")
+    env = run_script("check_permissions", rules=[]).envelope
+    assert env["status"] == "ok" and env["errors"] == []
+    access = env["outputs"]["access"]
+    assert access["rules"] == []
+    assert validate("rw.access.v1", access) == []
+    assert fake_psql.sqls() == ["SELECT 1"]
+
+
+@pytest.mark.parametrize(
+    "stderr,code",
+    [
+        (
+            'psql: error: connection to server at "h", port 5432 failed: FATAL:  password authentication failed for user "app"',
+            "permission_denied",
+        ),
+        (
+            'psql: error: connection to server at "h", port 5432 failed: Connection refused',
+            "unreachable",
+        ),
+    ],
+)
+def test_no_rules_with_a_dead_credential_fails_the_check(run_script, fake_psql, stderr, code):
+    fake_psql.on("SELECT 1", rc=2, stderr=stderr)
+    env = run_script("check_permissions", rules=[]).envelope
+    assert env["status"] == "failed"
+    assert [e["code"] for e in env["errors"]] == [code]
+    assert env.get("outputs", {}) == {}
+
+
 def test_the_facts_are_one_query_for_all_rules(run_script, fake_psql):
     answer(fake_psql)
     run_script("check_permissions", rules=RULES * 50)

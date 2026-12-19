@@ -1,0 +1,41 @@
+# Written by hand in the shape `rwtask test --record` produces: a check asked no rules still
+# contacts the service with the credential, so a passing check proves the connection.
+resource: kubernetes/connections/kind
+inputs:
+  rules: []
+now: '2026-12-19T09:00:00.000Z'
+calls:
+- argv:
+  - kubectl
+  - create
+  - --validate=false
+  - -f
+  - review-0.json
+  - -o
+  - json
+  rc: 0
+  stdout: |
+    {
+        "apiVersion": "authorization.k8s.io/v1",
+        "kind": "SelfSubjectAccessReview",
+        "metadata": {
+            "creationTimestamp": null
+        },
+        "spec": {
+            "nonResourceAttributes": {
+                "path": "/version",
+                "verb": "get"
+            }
+        },
+        "status": {
+            "allowed": true,
+            "reason": "RBAC: allowed by ClusterRoleBinding \"system:public-info-viewer\" of ClusterRole \"system:public-info-viewer\" to Group \"system:authenticated\""
+        }
+    }
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    access:
+      rules: []

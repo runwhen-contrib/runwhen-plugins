@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- `check` with no rules fails with the probe's own error when the user lookup failed and the default probe
+  (`problem.get`) answered an error that is not a refusal, instead of passing: nothing proved the token.
+
 ## 0.2.0
 
 - Declare the problem subject and its existing event identity field for the conversation v2 SDK. No permission changes.

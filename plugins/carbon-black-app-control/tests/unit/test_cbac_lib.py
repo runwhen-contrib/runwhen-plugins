@@ -222,6 +222,36 @@ def test_check_probe_404_is_unverified_and_default_probe_runs():
     assert ctx.urls == ["whoAmI", "computer?limit=1"]
 
 
+def test_check_no_rules_good_token_is_ok_and_contacts_app_control():
+    ctx = Ctx([(200, [{"id": 5, "name": "svc", "userGroupIds": "3", "passwordHash": "x"}]), (200, [{"id": 1}])])
+    result = check.check(ctx, [])
+    assert result["access"]["rules"] == []
+    assert ctx.urls[0] == "whoAmI"
+
+
+def test_check_no_rules_bad_token_is_permission_denied():
+    ctx = Ctx([(401, ""), (401, "")])
+    with pytest.raises(RwError) as exc:
+        check.check(ctx, [])
+    assert exc.value.code == "permission_denied"
+    assert ctx.urls == ["whoAmI", "computer?limit=1"]
+
+
+def test_check_no_rules_unproven_token_and_default_probe_404_is_not_found():
+    ctx = Ctx([(404, ""), (404, "")])
+    with pytest.raises(RwError) as exc:
+        check.check(ctx, [])
+    assert exc.value.code == "not_found"
+    assert ctx.urls == ["whoAmI", "computer?limit=1"]
+
+
+def test_check_no_rules_whoami_404_but_default_probe_200_is_ok():
+    ctx = Ctx([(404, ""), (200, [{"id": 1}])])
+    result = check.check(ctx, [])
+    assert result["access"]["rules"] == []
+    assert ctx.urls == ["whoAmI", "computer?limit=1"]
+
+
 def test_check_rejects_bad_rules():
     with pytest.raises(RwError):
         check.check(Ctx([]), [{}])

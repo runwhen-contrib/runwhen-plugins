@@ -288,6 +288,38 @@ def test_check_bad_token_fails():
     assert err.value.code == "permission_denied"
 
 
+def test_check_no_rules_good_token_is_ok_and_contacts_jenkins():
+    ctx = Ctx([(200, {"id": "svc-runwhen", "fullName": "svc-runwhen"}), (200, {"url": "https://ci/", "jobs": [{"name": "Deployment"}]})])
+    out = check.check(ctx, [])
+    assert out["access"]["rules"] == []
+    assert out["principal"]["id"] == "svc-runwhen"
+    assert len(ctx.urls) >= 1 and "/me/api/json" in ctx.urls[0]
+
+
+def test_check_no_rules_bad_token_fails():
+    ctx = Ctx([(401, "<p>Invalid password/token for user: u</p>")])
+    with pytest.raises(RwError) as err:
+        check.check(ctx, [])
+    assert err.value.code == "permission_denied"
+    assert "/me/api/json" in ctx.urls[0]
+
+
+def test_check_no_rules_me_forbidden_is_permission_denied():
+    ctx = Ctx([(403, "<p>anonymous is missing the Overall/Read permission</p>")])
+    with pytest.raises(RwError) as err:
+        check.check(ctx, [])
+    assert err.value.code == "permission_denied"
+    assert "/me/api/json" in ctx.urls[0]
+
+
+def test_check_no_rules_me_anonymous_is_permission_denied():
+    ctx = Ctx([(200, {"id": "anonymous", "fullName": "anonymous"})])
+    with pytest.raises(RwError) as err:
+        check.check(ctx, [])
+    assert err.value.code == "permission_denied"
+    assert "/me/api/json" in ctx.urls[0]
+
+
 # --- events ------------------------------------------------------------------------------
 
 T0 = 1_796_879_220_000
