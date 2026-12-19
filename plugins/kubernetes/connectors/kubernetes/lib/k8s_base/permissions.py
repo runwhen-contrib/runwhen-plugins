@@ -130,6 +130,16 @@ class Reviewer:
                 answers += [(None, "the maxReviews budget was used up")] * (len(batch) - len(fit))
         return answers
 
+    def prove(self):
+        """Create one review and let a failure raise. Every authenticated identity may create
+        a SelfSubjectAccessReview (system:basic-user), while an invalid token is Unauthorized and
+        an anonymous request Forbidden, so this proves the credential when no rule asks anything.
+        Its answer does not matter."""
+        self._create(
+            [ax.review_item((ax.NONRESOURCE, "/version", "get"))],
+            max(min(CALL_TIMEOUT, self.stop_at - self.clock()), 1),
+        )
+
     def _create(self, batch, timeout):
         name = f"review-{self.files}.json"
         self.files += 1
@@ -188,6 +198,10 @@ def check(
         raise RwError("invalid_input", f"a rule cannot be hashed: {exc}") from None
     with tempfile.TemporaryDirectory() as fallback:
         reviewer = Reviewer(ctx, scratch or os.environ.get("RW_OUT") or fallback, max_reviews)
+        if not entries:
+            # No rule asks anything, and a passing check with no rules verifies the connection:
+            # contact the cluster with the credential so a dead one fails here.
+            reviewer.prove()
         report = _report(ctx, entries, wanted, reviewer, max_namespaces, namespaces_truncated)
     report["checkedAt"] = ctx.now().strftime("%Y-%m-%dT%H:%M:%SZ")
     return report

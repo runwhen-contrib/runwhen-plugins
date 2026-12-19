@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.1
+
+- `check-permissions` with no rules creates one SelfSubjectAccessReview (its answer is ignored) instead of
+  returning an empty report without contacting the cluster. A check that asks no rules now proves the
+  credential: an invalid token (Unauthorized), an anonymous identity (Forbidden) or an unreachable server
+  fails it.
+
 ## 0.11.0
 
 - `k8s-workload-logs` finds the few lines that matter in a log of thousands of probe lines. On rw-sut

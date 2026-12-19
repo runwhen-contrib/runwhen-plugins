@@ -114,6 +114,10 @@ def check(ctx, rules):
         )
     if outcomes == {"failed"}:
         raise next(iter(results.values()))[2]
+    if not rules and outcomes != {"ok"}:
+        # No rule asks anything, and a passing check with no rules verifies the connection: the
+        # default probe is the only proof, so a server that does not serve it fails the check.
+        raise RwError("not_found", f"the connection is not proven: {results[DEFAULT_PROBE][1]}")
     for family, (outcome, _, exc) in results.items():
         if outcome == "failed":
             ctx.error(exc.code, f"probing {family}: {exc}", scope=family)

@@ -51,8 +51,9 @@ class Scope:
     refused or is missing), or none (no listing and no setting). `listing` holds the listing's outcome
     for the check: ok, forbidden (403) or missing (404)."""
 
-    def __init__(self, projects, source, listing, note="", complete=True):
+    def __init__(self, projects, source, listing, note="", complete=True, refusal_code=""):
         self.projects = projects
+        self.refusal_code = refusal_code  # Harness' own error code on a refused listing, if any
         self.source = source
         self.listing = listing
         self.note = note
@@ -75,11 +76,12 @@ def resolve(ctx, configured="", max_pages=10):
             raise
         listing = "forbidden" if status == 403 else "missing"
         why = f"GET /ng/api/projects answered HTTP {status}: {exc}"
+        code = str((getattr(exc, "details", None) or {}).get("code") or "")
         if wanted:
             projects = [{"identifier": p, "name": p, "orgIdentifier": "", "description": "", "modules": [],
                          "tags": [], "color": "", "rawTags": {}} for p in wanted]
-            return Scope(projects, "configured", listing, f"{why}; using the projects setting")
-        return Scope([], "none", listing, f"{why}, and the projects setting is empty")
+            return Scope(projects, "configured", listing, f"{why}; using the projects setting", refusal_code=code)
+        return Scope([], "none", listing, f"{why}, and the projects setting is empty", refusal_code=code)
     if wanted:
         known = {p["identifier"]: p for p in listed}
         missing = [p for p in wanted if p not in known]

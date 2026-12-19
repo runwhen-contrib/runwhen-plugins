@@ -149,8 +149,10 @@ def _lookup_verdicts(rules, user, role):
     return out
 
 
-def _probe(ctx, method):
-    """(verdict, evidence) for one probe call."""
+def _probe(ctx, method, strict=False):
+    """(verdict, evidence) for one probe call. strict re-raises an error that is not a method
+    refusal instead of reading it as unverified: for a check with no rules and no user, where the
+    probe is the only proof of the token."""
     try:
         client.call(ctx, method, PROBES[method])
     except RwError as exc:
@@ -159,6 +161,8 @@ def _probe(ctx, method):
         if exc.code == "permission_denied":
             raise
         if exc.code in ("unreachable", "timeout", "dependency"):
+            raise
+        if strict:
             raise
         return "unverified", f"{method} answered with an error: {exc}"
     return "granted", f"{method} answered a limit-1 read"
@@ -205,7 +209,8 @@ def check(ctx, rules):
             if method in PROBES and method not in wanted:
                 wanted.append(method)
         try:
-            results = {m: _probe(ctx, m) for m in wanted or [DEFAULT_PROBE]}
+            strict = not rules and user is None
+            results = {m: _probe(ctx, m, strict) for m in wanted or [DEFAULT_PROBE]}
         except RwError as exc:
             if exc.code == "permission_denied" and not _version_supports_bearer(identity["apiVersion"]):
                 raise RwError(

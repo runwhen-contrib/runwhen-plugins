@@ -179,6 +179,14 @@ def probe_verdicts(ctx, rules, proven):
             "has none of the permissions checked",
             details={"status": 401},
         )
+    if not proven and not rules:
+        # No rule asks anything, and a passing check with no rules verifies the connection: when
+        # neither whoAmI nor the default read answered, nothing proved the token.
+        raise RwError(
+            "not_found",
+            f"the token is not proven: whoAmI gave no user and {results[DEFAULT_PROBE][1]}",
+            details={"status": 404},
+        )
     out = []
     for rule in rules:
         name = _permission_of(rule)
