@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1.0
+
+- The `ticket-agent` template sets `concurrency: 5` on its three subscriptions (`incident.assigned`,
+  `incident.sla_warning`, `incident.work_note`), so up to five incidents are worked at once instead of one. An
+  incident that arrives while five are being worked is skipped, not queued, and is worked only if a later event
+  for it arrives. Needs a papi that accepts `concurrency` in subscriptions.yaml (468-platform `v13/finesse`) and
+  runwhen-capability with the matching schema; an older papi refuses the template.
+- No new tasks, inputs or permissions.
+
 ## 3.0.0
 
 - Breaking: auth method `user` is removed. It read one key, `credentials`, holding `<username>:<password>`, a
