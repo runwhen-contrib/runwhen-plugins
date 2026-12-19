@@ -8,8 +8,8 @@ allowlist, runtime definitions, source commits, release label and SDK produce th
 same tar SHA. `ci/snapshot-runtimes.yaml` pins the published runtime definitions;
 placeholder digests are refused.
 
-The snapshot workflow pins SDK `40ca1aba26184ac068c7169a72f94c648435e4af`,
-matching its papi consumer (per-field credential references, subjects, conversation v2 and the
+The snapshot workflow pins SDK `373da830afb85e8635780706ccce7a4fe5e1535a`,
+matching its papi consumer (per-field credential references, subjects, conversation v2, subscription concurrency and the
 connectionless agent templates in `core`). Plugin tags that predate per-field credential
 references (vault, papi or file stores) fail this SDK, so an allowlist can only name tags cut
 from the per-field format. This snapshot pin is independent of the mutable `SDK_REF` repository
