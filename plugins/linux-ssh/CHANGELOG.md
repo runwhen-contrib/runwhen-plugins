@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Breaking: credential references come from a Kubernetes Secret or the RunWhen store (`accepts: [k8s-secret,
+  runwhen-store]`); Vault and file references are no longer accepted. papi binds each plugin field to its own
+  reference, so a tag cut before this change fails the SDK that per-field references need.
+
 ## 0.1.0
 
 - New plugin for Linux hosts reached over SSH with the OpenSSH client, built for GPU servers and NVIDIA

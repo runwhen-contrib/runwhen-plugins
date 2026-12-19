@@ -127,6 +127,54 @@ def test_check_all_refused_is_a_bad_credential():
     assert exc.value.code == "permission_denied"
 
 
+def test_check_no_rules_good_credential_probes_status():
+    ctx = Ctx([(200, {"versionInfo": {"version": "0.28.1"}})])
+    out = check.check(ctx, [])
+    assert out["access"]["rules"] == []
+    assert len(ctx.urls) == 1 and "/api/v2/status" in ctx.urls[0]
+
+
+def test_check_no_rules_bad_credential_is_denied():
+    ctx = Ctx([(401, "Unauthorized\n")])
+    with pytest.raises(RwError) as exc:
+        check.check(ctx, [])
+    assert exc.value.code == "permission_denied"
+    assert len(ctx.urls) == 1
+
+
+def test_check_no_rules_default_probe_404_is_not_found():
+    ctx = Ctx([(404, "404 page not found"), (404, "404 page not found")])
+    with pytest.raises(RwError) as exc:
+        check.check(ctx, [])
+    assert exc.value.code == "not_found"
+    assert not (exc.value.details or {}).get("status")
+    assert len(ctx.urls) == 2 and "/api/v2/status" in ctx.urls[0] and "/api/v2/alerts" in ctx.urls[1]
+
+
+def test_check_no_rules_status_404_alerts_ok_is_ok():
+    ctx = Ctx([(404, "404 page not found"), (200, [])])
+    out = check.check(ctx, [])
+    assert out["access"]["rules"] == []
+    assert len(ctx.urls) == 2 and "/api/v2/alerts" in ctx.urls[1]
+    assert "filter=alertname%3D%22runwhen-check-none%22" in ctx.urls[1]
+
+
+def test_check_no_rules_status_404_alerts_401_is_permission_denied():
+    ctx = Ctx([(404, "404 page not found"), (401, "Unauthorized\n")])
+    with pytest.raises(RwError) as exc:
+        check.check(ctx, [])
+    assert exc.value.code == "permission_denied"
+    assert len(ctx.urls) == 2
+
+
+def test_check_no_rules_status_405_alerts_405_is_not_found():
+    ctx = Ctx([(405, "method not allowed"), (405, "method not allowed")])
+    with pytest.raises(RwError) as exc:
+        check.check(ctx, [])
+    assert exc.value.code == "not_found"
+    assert len(ctx.urls) == 2
+
+
 def test_list_alerts_order_and_params():
     ctx = Ctx([(200, [alert("a", state="suppressed"), alert("b", name="X")])])
     out = alerts.list_alerts(ctx, 'alertname="X"', "", True, False, True, True, 10)

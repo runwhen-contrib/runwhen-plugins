@@ -6,6 +6,11 @@ from . import access as ax
 from .errors import RwError
 from .pg import psql_json
 
+# The connection probe for a check that asks no rules: the cheapest statement that needs a
+# session, so it proves host, port, database, role and password together.
+PROBE_SQL = "SELECT 1"
+
+
 def _jsonable(value):
     """A copy of `value` that is plain JSON (string keys, finite floats in the canonical range,
     no other types), for a rule that cannot be hashed as it came."""
@@ -47,6 +52,11 @@ def check(ctx, rules):
 
     live = [check for _, _, check, _ in entries if check is not None]
     facts = None
+    if not rules:
+        # No rule asks anything, and a passing check with no rules verifies the connection:
+        # connect and run one trivial query so a dead credential fails here (psql_json raises
+        # with its D64 code) instead of returning an empty report.
+        psql_json(ctx, PROBE_SQL)
     if live:
         roles = {name for kind, name, _ in live if kind == ax.ROLE}
         functions = {name for kind, name, _ in live if kind == ax.FUNCTION}
