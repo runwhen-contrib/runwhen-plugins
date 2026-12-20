@@ -105,6 +105,13 @@ def check(ctx, rules):
     rules = [dict(r) for r in rules]
 
     principal, version, me_refused = _me(ctx)
+    if not rules and (principal is None or principal["id"] in ("", "anonymous")):
+        # No rule asks anything, and a passing check with no rules verifies the connection. A 403
+        # on /me is what an anonymous request without Overall/Read gets too, and /me answering as
+        # anonymous means the credential never reached Jenkins (a proxy that drops Authorization):
+        # neither proves the credential.
+        why = me_refused or "GET /me/api/json answered as the anonymous user"
+        raise RwError("permission_denied", f"the connection's user is not proven: {why}")
     who = principal["id"] if principal and principal["id"] else "the connection's user"
     if principal is None:
         names, root_version, root_url, root_refused = None, "", "", "GET /api/json was not tried"

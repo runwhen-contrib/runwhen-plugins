@@ -902,11 +902,37 @@ def test_sdk_attrview_rules_are_accepted_and_echoed_as_plain_json():
     json.dumps(access)
 
 
-def test_empty_rules_is_an_empty_report():
+def test_empty_rules_is_an_empty_report_after_one_review_proves_the_credential():
     cluster = Cluster(CLUSTER_ADMIN)
     _, access = run(cluster, [])
     assert access["rules"] == []
-    assert cluster.create_calls() == []
+    assert validate("rw.access.v1", access) == []
+    assert cluster.create_calls() == [["SelfSubjectAccessReview"]]
+
+
+def test_empty_rules_proves_the_credential_whatever_the_review_answers():
+    cluster = Cluster([])  # an identity with no RBAC grants is still authenticated
+    _, access = run(cluster, [])
+    assert access["rules"] == []
+    assert cluster.create_calls() == [["SelfSubjectAccessReview"]]
+
+
+@pytest.mark.parametrize(
+    "err,code",
+    [
+        ("error: You must be logged in to the server (Unauthorized)", "permission_denied"),
+        (
+            'Error from server (Forbidden): selfsubjectaccessreviews.authorization.k8s.io is forbidden: User "system:anonymous" cannot create resource "selfsubjectaccessreviews"',
+            "permission_denied",
+        ),
+        ("Unable to connect to the server: dial tcp 10.0.0.1:443: i/o timeout", "unreachable"),
+    ],
+)
+def test_empty_rules_with_a_dead_credential_fails_the_check(err, code):
+    cluster = Cluster(CLUSTER_ADMIN, create_error=err)
+    with pytest.raises(RwError) as caught:
+        run(cluster, [])
+    assert caught.value.code == code
 
 
 def test_kubectl_failure_classes_map_to_the_d64_codes():

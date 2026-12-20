@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- `check` with no rules fails with not_found when the default probe (`GET /api/v1/query`) answers 404 or
+  405, instead of passing: nothing else proves the connection. A refused or failed probe already failed it.
+
 ## 0.2.0
 
 - Breaking: auth method `basic` reads the keys `username` and `password` in place of one key, `credentials`,

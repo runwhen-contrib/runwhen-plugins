@@ -224,6 +224,66 @@ def test_check_fails_on_a_credential_zabbix_refuses():
     assert exc.value.code == "permission_denied" and "6.4" in str(exc.value)
 
 
+def test_check_no_rules_good_credential_probes_the_default():
+    user = {"userid": "7", "username": "runwhen", "roleid": "5", "type": 1}
+    role = [{"roleid": "5", "name": "runwhen-read", "rules": {"api.access": "1", "api.mode": "0", "api": []}}]
+    ctx = Ctx(["6.4.18", user, role])
+    out = check.check(ctx, [])
+    assert out["access"]["rules"] == []
+    assert [m for m, _ in ctx.methods] == ["apiinfo.version", "user.checkAuthentication", "role.get"]
+    ctx = Ctx(["6.4.18", rpc_error(-32602, "Invalid params.", "Not authorized."), [{"eventid": "1"}]])
+    out = check.check(ctx, [])
+    assert out["access"]["rules"] == [] and out["identity"]["probed"] == ["problem.get"]
+    assert [m for m, _ in ctx.methods][-1] == "problem.get"
+
+
+def test_check_no_rules_bad_credential_is_denied():
+    ctx = Ctx([
+        "6.4.18",
+        rpc_error(-32602, "Invalid params.", "Not authorized."),
+        rpc_error(-32602, "Invalid params.", "Not authorized."),
+    ])
+    with pytest.raises(RwError) as exc:
+        check.check(ctx, [])
+    assert exc.value.code == "permission_denied"
+    assert [m for m, _ in ctx.methods][-1] == "problem.get"
+
+
+def test_check_no_rules_lookup_failed_and_probe_errors_is_not_proven():
+    ctx = Ctx([
+        "6.4.18",
+        rpc_error(-32602, "Invalid params.", "Not authorized."),
+        rpc_error(-32500, "Application error.", "SQL statement execution has failed."),
+    ])
+    with pytest.raises(RwError) as exc:
+        check.check(ctx, [])
+    assert exc.value.code == "internal"
+    assert "SQL statement execution has failed" in str(exc.value)
+    assert [m for m, _ in ctx.methods][-1] == "problem.get"
+
+
+def test_check_with_rule_lookup_failed_and_probe_errors_is_unverified():
+    ctx = Ctx([
+        "6.4.18",
+        rpc_error(-32602, "Invalid params.", "Not authorized."),
+        rpc_error(-32500, "Application error.", "SQL statement execution has failed."),
+    ])
+    out = check.check(ctx, [{"method": "problem.get"}])
+    assert [r["verdict"] for r in out["access"]["rules"]] == ["unverified"]
+
+
+def test_check_no_rules_user_known_but_probe_errors_is_still_ok():
+    user = {"userid": "7", "username": "runwhen", "roleid": "5", "type": 1}
+    ctx = Ctx([
+        "6.4.18",
+        user,
+        rpc_error(-32500, "Application error.", "role.get is not available."),   # role unreadable
+        rpc_error(-32500, "Application error.", "SQL statement execution has failed."),
+    ])
+    out = check.check(ctx, [])
+    assert out["access"]["rules"] == [] and out["identity"]["userid"] == "7"
+
+
 # --- explore ---------------------------------------------------------------------------------
 
 

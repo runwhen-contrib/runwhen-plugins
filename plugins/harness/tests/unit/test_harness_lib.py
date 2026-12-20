@@ -318,6 +318,51 @@ def test_probe_without_projects_is_unverified_and_401_fails():
     assert exc.value.code == "permission_denied"
 
 
+def test_no_rules_good_key_is_ok_and_contacts_harness():
+    ctx = Ctx([ok({"content": [{"project": {"identifier": "P1"}}], "totalPages": 1})])
+    out = check.check(ctx, [])
+    assert out["access"]["rules"] == []
+    assert len(ctx.calls) == 1 and ctx.calls[0][0] == "GET" and "ng/api/projects" in ctx.calls[0][1]
+
+
+def test_no_rules_bad_key_is_permission_denied():
+    ctx = Ctx([err(401, "INVALID_TOKEN", "Token is not valid.")])
+    with pytest.raises(RwError) as exc:
+        check.check(ctx, [])
+    assert exc.value.code == "permission_denied"
+    assert len(ctx.calls) == 1
+
+
+def test_no_rules_listing_404_is_not_found():
+    ctx = Ctx([err(404, "RESOURCE_NOT_FOUND_EXCEPTION", "no such path")])
+    with pytest.raises(RwError) as exc:
+        check.check(ctx, [])
+    assert exc.value.code == "not_found"
+    assert len(ctx.calls) == 1
+
+
+def test_no_rules_listing_403_is_still_ok():
+    answer = err(403, "NG_ACCESS_DENIED", "Missing permission")
+    ctx = Ctx([answer])
+    out = check.check(ctx, [])
+    assert out["access"]["rules"] == []
+    assert len(ctx.calls) == 1
+    assert answer[1]["code"] == "NG_ACCESS_DENIED"
+
+
+def test_no_rules_listing_403_without_harness_envelope_is_permission_denied():
+    class HtmlCtx(Ctx):
+        def run(self, argv, timeout=None, check=None):
+            self.calls.append(("GET", argv[argv.index("--expand-url") + 1], None))
+            return subprocess.CompletedProcess(argv, 0, "<html>Forbidden</html>\n403\n", "")
+
+    ctx = HtmlCtx([])
+    with pytest.raises(RwError) as exc:
+        check.check(ctx, [])
+    assert exc.value.code == "permission_denied"
+    assert len(ctx.calls) == 1
+
+
 # --- explore ------------------------------------------------------------------------------
 
 

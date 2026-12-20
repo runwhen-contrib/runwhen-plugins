@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- `check` with no rules no longer passes when the default probe (`GET /api/v2/status`) answers 404 or 405: it
+  reads alerts (matching nothing) instead, and fails with not_found when neither is served, permission_denied
+  when alerts are refused. A refused or failed status probe already failed it.
+
 ## 0.3.0
 
 - Breaking: auth method `basic` reads the keys `username` and `password` in place of one key, `credentials`,

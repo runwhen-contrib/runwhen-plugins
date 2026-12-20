@@ -181,6 +181,13 @@ def check(ctx, rules, configured_projects=""):
     parsed = {i: parse(r) for i, r in enumerate(rules)}
 
     scope = resolve(ctx, configured_projects)
+    if not rules and scope.listing != "ok" and not (scope.listing == "forbidden" and scope.refusal_code):
+        # No rule asks anything, and a passing check with no rules verifies the connection. The
+        # listing is then the only call. Harness' own JSON 403 (with an error code) shows it
+        # accepted the key; a 404, or a 403 without Harness' error envelope (a wrong URL, a gateway
+        # or proxy page), shows nothing, so it fails the check.
+        code = "not_found" if scope.listing == "missing" else "permission_denied"
+        raise RwError(code, f"the key is not proven: {scope.note}")
     projects = scope.identifiers[:MAX_PROJECTS]
     known = {i: v for i, v in parsed.items() if v is not None and v[1] is not None}
     results, principal = _acl(ctx, known, projects) if known else (None, {})

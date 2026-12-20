@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Breaking: credential references come from a Kubernetes Secret or the RunWhen store (`accepts: [k8s-secret,
+  runwhen-store]`); Vault and file references are no longer accepted. papi binds each plugin field to its own
+  reference, so a tag cut before this change fails the SDK that per-field references need.
+
 ## 0.3.0
 
 - Plugin format v2 (D158 D159 D160 D162): the connector, discovery and platform tasks move out of

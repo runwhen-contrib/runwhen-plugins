@@ -2,6 +2,8 @@
 
 ## 0.2.0
 
+- `check` with no rules fails with not_found when `whoAmI` gives no user and the default read
+  (`GET computer?limit=1`) answers 404, instead of passing: nothing proved the token.
 - Declare the computer subject and its existing event identity field for the conversation v2 SDK. No permission changes.
 
 ## 0.1.1

@@ -178,6 +178,36 @@ def test_check_without_family_rules_probes_query():
     assert out["access"]["rules"][0]["verdict"] == "unverified"
 
 
+def test_check_no_rules_good_credential_probes_query():
+    ctx = Ctx([(200, ok({"resultType": "vector", "result": []}))])
+    out = check.check(ctx, [])
+    assert out["access"]["rules"] == []
+    assert len(ctx.urls) == 1 and "/api/v1/query?" in ctx.urls[0]
+
+
+def test_check_no_rules_bad_credential_is_denied():
+    ctx = Ctx([(401, "Unauthorized\n")])
+    with pytest.raises(RwError) as exc:
+        check.check(ctx, [])
+    assert exc.value.code == "permission_denied"
+    assert len(ctx.urls) == 1
+
+
+def test_check_no_rules_default_probe_404_is_not_found():
+    with pytest.raises(RwError) as exc:
+        check.check(Ctx([(404, "404 page not found")]), [])
+    assert exc.value.code == "not_found"
+
+
+def test_check_no_rules_default_probe_405_is_not_found():
+    ctx = Ctx([(405, "method not allowed")])
+    with pytest.raises(RwError) as exc:
+        check.check(ctx, [])
+    assert exc.value.code == "not_found"
+    assert not (exc.value.details or {}).get("status")
+    assert len(ctx.urls) == 1
+
+
 # --- query ----------------------------------------------------------------------------------
 
 

@@ -2,6 +2,9 @@
 
 ## 0.2.0
 
+- `check` with no rules fails when `GET /ng/api/projects`, the only call such a check makes, answers 404
+  (not_found) or a 403 without Harness' JSON error (permission_denied), instead of passing: a wrong URL, gateway
+  or proxy answers those too. Harness' own 403 still passes (it accepted the key).
 - Declare the execution subject and its existing event identity field for the conversation v2 SDK. No permission changes.
 
 ## 0.1.1
