@@ -27,6 +27,7 @@ client = importlib.import_module("splunk_unit.client")
 alerts = importlib.import_module("splunk_unit.alerts")
 check = importlib.import_module("splunk_unit.check")
 saved = importlib.import_module("splunk_unit.saved")
+triage = importlib.import_module("splunk_unit.triage")
 
 
 def load_auth(name):
@@ -282,6 +283,52 @@ def test_basic_auth_reads_username_and_password(tmp_path):
     with pytest.raises(password_auth.AuthError) as exc:
         password_auth.build(env)
     assert "username" in exc.value.message and "pa:ss" not in exc.value.message
+
+
+# ------------------------------------------------------------------ triage (alert-context)
+
+def test_index_clause():
+    assert triage.index_clause("") == "index=*"
+    assert triage.index_clause("cards_auth_prod") == "index=cards_auth_prod"
+    assert triage.index_clause("a, b_*") == "(index=a OR index=b_*)"
+    with pytest.raises(RwError) as exc:
+        triage.index_clause("main | delete")
+    assert exc.value.code == "invalid_input"
+
+
+def test_signature_query_splits_the_window_and_keeps_to_reads():
+    query = triage.signature_query("", 1797712000, 15)
+    assert query.startswith("search index=* (error OR warn OR ")
+    assert 'if(_time>=1797712000,"incident","baseline")' in query
+    assert '"[0-9A-Fa-f]{8,}"' in query and '"[0-9]+"' in query
+    assert query.endswith("| sort - rw_excess | head 15")
+    assert spl.normalize(query) == query  # nothing the search task would refuse
+
+
+def test_signatures_from_rows():
+    rows = [
+        {"index": "cards_auth_prod", "sourcetype": "ulog", "hosts": "ese1lissap02", "hostCount": "1", "incident": "9",
+         "baseline": "0", "firstSeen": "1797712370", "lastSeen": "1797714050.5",
+         "sample": "204850.ese1lissap02!BBL.21469.1.0: LIBTUX_CAT:1286: WARN:   Server ISSE/214\n busy"},
+        {"index": "switch", "sourcetype": "link", "hosts": ["a", "b"], "hostCount": "2", "incident": "844",
+         "baseline": "4", "firstSeen": None, "lastSeen": "1797714000", "sample": "x" * 1000},
+    ]
+    one, two = triage.signatures_from(rows)
+    assert one["hosts"] == ["ese1lissap02"] and one["incident"] == 9 and one["change"] == "new"
+    assert one["firstSeen"] == "2026-12-19T20:32:50.000Z"
+    assert "  " not in one["sample"]
+    assert two["change"] == "surge" and two["hosts"] == ["a", "b"] and two["firstSeen"] is None
+    assert len(two["sample"]) == triage.SAMPLE_CHARS and two["sample"].endswith("...")
+
+
+def test_dispatch_span_and_window():
+    assert triage.dispatch_span("-10m") == 600
+    assert triage.dispatch_span("-15m@m") == 900
+    assert triage.dispatch_span("rt-5m") is None and triage.dispatch_span("") is None
+    window = triage.incident_window(1797712801.5, 1800, 300)
+    assert window["earliestEpoch"] == 1797711001 and window["latestEpoch"] == 1797713101
+    assert window["baselineEarliestEpoch"] == 1797711001 - 4 * 2100
+    assert window["earliest"].endswith("Z")
 
 
 # ------------------------------------------------------------------ copies

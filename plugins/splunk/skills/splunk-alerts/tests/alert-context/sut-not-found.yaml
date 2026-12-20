@@ -1,0 +1,35 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (system splunk), on a local SUT.
+# A saved search the identity can't see: not_found before any search runs.
+resource: splunk/connections/sut-214
+inputs:
+  savedSearch: No such alert
+now: '2026-12-19T20:55:22.872Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/servicesNS/-/-/saved/searches/No%20such%20alert?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"messages":[{"type":"ERROR","text":"Could not find object id=No such alert"}]}
+    404
+  stderr: ''
+expect:
+  status: failed
+  errorCodes:
+  - not_found
