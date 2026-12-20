@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "An alert's context: its saved search, trigger, incident window, rows and new or surging signatures",
+  "type": "object",
+  "required": ["savedSearch", "trigger", "window", "alertRows", "signatures"],
+  "properties": {
+    "savedSearch": {
+      "type": "object",
+      "description": "The saved search as Splunk defines it",
+      "properties": {
+        "name": {"type": "string"},
+        "app": {"type": "string"},
+        "description": {"type": "string"},
+        "search": {"type": "string", "description": "The SPL"},
+        "earliest": {"type": "string", "description": "dispatch.earliest_time"},
+        "latest": {"type": "string", "description": "dispatch.latest_time"},
+        "cronSchedule": {"type": "string"},
+        "alert": {"type": ["object", "null"], "description": "Trigger condition, severity, actions, suppression; null when it isn't an alert"},
+        "indexes": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "trigger": {
+      "type": "object",
+      "properties": {
+        "source": {"type": "string", "enum": ["fired_alerts", "input", "now"], "description": "Where the trigger time came from"},
+        "time": {"type": ["string", "null"], "description": "RFC 3339 UTC"},
+        "sid": {"type": ["string", "null"], "description": "The newest triggered instance's job"},
+        "severityLabel": {"type": ["string", "null"]},
+        "instances": {"type": ["integer", "null"], "description": "Unexpired triggered instances Splunk lists for this alert"},
+        "firstListed": {"type": ["string", "null"], "description": "The oldest of them"}
+      }
+    },
+    "window": {
+      "type": "object",
+      "description": "The incident window around the trigger and the baseline window's start; use the epoch values as absolute earliest/latest",
+      "properties": {
+        "earliest": {"type": "string"},
+        "latest": {"type": "string"},
+        "earliestEpoch": {"type": "integer"},
+        "latestEpoch": {"type": "integer"},
+        "baselineEarliest": {"type": "string"},
+        "baselineEarliestEpoch": {"type": "integer"}
+      }
+    },
+    "alertRows": {
+      "type": "object",
+      "description": "The rows behind the alert",
+      "properties": {
+        "source": {"type": "string", "enum": ["job", "rerun", "none"], "description": "job: the triggering job's results; rerun: the alert's SPL re-run; none: not re-run (see messages)"},
+        "query": {"type": ["string", "null"]},
+        "earliest": {"type": ["string", "null"]},
+        "latest": {"type": ["string", "null"]},
+        "fields": {"type": "array", "items": {"type": "string"}},
+        "results": {"type": "array", "items": {"type": "object"}},
+        "count": {"type": "integer"},
+        "truncated": {"type": "boolean"},
+        "omitted": {"type": "integer"},
+        "messages": {"type": "array", "items": {"type": "object"}}
+      }
+    },
+    "signatures": {
+      "type": "object",
+      "description": "Warning and error signatures new in the incident window or surging against the baseline, by how far they exceed the baseline's rate",
+      "properties": {
+        "query": {"type": "string"},
+        "earliest": {"type": "string"},
+        "latest": {"type": "string"},
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "index": {"type": "string"},
+              "sourcetype": {"type": "string"},
+              "hosts": {"type": "array", "items": {"type": "string"}},
+              "hostCount": {"type": "integer"},
+              "incident": {"type": "integer", "description": "Events in the incident window"},
+              "baseline": {"type": "integer", "description": "Events in the baseline window (4 incident windows long)"},
+              "change": {"type": "string", "enum": ["new", "surge"]},
+              "firstSeen": {"type": ["string", "null"], "description": "First event in the incident window"},
+              "lastSeen": {"type": ["string", "null"]},
+              "sample": {"type": "string", "description": "The latest line, on one line"}
+            }
+          }
+        },
+        "count": {"type": "integer"},
+        "truncated": {"type": "boolean"},
+        "messages": {"type": "array", "items": {"type": "object"}}
+      }
+    },
+    "hint": {"type": "string"}
+  }
+}
