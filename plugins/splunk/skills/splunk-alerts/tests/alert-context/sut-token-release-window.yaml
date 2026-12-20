@@ -1,0 +1,238 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (system splunk), scenario
+# token-api-release-bad-action-code, on a local SUT, with an absolute window (earliest/latest) around
+# EMEA_UK_TKN_500_httpstatus. The 500s' signatures (BadActionCodeException) are new on the token hosts; the
+# release that caused them is in `changes`: tkn-ws-4.19.0.war stopped, started and deployed once per host.
+resource: splunk/connections/sut-214
+inputs:
+  savedSearch: EMEA_UK_TKN_500_httpstatus
+  earliest: '2026-12-20T23:06:25Z'
+  latest: '2026-12-20T23:51:25Z'
+now: '2026-12-20T23:51:28.622Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/servicesNS/-/-/saved/searches/EMEA_UK_TKN_500_httpstatus?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"links":{"_reload":"/services/saved/searches/_reload"},"origin":"https://splunk-214.localhost:8014/services/saved/searches","updated":"2026-12-20T23:51:29+00:00","generator":{"build":"0b8d769cb912","version":"9.3.1"},"entry":[{"name":"EMEA_UK_TKN_500_httpstatus","id":"https://splunk-214.localhost:8014/services/saved/searches/EMEA_UK_TKN_500_httpstatus","updated":"2026-12-20T23:51:29+00:00","links":{"alternate":"/services/saved/searches/EMEA_UK_TKN_500_httpstatus","list":"/services/saved/searches/EMEA_UK_TKN_500_httpstatus"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"app"},"content":{"search":"index=cards_ws_prod sourcetype=prd_tkn_usage_logs status=500 | stats count by uri | where count > 15","description":"Token API answering HTTP 500","cron_schedule":"*/5 * * * *","is_scheduled":true,"disabled":false,"actions":"email,webhook","alert.severity":"4","alert_type":"number of events","alert_comparator":"greater than","alert_threshold":"0","alert.digest_mode":true,"alert.expires":"24h","alert.suppress":true,"alert.suppress.period":"1800s","dispatch.earliest_time":"-5m","dispatch.latest_time":"now","next_scheduled_time":"2026-12-20 23:55:00 UTC","action.email.to":"cards-l2@arvenna.example"}}],"paging":{"total":1,"perPage":30,"offset":0},"messages":[]}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/servicesNS/-/-/alerts/fired_alerts/EMEA_UK_TKN_500_httpstatus?count=500&output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"links":{"_reload":"/services/alerts/fired_alerts/EMEA_UK_TKN_500_httpstatus/_reload"},"origin":"https://splunk-214.localhost:8014/services/alerts/fired_alerts/EMEA_UK_TKN_500_httpstatus","updated":"2026-12-20T23:51:29+00:00","generator":{"build":"0b8d769cb912","version":"9.3.1"},"entry":[{"name":"scheduler__svc_splunk_alerts__search__RMD54568fb679d228db6_at_1797809700_921","id":"https://splunk-214.localhost:8014/services/alerts/fired_alerts/EMEA_UK_TKN_500_httpstatus/scheduler__svc_splunk_alerts__search__RMD54568fb679d228db6_at_1797809700_921","updated":"2026-12-20T23:51:29+00:00","links":{"alternate":"/services/alerts/fired_alerts/EMEA_UK_TKN_500_httpstatus/scheduler__svc_splunk_alerts__search__RMD54568fb679d228db6_at_1797809700_921","list":"/services/alerts/fired_alerts/EMEA_UK_TKN_500_httpstatus/scheduler__svc_splunk_alerts__search__RMD54568fb679d228db6_at_1797809700_921"},"author":"nobody","acl":{"app":"search","owner":"nobody","sharing":"global"},"content":{"actions":"email,webhook","alert_type":"number of events","digest_mode":true,"savedsearch_name":"EMEA_UK_TKN_500_httpstatus","severity":4,"sid":"scheduler__svc_splunk_alerts__search__RMD54568fb679d228db6_at_1797809700_921","trigger_time":1797809702,"trigger_time_rendered":"2026-12-20 23:35:02 UTC","expiration_time_rendered":"2026-12-21 23:35:02 UTC","triggered_alerts":1,"result_count":1}}],"paging":{"total":1,"perPage":500,"offset":0},"messages":[]}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '90'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs/scheduler__svc_splunk_alerts__search__RMD54568fb679d228db6_at_1797809700_921/results?count=21&output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"uri"},{"name":"count"}],"results":[],"highlighted":{}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '105'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=search index=* (error OR warn OR warning OR fatal OR critical OR fail OR failed OR failure
+    OR timeout OR exception OR refused OR denied OR unavailable) | eval rw_period=if(_time>=1797807985,"incident","baseline")
+    | eval rw_msg=if(like(_raw,"{%"),coalesce(spath(_raw,"message"),spath(_raw,"msg"),spath(_raw,"log")),null())
+    | eval rw_text=if(isnull(rw_msg),_raw,coalesce(spath(_raw,"level"),spath(_raw,"log_level"),spath(_raw,"severity"),"")."
+    ".coalesce(spath(_raw,"logger_name"),spath(_raw,"logger"),"")." ".rw_msg) | eval rw_sig=replace(rw_text,"[0-9A-Fa-f]{8,}","H")
+    | eval rw_sig=substr(replace(rw_sig,"[A-Za-z]*[0-9][A-Za-z0-9]*","N"),1,160) | eval rw_bucket=if(rw_period="incident",floor(_time/60)*60,0)
+    | stats count as rw_n values(host) as hosts min(_time) as rw_first max(_time) as _time latest(_raw)
+    as sample by index sourcetype rw_sig rw_period rw_bucket | eval rw_bn=if(rw_period="baseline",rw_n,0)
+    | eventstats sum(rw_bn) as baseline by index sourcetype rw_sig | eval rw_hot=if(rw_period="incident"
+    AND rw_n>=max(2,baseline*0.041667),rw_first,null()) | eval rw_in=if(rw_period="incident",rw_n,0) |
+    eval rw_if=if(rw_period="incident",rw_first,null()) | stats sum(rw_in) as incident max(baseline) as
+    baseline values(hosts) as hosts min(rw_if) as firstSeen min(rw_hot) as surgeStart max(_time) as lastSeen
+    latest(sample) as sample by index sourcetype rw_sig | eval hostCount=mvcount(hosts) | eval rw_excess=incident-baseline/2.6667
+    | where incident>0 AND (baseline=0 OR incident>=5*baseline/2.6667) | eventstats count as rw_total
+    | sort 0 - rw_excess | streamstats count as rw_xrank | eval rw_onset=coalesce(if(baseline=0,firstSeen,surgeStart),9999999999)
+    | sort 0 rw_onset | streamstats count as rw_frank | where rw_xrank<=15 OR rw_frank<=3 | sort 0 - rw_excess
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=1797800785
+  - --data-urlencode
+  - latest_time=1797810685
+  - --data-urlencode
+  - count=19
+  - --data-urlencode
+  - max_time=90
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"index"},{"name":"sourcetype"},{"name":"rw_sig"},{"name":"incident"},{"name":"baseline"},{"name":"hosts"},{"name":"firstSeen"},{"name":"surgeStart"},{"name":"lastSeen"},{"name":"sample"},{"name":"hostCount"},{"name":"rw_excess"},{"name":"rw_total"},{"name":"rw_xrank"},{"name":"rw_onset"},{"name":"rw_frank"}],"results":[{"index":"cards_ws_prod","sourcetype":"prd_tkn_jboss_server_logs","rw_sig":"N-N-N N:N:N,N ERROR [com.arvenna.tkn.api.ProvisionResource] (default task-N) provision failed for client=NMB requestor=H: com.arvenna.tkn.decision.BadActionCode","incident":"5","baseline":"0","hosts":["ese1ltknap01","ese1ltknap02","wsx1ltknap01","wsx1ltknap02"],"firstSeen":"1797809334.445932","lastSeen":"1797810002.390635","sample":"2026-12-20 23:40:02,390 ERROR [com.arvenna.tkn.api.ProvisionResource] (default task-20) provision failed for client=NMB requestor=40010075001: com.arvenna.tkn.decision.BadActionCodeException: Bad action code 'P' returned by issuer decision service; expected one of [A, D, R]\n\tat com.arvenna.tkn.decision.ActionCode.parse(ActionCode.java:58)\n\tat com.arvenna.tkn.decision.DecisionClient.decide(DecisionClient.java:141)\n\tat com.arvenna.tkn.api.ProvisionResource.provision(ProvisionResource.java:96)\n\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)\n\t... 54 more","hostCount":"4","rw_excess":"5","rw_total":"7","rw_xrank":"1","rw_onset":"1797809334.445932","rw_frank":"4"},{"index":"cards_ws_prod","sourcetype":"prd_tkn_jboss_server_logs","rw_sig":"N-N-N N:N:N,N ERROR [com.arvenna.tkn.api.ProvisionResource] (default task-N) provision failed for client=HBL requestor=H: com.arvenna.tkn.decision.BadActionCode","incident":"4","baseline":"0","hosts":["ese1ltknap01","ese1ltknap02","wsx1ltknap02"],"firstSeen":"1797809065.916617","lastSeen":"1797809904.252941","sample":"2026-12-20 23:38:24,252 ERROR [com.arvenna.tkn.api.ProvisionResource] (default task-35) provision failed for client=HBL requestor=50110030273: com.arvenna.tkn.decision.BadActionCodeException: Bad action code 'P' returned by issuer decision service; expected one of [A, D, R]\n\tat com.arvenna.tkn.decision.ActionCode.parse(ActionCode.java:58)\n\tat com.arvenna.tkn.decision.DecisionClient.decide(DecisionClient.java:141)\n\tat com.arvenna.tkn.api.ProvisionResource.provision(ProvisionResource.java:96)\n\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)\n\t... 54 more","hostCount":"3","rw_excess":"4","rw_total":"7","rw_xrank":"3","rw_onset":"1797809065.916617","rw_frank":"2"},{"index":"cards_ws_prod","sourcetype":"prd_tkn_jboss_server_logs","rw_sig":"N-N-N N:N:N,N ERROR [com.arvenna.tkn.api.ProvisionResource] (default task-N) provision failed for client=BHB requestor=H: com.arvenna.tkn.decision.BadActionCode","incident":"4","baseline":"0","hosts":["ese1ltknap01","wsx1ltknap01"],"firstSeen":"1797809276.726264","surgeStart":"1797810314.146132","lastSeen":"1797810583.195299","sample":"2026-12-20 23:49:43,195 ERROR [com.arvenna.tkn.api.ProvisionResource] (default task-30) provision failed for client=BHB requestor=50110030273: com.arvenna.tkn.decision.BadActionCodeException: Bad action code 'P' returned by issuer decision service; expected one of [A, D, R]\n\tat com.arvenna.tkn.decision.ActionCode.parse(ActionCode.java:58)\n\tat com.arvenna.tkn.decision.DecisionClient.decide(DecisionClient.java:141)\n\tat com.arvenna.tkn.api.ProvisionResource.provision(ProvisionResource.java:96)\n\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)\n\t... 54 more","hostCount":"2","rw_excess":"4","rw_total":"7","rw_xrank":"2","rw_onset":"1797809276.726264","rw_frank":"3"},{"index":"cards_ws_prod","sourcetype":"prd_tkn_jboss_server_logs","rw_sig":"N-N-N N:N:N,N ERROR [com.arvenna.tkn.api.ProvisionResource] (default task-N) provision failed for client=ORD requestor=H: com.arvenna.tkn.decision.BadActionCode","incident":"2","baseline":"0","hosts":["ese1ltknap01","wsx1ltknap01"],"firstSeen":"1797808984.852797","lastSeen":"1797810222.332615","sample":"2026-12-20 23:43:42,332 ERROR [com.arvenna.tkn.api.ProvisionResource] (default task-54) provision failed for client=ORD requestor=40010030273: com.arvenna.tkn.decision.BadActionCodeException: Bad action code 'P' returned by issuer decision service; expected one of [A, D, R]\n\tat com.arvenna.tkn.decision.ActionCode.parse(ActionCode.java:58)\n\tat com.arvenna.tkn.decision.DecisionClient.decide(DecisionClient.java:141)\n\tat com.arvenna.tkn.api.ProvisionResource.provision(ProvisionResource.java:96)\n\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)\n\t... 54 more","hostCount":"2","rw_excess":"2","rw_total":"7","rw_xrank":"5","rw_onset":"1797808984.852797","rw_frank":"1"},{"index":"cards_ws_prod","sourcetype":"prd_tkn_jboss_server_logs","rw_sig":"N-N-N N:N:N,N ERROR [com.arvenna.tkn.api.ProvisionResource] (default task-N) provision failed for client=CCU requestor=H: com.arvenna.tkn.decision.BadActionCode","incident":"2","baseline":"0","hosts":["ese1ltknap01"],"firstSeen":"1797809712.46517","lastSeen":"1797810143.161702","sample":"2026-12-20 23:42:23,161 ERROR [com.arvenna.tkn.api.ProvisionResource] (default task-42) provision failed for client=CCU requestor=40010075001: com.arvenna.tkn.decision.BadActionCodeException: Bad action code 'P' returned by issuer decision service; expected one of [A, D, R]\n\tat com.arvenna.tkn.decision.ActionCode.parse(ActionCode.java:58)\n\tat com.arvenna.tkn.decision.DecisionClient.decide(DecisionClient.java:141)\n\tat com.arvenna.tkn.api.ProvisionResource.provision(ProvisionResource.java:96)\n\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)\n\t... 54 more","hostCount":"1","rw_excess":"2","rw_total":"7","rw_xrank":"4","rw_onset":"1797809712.46517","rw_frank":"6"},{"index":"cards_ws_prod","sourcetype":"prd_tkn_jboss_server_logs","rw_sig":"N-N-N N:N:N,N ERROR [com.arvenna.tkn.api.ProvisionResource] (default task-N) provision failed for client=KSM requestor=H: com.arvenna.tkn.decision.BadActionCode","incident":"1","baseline":"0","hosts":["ese1ltknap02"],"firstSeen":"1797809350.327694","lastSeen":"1797809350.327694","sample":"2026-12-20 23:29:10,327 ERROR [com.arvenna.tkn.api.ProvisionResource] (default task-38) provision failed for client=KSM requestor=40010043095: com.arvenna.tkn.decision.BadActionCodeException: Bad action code 'P' returned by issuer decision service; expected one of [A, D, R]\n\tat com.arvenna.tkn.decision.ActionCode.parse(ActionCode.java:58)\n\tat com.arvenna.tkn.decision.DecisionClient.decide(DecisionClient.java:141)\n\tat com.arvenna.tkn.api.ProvisionResource.provision(ProvisionResource.java:96)\n\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)\n\t... 54 more","hostCount":"1","rw_excess":"1","rw_total":"7","rw_xrank":"6","rw_onset":"1797809350.327694","rw_frank":"5"},{"index":"cards_ws_prod","sourcetype":"prd_tkn_jboss_server_logs","rw_sig":"N-N-N N:N:N,N ERROR [com.arvenna.tkn.api.ProvisionResource] (default task-N) provision failed for client=TPB requestor=H: com.arvenna.tkn.decision.BadActionCode","incident":"1","baseline":"0","hosts":["ese1ltknap02"],"firstSeen":"1797809949.193094","lastSeen":"1797809949.193094","sample":"2026-12-20 23:39:09,193 ERROR [com.arvenna.tkn.api.ProvisionResource] (default task-64) provision failed for client=TPB requestor=50110030273: com.arvenna.tkn.decision.BadActionCodeException: Bad action code 'P' returned by issuer decision service; expected one of [A, D, R]\n\tat com.arvenna.tkn.decision.ActionCode.parse(ActionCode.java:58)\n\tat com.arvenna.tkn.decision.DecisionClient.decide(DecisionClient.java:141)\n\tat com.arvenna.tkn.api.ProvisionResource.provision(ProvisionResource.java:96)\n\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)\n\t... 54 more","hostCount":"1","rw_excess":"1","rw_total":"7","rw_xrank":"7","rw_onset":"1797809949.193094","rw_frank":"7"}],"highlighted":{}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '75'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=search index=* host IN ("ese1ltknap01", "ese1ltknap02", "wsx1ltknap01", "wsx1ltknap02") (error
+    OR warn OR warning OR fatal OR critical OR fail OR failed OR failure OR timeout OR exception OR refused
+    OR denied OR unavailable) | eval rw_period=if(_time>=1797807985,"incident","baseline") | eval rw_msg=if(like(_raw,"{%"),coalesce(spath(_raw,"message"),spath(_raw,"msg"),spath(_raw,"log")),null())
+    | eval rw_text=if(isnull(rw_msg),_raw,coalesce(spath(_raw,"level"),spath(_raw,"log_level"),spath(_raw,"severity"),"")."
+    ".coalesce(spath(_raw,"logger_name"),spath(_raw,"logger"),"")." ".rw_msg) | eval rw_sig=replace(rw_text,"[0-9A-Fa-f]{8,}","H")
+    | eval rw_sig=substr(replace(rw_sig,"[A-Za-z]*[0-9][A-Za-z0-9]*","N"),1,160) | stats count(eval(rw_period="incident"))
+    as incident count(eval(rw_period="baseline")) as baseline dc(host) as hostCount values(host) as hosts
+    min(eval(if(rw_period="incident",_time,null()))) as firstSeen max(_time) as lastSeen latest(_raw)
+    as sample by index sourcetype rw_sig | where incident>0 AND baseline>0 AND incident<5*baseline/2.6667
+    | sort 0 - incident | head 11
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=1797800785
+  - --data-urlencode
+  - latest_time=1797810685
+  - --data-urlencode
+  - count=11
+  - --data-urlencode
+  - max_time=60
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"index"},{"name":"sourcetype"},{"name":"rw_sig"},{"name":"incident"},{"name":"baseline"},{"name":"hostCount"},{"name":"hosts"},{"name":"firstSeen"},{"name":"lastSeen"},{"name":"sample"}],"results":[{"index":"cards_ws_prod","sourcetype":"prd_tkn_jboss_server_logs","rw_sig":"N-N-N N:N:N,N WARN  [io.undertow.request.io] (default I/O-N) N: An IOException occurred: java.io.IOException: Broken pipe","incident":"67","baseline":"223","hostCount":"4","hosts":["ese1ltknap01","ese1ltknap02","wsx1ltknap01","wsx1ltknap02"],"firstSeen":"1797808006.7197","lastSeen":"1797810668.076845","sample":"2026-12-20 23:51:08,076 WARN  [io.undertow.request.io] (default I/O-8) UT005013: An IOException occurred: java.io.IOException: Broken pipe"},{"index":"cards_ws_prod","sourcetype":"prd_tkn_jboss_server_logs","rw_sig":"N-N-N N:N:N,N WARN  [org.hibernate.engine.jdbc.spi.SqlExceptionHelper] (default task-N) SQL Warning Code: N, SQLState: N (statistics refresh in progress)","incident":"29","baseline":"78","hostCount":"4","hosts":["ese1ltknap01","ese1ltknap02","wsx1ltknap01","wsx1ltknap02"],"firstSeen":"1797808059.200347","lastSeen":"1797810500.585935","sample":"2026-12-20 23:48:20,585 WARN  [org.hibernate.engine.jdbc.spi.SqlExceptionHelper] (default task-4) SQL Warning Code: 0, SQLState: 01000 (statistics refresh in progress)"}],"highlighted":{}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '75'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=search index=* (deploy* OR undeploy* OR release* OR rollout OR rolled OR rollback OR upgrad*
+    OR downgrad* OR restart* OR reboot* OR started OR starting OR startup OR stopped OR stopping OR shutdown
+    OR switchover OR failover OR promoted OR demoted OR patch* OR config* OR reload* OR version OR migrat*
+    OR rotat* OR change OR changed OR CHG* OR maintenance) | eval rw_msg=if(like(_raw,"{%"),coalesce(spath(_raw,"message"),spath(_raw,"msg"),spath(_raw,"log")),null())
+    | eval rw_text=if(isnull(rw_msg),_raw,coalesce(spath(_raw,"level"),spath(_raw,"log_level"),spath(_raw,"severity"),"")."
+    ".coalesce(spath(_raw,"logger_name"),spath(_raw,"logger"),"")." ".rw_msg) | eval rw_sig=replace(rw_text,"[0-9A-Fa-f]{8,}","H")
+    | eval rw_sig=substr(replace(rw_sig,"[A-Za-z]*[0-9][A-Za-z0-9]*","N"),1,160) | stats count dc(host)
+    as hostCount values(host) as hosts min(_time) as firstSeen max(_time) as lastSeen latest(_raw) as
+    sample by index sourcetype rw_sig | where count<=1*hostCount AND count<=30 | sort 0 - firstSeen |
+    head 21
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=1797800785
+  - --data-urlencode
+  - latest_time=1797810685
+  - --data-urlencode
+  - count=21
+  - --data-urlencode
+  - max_time=60
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"index"},{"name":"sourcetype"},{"name":"rw_sig"},{"name":"count"},{"name":"hostCount"},{"name":"hosts"},{"name":"firstSeen"},{"name":"lastSeen"},{"name":"sample"}],"results":[{"index":"cards_ws_prod","sourcetype":"prd_tkn_jboss_server_logs","rw_sig":"N-N-N N:N:N,N INFO  [org.jboss.as.server] (ServerService Thread Pool -- N) N: Deployed \"tkn-ws-N.N.N.war\" (runtime-name : \"tkn-ws.war\")","count":"4","hostCount":"4","hosts":["ese1ltknap01","ese1ltknap02","wsx1ltknap01","wsx1ltknap02"],"firstSeen":"1797808892","lastSeen":"1797809177","sample":"2026-12-20 23:26:17,000 INFO  [org.jboss.as.server] (ServerService Thread Pool -- 81) WFLYSRV0010: Deployed \"tkn-ws-4.19.0.war\" (runtime-name : \"tkn-ws.war\")"},{"index":"cards_ws_prod","sourcetype":"prd_tkn_jboss_server_logs","rw_sig":"N-N-N N:N:N,N INFO  [org.jboss.as.server.deployment] (MSC service thread N-N) N: Starting deployment of \"tkn-ws-N.N.N.war\" (runtime-name: \"tkn-ws.war\")","count":"4","hostCount":"4","hosts":["ese1ltknap01","ese1ltknap02","wsx1ltknap01","wsx1ltknap02"],"firstSeen":"1797808884","lastSeen":"1797809169","sample":"2026-12-20 23:26:09,000 INFO  [org.jboss.as.server.deployment] (MSC service thread 1-6) WFLYSRV0027: Starting deployment of \"tkn-ws-4.19.0.war\" (runtime-name: \"tkn-ws.war\")"},{"index":"cards_ws_prod","sourcetype":"prd_tkn_jboss_server_logs","rw_sig":"N-N-N N:N:N,N INFO  [org.jboss.as.server.deployment] (MSC service thread N-N) N: Stopped deployment tkn-ws.war (runtime-name: tkn-ws.war) in N","count":"4","hostCount":"4","hosts":["ese1ltknap01","ese1ltknap02","wsx1ltknap01","wsx1ltknap02"],"firstSeen":"1797808882","lastSeen":"1797809167","sample":"2026-12-20 23:26:07,000 INFO  [org.jboss.as.server.deployment] (MSC service thread 1-3) WFLYSRV0028: Stopped deployment tkn-ws.war (runtime-name: tkn-ws.war) in 412ms"}],"highlighted":{}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    context:
+      savedSearch: { name: EMEA_UK_TKN_500_httpstatus }
+      window: { earliest: '2026-12-20T23:06:25.000Z', latest: '2026-12-20T23:51:25.000Z' }
+      signatures: { count: 7 }
+      steady: { count: 2 }
+      changes:
+        count: 3
+        items:
+          $contains:
+            - { index: cards_ws_prod, sourcetype: prd_tkn_jboss_server_logs, hostCount: 4, count: 4 }

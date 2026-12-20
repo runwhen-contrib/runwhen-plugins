@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.5.0
+
+From seven tickets worked on 0.4.0 across three rw-sut estates (Splunk-only card processing, an identity estate
+on EKS, a Kubernetes shop): what the agent missed that `alert-context` could have shown, and the calls it got wrong.
+
+- `splunk-alerts/alert-context`:
+  - New section `changes`: rare lines with a change word (deploy, release, restart, upgrade, switchover, job,
+    configuration, CHG) from the baseline's start to the window's end, at most once per host, oldest first. A
+    release, a switchover or a batch job started by hand logs at INFO, which the warning and error search never
+    reads.
+  - New section `steady`: warning and error signatures on the hosts the new signatures name that were already in the
+    baseline at about the same rate. A fault older than the baseline window (a credential rotated hours ago) logs
+    the same before and during the incident, so it was never new or surging.
+  - Each signature has `surgeStart`, the first minute counting at least five times its baseline rate. A surge's
+    `firstSeen` is often a line at its usual rate.
+  - The three signatures that began earliest are always returned (`lead`), however few lines they have; before, a
+    root cause logged once could fall past `maxSignatures`.
+  - A JSON line's signature is its level, logger and message; its first characters were the same timestamp and
+    version in every line. Words with a digit in them (order numbers, host numbers) become one token, so a job's
+    runs share a signature.
+  - Inputs `earliest` and `latest`: an absolute window, overriding `before`/`after`. Relative times are refused.
+  - `savedSearch` is optional: without it the task returns the context of `triggerTime` (or of `latest`, or now),
+    for an incident no alert names.
+  - The baseline window is at most two hours. Each search gets Splunk's `max_time` (finalized results are
+    `partial`), and a search that fails or times out leaves its section with the error while the rest is returned
+    (status partial), where a timeout used to fail the whole task. `searchTimeout` defaults to 90 s; the task's
+    timeout is 480 s.
+- Rule `investigate-splunk-alerts`: names `alert-context`'s inputs and `splunk-search/search`'s `query`; one run
+  covers alerts that fired together; without an alert, `triggerTime`; read `signatures` (`lead` first), `steady`
+  and `changes`; absolute times only in follow-up searches; when no note is linked, read only the notes whose title
+  or tags match the alert (an unrelated note set the first searches of a ticket it had nothing to do with).
+
 ## 0.4.0
 
 - `splunk-alerts/alert-context`: one call sets an alert up for triage. It returns:

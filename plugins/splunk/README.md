@@ -25,11 +25,11 @@ feeds that went quiet; Splunk's triggered alerts can start agent runs. Nothing i
 | discovery | `splunk` | `index`, `saved-search` and `host` resources; `searches` (saved search to index) and `sends_to` (host to index) edges |
 | event | `alert.fired` | `created`, `updated` and `closed` by polling Splunk's triggered alerts every minute |
 | skill | `splunk-search` | `search`: one read-only SPL search, results bounded (explore task) |
-| skill | `splunk-alerts` | `alert-context` (one alert set up for triage: SPL, trigger, absolute window, its rows, and the warning and error signatures new or surging around it by host), `list-fired-alerts`, `get-alert-results` |
+| skill | `splunk-alerts` | `alert-context` (one alert, or one moment without an alert, set up for triage: SPL, trigger, absolute window, its rows, the warning and error signatures new or surging around it by host with when each began, the errors already steady on those hosts, and the rare change lines around it), `list-fired-alerts`, `get-alert-results` |
 | skill | `splunk-saved-searches` | `list-saved-searches`, `get-saved-search` (definition and scheduler runs) |
 | skill | `splunk-indexes` | `list-indexes`, `index-activity` (what feeds an index, quietest first) |
 | skill | `splunk-hosts` | `list-hosts` (when each host last sent), `host-activity` (one host by index, sourcetype and time) |
-| rule | `investigate-splunk-alerts` | For a Splunk alert: read the notes linked to its saved search first, run `alert-context`, search with absolute times, name the component at fault. Workspace admins can disable it |
+| rule | `investigate-splunk-alerts` | For a Splunk alert (or an incident with a known start): read the notes linked to its saved search, or only matching ones, run `alert-context` once and read its signatures, steady errors and changes, search with absolute times, name the component at fault. Workspace admins can disable it |
 
 Searches go through `POST /services/search/v2/jobs` (exec_mode=oneshot): current Splunk turns the v1 search
 endpoints off by default. The search task refuses commands that write or act (`collect`, `outputlookup`,

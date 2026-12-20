@@ -8,9 +8,10 @@ if _rw_lib not in _rw_sys.path:
 from splunk_base.triage import alert_context
 
 
-def main(ctx, saved_search, trigger_time="", before="30m", after="5m", index="", max_signatures=15):
+def main(ctx, saved_search="", trigger_time="", before="30m", after="5m", earliest="", latest="", index="",
+         max_signatures=15):
     settings = ctx.settings
     return {
-        "context": alert_context(ctx, saved_search, trigger_time, before, after, index, max_signatures,
-                                 settings.search_timeout, settings.max_bytes)
+        "context": alert_context(ctx, saved_search, trigger_time, before, after, earliest, latest, index,
+                                 max_signatures, settings.search_timeout, settings.max_bytes)
     }

@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "An alert's context: its saved search, trigger, incident window, rows and new or surging signatures",
+  "title": "An alert's (or a moment's) context: its saved search, trigger, window, rows, signatures, steady errors and changes",
   "type": "object",
-  "required": ["savedSearch", "trigger", "window", "alertRows", "signatures"],
+  "required": ["savedSearch", "trigger", "window", "alertRows", "signatures", "steady", "changes"],
   "properties": {
     "savedSearch": {
-      "type": "object",
-      "description": "The saved search as Splunk defines it",
+      "type": ["object", "null"],
+      "description": "The saved search as Splunk defines it; null when no savedSearch was given",
       "properties": {
         "name": {"type": "string"},
         "app": {"type": "string"},
@@ -22,7 +22,7 @@
     "trigger": {
       "type": "object",
       "properties": {
-        "source": {"type": "string", "enum": ["fired_alerts", "input", "now"], "description": "Where the trigger time came from"},
+        "source": {"type": "string", "enum": ["fired_alerts", "input", "now"], "description": "Where the trigger time came from: the alert's newest instance, triggerTime or latest (input), or now"},
         "time": {"type": ["string", "null"], "description": "RFC 3339 UTC"},
         "sid": {"type": ["string", "null"], "description": "The newest triggered instance's job"},
         "severityLabel": {"type": ["string", "null"]},
@@ -32,21 +32,22 @@
     },
     "window": {
       "type": "object",
-      "description": "The incident window around the trigger and the baseline window's start; use the epoch values as absolute earliest/latest",
+      "description": "The incident window (around the trigger, or earliest/latest) and the baseline window before it; use the epoch values as absolute earliest/latest",
       "properties": {
         "earliest": {"type": "string"},
         "latest": {"type": "string"},
         "earliestEpoch": {"type": "integer"},
         "latestEpoch": {"type": "integer"},
         "baselineEarliest": {"type": "string"},
-        "baselineEarliestEpoch": {"type": "integer"}
+        "baselineEarliestEpoch": {"type": "integer"},
+        "baselineSeconds": {"type": "integer", "description": "The baseline window's length: four incident windows, at most two hours"}
       }
     },
     "alertRows": {
       "type": "object",
       "description": "The rows behind the alert",
       "properties": {
-        "source": {"type": "string", "enum": ["job", "rerun", "none"], "description": "job: the triggering job's results; rerun: the alert's SPL re-run; none: not re-run (see messages)"},
+        "source": {"type": "string", "enum": ["job", "rerun", "none"], "description": "job: the triggering job's results; rerun: the alert's SPL re-run; none: no alert, or not re-run (see messages)"},
         "query": {"type": ["string", "null"]},
         "earliest": {"type": ["string", "null"]},
         "latest": {"type": ["string", "null"]},
@@ -55,12 +56,13 @@
         "count": {"type": "integer"},
         "truncated": {"type": "boolean"},
         "omitted": {"type": "integer"},
-        "messages": {"type": "array", "items": {"type": "object"}}
+        "messages": {"type": "array", "items": {"type": "object"}},
+        "error": {"type": ["object", "null"], "description": "{code, message} when reading the rows failed"}
       }
     },
     "signatures": {
       "type": "object",
-      "description": "Warning and error signatures new in the incident window or surging against the baseline, by how far they exceed the baseline's rate",
+      "description": "Warning and error signatures new in the incident window or surging against the baseline, by how far they exceed the baseline's rate; the three that began earliest are kept (lead)",
       "properties": {
         "query": {"type": "string"},
         "earliest": {"type": "string"},
@@ -75,17 +77,89 @@
               "hosts": {"type": "array", "items": {"type": "string"}},
               "hostCount": {"type": "integer"},
               "incident": {"type": "integer", "description": "Events in the incident window"},
-              "baseline": {"type": "integer", "description": "Events in the baseline window (4 incident windows long)"},
+              "baseline": {"type": "integer", "description": "Events in the baseline window"},
               "change": {"type": "string", "enum": ["new", "surge"]},
-              "firstSeen": {"type": ["string", "null"], "description": "First event in the incident window"},
+              "firstSeen": {"type": ["string", "null"], "description": "First event in the incident window (for a surge it can be a line at the usual rate)"},
               "lastSeen": {"type": ["string", "null"]},
-              "sample": {"type": "string", "description": "The latest line, on one line"}
+              "sample": {"type": "string", "description": "The latest line, on one line"},
+              "surgeStart": {"type": ["string", "null"], "description": "When the surge began: the first minute counting at least five times the baseline's rate (firstSeen for a new signature); null when no single minute did"},
+              "lead": {"type": "boolean", "description": "One of the three signatures that began earliest"}
             }
           }
         },
         "count": {"type": "integer"},
         "truncated": {"type": "boolean"},
-        "messages": {"type": "array", "items": {"type": "object"}}
+        "messages": {"type": "array", "items": {"type": "object"}},
+        "total": {"type": "integer", "description": "New and surging signatures found, before maxSignatures"},
+        "partial": {"type": "boolean", "description": "Splunk finalized the search at its max_time: the counts cover only part of the span"},
+        "error": {"type": ["object", "null"], "description": "{code, message} when the search failed or timed out; the section is then empty and the task partial"}
+      }
+    },
+    "steady": {
+      "type": "object",
+      "description": "Warning and error signatures already in the baseline window at about the same rate, on the hosts the signatures name, the busiest first: a fault older than the baseline window shows here, not as new",
+      "properties": {
+        "query": {"type": ["string", "null"]},
+        "earliest": {"type": "string"},
+        "latest": {"type": "string"},
+        "hosts": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "The hosts searched (at most ten)"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "index": {"type": "string"},
+              "sourcetype": {"type": "string"},
+              "hosts": {"type": "array", "items": {"type": "string"}},
+              "hostCount": {"type": "integer"},
+              "incident": {"type": "integer"},
+              "baseline": {"type": "integer"},
+              "change": {"type": "string", "enum": ["steady"]},
+              "firstSeen": {"type": ["string", "null"]},
+              "lastSeen": {"type": ["string", "null"]},
+              "sample": {"type": "string"}
+            }
+          }
+        },
+        "count": {"type": "integer"},
+        "truncated": {"type": "boolean"},
+        "partial": {"type": "boolean", "description": "Splunk finalized the search at its max_time: the counts cover only part of the span"},
+        "messages": {"type": "array", "items": {"type": "object"}},
+        "error": {"type": ["object", "null"], "description": "{code, message} when the search failed or timed out; the section is then empty and the task partial"}
+      }
+    },
+    "changes": {
+      "type": "object",
+      "description": "Rare lines with a change word (deploy, release, restart, upgrade, switchover, job, configuration, CHG) from the baseline's start to the window's end, at most once per host, oldest first",
+      "properties": {
+        "query": {"type": "string"},
+        "earliest": {"type": "string"},
+        "latest": {"type": "string"},
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "index": {"type": "string"},
+              "sourcetype": {"type": "string"},
+              "hosts": {"type": "array", "items": {"type": "string"}},
+              "hostCount": {"type": "integer"},
+              "count": {"type": "integer"},
+              "firstSeen": {"type": ["string", "null"]},
+              "lastSeen": {"type": ["string", "null"]},
+              "sample": {"type": "string"}
+            }
+          }
+        },
+        "count": {"type": "integer"},
+        "truncated": {"type": "boolean"},
+        "partial": {"type": "boolean", "description": "Splunk finalized the search at its max_time: the counts cover only part of the span"},
+        "messages": {"type": "array", "items": {"type": "object"}},
+        "error": {"type": ["object", "null"], "description": "{code, message} when the search failed or timed out; the section is then empty and the task partial"}
       }
     },
     "hint": {"type": "string"}
