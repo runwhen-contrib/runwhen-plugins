@@ -28,6 +28,7 @@ alerts = importlib.import_module("splunk_unit.alerts")
 check = importlib.import_module("splunk_unit.check")
 saved = importlib.import_module("splunk_unit.saved")
 triage = importlib.import_module("splunk_unit.triage")
+discovery = importlib.import_module("splunk_unit.discovery")
 
 
 def load_auth(name):
@@ -297,38 +298,101 @@ def test_index_clause():
 
 
 def test_signature_query_splits_the_window_and_keeps_to_reads():
-    query = triage.signature_query("", 1797712000, 15)
+    query = triage.signature_query("", 1797712000, 2100, 7200, 15)
     assert query.startswith("search index=* (error OR warn OR ")
     assert 'if(_time>=1797712000,"incident","baseline")' in query
-    assert '"[0-9A-Fa-f]{8,}"' in query and '"[0-9]+"' in query
-    assert query.endswith("| sort - rw_excess | head 15")
+    assert '"[0-9A-Fa-f]{8,}"' in query and '"[A-Za-z]*[0-9][A-Za-z0-9]*"' in query
+    assert 'spath(_raw,"message")' in query  # a JSON line's signature is its message
+    assert "baseline/3.4286" in query  # rates compared over windows of different lengths
+    assert "min(rw_hot) as surgeStart" in query and "rw_frank<=3" in query
+    assert query.endswith("| where rw_xrank<=15 OR rw_frank<=3 | sort 0 - rw_excess")
     assert spl.normalize(query) == query  # nothing the search task would refuse
+
+
+def test_steady_and_changes_queries():
+    query = triage.steady_query("cards_*", ["ese1lissap02", "bad host|x", "ese1lissap01"], 1797712000, 2100, 7200)
+    assert query.startswith('search index=cards_* host IN ("ese1lissap01", "ese1lissap02") (error OR ')
+    assert "baseline>0 AND incident<5*baseline/3.4286" in query and query.endswith("| head 11")
+    assert triage.steady_query("", ["bad host|x"], 1797712000, 2100, 7200) is None
+    assert spl.normalize(query) == query
+    changes = triage.changes_query("")
+    assert "deploy* OR " in changes and "switchover" in changes and "CHG*" in changes
+    assert "count<=1*hostCount AND count<=30" in changes and changes.endswith("| sort 0 - firstSeen | head 21")
+    assert spl.normalize(changes) == changes
 
 
 def test_signatures_from_rows():
     rows = [
         {"index": "cards_auth_prod", "sourcetype": "ulog", "hosts": "ese1lissap02", "hostCount": "1", "incident": "9",
-         "baseline": "0", "firstSeen": "1797712370", "lastSeen": "1797714050.5",
+         "baseline": "0", "firstSeen": "1797712370", "lastSeen": "1797714050.5", "rw_frank": "1",
          "sample": "204850.ese1lissap02!BBL.21469.1.0: LIBTUX_CAT:1286: WARN:   Server ISSE/214\n busy"},
         {"index": "switch", "sourcetype": "link", "hosts": ["a", "b"], "hostCount": "2", "incident": "844",
-         "baseline": "4", "firstSeen": None, "lastSeen": "1797714000", "sample": "x" * 1000},
+         "baseline": "4", "firstSeen": "1797712100", "surgeStart": "1797712640", "lastSeen": "1797714000",
+         "rw_frank": "4", "sample": "x" * 1000},
     ]
     one, two = triage.signatures_from(rows)
     assert one["hosts"] == ["ese1lissap02"] and one["incident"] == 9 and one["change"] == "new"
-    assert one["firstSeen"] == "2026-12-19T20:32:50.000Z"
+    assert one["firstSeen"] == "2026-12-19T20:32:50.000Z" and one["surgeStart"] == one["firstSeen"] and one["lead"]
     assert "  " not in one["sample"]
-    assert two["change"] == "surge" and two["hosts"] == ["a", "b"] and two["firstSeen"] is None
+    assert two["change"] == "surge" and two["hosts"] == ["a", "b"] and not two["lead"]
+    assert two["surgeStart"] == "2026-12-19T20:37:20.000Z" and two["firstSeen"] < two["surgeStart"]
     assert len(two["sample"]) == triage.SAMPLE_CHARS and two["sample"].endswith("...")
+    assert triage.implicated_hosts([two, one]) == ["ese1lissap02", "a", "b"]  # leads' hosts first
+
+
+def test_steady_and_changes_rows():
+    steady = triage.steady_from([
+        {"index": "db", "sourcetype": "mysql:router", "hosts": ["ap01", "ap02"], "incident": "140", "baseline": "480",
+         "firstSeen": "1797712030", "lastSeen": "1797714000", "sample": "metadata_cache ERROR Access denied"},
+        {"index": "db", "sourcetype": "mysql:error", "hosts": "my02", "incident": "3", "baseline": "9",
+         "firstSeen": "1797713000", "lastSeen": "1797714000", "sample": "warning"},
+    ], 1797712000)
+    assert steady[0]["change"] == "steady" and steady[0]["hostCount"] == 2 and steady[0]["baseline"] == 480
+    assert steady[0]["startedBeforeSpan"] and not steady[1]["startedBeforeSpan"]
+    assert steady[0]["firstSeen"] == "2026-12-19T20:27:10.000Z"
+    changes = triage.changes_from([
+        {"index": "ws", "sourcetype": "jboss", "hosts": "h2", "count": "1", "firstSeen": "1797712900", "sample": "b"},
+        {"index": "ws", "sourcetype": "jboss", "hosts": "h1", "count": "1", "firstSeen": "1797712800", "sample": "a"},
+    ])
+    assert [c["sample"] for c in changes] == ["a", "b"]  # oldest first
 
 
 def test_dispatch_span_and_window():
     assert triage.dispatch_span("-10m") == 600
     assert triage.dispatch_span("-15m@m") == 900
     assert triage.dispatch_span("rt-5m") is None and triage.dispatch_span("") is None
-    window = triage.incident_window(1797712801.5, 1800, 300)
+    window = triage.incident_window(1797711001.5, 1797713101)
     assert window["earliestEpoch"] == 1797711001 and window["latestEpoch"] == 1797713101
-    assert window["baselineEarliestEpoch"] == 1797711001 - 4 * 2100
+    assert window["baselineEarliestEpoch"] == 1797711001 - 4 * 2100 + 1200  # capped at two hours
+    assert window["baselineSeconds"] == triage.MAX_BASELINE
+    short = triage.incident_window(1797711000, 1797711600)
+    assert short["baselineSeconds"] == 2400
     assert window["earliest"].endswith("Z")
+
+
+def test_absolute_time_and_finalized():
+    assert triage.absolute_time("", "earliest") is None
+    assert triage.absolute_time("2026-12-20T22:49:00", "earliest") == triage.absolute_time("2026-12-20T22:49:00Z", "x")
+    assert triage.absolute_time("1797806940", "latest") == 1797806940
+    with pytest.raises(RwError) as exc:
+        triage.absolute_time("-1h", "earliest")
+    assert exc.value.code == "invalid_input" and "absolute" in exc.value.message
+    assert triage.finalized([{"type": "INFO", "text": "Search auto-finalized after time limit (60 seconds) reached."}])
+    assert not triage.finalized([{"type": "INFO", "text": "Your timerange was substituted"}])
+
+
+# ------------------------------------------------------------------ discovery names
+
+def test_resource_name_keeps_plain_names_and_slugs_the_rest():
+    assert discovery.resource_name("cards_auth_prod") == "cards_auth_prod"
+    assert discovery.resource_name("EMEA_UK_ISS_NoAuths_10min") == "EMEA_UK_ISS_NoAuths_10min"
+    assert discovery.resource_name("wsx1lissap01.corp.arvenna.internal") == "wsx1lissap01.corp.arvenna.internal"
+    name = discovery.resource_name("PROD - ISS - Auth decline percentage alert - Clients ALL")
+    assert name == "prod-iss-auth-decline-percentage-alert-clients-all-a2420a"
+    hsm = discovery.resource_name("[EMEA][CARD][ISS][PROD] HSM FAILURE | API Failure_DAY")
+    assert hsm.startswith("emea-card-iss-prod-hsm-failure-api-failure-day-") and "%" not in hsm
+    assert discovery.resource_name("Errors 5%") != discovery.resource_name("Errors 5 %")  # the hash keeps them apart
+    assert len(discovery.resource_name("x " * 200)) <= discovery.SLUG_CHARS + 7
 
 
 # ------------------------------------------------------------------ copies

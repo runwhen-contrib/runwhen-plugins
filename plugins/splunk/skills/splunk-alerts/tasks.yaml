@@ -3,7 +3,7 @@ runtime: universal@1          # universal@1 ships curl 8.3+ (--variable and --ex
 defaults: { credentials: splunk/api, timeout: 120s }
 settings:
   maxBytes: { type: integer, default: 200000, min: 1000, max: 2000000, description: "Largest result set get-alert-results returns, in bytes of JSON; rows past it are cut from the end and counted in `omitted`" }
-  searchTimeout: { type: integer, default: 120, min: 10, max: 280, description: "Seconds each of alert-context's searches may run before the task gives up" }
+  searchTimeout: { type: integer, default: 90, min: 10, max: 280, description: "Seconds Splunk may run alert-context's rerun and signature searches before it finalizes them (the steady and change searches get at most 60)" }
 tasks:
   - name: list-fired-alerts
     title: List fired alerts
@@ -37,21 +37,23 @@ tasks:
       results: { schema: ./schemas/job-results.v1.json, description: "sid, fields, rows, count, truncated, omitted and Splunk's messages" }
   - name: alert-context
     title: Get an alert's context
-    description: "Sets one alert up for investigation in one call. Returns the saved search (SPL, dispatch window, schedule, trigger condition, indexes), its newest unexpired trigger (or triggerTime), an absolute incident window around it, the rows behind the alert (the triggering job's results, or its SPL re-run over its dispatch span ending at the trigger once the job is gone), and the warning and error signatures that are new in that window or surging against the window before it: by index, sourcetype and host, with the first time each was seen and a sample line. Read-only: GET saved/searches and alerts/fired_alerts, GET search/v2/jobs/{sid}/results, and at most two oneshot searches."
+    description: "Sets one alert, or one moment no alert names, up for investigation in one call: the saved search (SPL, schedule, trigger condition, indexes), its newest trigger (or triggerTime), an absolute incident window (or earliest/latest), the rows behind the alert, the warning and error signatures new or surging in the window by host (when each began; the three earliest always kept), the errors already steady on those hosts, and the rare deploy, restart, upgrade, switchover, job and configuration lines around it. Read-only: GET saved/searches, alerts/fired_alerts and a job's results, and at most four oneshot searches, each finalized at Splunk's max_time; one that fails leaves its section with the error and the rest is returned."
     script: scripts/alert_context.py
     tags: [alert, search, triage]
     readOnly: true
     idempotent: true
-    timeout: 300s                 # four calls: the saved search, fired alerts, the rows (job or rerun), the signatures
+    timeout: 480s                 # six calls: the saved search, fired alerts, the rows, the signatures, steady, changes
     permissions:
       - { capability: schedule_search }
       - { capability: search }
     inputs:
-      savedSearch: { type: string, description: "The alert's saved search name, exactly as Splunk shows it (spaces and brackets included), e.g. EMEA_UK_ISS_NoAuths_10min" }
-      triggerTime: { type: string, default: "", description: "The trigger time to center on: ISO 8601 or epoch seconds; empty for the newest unexpired triggered instance (or now when there is none)" }
+      savedSearch: { type: string, default: "", description: "The alert's saved search name, exactly as Splunk shows it (spaces and brackets included), e.g. EMEA_UK_ISS_NoAuths_10min. Empty for an incident no alert names: then give triggerTime (or earliest/latest), or the window ends now" }
+      triggerTime: { type: string, default: "", description: "The time to center on: ISO 8601 or epoch seconds; empty for the alert's newest unexpired triggered instance (or now when there is none)" }
       before: { type: string, default: "30m", description: "How far before the trigger the incident window starts: 30s, 15m, 2h, at most 1d" }
       after: { type: string, default: "5m", description: "How far after the trigger it ends, in the same form" }
-      index: { type: string, default: "", description: "Indexes the signature search reads, comma-separated (patterns allowed); empty for every index the role searches by default" }
-      maxSignatures: { type: integer, default: 15, description: "Most signatures to return, 1-50" }
+      earliest: { type: string, default: "", description: "The incident window's start as an absolute time (ISO 8601, UTC when it has no offset, or epoch seconds); overrides before. Relative times are refused" }
+      latest: { type: string, default: "", description: "The incident window's end as an absolute time; overrides after" }
+      index: { type: string, default: "", description: "Indexes the searches read, comma-separated (patterns allowed); empty for every index the role searches by default" }
+      maxSignatures: { type: integer, default: 15, description: "Most signatures to return by excess, 1-50; the three that began earliest are added when they fall outside" }
     outputs:
-      context: { schema: ./schemas/alert-context.v1.json, description: "savedSearch, trigger, window (absolute, with the baseline's start), alertRows, signatures (items with index, sourcetype, hosts, incident and baseline counts, change, firstSeen, lastSeen, sample) and a hint" }
+      context: { schema: ./schemas/alert-context.v1.json, description: "savedSearch (null without one), trigger, window (absolute, with the baseline's start), alertRows, signatures (items with index, sourcetype, hosts, incident and baseline counts, change, firstSeen, surgeStart, lastSeen, lead, sample), steady (errors at their usual rate on the signatures' hosts), changes (rare change lines, oldest first) and a hint" }

@@ -1,15 +1,17 @@
 """discover: the deployment's indexes, saved searches and the hosts that send events, as an rw.discovery.v1 sync.
 
-Names: an index by its name; a host by its host value; a saved search by its name percent-encoded (Splunk names
-hold spaces, brackets, `|` and `/`, which a resource path segment may not). The display name is the name as Splunk
-shows it. The connection is the root (D160), so every chain starts at the discovered type.
+Names: an index by its name; a host by its host value; a saved search by its name, or, when the name holds anything
+but letters, digits and `_.-~` (Splunk names hold spaces, brackets, `|` and `/`, which a resource path segment may
+not), a readable slug with a short hash of the name (resource_name). The display name is the name as Splunk shows
+it. The connection is the root (D160), so every chain starts at the discovered type.
 
 Edges come from what the data states: a saved search `searches` the indexes its SPL names (index=..., index IN
 (...), wildcards expanded against the indexes found), and a host `sends_to` the indexes | tstats saw its events in.
 """
 
+import hashlib
+import re
 import time
-import urllib.parse
 
 from . import client, indexes, saved
 from .errors import RwError
@@ -18,6 +20,8 @@ from .util import as_int, epoch_from, iso_from_epoch, splunk_time
 PLATFORM = "splunk"
 SOURCE = "splunk/discover"
 BATCH = 500
+SLUG_CHARS = 80
+_UNRESERVED = re.compile(r"^[A-Za-z0-9_.~-]+$")
 HOST_QUERY = "| tstats count max(_time) as lastTime min(_time) as firstTime where index=* by host index"
 
 
@@ -29,8 +33,17 @@ def connection_path(resource):
 
 
 def resource_name(value):
-    """One path segment: unreserved characters as they are, everything else percent-encoded."""
-    return urllib.parse.quote(str(value), safe="")
+    """One path segment. A name of unreserved characters only (letters, digits, `_.-~`: index names, most host names,
+    EMEA_UK_ISS_NoAuths_10min) is itself. Anything else (Splunk's saved-search names hold spaces, brackets, `|`, `/`
+    and `%`) becomes a readable slug, lowercase words joined by `-`, cut to SLUG_CHARS, plus a short hash of the exact
+    name so two names that slug alike stay apart:
+    "PROD - ISS - Auth decline percentage alert - Clients ALL" -> prod-iss-auth-decline-percentage-alert-clients-all-a2420a.
+    Percent encoding made papi encode the `%` again (prod%2520-%2520iss...), which no `name ~` query matches."""
+    text = str(value)
+    if text and _UNRESERVED.match(text):
+        return text
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:SLUG_CHARS].strip("-") or "x"
+    return f"{slug}-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:6]}"
 
 
 def _failed(kind, exc):

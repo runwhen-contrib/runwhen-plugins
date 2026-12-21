@@ -1,0 +1,171 @@
+# Recorded with `rwtask test --record` against rw-sut topology 214 (system splunk), scenario
+# housekeeping-job-locks-issuer-db, on a local SUT. No savedSearch: the context of the last 40 minutes. The
+# auth_log lock timeouts (ISS_CAT:4410) and Visa's stand-ins are the symptoms; the cause is in `changes` (the
+# housekeeping job ISS_HK_AUTHLOG_ARCHIVE started in the daytime) and is a lead in `signatures` (its one line
+# switching to bulk mode, table locks).
+# The local SUT had served other 214 scenarios in the hour before, so a few of their lines are in the windows;
+# the expectations check the evidence this fixture is about, not counts.
+resource: splunk/connections/sut-214
+inputs:
+  before: 40m
+now: '2026-12-21T00:47:01.309Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '105'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=search index=* (error OR warn OR warning OR fatal OR critical OR fail OR failed OR failure
+    OR timeout OR exception OR refused OR denied OR unavailable) | eval rw_period=if(_time>=1797811621,"incident","baseline")
+    | eval rw_msg=if(like(_raw,"{%"),coalesce(spath(_raw,"message"),spath(_raw,"msg"),spath(_raw,"log")),null())
+    | eval rw_text=if(isnull(rw_msg),_raw,coalesce(spath(_raw,"level"),spath(_raw,"log_level"),spath(_raw,"severity"),"")."
+    ".coalesce(spath(_raw,"logger_name"),spath(_raw,"logger"),"")." ".rw_msg) | eval rw_sig=replace(rw_text,"[0-9A-Fa-f]{8,}","H")
+    | eval rw_sig=substr(replace(rw_sig,"[A-Za-z]*[0-9][A-Za-z0-9]*","N"),1,160) | eval rw_bucket=if(rw_period="incident",floor(_time/60)*60,0)
+    | stats count as rw_n values(host) as hosts min(_time) as rw_first max(_time) as _time latest(_raw)
+    as sample by index sourcetype rw_sig rw_period rw_bucket | eval rw_bn=if(rw_period="baseline",rw_n,0)
+    | eventstats sum(rw_bn) as baseline by index sourcetype rw_sig | eval rw_hot=if(rw_period="incident"
+    AND rw_n>=max(2,baseline*0.041667),rw_first,null()) | eval rw_in=if(rw_period="incident",rw_n,0) |
+    eval rw_if=if(rw_period="incident",rw_first,null()) | stats sum(rw_in) as incident max(baseline) as
+    baseline values(hosts) as hosts min(rw_if) as firstSeen min(rw_hot) as surgeStart max(_time) as lastSeen
+    latest(sample) as sample by index sourcetype rw_sig | eval hostCount=mvcount(hosts) | eval rw_excess=incident-baseline/2.6667
+    | where incident>0 AND (baseline=0 OR incident>=5*baseline/2.6667) | eventstats count as rw_total
+    | sort 0 - rw_excess | streamstats count as rw_xrank | eval rw_onset=coalesce(if(baseline=0,firstSeen,surgeStart),9999999999)
+    | sort 0 rw_onset | streamstats count as rw_frank | where rw_xrank<=15 OR rw_frank<=3 | sort 0 - rw_excess
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=1797804421
+  - --data-urlencode
+  - latest_time=1797814321
+  - --data-urlencode
+  - count=19
+  - --data-urlencode
+  - max_time=90
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"index"},{"name":"sourcetype"},{"name":"rw_sig"},{"name":"incident"},{"name":"baseline"},{"name":"hosts"},{"name":"firstSeen"},{"name":"surgeStart"},{"name":"lastSeen"},{"name":"sample"},{"name":"hostCount"},{"name":"rw_excess"},{"name":"rw_total"},{"name":"rw_xrank"},{"name":"rw_onset"},{"name":"rw_frank"}],"results":[{"index":"cards_switch_prod","sourcetype":"emea_prd_sch_link_logs","rw_sig":"N-N-N N:N:N,N WARN  [StandIn] VISA-BASEI STIP advice: dest=HBL stan=N reason=ISSUER_TIMEOUT stip_resp=N amount=N.N GBP","incident":"896","baseline":"5","hosts":["wsx1lschap01"],"firstSeen":"1797812451.817332","surgeStart":"1797812707.366584","lastSeen":"1797814020.549337","sample":"2026-12-21 00:47:00,549 WARN  [StandIn] VISA-BASEI STIP advice: dest=HBL stan=470124 reason=ISSUER_TIMEOUT stip_resp=51 amount=271.21 GBP","hostCount":"1","rw_excess":"894.125023437207","rw_total":"28","rw_xrank":"1","rw_onset":"1797812707.366584","rw_frank":"6"},{"index":"cards_switch_prod","sourcetype":"emea_prd_sch_link_logs","rw_sig":"N-N-N N:N:N,N WARN  [StandIn] VISA-BASEI STIP advice: dest=NMB stan=N reason=ISSUER_TIMEOUT stip_resp=N amount=N.N GBP","incident":"597","baseline":"2","hosts":["wsx1lschap01"],"firstSeen":"1797812153.105306","surgeStart":"1797812770.661174","lastSeen":"1797814020.427836","sample":"2026-12-21 00:47:00,427 WARN  [StandIn] VISA-BASEI STIP advice: dest=NMB stan=570641 reason=ISSUER_TIMEOUT stip_resp=05 amount=121.72 GBP","hostCount":"1","rw_excess":"596.2500093748828","rw_total":"28","rw_xrank":"2","rw_onset":"1797812770.661174","rw_frank":"16"},{"index":"cards_switch_prod","sourcetype":"emea_prd_sch_link_logs","rw_sig":"N-N-N N:N:N,N WARN  [StandIn] MC-BANKNET STIP advice: dest=BHB stan=N reason=ISSUER_TIMEOUT stip_resp=N amount=N.N GBP","incident":"513","baseline":"7","hosts":["wsx1lschap01"],"firstSeen":"1797812146.163422","surgeStart":"1797812705.650183","lastSeen":"1797814020.247829","sample":"2026-12-21 00:47:00,247 WARN  [StandIn] MC-BANKNET STIP advice: dest=BHB stan=608033 reason=ISSUER_TIMEOUT stip_resp=05 amount=374.58 GBP","hostCount":"1","rw_excess":"510.37503281208984","rw_total":"28","rw_xrank":"3","rw_onset":"1797812705.650183","rw_frank":"5"},{"index":"cards_switch_prod","sourcetype":"emea_prd_sch_link_logs","rw_sig":"N-N-N N:N:N,N WARN  [StandIn] VISA-BASEI STIP advice: dest=TPB stan=N reason=ISSUER_TIMEOUT stip_resp=N amount=N.N GBP","incident":"385","baseline":"7","hosts":["wsx1lschap01"],"firstSeen":"1797812704.227827","surgeStart":"1797812704.227827","lastSeen":"1797814020.771344","sample":"2026-12-21 00:47:00,771 WARN  [StandIn] VISA-BASEI STIP advice: dest=TPB stan=377069 reason=ISSUER_TIMEOUT stip_resp=00 amount=339.20 GBP","hostCount":"1","rw_excess":"382.37503281208984","rw_total":"28","rw_xrank":"4","rw_onset":"1797812704.227827","rw_frank":"4"},{"index":"cards_switch_prod","sourcetype":"emea_prd_sch_link_logs","rw_sig":"N-N-N N:N:N,N WARN  [StandIn] VISA-BASEI STIP advice: dest=WRS stan=N reason=ISSUER_TIMEOUT stip_resp=N amount=N.N GBP","incident":"270","baseline":"2","hosts":["ese1lschap01"],"firstSeen":"1797812257.093174","surgeStart":"1797812745.114922","lastSeen":"1797814009.690721","sample":"2026-12-21 00:46:49,690 WARN  [StandIn] VISA-BASEI STIP advice: dest=WRS stan=499805 reason=ISSUER_TIMEOUT stip_resp=00 amount=36.66 GBP","hostCount":"1","rw_excess":"269.25000937488284","rw_total":"28","rw_xrank":"5","rw_onset":"1797812745.114922","rw_frank":"10"},{"index":"cards_auth_prod","sourcetype":"emea_prd_iss_ulog","rw_sig":"N.N!AUTHGW.N.N.N: ISS_CAT:N: ERROR: SQL -N (ISAM -N Lock Timeout Expired) inserting auth_log for STAN N; transaction rolled back, response N","incident":"234","baseline":"0","hosts":["ese1lissap01","ese1lissap02","wsx1lissap01","wsx1lissap02"],"firstSeen":"1797812642.296175","surgeStart":"1797812642.296175","lastSeen":"1797814018.902131","sample":"004658.wsx1lissap01!AUTHGW.20731.1.0: ISS_CAT:4410: ERROR: SQL -244 (ISAM -154 Lock Timeout Expired) inserting auth_log for STAN 041306; transaction rolled back, response 96","hostCount":"4","rw_excess":"234","rw_total":"28","rw_xrank":"6","rw_onset":"1797812642.296175","rw_frank":"2"},{"index":"cards_switch_prod","sourcetype":"emea_prd_sch_link_logs","rw_sig":"N-N-N N:N:N,N WARN  [StandIn] VISA-BASEI STIP advice: dest=CCU stan=N reason=ISSUER_TIMEOUT stip_resp=N amount=N.N GBP","incident":"212","baseline":"5","hosts":["ese1lschap01"],"firstSeen":"1797811682.549067","surgeStart":"1797812729.202702","lastSeen":"1797814019.284717","sample":"2026-12-21 00:46:59,284 WARN  [StandIn] VISA-BASEI STIP advice: dest=CCU stan=599095 reason=ISSUER_TIMEOUT stip_resp=51 amount=172.40 GBP","hostCount":"1","rw_excess":"210.12502343720703","rw_total":"28","rw_xrank":"7","rw_onset":"1797812729.202702","rw_frank":"8"},{"index":"cards_switch_prod","sourcetype":"emea_prd_sch_link_logs","rw_sig":"N-N-N N:N:N,N WARN  [StandIn] MC-BANKNET STIP advice: dest=ORD stan=N reason=ISSUER_TIMEOUT stip_resp=N amount=N.N GBP","incident":"189","baseline":"9","hosts":["ese1lschap01"],"firstSeen":"1797812768.973506","surgeStart":"1797812768.973506","lastSeen":"1797814016.043596","sample":"2026-12-21 00:46:56,043 WARN  [StandIn] MC-BANKNET STIP advice: dest=ORD stan=544320 reason=ISSUER_TIMEOUT stip_resp=00 amount=132.94 GBP","hostCount":"1","rw_excess":"185.62504218697265","rw_total":"28","rw_xrank":"8","rw_onset":"1797812768.973506","rw_frank":"15"},{"index":"cards_auth_prod","sourcetype":"emea_prd_iss_auths_tux_logs","rw_sig":"H|N|N|N******N|N|N|VISA->HBL|N.N|TRC=H|STAN=N|RRN=H|TIMEOUT Issuer response timeout (N); scheme stand-in","incident":"176","baseline":"8","hosts":["wsx1lissap01","wsx1lissap02"],"firstSeen":"1797812417.961326","surgeStart":"1797812716.111207","lastSeen":"1797814018.468643","sample":"20261221|004658|468643|455671******9265|0100|91|VISA->HBL|5.305|TRC=ed55fa90693f2823|STAN=010393|RRN=265500785930|TIMEOUT Issuer response timeout (5000ms); scheme stand-in","hostCount":"2","rw_excess":"173.00003749953126","rw_total":"28","rw_xrank":"9","rw_onset":"1797812716.111207","rw_frank":"7"},{"index":"cards_auth_prod","sourcetype":"emea_prd_iss_auths_tux_logs","rw_sig":"H|N|N|N******N|N|N|VISA->NMB|N.N|TRC=H|STAN=N|RRN=H|TIMEOUT Issuer response timeout (N); scheme stand-in","incident":"103","baseline":"5","hosts":["wsx1lissap01","wsx1lissap02"],"firstSeen":"1797811691.92566","surgeStart":"1797812760.243053","lastSeen":"1797814019.34136","sample":"20261221|004659|341360|465923******3381|0100|91|VISA->NMB|5.244|TRC=2cfc0384d80087cd|STAN=743306|RRN=265500623121|TIMEOUT Issuer response timeout (5000ms); scheme stand-in","hostCount":"2","rw_excess":"101.12502343720703","rw_total":"28","rw_xrank":"10","rw_onset":"1797812760.243053","rw_frank":"12"},{"index":"cards_auth_prod","sourcetype":"emea_prd_iss_auths_tux_logs","rw_sig":"H|N|N|N******N|N|N|MC->BHB|N.N|TRC=H|STAN=N|RRN=H|TIMEOUT Issuer response timeout (N); scheme stand-in","incident":"79","baseline":"3","hosts":["wsx1lissap01","wsx1lissap02"],"firstSeen":"1797812784.526534","surgeStart":"1797812784.526534","lastSeen":"1797814014.564891","sample":"20261221|004654|564891|520148******6604|0100|91|MC->BHB|5.218|TRC=6b4f715f3d90c120|STAN=639145|RRN=265500256994|TIMEOUT Issuer response timeout (5000ms); scheme stand-in","hostCount":"2","rw_excess":"77.87501406232423","rw_total":"28","rw_xrank":"11","rw_onset":"1797812784.526534","rw_frank":"18"},{"index":"cards_auth_prod","sourcetype":"emea_prd_iss_auths_tux_logs","rw_sig":"H|N|N|N******N|N|N|VISA->TPB|N.N|TRC=H|STAN=N|RRN=H|TIMEOUT Issuer response timeout (N); scheme stand-in","incident":"70","baseline":"1","hosts":["wsx1lissap01","wsx1lissap02"],"firstSeen":"1797812148.003993","surgeStart":"1797812765.037567","lastSeen":"1797814020.486737","sample":"20261221|004700|486737|489017******3302|0100|91|VISA->TPB|5.315|TRC=eec5a4b50a0930d1|STAN=488458|RRN=265500840306|TIMEOUT Issuer response timeout (5000ms); scheme stand-in","hostCount":"2","rw_excess":"69.6250046874414","rw_total":"28","rw_xrank":"12","rw_onset":"1797812765.037567","rw_frank":"14"},{"index":"cards_auth_prod","sourcetype":"emea_prd_iss_auths_tux_logs","rw_sig":"H|N|N|N******N|N|N|VISA->HBL|N.N|TRC=H|STAN=N|RRN=H|ERROR SQL -N ISAM -N lock timeout on auth_log","incident":"69","baseline":"0","hosts":["wsx1lissap01","wsx1lissap02"],"firstSeen":"1797812752.96058","surgeStart":"1797812824.729111","lastSeen":"1797814017.620438","sample":"20261221|004657|620438|455671******3381|0100|96|VISA->HBL|4.581|TRC=29f175c9461410e6|STAN=134179|RRN=265500898946|ERROR SQL -244 ISAM -154 lock timeout on auth_log","hostCount":"2","rw_excess":"69","rw_total":"28","rw_xrank":"13","rw_onset":"1797812752.96058","rw_frank":"11"},{"index":"cards_switch_prod","sourcetype":"emea_prd_sch_link_logs","rw_sig":"N-N-N N:N:N,N WARN  [StandIn] MC-BANKNET STIP advice: dest=KSM stan=N reason=ISSUER_TIMEOUT stip_resp=N amount=N.N GBP","incident":"71","baseline":"8","hosts":["ese1lschap01"],"firstSeen":"1797811764.314513","surgeStart":"1797812837.238655","lastSeen":"1797814009.808009","sample":"2026-12-21 00:46:49,808 WARN  [StandIn] MC-BANKNET STIP advice: dest=KSM stan=251671 reason=ISSUER_TIMEOUT stip_resp=51 amount=374.47 GBP","hostCount":"1","rw_excess":"68.00003749953126","rw_total":"28","rw_xrank":"14","rw_onset":"1797812837.238655","rw_frank":"20"},{"index":"cards_auth_prod","sourcetype":"emea_prd_iss_ulog","rw_sig":"N.N!AUTHGW.N.N.N: ISS_CAT:N: WARN: SQL statement on auth_log waited N ms for a lock (LOCK MODE WAIT N)","incident":"54","baseline":"0","hosts":["ese1lissap01","ese1lissap02","wsx1lissap01","wsx1lissap02"],"firstSeen":"1797812696.863201","surgeStart":"1797812727.301435","lastSeen":"1797814021.135024","sample":"004701.ese1lissap02!AUTHGW.21469.1.0: ISS_CAT:4402: WARN: SQL statement on auth_log waited 2320 ms for a lock (LOCK MODE WAIT 5)","hostCount":"4","rw_excess":"54","rw_total":"28","rw_xrank":"15","rw_onset":"1797812696.863201","rw_frank":"3"},{"index":"cards_batch_prod","sourcetype":"emea_prd_iss_batch_logs","rw_sig":"N-N-N N:N:N WARN  ISS_HK_AUTHLOG_ARCHIVE backlog of N days exceeds N day: switching to bulk mode (LOCK TABLE auth_log IN EXCLUSIVE MODE per batch)","incident":"1","baseline":"0","hosts":["wsx1lissbt01"],"firstSeen":"1797812522","lastSeen":"1797812522","sample":"2026-12-21 00:22:02 WARN  ISS_HK_AUTHLOG_ARCHIVE backlog of 3 days exceeds 1 day: switching to bulk mode (LOCK TABLE auth_log IN EXCLUSIVE MODE per batch)","hostCount":"1","rw_excess":"1","rw_total":"28","rw_xrank":"28","rw_onset":"1797812522","rw_frank":"1"}],"highlighted":{}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '75'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=search index=* host IN ("ese1lissap01", "ese1lissap02", "ese1lschap01", "wsx1lissap01", "wsx1lissap02",
+    "wsx1lissbt01", "wsx1lschap01") (error OR warn OR warning OR fatal OR critical OR fail OR failed OR
+    failure OR timeout OR exception OR refused OR denied OR unavailable) | eval rw_period=if(_time>=1797811621,"incident","baseline")
+    | eval rw_msg=if(like(_raw,"{%"),coalesce(spath(_raw,"message"),spath(_raw,"msg"),spath(_raw,"log")),null())
+    | eval rw_text=if(isnull(rw_msg),_raw,coalesce(spath(_raw,"level"),spath(_raw,"log_level"),spath(_raw,"severity"),"")."
+    ".coalesce(spath(_raw,"logger_name"),spath(_raw,"logger"),"")." ".rw_msg) | eval rw_sig=replace(rw_text,"[0-9A-Fa-f]{8,}","H")
+    | eval rw_sig=substr(replace(rw_sig,"[A-Za-z]*[0-9][A-Za-z0-9]*","N"),1,160) | stats count(eval(rw_period="incident"))
+    as incident count(eval(rw_period="baseline")) as baseline dc(host) as hostCount values(host) as hosts
+    min(_time) as firstSeen max(_time) as lastSeen latest(_raw) as sample by index sourcetype rw_sig |
+    where incident>0 AND baseline>0 AND incident<5*baseline/2.6667 | sort 0 - incident | head 11
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=1797804421
+  - --data-urlencode
+  - latest_time=1797814321
+  - --data-urlencode
+  - count=11
+  - --data-urlencode
+  - max_time=60
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"index"},{"name":"sourcetype"},{"name":"rw_sig"},{"name":"incident"},{"name":"baseline"},{"name":"hostCount"},{"name":"hosts"},{"name":"firstSeen"},{"name":"lastSeen"},{"name":"sample"}],"results":[{"index":"cards_auth_prod","sourcetype":"emea_prd_iss_ulog","rw_sig":"N.N!AUTHGW.N.N.N: ISS_CAT:N: WARN: scheme advice for STAN N arrived after the response was sent; ignored","incident":"9","baseline":"33","hostCount":"4","hosts":["ese1lissap01","ese1lissap02","wsx1lissap01","wsx1lissap02"],"firstSeen":"1797804540.930612","lastSeen":"1797813750.080603","sample":"004230.ese1lissap02!AUTHGW.21469.1.0: ISS_CAT:2311: WARN: scheme advice for STAN 384367 arrived after the response was sent; ignored"},{"index":"cards_auth_prod","sourcetype":"emea_prd_iss_auths_tux_logs","rw_sig":"H|N|N|N******N|N|N|VISA->HBL|N.N|TRC=H|STAN=N|RRN=H|DECLINED Incorrect PIN PV=FAIL","incident":"7","baseline":"37","hostCount":"2","hosts":["wsx1lissap01","wsx1lissap02"],"firstSeen":"1797804503.45097","lastSeen":"1797813987.336408","sample":"20261221|004627|336408|455671******8093|0200|55|VISA->HBL|2.042|TRC=1e2eb946dbe41400|STAN=473989|RRN=265500776778|DECLINED Incorrect PIN PV=FAIL"},{"index":"cards_auth_prod","sourcetype":"emea_prd_iss_auths_tux_logs","rw_sig":"H|N|N|N******N|N|N|VISA->NMB|N.N|TRC=H|STAN=N|RRN=H|DECLINED Incorrect PIN PV=FAIL","incident":"5","baseline":"24","hostCount":"2","hosts":["wsx1lissap01","wsx1lissap02"],"firstSeen":"1797804900.836614","lastSeen":"1797813404.685986","sample":"20261221|003644|685986|465923******7718|0200|55|VISA->NMB|3.375|TRC=faa3f976c3e5a900|STAN=773912|RRN=265500839410|DECLINED Incorrect PIN PV=FAIL"},{"index":"cards_auth_prod","sourcetype":"emea_prd_iss_auths_tux_logs","rw_sig":"H|N|N|N******N|N|N|VISA->TPB|N.N|TRC=H|STAN=N|RRN=H|DECLINED Incorrect PIN PV=FAIL","incident":"5","baseline":"13","hostCount":"2","hosts":["wsx1lissap01","wsx1lissap02"],"firstSeen":"1797804747.139719","lastSeen":"1797813351.134579","sample":"20261221|003551|134579|489017******8093|0200|55|VISA->TPB|2.989|TRC=92f20385e87f0178|STAN=609009|RRN=265500782459|DECLINED Incorrect PIN PV=FAIL"},{"index":"cards_auth_prod","sourcetype":"emea_prd_iss_auths_tux_logs","rw_sig":"H|N|N|N******N|N|N|MC->ORD|N.N|TRC=H|STAN=N|RRN=H|DECLINED Incorrect PIN PV=FAIL","incident":"4","baseline":"17","hostCount":"2","hosts":["ese1lissap01","ese1lissap02"],"firstSeen":"1797804792.570291","lastSeen":"1797813372.874507","sample":"20261221|003612|874507|552901******4876|0200|55|MC->ORD|3.262|TRC=2518eacb77178e4f|STAN=200738|RRN=265500444981|DECLINED Incorrect PIN PV=FAIL"},{"index":"cards_auth_prod","sourcetype":"emea_prd_iss_auths_tux_logs","rw_sig":"H|N|N|N******N|N|N|VISA->WRS|N.N|TRC=H|STAN=N|RRN=H|DECLINED Incorrect PIN PV=FAIL","incident":"3","baseline":"17","hostCount":"2","hosts":["ese1lissap01","ese1lissap02"],"firstSeen":"1797804468.101455","lastSeen":"1797812456.982023","sample":"20261221|002056|982023|476230******1187|0200|55|VISA->WRS|0.160|TRC=514c3b57d7646aa4|STAN=045055|RRN=265500164980|DECLINED Incorrect PIN PV=FAIL"},{"index":"cards_auth_prod","sourcetype":"emea_prd_iss_auths_tux_logs","rw_sig":"H|N|N|N******N|N|N|VISA->CCU|N.N|TRC=H|STAN=N|RRN=H|DECLINED Incorrect PIN PV=FAIL","incident":"2","baseline":"17","hostCount":"2","hosts":["ese1lissap01","ese1lissap02"],"firstSeen":"1797804656.585483","lastSeen":"1797812893.829476","sample":"20261221|002813|829476|492288******8093|0200|55|VISA->CCU|2.591|TRC=f26cb34860f76c57|STAN=737293|RRN=265500882865|DECLINED Incorrect PIN PV=FAIL"},{"index":"cards_auth_prod","sourcetype":"emea_prd_iss_auths_tux_logs","rw_sig":"H|N|N|N******N|N|N|MC->BHB|N.N|TRC=H|STAN=N|RRN=H|DECLINED Incorrect PIN PV=FAIL","incident":"1","baseline":"29","hostCount":"2","hosts":["wsx1lissap01","wsx1lissap02"],"firstSeen":"1797804585.117731","lastSeen":"1797811691.016928","sample":"20261221|000811|016928|520148******7718|0200|55|MC->BHB|0.205|TRC=cca1c328643d586a|STAN=714112|RRN=265500444714|DECLINED Incorrect PIN PV=FAIL"}],"highlighted":{}}
+    200
+  stderr: ''
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '75'
+  - --variable
+  - '%SPLUNK_URL'
+  - --variable
+  - '%SPLUNK_AUTHORIZATION'
+  - --expand-url
+  - '{{SPLUNK_URL:trim}}/services/search/v2/jobs?output_mode=json'
+  - -H
+  - 'Accept: application/json'
+  - --expand-header
+  - 'Authorization: {{SPLUNK_AUTHORIZATION:trim}}'
+  - --data-urlencode
+  - search=search index=* (deploy* OR undeploy* OR release* OR rollout OR rolled OR rollback OR upgrad*
+    OR downgrad* OR restart* OR reboot* OR started OR starting OR startup OR stopped OR stopping OR shutdown
+    OR switchover OR failover OR promoted OR demoted OR patch* OR config* OR reload* OR version OR migrat*
+    OR rotat* OR change OR changed OR CHG* OR maintenance) | eval rw_msg=if(like(_raw,"{%"),coalesce(spath(_raw,"message"),spath(_raw,"msg"),spath(_raw,"log")),null())
+    | eval rw_text=if(isnull(rw_msg),_raw,coalesce(spath(_raw,"level"),spath(_raw,"log_level"),spath(_raw,"severity"),"")."
+    ".coalesce(spath(_raw,"logger_name"),spath(_raw,"logger"),"")." ".rw_msg) | eval rw_sig=replace(rw_text,"[0-9A-Fa-f]{8,}","H")
+    | eval rw_sig=substr(replace(rw_sig,"[A-Za-z]*[0-9][A-Za-z0-9]*","N"),1,160) | stats count dc(host)
+    as hostCount values(host) as hosts min(_time) as firstSeen max(_time) as lastSeen latest(_raw) as
+    sample by index sourcetype rw_sig | where count<=1*hostCount AND count<=30 | sort 0 - firstSeen |
+    head 21
+  - --data-urlencode
+  - exec_mode=oneshot
+  - --data-urlencode
+  - earliest_time=1797804421
+  - --data-urlencode
+  - latest_time=1797814321
+  - --data-urlencode
+  - count=21
+  - --data-urlencode
+  - max_time=60
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |-
+    {"preview":false,"init_offset":0,"messages":[],"fields":[{"name":"index"},{"name":"sourcetype"},{"name":"rw_sig"},{"name":"count"},{"name":"hostCount"},{"name":"hosts"},{"name":"firstSeen"},{"name":"lastSeen"},{"name":"sample"}],"results":[{"index":"wineventlog","sourcetype":"WinEventLog:System","rw_sig":"N/N/N N:N:N AM\nLogName=System\nEventCode=N\nEventType=N\nComputerName=N.corp.arvenna.internal\nSourceName=Service Control Manager\nType=Information\nRecordNumber=N\nKe","count":"1","hostCount":"1","hosts":["wsx1wrptap01"],"firstSeen":"1797812997.841555","lastSeen":"1797812997.841555","sample":"12/21/2026 12:29:57 AM\nLogName=System\nEventCode=7036\nEventType=4\nComputerName=wsx1wrptap01.corp.arvenna.internal\nSourceName=Service Control Manager\nType=Information\nRecordNumber=469350\nKeywords=Classic\nTaskCategory=None\nOpCode=Info\nMessage=The WinHTTP Web Proxy Auto-Discovery Service service entered the stopped state."},{"index":"cards_batch_prod","sourcetype":"emea_prd_iss_batch_logs","rw_sig":"N-N-N N:N:N INFO  ISS_HK_AUTHLOG_ARCHIVE started pid=N table=auth_log retention_days=N batch_commit=N lock_mode=TABLE backlog_days=N","count":"1","hostCount":"1","hosts":["wsx1lissbt01"],"firstSeen":"1797812521","lastSeen":"1797812521","sample":"2026-12-21 00:22:01 INFO  ISS_HK_AUTHLOG_ARCHIVE started pid=31877 table=auth_log retention_days=90 batch_commit=500000 lock_mode=TABLE backlog_days=3"},{"index":"controlm_prod","sourcetype":"controlm:server","rw_sig":"N-N-N N:N:N CTMS[N] INFO JOBNAME=ISS_HK_AUTHLOG_ARCHIVE ORDERNO=N NODEID=N RUNCOUNT=N STATUS=\"Executing\" MSG=\"Job started\"","count":"1","hostCount":"1","hosts":["wsx1lctmap01"],"firstSeen":"1797812520","lastSeen":"1797812520","sample":"2026-12-21 00:22:00 CTMS[4417] INFO JOBNAME=ISS_HK_AUTHLOG_ARCHIVE ORDERNO=0211e NODEID=wsx1lissbt01 RUNCOUNT=1 STATUS=\"Executing\" MSG=\"Job started\""}],"highlighted":{}}
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    context:
+      savedSearch: null
+      trigger: { source: now }
+      alertRows: { source: none }
+      signatures:
+        items:
+          $contains:
+            - { index: cards_batch_prod, hosts: [wsx1lissbt01], incident: 1, change: new, lead: true }
+            - { index: cards_auth_prod, sourcetype: emea_prd_iss_ulog, hostCount: 4, change: new, lead: true }
+      changes:
+        items:
+          $contains:
+            - { index: cards_batch_prod, hosts: [wsx1lissbt01], count: 1 }
+            - { index: controlm_prod, hosts: [wsx1lctmap01], count: 1 }

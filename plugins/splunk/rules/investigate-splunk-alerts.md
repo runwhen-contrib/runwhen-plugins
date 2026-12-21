@@ -1,6 +1,6 @@
 ---
 name: investigate-splunk-alerts
-description: For a Splunk alert, read the notes about it and the alert's context before searching, then name the component at fault.
+description: For a Splunk alert, or an incident with a known start, read the notes about it and its alert-context before searching, then name the component at fault.
 ---
 
-For a Splunk alert, first `describe` its saved-search resource with `include: notes` and read the notes listed. If none are, query `knowledge`, narrowed with `title ~` or `tags ~` when there are many. Check them against today's data; say which you used. Then run `splunk:splunk-alerts/alert-context` with `savedSearch` set to the alert's exact name, and search with absolute times. Name the component at fault, often a new signature on one host or the earliest, down to the server, process or instance.
+For a Splunk alert, `describe` its saved-search resource with `include: notes` and read those notes; if none, query `knowledge` (with `tags ~` when there are many) and read the ones about this alert. Say which you used. Then run `splunk:splunk-alerts/alert-context` once: `savedSearch` is the alert's exact name (one run covers alerts fired together); with no alert, give `triggerTime`. Read `signatures` (`lead` first), `steady` and `changes`. Follow up with `splunk:splunk-search/search` (`query`, absolute times). Name the faulty server, process or instance.
