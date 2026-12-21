@@ -28,6 +28,12 @@ on EKS, a Kubernetes shop): what the agent missed that `alert-context` could hav
     `partial`), and a search that fails or times out leaves its section with the error while the rest is returned
     (status partial), where a timeout used to fail the whole task. `searchTimeout` defaults to 90 s; the task's
     timeout is 480 s.
+- Discovery: a saved search whose name holds anything but letters, digits and `_.-~` is named by a readable slug and
+  a short hash of its name (`PROD - ISS - Auth decline percentage alert - Clients ALL` ->
+  `prod-iss-auth-decline-percentage-alert-clients-all-a2420a`), not percent-encoded. papi encoded the `%` again
+  (`prod%2520-%2520iss...`), so agents could not find the alert's resource with `name ~`; one spent nine queries
+  on it. Such saved searches get new resource paths on the next discovery (the old ones are removed); notes linked
+  to the old paths need re-linking. Plain names (`EMEA_UK_ISS_NoAuths_10min`), indexes and hosts keep theirs.
 - Rule `investigate-splunk-alerts`: names `alert-context`'s inputs and `splunk-search/search`'s `query`; one run
   covers alerts that fired together; without an alert, `triggerTime`; read `signatures` (`lead` first), `steady`
   and `changes`; absolute times only in follow-up searches; when no note is linked, query `knowledge` and read only

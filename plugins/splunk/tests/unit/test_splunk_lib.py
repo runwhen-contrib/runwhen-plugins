@@ -28,6 +28,7 @@ alerts = importlib.import_module("splunk_unit.alerts")
 check = importlib.import_module("splunk_unit.check")
 saved = importlib.import_module("splunk_unit.saved")
 triage = importlib.import_module("splunk_unit.triage")
+discovery = importlib.import_module("splunk_unit.discovery")
 
 
 def load_auth(name):
@@ -378,6 +379,20 @@ def test_absolute_time_and_finalized():
     assert exc.value.code == "invalid_input" and "absolute" in exc.value.message
     assert triage.finalized([{"type": "INFO", "text": "Search auto-finalized after time limit (60 seconds) reached."}])
     assert not triage.finalized([{"type": "INFO", "text": "Your timerange was substituted"}])
+
+
+# ------------------------------------------------------------------ discovery names
+
+def test_resource_name_keeps_plain_names_and_slugs_the_rest():
+    assert discovery.resource_name("cards_auth_prod") == "cards_auth_prod"
+    assert discovery.resource_name("EMEA_UK_ISS_NoAuths_10min") == "EMEA_UK_ISS_NoAuths_10min"
+    assert discovery.resource_name("wsx1lissap01.corp.arvenna.internal") == "wsx1lissap01.corp.arvenna.internal"
+    name = discovery.resource_name("PROD - ISS - Auth decline percentage alert - Clients ALL")
+    assert name == "prod-iss-auth-decline-percentage-alert-clients-all-a2420a"
+    hsm = discovery.resource_name("[EMEA][CARD][ISS][PROD] HSM FAILURE | API Failure_DAY")
+    assert hsm.startswith("emea-card-iss-prod-hsm-failure-api-failure-day-") and "%" not in hsm
+    assert discovery.resource_name("Errors 5%") != discovery.resource_name("Errors 5 %")  # the hash keeps them apart
+    assert len(discovery.resource_name("x " * 200)) <= discovery.SLUG_CHARS + 7
 
 
 # ------------------------------------------------------------------ copies
