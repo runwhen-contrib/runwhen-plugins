@@ -1,0 +1,187 @@
+# completed.yaml with the issue passed as `identifier` (what an agent woken by issue.changed sends): the same call,
+# the same issue.
+resource: linear/connections/acme
+inputs:
+  identifier: ENG-4
+now: '2026-11-30T12:00:00.000Z'
+calls:
+- argv:
+  - curl
+  - -sS
+  - --max-time
+  - '30'
+  - -X
+  - POST
+  - --variable
+  - '%LINEAR_API_URL=https://api.linear.app/graphql'
+  - --expand-url
+  - '{{LINEAR_API_URL:trim}}'
+  - -H
+  - 'Content-Type: application/json'
+  - --variable
+  - '%LINEAR_API_KEY'
+  - --expand-header
+  - 'Authorization: {{LINEAR_API_KEY:trim}}'
+  - --data
+  - '{"query":"query($id: String!) { issue(id: $id) {\n  id identifier title url priority createdAt updatedAt\n  state
+    { name type }\n  team { key name }\n  assignee { id name email }\n  labels { nodes { name } }\n description
+    completedAt canceledAt comments(first: 5, orderBy: createdAt) { nodes { id body createdAt user { id
+    name email } } pageInfo { hasNextPage } } } }","variables":{"id":"ENG-4"}}'
+  - -w
+  - |2-
+
+    %{http_code}
+  rc: 0
+  stdout: |
+    {
+     "data": {
+      "issue": {
+       "id": "i-4",
+       "identifier": "ENG-4",
+       "title": "Rack-a DPU firmware flash",
+       "url": "https://linear.app/acme/issue/ENG-4",
+       "priority": 3,
+       "createdAt": "2026-11-20T09:00:00.000Z",
+       "updatedAt": "2026-11-27T04:12:00.000Z",
+       "state": {
+        "name": "Done",
+        "type": "completed"
+       },
+       "team": {
+        "key": "ENG",
+        "name": "Eng"
+       },
+       "assignee": {
+        "id": "u",
+        "name": "Ada",
+        "email": "ada@acme.test"
+       },
+       "labels": {
+        "nodes": [
+         {
+          "name": "change"
+         }
+        ]
+       },
+       "description": "## Change window\n\nFirmware flash of the rack-a BlueField-3 DPUs (dpu-a1 to dpu-a8) to BF-3 firmware 32.43.1014, Thursday 02:00-04:00 UTC. TMM pods on the rack drain first.\n\n## Post-flash checklist\n\n1. `mlxfwmanager --query` shows 32.43.1014 on every DPU.\n2. OVS offload enabled again (other_config:hw-offload=true, then a restart of ovs-vswitchd on each DPU).\n3. tmctl shows every TMM healthy.",
+       "completedAt": "2026-11-27T04:10:00.000Z",
+       "canceledAt": null,
+       "comments": {
+        "nodes": [
+         {
+          "id": "c-15",
+          "body": "Checklist done, closing.",
+          "createdAt": "2026-11-27T04:09:00.000Z",
+          "user": {
+           "id": "u-a",
+           "name": "Ada",
+           "email": "ada@acme.test"
+          }
+         },
+         {
+          "id": "c-14",
+          "body": "3/3: tmctl shows all 8 TMMs healthy.",
+          "createdAt": "2026-11-27T04:05:00.000Z",
+          "user": {
+           "id": "u-a",
+           "name": "Ada",
+           "email": "ada@acme.test"
+          }
+         },
+         {
+          "id": "c-13",
+          "body": "Deployment `ovs-restart` finished on 8/8 DPUs.",
+          "createdAt": "2026-11-27T03:58:00.000Z",
+          "user": null
+         },
+         {
+          "id": "c-12",
+          "body": "2/3: other_config:hw-offload=true set on dpu-a1..a8.",
+          "createdAt": "2026-11-27T03:50:00.000Z",
+          "user": {
+           "id": "u-b",
+           "name": "Bo",
+           "email": "bo@acme.test"
+          }
+         },
+         {
+          "id": "c-11",
+          "body": "1/3: 32.43.1014 on every DPU.",
+          "createdAt": "2026-11-27T03:31:00.000Z",
+          "user": {
+           "id": "u-b",
+           "name": "Bo",
+           "email": "bo@acme.test"
+          }
+         }
+        ],
+        "pageInfo": {
+         "hasNextPage": true
+        }
+       }
+      }
+     }
+    }
+    200
+  stderr: ''
+expect:
+  status: ok
+  errorCodes: []
+  outputs:
+    issue:
+      id: i-4
+      identifier: ENG-4
+      title: Rack-a DPU firmware flash
+      state:
+        name: Done
+        type: completed
+      labels:
+      - change
+      createdAt: '2026-11-20T09:00:00.000Z'
+      updatedAt: '2026-11-27T04:12:00.000Z'
+      completedAt: '2026-11-27T04:10:00.000Z'
+      canceledAt: null
+      description: |-
+        ## Change window
+
+        Firmware flash of the rack-a BlueField-3 DPUs (dpu-a1 to dpu-a8) to BF-3 firmware 32.43.1014, Thursday 02:00-04:00 UTC. TMM pods on the rack drain first.
+
+        ## Post-flash checklist
+
+        1. `mlxfwmanager --query` shows 32.43.1014 on every DPU.
+        2. OVS offload enabled again (other_config:hw-offload=true, then a restart of ovs-vswitchd on each DPU).
+        3. tmctl shows every TMM healthy.
+      descriptionTruncated: false
+      comments:
+      - id: c-11
+        author: &id001
+          id: u-b
+          name: Bo
+          email: bo@acme.test
+        createdAt: '2026-11-27T03:31:00.000Z'
+        body: '1/3: 32.43.1014 on every DPU.'
+        bodyTruncated: false
+      - id: c-12
+        author: *id001
+        createdAt: '2026-11-27T03:50:00.000Z'
+        body: '2/3: other_config:hw-offload=true set on dpu-a1..a8.'
+        bodyTruncated: false
+      - id: c-13
+        author: null
+        createdAt: '2026-11-27T03:58:00.000Z'
+        body: Deployment `ovs-restart` finished on 8/8 DPUs.
+        bodyTruncated: false
+      - id: c-14
+        author: &id002
+          id: u-a
+          name: Ada
+          email: ada@acme.test
+        createdAt: '2026-11-27T04:05:00.000Z'
+        body: '3/3: tmctl shows all 8 TMMs healthy.'
+        bodyTruncated: false
+      - id: c-15
+        author: *id002
+        createdAt: '2026-11-27T04:09:00.000Z'
+        body: Checklist done, closing.
+        bodyTruncated: false
+      moreComments: true

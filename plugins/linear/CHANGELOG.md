@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+
+- `linear-base/get-issue` takes the issue as `id` or as `identifier`. Both are optional; one must be given, and `id`
+  wins when both are. Agents woken by an `issue.changed` event see `OPS-7` and pass it as `identifier`, Linear's own
+  name for it; with only `id` accepted, the first call of every ticket worked in the rw-sut tests failed its input schema.
+- No new permissions; existing callers that pass `id` are unchanged.
+
 ## 1.2.0
 
 - The `issue-agent` template sets `concurrency: 5` on its `issue.changed` subscription, so up to five issues are
