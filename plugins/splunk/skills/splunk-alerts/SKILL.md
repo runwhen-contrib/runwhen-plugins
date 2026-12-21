@@ -34,7 +34,8 @@ runwhen:
   a line at the usual rate). A line becomes a signature once hex runs and words with digits are replaced (a JSON
   line by its level, logger and message), so the `sample` keeps the ids, pids and counts the signature hides.
 - `steady`: errors on the signatures' hosts at their usual rate. A fault that began before the baseline window (a
-  rotated password, a full disk) is here, not in `signatures`.
+  rotated password, a full disk) is here, not in `signatures`. Its `firstSeen` is the first line in the whole span;
+  `startedBeforeSpan` means it was already logging when the span began, so it is older than the span.
 - `changes`: deploys, restarts, upgrades, switchovers, jobs and configuration changes, each at most once per host,
   oldest first. A change just before the first signature is the first suspect.
 - A section with `error` failed or timed out (the task is partial; the other sections stand); `partial: true` means

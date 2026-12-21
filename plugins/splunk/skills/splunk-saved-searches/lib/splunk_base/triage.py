@@ -69,6 +69,7 @@ MAX_ALERT_ROWS = 20
 MAX_SIGNATURES = 50
 STEADY_HOSTS = 10        # the steady-error search reads at most this many of the signatures' hosts
 MAX_STEADY = 10
+STEADY_OLD = 300          # a steady signature first seen this close to the span's start was already there
 MAX_CHANGES = 20
 CHANGE_PER_HOST = 1      # a change line appears at most once per host in the span; more is routine (hourly jobs)
 CHANGE_MAX_COUNT = 30
@@ -86,7 +87,8 @@ HINT = (
     "show where the symptom is counted; the component at fault usually logs a signature of its own: look for one on "
     "a single host among several, and for the earliest firstSeen (surgeStart for a surge: firstSeen of a surge can "
     "be a background line). steady lists errors that were already there on the hosts the signatures name: a fault "
-    "older than the baseline window logs at the same rate before and during the incident. changes lists rare deploy, "
+    "older than the baseline window logs at the same rate before and during the incident (startedBeforeSpan: it was "
+    "logging when the searched span began, so it started earlier still). changes lists rare deploy, "
     "restart, upgrade, switchover, job and configuration lines, oldest first. Use window.earliestEpoch/latestEpoch "
     "as absolute earliest/latest in follow-up searches."
 )
@@ -186,8 +188,7 @@ def steady_query(index, hosts, incident_start, incident_seconds, baseline_second
         f' | eval rw_period=if(_time>={int(incident_start)},"incident","baseline")'
         + SIGNATURE_EVAL +
         ' | stats count(eval(rw_period="incident")) as incident count(eval(rw_period="baseline")) as baseline'
-        ' dc(host) as hostCount values(host) as hosts'
-        ' min(eval(if(rw_period="incident",_time,null()))) as firstSeen max(_time) as lastSeen'
+        ' dc(host) as hostCount values(host) as hosts min(_time) as firstSeen max(_time) as lastSeen'
         ' latest(_raw) as sample by index sourcetype rw_sig'
         f" | where incident>0 AND baseline>0 AND incident<{SURGE}*baseline/{ratio}"
         f" | sort 0 - incident | head {int(limit) + 1}"
@@ -253,16 +254,19 @@ def signatures_from(rows):
     return items
 
 
-def steady_from(rows):
-    """The steady-error search's rows as items, the busiest first."""
+def steady_from(rows, span_start):
+    """The steady-error search's rows as items, the busiest first. firstSeen is the first line in the whole span
+    (baseline included); startedBeforeSpan marks one already logging when the span began, so it is older than that."""
     items = []
     for row in rows:
         item = _common(row)
+        first = epoch_from(row.get("firstSeen"))
         item.update({
             "incident": as_int(row.get("incident"), 0),
             "baseline": as_int(row.get("baseline"), 0),
             "change": "steady",
-            "firstSeen": iso_from_epoch(row.get("firstSeen")),
+            "firstSeen": iso_from_epoch(first),
+            "startedBeforeSpan": first is not None and first - int(span_start) < STEADY_OLD,
             "lastSeen": iso_from_epoch(row.get("lastSeen")),
             "sample": _clip(row.get("sample"), SAMPLE_CHARS),
         })
@@ -504,7 +508,8 @@ def _steady(ctx, index, window, signature_items, timeout, max_bytes):
     except RwError as exc:
         block["error"] = _failed(ctx, "steady", exc)
         return block
-    items, omitted = bound_rows(steady_from(answer["results"][:MAX_STEADY]), max_bytes // 8)
+    items, omitted = bound_rows(steady_from(answer["results"][:MAX_STEADY], window["baselineEarliestEpoch"]),
+                                max_bytes // 8)
     block.update({"items": items, "count": len(items), "truncated": len(answer["results"]) > MAX_STEADY or omitted > 0,
                   "partial": finalized(answer["messages"]), "messages": answer["messages"]})
     return block

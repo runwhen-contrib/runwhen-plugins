@@ -12,7 +12,8 @@ on EKS, a Kubernetes shop): what the agent missed that `alert-context` could hav
     reads.
   - New section `steady`: warning and error signatures on the hosts the new signatures name that were already in the
     baseline at about the same rate. A fault older than the baseline window (a credential rotated hours ago) logs
-    the same before and during the incident, so it was never new or surging.
+    the same before and during the incident, so it was never new or surging. `startedBeforeSpan` marks one that was
+    already logging when the searched span began.
   - Each signature has `surgeStart`, the first minute counting at least five times its baseline rate. A surge's
     `firstSeen` is often a line at its usual rate.
   - The three signatures that began earliest are always returned (`lead`), however few lines they have; before, a
@@ -29,8 +30,8 @@ on EKS, a Kubernetes shop): what the agent missed that `alert-context` could hav
     timeout is 480 s.
 - Rule `investigate-splunk-alerts`: names `alert-context`'s inputs and `splunk-search/search`'s `query`; one run
   covers alerts that fired together; without an alert, `triggerTime`; read `signatures` (`lead` first), `steady`
-  and `changes`; absolute times only in follow-up searches; when no note is linked, read only the notes whose title
-  or tags match the alert (an unrelated note set the first searches of a ticket it had nothing to do with).
+  and `changes`; absolute times only in follow-up searches; when no note is linked, query `knowledge` and read only
+  the notes about this alert (an unrelated note set the first searches of a ticket it had nothing to do with).
 
 ## 0.4.0
 

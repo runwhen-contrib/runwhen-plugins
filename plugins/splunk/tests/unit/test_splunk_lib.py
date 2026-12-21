@@ -340,10 +340,15 @@ def test_signatures_from_rows():
 
 
 def test_steady_and_changes_rows():
-    steady = triage.steady_from([{"index": "db", "sourcetype": "mysql:router", "hosts": ["ap01", "ap02"],
-                                  "incident": "140", "baseline": "480", "firstSeen": "1797712000",
-                                  "lastSeen": "1797714000", "sample": "metadata_cache ERROR Access denied"}])
+    steady = triage.steady_from([
+        {"index": "db", "sourcetype": "mysql:router", "hosts": ["ap01", "ap02"], "incident": "140", "baseline": "480",
+         "firstSeen": "1797712030", "lastSeen": "1797714000", "sample": "metadata_cache ERROR Access denied"},
+        {"index": "db", "sourcetype": "mysql:error", "hosts": "my02", "incident": "3", "baseline": "9",
+         "firstSeen": "1797713000", "lastSeen": "1797714000", "sample": "warning"},
+    ], 1797712000)
     assert steady[0]["change"] == "steady" and steady[0]["hostCount"] == 2 and steady[0]["baseline"] == 480
+    assert steady[0]["startedBeforeSpan"] and not steady[1]["startedBeforeSpan"]
+    assert steady[0]["firstSeen"] == "2026-12-19T20:27:10.000Z"
     changes = triage.changes_from([
         {"index": "ws", "sourcetype": "jboss", "hosts": "h2", "count": "1", "firstSeen": "1797712900", "sample": "b"},
         {"index": "ws", "sourcetype": "jboss", "hosts": "h1", "count": "1", "firstSeen": "1797712800", "sample": "a"},
