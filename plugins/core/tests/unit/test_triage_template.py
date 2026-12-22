@@ -51,4 +51,7 @@ def test_daily_digest_prompt_requires_counts_from_lookups_and_marks_quiet_days()
     assert len(prompt) <= 8192
     for required in ("query skills", "query connections", "deliver_report", "nothing_new=true", "450 words"):
         assert required in prompt
-    assert "Never state how many plugins are installed" in " ".join(prompt.split())
+    flat = " ".join(prompt.split())
+    assert "Never state how many plugins are installed" in flat
+    # deliver_report accepts only runs this session started; a read-only digest starts none.
+    assert "Leave `evidence` empty" in flat
