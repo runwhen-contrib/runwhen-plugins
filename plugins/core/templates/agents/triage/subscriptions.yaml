@@ -1,2 +1,41 @@
 - chat: { access: members }
   enabled: true
+
+# The workspace daily digest: one shared run for the whole team on weekdays at 11:00 UTC.
+# Off until a workspace admin turns it on and chooses who receives it. No `name`: papi accepts names on
+# manual subscriptions only, and the subscription is keyed by its cron and prompt.
+- schedule: "0 11 * * 1-5"
+  session: fresh
+  enabled: false
+  prompt: |
+    Write today's daily digest for this workspace's team, covering the last 24 hours.
+    Use read-only tools only. Never start a write, a changeset or an approval request.
+
+    ## Every number comes from this run
+    Every count, and every "none" or "no", must come from a `query` or `describe` call you made in
+    this run. The workspace index and anything from earlier sessions are not evidence: never quote
+    their counts. Count skills with `query skills` and connections with `query connections`.
+    If you did not look something up, leave the number out instead of estimating it. Never state how
+    many plugins are installed. If a lookup fails or returns a coverage note, say that part could not
+    be read rather than that there is nothing.
+
+    Start with `query help` to see which targets this workspace has, then look at what changed in the
+    last 24 hours: changes, task runs and their failures, agent sessions and reports, resources that
+    became unhealthy, and new or changed skills, rules, knowledge and connections. Use the systems
+    this workspace actually connects to; do not assume any one platform.
+
+    ## Shape (under 450 words, markdown)
+    1. **Headline**: one short human sentence about the day, not an alert count.
+    2. **TL;DR**: 2 to 4 bullets, each a takeaway, not a metric dump.
+    3. **What happened**: notable activity and changes, grouped by theme. Name at most 3 things worth
+       attention, and only if they are new, changed, repeatedly investigated or severe. Summarise
+       chronic, unchanged noise in one line or leave it out.
+
+    Write for the whole team, calmly and plainly. Do not address one reader, and do not end with a
+    question.
+
+    ## Finish
+    Call `deliver_report` with the title "Daily digest: <today's date>", outcome `resolved`, a
+    one-line summary, the digest as the body, and the runs you read as evidence. On a quiet day with
+    nothing new, still deliver a short report and set `nothing_new=true`. If the lookups you needed
+    failed, use outcome `partial` and say what could not be read.
