@@ -91,7 +91,8 @@ def test_plugin_tools_release_and_pr_checks_use_approved_immutable_sdks():
     assert release["env"]["SDK_REF"][release_pin.end() :] == (
         "(startsWith(github.ref_name, 'servicenow/v3.1.') || startsWith(github.ref_name, 'linear/v1.2.') || "
         "startsWith(github.ref_name, 'linear/v1.3.') || "
-        "startsWith(github.ref_name, 'splunk/v0.4.') || startsWith(github.ref_name, 'splunk/v0.5.')) "
+        "startsWith(github.ref_name, 'splunk/v0.4.') || startsWith(github.ref_name, 'splunk/v0.5.') || "
+        "startsWith(github.ref_name, 'core/v0.2.')) "
         "&& '373da830afb85e8635780706ccce7a4fe5e1535a' || "
         "(startsWith(github.ref_name, 'servicenow/v2.') || startsWith(github.ref_name, 'zabbix/v0.2.') || "
         "startsWith(github.ref_name, 'bigpanda/v0.2.') || startsWith(github.ref_name, 'splunk/v0.2.') || "
