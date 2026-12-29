@@ -11,6 +11,7 @@ from .errors import RwError
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 TIME_PATTERN = re.compile(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$")
 SYS_ID = re.compile(r"^[0-9a-f]{32}$")
+CURSOR_SEPARATOR = "|"
 TERMINAL_STATES = ("Resolved", "Closed", "Canceled")
 JOURNAL_ELEMENTS = ("comments", "work_notes")
 INCIDENT_FIELDS = [
@@ -57,6 +58,20 @@ def check_cursor(cursor):
             "invalid_input",
             f"cursor must be a UTC timestamp like 2026-12-01 09:30:00, got {cursor!r}",
         )
+
+
+def parse_cursor(cursor):
+    """(time, sys_id) of an update-time poll cursor. `2026-12-01 09:30:00` reads from that second
+    on, the second included; `2026-12-01 09:30:00|<sys_id>` (written since 3.1.1) reads the rest of
+    that second after that record, then everything newer. A sys_id is 32 lowercase hex digits."""
+    time, sep, sys_id = cursor.partition(CURSOR_SEPARATOR)
+    if not TIME_PATTERN.match(time) or (sep and not SYS_ID.match(sys_id)):
+        raise RwError(
+            "invalid_input",
+            "cursor must be a UTC timestamp like 2026-12-01 09:30:00, optionally followed by "
+            f"|<sys_id>, got {cursor!r}",
+        )
+    return time, sys_id
 
 
 def ago(now, **delta):

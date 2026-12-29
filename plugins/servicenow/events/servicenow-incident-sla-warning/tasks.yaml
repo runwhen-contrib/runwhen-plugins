@@ -16,7 +16,7 @@ tasks:
     idempotent: true
     timeout: 120s
     inputs:
-      cursor: { type: string, default: "", description: "sys_updated_on of the newest task_sla row the previous run read (UTC); empty on the first run" }
+      cursor: { type: string, default: "", description: "The previous run's nextCursor: sys_updated_on of the newest task_sla row it read (UTC), followed by |<sys_id> of that row when maxPages cut that run short; empty on the first run" }
     outputs:
       events: { kind: rw.events.v1, description: "One envelope per incident, oldest SLA update first" }
-      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The newest task_sla sys_updated_on read" }
+      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The newest task_sla sys_updated_on read; when maxPages cut the run, the rows sharing the newest time read are held back (unless every one shares it) and the cursor is that time, | and the sys_id of the last row read" }
