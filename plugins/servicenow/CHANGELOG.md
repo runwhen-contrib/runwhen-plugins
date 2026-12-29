@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.1.1
+
+- `incident.assigned` (`poll-assigned`) and `incident.sla_warning` (`poll-sla-warnings`) no longer stall
+  when one read of maxPages x 100 records cannot get past a single `sys_updated_on` second. Before, a bulk
+  update or import that gave more than maxPages x 100 incidents the same update time made every run read
+  the same first pages and return the same cursor, so the records after them were never delivered; a cut
+  read whose remaining rows were all in the cursor's own second stalled the same way. Now a run that
+  maxPages cut short returns a keyset cursor, `YYYY-MM-DD HH:MM:SS|<sys_id>` of the last record emitted,
+  and the next run reads the rest of that second after that record, then everything newer
+  (`...sys_updated_on>{t}^NQ...sys_updated_on={t}^sys_id>{id}`, the same ordered keyset `incident.work_note`
+  uses). A run that was not cut still returns a plain time and the next run reads that second again,
+  as before. Plain-time cursors stored by earlier versions keep working; a keyset cursor is refused
+  (`invalid_input`) by 3.1.0 and earlier, so a rollback should clear the trigger's cursor.
+  `poll-sla-warnings` now also holds back the newest second of a cut read, like `poll-assigned`.
+  Event versions (`<sys_updated_on>#<sys_mod_count>`) are unchanged.
+- No new tasks, inputs or permissions.
+
 ## 3.1.0
 
 - The `ticket-agent` template sets `concurrency: 5` on its three subscriptions (`incident.assigned`,

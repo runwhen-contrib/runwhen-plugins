@@ -16,8 +16,8 @@ tasks:
     idempotent: true
     timeout: 120s
     inputs:
-      cursor: { type: string, default: "", description: "sys_updated_on of the newest incident the previous run returned (UTC, YYYY-MM-DD HH:MM:SS); empty on the first run" }
+      cursor: { type: string, default: "", description: "The previous run's nextCursor: sys_updated_on of the newest incident it returned (UTC, YYYY-MM-DD HH:MM:SS), followed by |<sys_id> of that incident when maxPages cut that run short; empty on the first run" }
       filter: { type: object, schema: { type: object, additionalProperties: { type: array } }, default: {}, description: "Pushdown hint: the union of the values the active subscriptions ask for, per matchField. This task reads every change and ignores it; the platform matches each event afterwards" }
     outputs:
       events: { kind: rw.events.v1, description: "One envelope per incident, oldest first" }
-      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor for the next run: the newest sys_updated_on emitted (when maxPages cut the run, the incidents sharing the newest update time read are held back to the next run)" }
+      nextCursor: { schema: ./schemas/cursor.v1.json, description: "The cursor for the next run: the newest sys_updated_on emitted. When maxPages cut the run, the incidents sharing the newest update time read are held back to the next run (unless every one shares it) and the cursor is that time, | and the sys_id of the last incident emitted, so the next run continues after it even inside one second" }
