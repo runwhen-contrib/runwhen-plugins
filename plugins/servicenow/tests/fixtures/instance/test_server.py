@@ -161,6 +161,13 @@ class TableApi(FixtureTest):
         )
         self.assertEqual(self.numbers("sys_updated_on>=2026-12-01 11:00:00"), ["INC0010002"])
 
+    def test_nq_ors_branches_and_orders_the_whole_result(self):
+        self.assertEqual(
+            self.numbers("priority<2^NQshort_descriptionLIKEdisk^ORDERBYDESCnumber"),
+            ["INC0010003", "INC0010002"],
+        )
+        self.assertEqual(self.numbers("priority<2^state=7^NQnumber=INC0010003^state=7"), [])
+
     def test_dot_walk_and_paging(self):
         self.assertEqual(
             self.numbers("assignment_group.name=DB-Ops^ORDERBYnumber"), ["INC0010001", "INC0010003"]

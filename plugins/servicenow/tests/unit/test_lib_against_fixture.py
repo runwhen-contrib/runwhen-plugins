@@ -124,6 +124,119 @@ def test_poll_assigned_orders_events_oldest_first_and_sets_kind(instance):
     assert again[0]["version"] == events[-1]["version"]
 
 
+GROUP = "a1000000000000000000000000000001"
+
+
+def bulk(ctx, at, count, start=0):
+    """`count` incidents with a group, all updated at `at`, inserted newest sys_id first."""
+    when = records.stamp(at)
+    for n in reversed(range(start, start + count)):
+        ctx.store.create(
+            "incident",
+            {
+                "sys_id": f"f{n:031x}",
+                "short_description": f"bulk {n}",
+                "assignment_group": GROUP,
+                "sys_created_on": when,
+                "sys_updated_on": when,
+            },
+            "import",
+        )
+
+
+def occurrence(event):
+    """What the platform dedupes on: the subject and its version."""
+    return event["subject"]["key"], event["version"]
+
+
+def drain(ctx, cursor, max_pages, runs=10):
+    """Every envelope of successive polls from `cursor`, until a run returns nothing new."""
+    seen, cursors = [], [cursor]
+    for _ in range(runs):
+        events, cursor = polls.poll_assigned(ctx, cursor, max_pages)
+        cursors.append(cursor)
+        fresh = [e for e in events if occurrence(e) not in {occurrence(s) for s in seen}]
+        seen += events
+        if not fresh:
+            return seen, cursors
+    raise AssertionError(f"still delivering after {runs} runs: {cursors}")
+
+
+def test_more_than_max_pages_of_incidents_in_one_second_all_arrive_once(instance):
+    # A bulk update or import: 110 incidents share one sys_updated_on and maxPages reads 100.
+    cursor = records.stamp(instance.now())
+    bulk(instance, instance.now() + timedelta(minutes=1), 110)
+    events, cursors = drain(instance, cursor, 1)
+    delivered = [occurrence(e) for e in events]
+    assert len(delivered) == len(set(delivered)) == 110  # every incident, each version once
+    assert [len(polls.poll_assigned(instance, c, 1)[0]) for c in cursors[:3]] == [100, 10, 0]
+    assert "|" in cursors[1] and cursors[1].endswith(f"f{99:031x}")
+
+
+def test_a_cut_read_inside_the_cursors_own_second_moves_on(instance):
+    # 95 incidents already delivered in the cursor's second, 10 newer ones: a read of 100 holds
+    # the newer second back and must not end at the cursor's second again.
+    first = instance.now() + timedelta(minutes=1)
+    bulk(instance, first, 95)
+    bulk(instance, first + timedelta(seconds=1), 10, start=95)
+    events, cursors = drain(instance, records.stamp(first), 1)
+    assert {e["payload"]["short_description"] for e in events} == {f"bulk {n}" for n in range(105)}
+    assert cursors[1] == f"{records.stamp(first)}|f{94:031x}"
+
+
+def test_a_cut_read_holds_back_the_newest_second(instance):
+    first = instance.now() + timedelta(minutes=1)
+    bulk(instance, first, 50)
+    bulk(instance, first + timedelta(seconds=1), 80, start=50)
+    events, cursor = polls.poll_assigned(instance, records.stamp(instance.now()), 1)
+    # the 50 incidents of the newer second that fit in the page are held back to the next run
+    assert [e["payload"]["short_description"] for e in events] == [f"bulk {n}" for n in range(50)]
+    assert cursor == f"{records.stamp(first)}|f{49:031x}"
+    later, after = polls.poll_assigned(instance, cursor, 1)
+    assert [e["payload"]["short_description"] for e in later] == [
+        f"bulk {n}" for n in range(50, 130)
+    ]
+    assert after == records.stamp(first + timedelta(seconds=1))  # not cut: a plain time again
+
+
+def test_a_plain_time_cursor_from_an_earlier_version_still_reads_from_that_second(instance):
+    at = instance.now() + timedelta(minutes=1)
+    bulk(instance, at, 3)
+    events, cursor = polls.poll_assigned(instance, records.stamp(at), 5)
+    assert (len(events), cursor) == (3, records.stamp(at))
+
+
+def test_sla_warnings_get_past_more_than_max_pages_in_one_second(instance):
+    at = records.stamp(instance.now() + timedelta(minutes=1))
+    incidents = [r["sys_id"] for r in instance.store.tables["incident"]]
+    for n in range(110):
+        instance.store.create(
+            "task_sla",
+            {
+                "sys_id": f"e{n:031x}",
+                "task": incidents[n % len(incidents)],
+                "percentage": "80",
+                "active": "true",
+                "sys_created_on": at,
+                "sys_updated_on": at,
+            },
+            "system",
+        )
+    cursor = records.stamp(instance.now())
+    _, keyset = polls.poll_sla_warnings(instance, cursor, 1, 75)
+    assert keyset == f"{at}|e{99:031x}"
+    _, rest = polls.poll_sla_warnings(instance, keyset, 1, 75)
+    assert rest == f"{at}|e{109:031x}"
+    assert polls.poll_sla_warnings(instance, rest, 1, 75) == ([], rest)
+
+
+@pytest.mark.parametrize("cursor", ["2026-12-01 09:30:00|nope", "2026-12-01 09:30:00|", "x|y"])
+def test_a_malformed_keyset_cursor_is_invalid_input(instance, cursor):
+    with pytest.raises(client.RwError) as info:
+        polls.poll_assigned(instance, cursor, 5)
+    assert info.value.code == "invalid_input"
+
+
 def test_self_is_the_connections_own_user_from_the_environment(instance, monkeypatch):
     sys_id = "d1000000000000000000000000000002"
     client.patch(instance, "incident", sys_id, {"work_notes": "looking"})

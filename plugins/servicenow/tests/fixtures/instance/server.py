@@ -15,7 +15,8 @@ WEBHOOK_URL / WEBHOOK_SECRET (Business-rule emulation: after any incident change
 (seconds between tries, 1.0), SEED (path of the seed file).
 
 Query subset (`sysparm_query`): `^`-joined terms of field=, !=, >, >=, <, <=, LIKE, IN,
-ISEMPTY, ISNOTEMPTY, plus ORDERBY<field> and ORDERBYDESC<field>; a field may dot-walk one
+ISEMPTY, ISNOTEMPTY, plus ORDERBY<field> and ORDERBYDESC<field>, in branches joined by `^NQ`
+(OR); a field may dot-walk one
 reference (`assignment_group.name`). Seed values written `now-2h`, `now+90m` or `now-3d` are
 resolved against the start time. Times are UTC `YYYY-MM-DD HH:MM:SS`.
 """
@@ -231,17 +232,22 @@ class Store:
         return {">": left > right, ">=": left >= right, "<": left < right, "<=": left <= right}[op]
 
     def query(self, table, text):
-        terms = [t for t in (text or "").split("^") if t]
-        orders = [t for t in terms if t.startswith("ORDERBY")]
-        filters = [t for t in terms if not t.startswith("ORDERBY")]
-        rows = [r for r in self.tables[table] if all(self.matches(table, r, t) for t in filters)]
+        # ^NQ starts another OR'd branch of AND'd terms; ORDERBY terms order the whole result.
+        branches = [[t for t in part.split("^") if t] for part in (text or "").split("^NQ")]
+        orders = [t for terms in branches for t in terms if t.startswith("ORDERBY")]
+        branches = [[t for t in terms if not t.startswith("ORDERBY")] for terms in branches]
+        rows = [
+            r
+            for r in self.tables[table]
+            if any(all(self.matches(table, r, t) for t in terms) for terms in branches)
+        ]
         rows.sort(key=lambda r: r["_seq"])
+        # Stable sorts, least significant ORDERBY first, so a later ORDERBY breaks the ties of an
+        # earlier one and insertion order breaks the rest.
         for order in reversed(orders):
             desc = order.startswith("ORDERBYDESC")
             field = order[len("ORDERBYDESC" if desc else "ORDERBY") :]
-            rows.sort(
-                key=lambda r: (sort_value(self.walk(table, r, field)), r["_seq"]), reverse=desc
-            )
+            rows.sort(key=lambda r: sort_value(self.walk(table, r, field)), reverse=desc)
         return rows
 
     # -- shape ---------------------------------------------------------------------------

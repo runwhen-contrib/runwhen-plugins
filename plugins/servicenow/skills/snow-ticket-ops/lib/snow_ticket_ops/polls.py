@@ -3,15 +3,19 @@
 from datetime import timedelta
 
 from . import client
+from .errors import RwError
 from .reads import EVENT_JOURNAL
 from .records import (
+    CURSOR_SEPARATOR,
     INCIDENT_FIELDS,
+    SYS_ID,
     check_cursor,
     display,
     fetch_journal,
     incident_event,
     is_terminal,
     moment,
+    parse_cursor,
     payload,
     principal,
     stamp,
@@ -46,6 +50,49 @@ CHANGE_FIELDS = [
 ID_CHUNK = 100
 
 
+def _since(scope, cursor):
+    """The encoded query of `scope`'s records at or after an update-time cursor, oldest first.
+
+    A plain time reads that second again (records updated or made visible later in the same
+    second are not lost; the platform dedupes the repeated versions). A time with a sys_id is a
+    keyset: the rest of that second after the record, then everything newer. ^NQ starts an OR
+    branch, so the scope is repeated on both branches; the ORDERBYs apply to the whole result."""
+    time, last = parse_cursor(cursor)
+    order = "^ORDERBYsys_updated_on^ORDERBYsys_id"
+    if not last:
+        return f"{scope}^sys_updated_on>={time}{order}"
+    return (
+        f"{scope}^sys_updated_on>{time}^NQ"
+        f"{scope}^sys_updated_on={time}^sys_id>{last}{order}"
+    )
+
+
+def _window(rows, cursor, max_pages):
+    """(the rows to emit, the next cursor) of a read made with `_since(..., cursor)`.
+
+    A read that maxPages did not cut ends with the newest update time read, a plain time, so the
+    next run reads that second again. A cut read holds back the rows sharing the newest update
+    time read, unless every row shares it (a bulk update or import of more than maxPages x 100
+    records in one second), and ends with the keyset `time|sys_id` of the last row emitted: the
+    next run continues right after it. A plain time there could make no progress: the next read
+    would start with the same second's rows and could fill up with them again. A keyset cursor
+    stays one until a read gets past its second."""
+    time, last = parse_cursor(cursor)
+    if not rows:
+        return rows, cursor
+    full = len(rows) >= max_pages * client.PAGE_SIZE
+    if full:
+        newest = value(rows[-1], "sys_updated_on")
+        rows = [r for r in rows if value(r, "sys_updated_on") != newest] or rows
+    at = value(rows[-1], "sys_updated_on")
+    if not full and not (last and at == time):
+        return rows, at
+    sys_id = value(rows[-1], "sys_id")
+    if not SYS_ID.match(sys_id):
+        raise RwError("internal", f"ServiceNow returned a record with sys_id {sys_id!r}")
+    return rows, f"{at}{CURSOR_SEPARATOR}{sys_id}"
+
+
 def _incident_payloads(ctx, rows):
     """{sys_id: payload} for incident records, with their newest journal entries."""
     ids = [value(r, "sys_id") for r in rows]
@@ -57,21 +104,18 @@ def poll_assigned(ctx, cursor, max_pages, who=""):
     """(envelopes oldest first, next cursor). Incidents with an assignment group updated at or after
     the cursor, `created` or, in a terminal state, `closed`. With no cursor it reads nothing and
     returns the current time. When maxPages cuts the run short, the incidents that share the
-    newest update time read are held back to the next run (unless every one shares it), so
-    nothing newer than the cursor is skipped."""
+    newest update time read are held back to the next run and the next cursor is the keyset of the
+    last incident emitted, so nothing newer than the cursor is skipped and a run always gets
+    further than the one before (`_window`)."""
     now = ctx.now()
     if not cursor:
         return [], stamp(now)
-    check_cursor(cursor)
-    query = (
-        f"assignment_groupISNOTEMPTY^sys_updated_on>={cursor}^ORDERBYsys_updated_on^ORDERBYsys_id"
-    )
+    parse_cursor(cursor)
+    query = _since("assignment_groupISNOTEMPTY", cursor)
     rows = client.paged(ctx, "incident", query, INCIDENT_FIELDS, max_pages)
+    rows, next_cursor = _window(rows, cursor, max_pages)
     if not rows:
         return [], cursor
-    if len(rows) >= max_pages * client.PAGE_SIZE:
-        newest = value(rows[-1], "sys_updated_on")
-        rows = [r for r in rows if value(r, "sys_updated_on") != newest] or rows
     docs = _incident_payloads(ctx, rows)
     me = principal(who)
     events = []
@@ -79,22 +123,21 @@ def poll_assigned(ctx, cursor, max_pages, who=""):
         doc = docs[value(row, "sys_id")]
         kind = "closed" if is_terminal(doc["state"]) else "created"
         events.append(incident_event(doc, kind, me, instance=getattr(getattr(ctx, "settings", None), "instance", "")))
-    return events, value(rows[-1], "sys_updated_on")
+    return events, next_cursor
 
 
 def poll_sla_warnings(ctx, cursor, max_pages, threshold, who=""):
     """(envelopes oldest first, next cursor). One `updated` event per incident that has an active
     SLA at or past `threshold` percent, updated at or after the cursor; the payload is the incident plus
-    elapsed_pct and sla_name."""
+    elapsed_pct and sla_name. The task_sla rows are paged and the cursor advanced like
+    poll_assigned's (`_window`)."""
     now = ctx.now()
     if not cursor:
         return [], stamp(now)
-    check_cursor(cursor)
-    query = (
-        f"active=true^percentage>={threshold}^sys_updated_on>={cursor}"
-        "^ORDERBYsys_updated_on^ORDERBYsys_id"
-    )
+    parse_cursor(cursor)
+    query = _since(f"active=true^percentage>={threshold}", cursor)
     slas = client.paged(ctx, "task_sla", query, SLA_FIELDS, max_pages)
+    slas, next_cursor = _window(slas, cursor, max_pages)
     if not slas:
         return [], cursor
     best = {}
@@ -127,7 +170,7 @@ def poll_sla_warnings(ctx, cursor, max_pages, threshold, who=""):
         )
         event["self"] = bool(me) and value(sla, "sys_updated_by") == me
         events.append(event)
-    return events, value(slas[-1], "sys_updated_on")
+    return events, next_cursor
 
 
 def poll_scheduled_changes(ctx, cursor, max_pages, who=""):
