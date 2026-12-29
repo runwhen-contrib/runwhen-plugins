@@ -7,9 +7,50 @@ materialized (`--variable %SNOW_INSTANCE_URL`, curl 8.3+, expanded by `--expand-
 `--expand-header`), so neither appears in a command line and a recorded argv replays on any
 instance. `:trim` drops the trailing newline a value read from a file or Secret may carry.
 
-A failure raises RwError with a D64 code: permission_denied (no credential, 401, 403), not_found
-(404), rate_limited (429), invalid_input (400, 405, 422), unreachable (curl cannot connect, a
-5xx), timeout, dependency (no curl) or internal.
+A failure raises RwError with a D64 code: permission_denied (no credential, 401, an ACL's 403),
+not_found (404), rate_limited (429), invalid_input (400, 405, 422, a data policy's 403),
+unreachable (curl cannot connect, a 5xx), timeout, dependency (no curl) or internal.
+
+How ServiceNow's Table API answers, for whoever changes this client or a caller of it next
+------------------------------------------------------------------------------------------
+A status code says less than it seems. What a real instance does, and what rw-sut's mock does the
+same way (rw-sut docs/servicenow-desk.md; its call grading checks a run against these rules):
+
+200 does not mean "done as asked". A PATCH or PUT answers 200 with the record even when it
+  ignored part of the body:
+  - a field the table does not have (a typo: `work_note`) is dropped without an error;
+  - a field the user's field-level ACL does not let it write is dropped without an error. An
+    integration user with work-note rights only gets 200 for {"state": "6", ...}, and the incident
+    is still open. A caller that needs a field to change reads it back from the answer (the record
+    as it is after the write) and compares; `writes.resolve_incident` does;
+  - a value a choice or reference field cannot take (state "42", an unknown group) is dropped;
+  - a write that changes nothing (the same value again, a blank journal entry) answers 200 and
+    bumps neither sys_mod_count nor sys_updated_on.
+  A list GET answers 200 with the rows the user may read: row-level ACLs filter silently, so an
+  empty list is not proof that no record matches.
+  A journal entry (work_notes, comments) is not in the PATCH's answer at all (the field reads back
+  empty): confirm one by reading sys_journal_field, as the writes module does.
+
+403 comes in three kinds, told apart by error.message / error.detail (see `_kind`):
+  - "User Not Authorized" / "Failed API level ACL Validation": the user may not read the table at
+    all (sys_audit and syslog_transaction are admin-only);
+  - "Operation Failed" / "ACL Exception Update|Insert Failed due to security constraints": a
+    record-level write ACL refused the whole write, nothing was stored. Also what a write to a
+    Closed or Canceled incident (read-only) gets, and what an integration user gets for a POST;
+  - "Operation Failed" / "Data Policy Exception: The following fields are mandatory: ...": the
+    write lacked a mandatory field (resolving without close_code and close_notes, or with a
+    close_code the instance does not know); nothing was stored. That is the caller's input, so it
+    is invalid_input, not permission_denied.
+404 "No Record found" / "Record doesn't exist or ACL restricts the record retrieval": the record
+  may exist and be hidden by a read ACL.
+429 "Rate limit exceeded" comes with Retry-After (seconds) and X-RateLimit-Limit, -Reset, -Rule.
+  Calling before Retry-After ends extends the window and can lock the user out, so nothing here
+  retries a 429 within a run; the caller's next scheduled run is the retry. (The headers are not
+  read: curl's argv here is what recorded fixtures replay, and it prints only the body and status.)
+5xx and timeouts after a write are ambiguous: the instance may have committed the write and lost
+  the answer (a node restart, a proxy timeout, a REST transaction cancelled after the commit).
+  `call` marks such errors `details.write_may_have_landed`; a writer must read back before it
+  retries, or it posts the same note twice (`ambiguous` below, used by the writes module).
 """
 
 import json
@@ -42,7 +83,20 @@ def _message(doc, status):
     return f"ServiceNow answered HTTP {status}"
 
 
-def _code(status):
+def _kind(status, message):
+    """What a 403 is (see the module docstring): acl_read, acl_write or data_policy; else None."""
+    if status != "403":
+        return None
+    if "Data Policy Exception" in message:
+        return "data_policy"
+    if "ACL Exception" in message:
+        return "acl_write"
+    return "acl_read"
+
+
+def _code(status, message=""):
+    if status == "403" and _kind(status, message) == "data_policy":
+        return "invalid_input"
     if status in ("401", "403"):
         return "permission_denied"
     return {"404": "not_found", "429": "rate_limited"}.get(status) or (
@@ -77,10 +131,15 @@ def call(ctx, method, path, params=None, body=None):
             json.dumps(body, separators=(",", ":"), sort_keys=True),
         ]
     argv += ["-w", "\n%{http_code}"]
+    write = method != "GET"
     try:
         result = ctx.run(argv, timeout=MAX_TIME + _SLACK, check=False)
     except subprocess.TimeoutExpired:
-        raise RwError("timeout", f"ServiceNow did not answer within {MAX_TIME}s") from None
+        raise RwError(
+            "timeout",
+            f"ServiceNow did not answer within {MAX_TIME}s",
+            details={"write_may_have_landed": write},
+        ) from None
     except FileNotFoundError:
         raise RwError("dependency", "curl is not installed in this runtime") from None
     if result.returncode != 0:
@@ -91,12 +150,19 @@ def call(ctx, method, path, params=None, body=None):
         if result.returncode == 127:
             raise RwError("dependency", stderr)
         if result.returncode == 28:
-            raise RwError("timeout", stderr)
+            # curl gave up waiting: a write may have committed on the instance all the same
+            raise RwError("timeout", stderr, details={"write_may_have_landed": write})
         raise RwError("unreachable", stderr)
     raw, _, status = (result.stdout or "").rstrip().rpartition("\n")
     status = status.strip()
     if status.startswith("5"):
-        raise RwError("unreachable", f"ServiceNow answered HTTP {status}")
+        # A 5xx after a write does not say the write failed: the instance may have committed it
+        # and lost the answer. A writer reads back before it retries (`ambiguous`).
+        raise RwError(
+            "unreachable",
+            f"ServiceNow answered HTTP {status}",
+            details={"status": int(status), "write_may_have_landed": write},
+        )
     try:
         doc = json.loads(raw)
     except ValueError:
@@ -106,10 +172,26 @@ def call(ctx, method, path, params=None, body=None):
             "internal", f"ServiceNow answered HTTP {status} with a body that is not JSON"
         ) from None
     if not status.startswith("2"):
-        raise RwError(_code(status), _message(doc, status), details={"status": int(status or 0)})
+        message = _message(doc, status)
+        details = {"status": int(status or 0)}
+        if _kind(status, message):
+            details["kind"] = _kind(status, message)
+        hint = None
+        if status == "429":
+            hint = "wait for the instance's Retry-After before calling again; this run does not retry"
+        elif details.get("kind") == "acl_write":
+            hint = ("a write ACL refused it: the user lacks write on this record, or the incident is "
+                    "Closed or Canceled (read-only)")
+        raise RwError(_code(status, message), message, hint=hint, details=details)
     if not isinstance(doc, dict) or "result" not in doc:
         raise RwError("internal", "ServiceNow's answer has no result")
     return doc["result"], status
+
+
+def ambiguous(error):
+    """True for a failed write that may have landed all the same (a 5xx or a timeout): read back
+    before retrying it."""
+    return isinstance(error, RwError) and bool((error.details or {}).get("write_may_have_landed"))
 
 
 def rows(ctx, table, query="", fields=(), limit=PAGE_SIZE, offset=0, display="all"):
@@ -141,7 +223,9 @@ def paged(ctx, table, query="", fields=(), max_pages=10, display="all", page_siz
 
 
 def patch(ctx, table, sys_id, body):
-    """PATCH one record; returns it (display values `all`)."""
+    """PATCH one record; returns it (display values `all`) as it is after the write. A 200 does
+    not mean every field in `body` was stored (see the module docstring): compare the answer, or
+    read a journal entry back, when it matters."""
     result, _ = call(
         ctx, "PATCH", f"table/{table}/{sys_id}", {"sysparm_display_value": "all"}, body
     )
