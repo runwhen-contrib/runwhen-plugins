@@ -1,4 +1,17 @@
-"""add-work-note, add-comment and resolve-incident: the writes, and the objects they report (D147)."""
+"""add-work-note, add-comment and resolve-incident: the writes, and the objects they report (D147).
+
+What a write's answer means on ServiceNow (client.py's docstring has the whole list):
+  - 200 is not proof. Field ACLs, unknown fields and impossible values are dropped without an
+    error, and a journal entry never shows in the PATCH's answer. So a journal write is confirmed
+    by reading sys_journal_field back, and resolve-incident checks the state in the answer.
+  - A 5xx or a timeout after the PATCH is ambiguous (`client.ambiguous`): the instance may have
+    stored the write and lost the answer. Each write reads back before it reports a failure, so
+    the caller is told "it landed" or "it did not land, safe to retry", never left to guess and
+    post a duplicate note.
+  - A 403 "ACL Exception Update Failed" stored nothing (no write right on the record, or the
+    incident is Closed or Canceled); a 403 "Data Policy Exception" stored nothing either (a
+    mandatory field was missing or unknown) and comes back as invalid_input.
+"""
 
 import hashlib
 import re
@@ -10,6 +23,7 @@ from .records import principal, record_url, sys_id_of, value
 
 MAX_TEXT = 65000
 STATE_RESOLVED = "6"
+RESOLVED_STATES = ("6", "7")      # Resolved, Closed
 
 
 def _object(kind, id, title, action, sys_id, state=None):
@@ -37,24 +51,48 @@ def add_journal_entry(ctx, id, text, element, kind, label):
     run is partial and no object is reported."""
     text = _text(text)
     sys_id = sys_id_of(ctx, id)
-    record = client.patch(ctx, "incident", sys_id, {element: text})
-    number = value(record, "number") or sys_id
     query = f"element_id={sys_id}^element={element}"
     who = principal()
     if who:
         query += f"^sys_created_by={who}"
-    found = client.rows(
-        ctx,
-        "sys_journal_field",
-        query + "^ORDERBYDESCsys_created_on^ORDERBYDESCsys_id",
-        ["sys_id", "sys_created_on"],
-        1,
-        display="false",
-    )
+
+    def newest():
+        # The user's newest entries of that element, with their text: the one this write made is
+        # the one whose text is ours (a 200 can store nothing, see the module docstring).
+        rows = client.rows(
+            ctx,
+            "sys_journal_field",
+            query + "^ORDERBYDESCsys_created_on^ORDERBYDESCsys_id",
+            ["sys_id", "sys_created_on", "value"],
+            5,
+            display="false",
+        )
+        return [r for r in rows if value(r, "value") == text]
+
+    try:
+        record = client.patch(ctx, "incident", sys_id, {element: text})
+    except RwError as exc:
+        if not client.ambiguous(exc):
+            raise
+        # The answer was lost: the entry may be stored. An entry with the same text found now
+        # counts as this one (with no marker, an identical earlier entry cannot be told apart).
+        found = newest()
+        if not found:
+            raise RwError(
+                exc.code,
+                f"{exc.message}; a readback found no such {label.lower()}, so it did not land "
+                "(safe to retry)",
+                details=exc.details,
+            ) from None
+        return [_object(kind, value(found[0], "sys_id"), f"{label} added to {sys_id}", "created", sys_id)]
+    number = value(record, "number") or sys_id
+    found = newest()
     if not found:
         ctx.error(
             "internal",
-            f"the {label.lower()} was posted to {number} but its journal entry could not be read back",
+            f"ServiceNow answered 200 for the {label.lower()} on {number} but no entry with its text "
+            "could be read back: a field ACL may have dropped it (a 200 that stores nothing), or "
+            "sys_journal_field is not readable; inspect before retrying",
         )
         return []
     return [
@@ -132,7 +170,31 @@ def add_work_note(ctx, id, text, operation_id=""):
                     sys_id,
                 )
             ]
-    client.patch(ctx, "incident", sys_id, {"work_notes": posted})
+    try:
+        record = client.patch(ctx, "incident", sys_id, {"work_notes": posted})
+    except RwError as exc:
+        if not client.ambiguous(exc):
+            raise
+        # The answer was lost (a 5xx or a timeout): the note may be stored. Its marker says.
+        journal_id = _correlated_note(
+            _note_matches(ctx, sys_id, who, operation), sys_id, who, posted, operation
+        )
+        if journal_id is None:
+            raise RwError(
+                exc.code,
+                f"{exc.message}; a readback found no note with this operation's marker, so it did "
+                "not land (retrying with the same operationId is safe)",
+                details=exc.details,
+            ) from None
+        return [
+            _object(
+                "servicenow/work_note",
+                journal_id,
+                f"Work note added to {id} (its answer was lost; the readback found it)",
+                "created",
+                sys_id,
+            )
+        ]
     try:
         rows = _note_matches(ctx, sys_id, who, operation)
     except RwError as exc:
@@ -143,6 +205,15 @@ def add_work_note(ctx, id, text, operation_id=""):
         return []
     journal_id = _correlated_note(rows, sys_id, who, posted, operation)
     if journal_id is None:
+        if not rows and value(record, "sys_updated_by") not in ("", who):
+            # A 200 whose record this user did not update: a field ACL dropped work_notes (the
+            # connection user lacks write on incident.work_notes), so nothing was stored.
+            ctx.error(
+                "permission_denied",
+                "ServiceNow answered 200 but stored no work note: the connection user may not "
+                "write incident.work_notes (a field ACL drops it without an error)",
+            )
+            return []
         ctx.error(
             "internal",
             "the work note was appended but its journal correlation is absent or ambiguous; inspect ServiceNow before retrying",
@@ -185,7 +256,13 @@ def add_comment(ctx, id, text):
             "Complete bounded comment inventory unavailable; inspect before appending",
         )
     previous_ids = {value(row, "sys_id") for row in before}
-    client.patch(ctx, "incident", sys_id, {"comments": text})
+    lost = None
+    try:
+        client.patch(ctx, "incident", sys_id, {"comments": text})
+    except RwError as exc:
+        if not client.ambiguous(exc):
+            raise
+        lost = exc  # the answer was lost; the inventory below says whether the comment landed
     try:
         found = inventory()
     except RwError as exc:
@@ -204,7 +281,14 @@ def add_comment(ctx, id, text):
         and value(row, "sys_created_by") == who
         and re.fullmatch(r"[0-9a-f]{32}", value(row, "sys_id"))
     ]
+    if lost is not None and not matches:
+        raise RwError(
+            lost.code,
+            f"{lost.message}; a readback found no new comment, so it did not land (safe to retry)",
+            details=lost.details,
+        )
     if len(matches) != 1:
+        # After a 200 this is usually a field ACL that dropped `comments` (a 200 that stores nothing)
         ctx.error("internal", "Comment append is absent or ambiguous; inspect before retrying")
         return []
     return [
@@ -223,12 +307,40 @@ def resolve_incident(ctx, id, close_code, close_notes):
         if not isinstance(text, str) or not text.strip():
             raise RwError("invalid_input", f"{name} must be a non-empty string")
     sys_id = sys_id_of(ctx, id)
-    record = client.patch(
-        ctx,
-        "incident",
-        sys_id,
-        {"state": STATE_RESOLVED, "close_code": close_code, "close_notes": close_notes},
-    )
+    try:
+        record = client.patch(
+            ctx,
+            "incident",
+            sys_id,
+            {"state": STATE_RESOLVED, "close_code": close_code, "close_notes": close_notes},
+        )
+    except RwError as exc:
+        if not client.ambiguous(exc):
+            raise  # incl. 403 Data Policy Exception (invalid_input): an unknown close_code
+        # The answer was lost: read the incident to see whether the resolve was stored.
+        found = client.rows(
+            ctx, "incident", f"sys_id={sys_id}", ["sys_id", "number", "state", "close_code"], 1
+        )
+        if not found or value(found[0], "state") not in RESOLVED_STATES:
+            raise RwError(
+                exc.code,
+                f"{exc.message}; a readback shows the incident is not resolved, so it did not land "
+                "(safe to retry)",
+                details=exc.details,
+            ) from None
+        record = found[0]
+    if value(record, "state") not in RESOLVED_STATES:
+        # 200, yet not resolved: field ACLs dropped state and the close fields (an integration
+        # user with work-note rights only), or a business rule refused the state silently.
+        state = record.get("state")
+        shown = (state.get("display_value") if isinstance(state, dict) else state) or "unchanged"
+        ctx.error(
+            "permission_denied",
+            f"ServiceNow answered 200 but {value(record, 'number') or sys_id} is still {shown}: "
+            "the connection user may not set state, close_code or close_notes on incidents "
+            "(field ACLs drop them without an error)",
+        )
+        return []
     state = record.get("state")
     shown = state.get("display_value") if isinstance(state, dict) else None
     number = value(record, "number") or sys_id

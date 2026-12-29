@@ -1,5 +1,29 @@
 # Changelog
 
+## 3.1.2
+
+- Writes no longer take a 200 at its word, or a 5xx or a timeout as "not written". ServiceNow drops a
+  field a field-level ACL does not grant (or the table does not have) and still answers 200, and it can
+  commit a write and lose the answer (a 503, a proxy or REST quota timeout):
+  - `resolve-incident` checks the state in the answer: a 200 that leaves the incident open (the
+    connection user may not set `state`, `close_code` or `close_notes`) is now `permission_denied`
+    instead of reporting the incident resolved.
+  - `add-work-note`, `add-comment` and both conversations read the journal back after a 5xx or a
+    timeout: a note that landed is reported (no duplicate on retry), one that did not raises the
+    original error saying a retry is safe. A 200 after which no note exists and the record was not
+    updated by the connection user is `permission_denied` (a field ACL dropped `work_notes`).
+  - `add-comment` (the skill) matches the entry it reads back by its text, so it no longer reports
+    an earlier comment as the one it wrote.
+- The Table API client tells the three 403s apart (`details.kind`: `acl_read`, `acl_write`,
+  `data_policy`); a "Data Policy Exception" (a mandatory field missing or unknown, e.g. a close code the
+  instance does not have) is now `invalid_input`, not `permission_denied`. A 429 carries a hint to wait
+  for Retry-After; nothing retries within a run. 5xx and timeouts on a write carry
+  `details.write_may_have_landed`.
+- client.py documents how the Table API answers (200s that did not do what was asked, the 403 kinds,
+  404 under a read ACL, 429, ambiguous 5xx), for future revisions. Checked against rw-sut's ServiceNow
+  mock, which follows a real instance and grades a run's calls (rw-sut docs/servicenow-desk.md).
+- No new tasks, inputs or permissions; requests are unchanged, so recorded fixtures replay as before.
+
 ## 3.1.1
 
 - `incident.assigned` (`poll-assigned`) and `incident.sla_warning` (`poll-sla-warnings`) no longer stall
