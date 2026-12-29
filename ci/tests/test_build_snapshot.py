@@ -15,12 +15,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "ci"))
 sys.path.insert(0, str(ROOT / "plugins/plugin-tools/skills/plugin-tools/lib"))
 
-from build_snapshot import BuildError, build_snapshot, main
+from build_snapshot import BuildError, build_snapshot, check_runtime_versions, main
 from plugin_tools.archive import FileEntry
 from plugin_tools.prepare import prepare
 
 STAMP = "2026-12-11T00:00:00Z"
-RUNTIME = "runtimes/universal/v1.0.0"
+RUNTIME = "runtimes/universal/v1.3.0"
 
 
 def git(repo, *args):
@@ -80,7 +80,7 @@ def repo(tmp_path):
         yaml.safe_dump(
             {
                 "name": "universal",
-                "version": "1.0.0",
+                "version": "1.3.0",
                 "image": "example.com/runtime",
                 "digests": {"index": "sha256:" + "a" * 64},
                 "tools": {"python": "3.12"},
@@ -129,7 +129,7 @@ def test_determinism_allowlist_and_sync_archive_identity(repo, tmp_path):
     assert alpha["commit"] == git(repo, "rev-parse", "alpha/v1.0.0^{commit}")
     contents = members(a / "snapshot.tar")
     assert contents[f"blobs/sha256/{prepared.sha256}"] == prepared.archive
-    assert json.loads(contents["runtimes.json"])["items"][0]["version"] == "1.0.0"
+    assert json.loads(contents["runtimes.json"])["items"][0]["version"] == "1.3.0"
     with tarfile.open(a / "snapshot.tar", "r:") as tf:
         assert tf.getnames()[0] == "snapshot.json"
         assert all(m.uid == m.gid == m.mtime == 0 for m in tf)
@@ -231,7 +231,7 @@ def test_reviewed_runtime_file_is_explicit_and_validated(repo, tmp_path):
             [
                 {
                     "name": "universal",
-                    "version": "1.1.0",
+                    "version": "1.3.0",
                     "image": "example.com/pinned-runtime",
                     "digests": {"index": "sha256:" + "c" * 64},
                     "tools": {"python": "3.12"},
@@ -241,7 +241,7 @@ def test_reviewed_runtime_file_is_explicit_and_validated(repo, tmp_path):
     )
     cfg = config(tmp_path, runtimes=runtime_path.name)
     manifest = build_snapshot(cfg, tmp_path / "out", repo=repo)
-    assert [(r["name"], r["version"]) for r in manifest["runtimes"]] == [("universal", "1.1.0")]
+    assert [(r["name"], r["version"]) for r in manifest["runtimes"]] == [("universal", "1.3.0")]
     assert manifest["runtimes"][0]["digests"] == {"index": "sha256:" + "c" * 64}
     runtime_path.write_text(runtime_path.read_text().replace("c" * 64, "0" * 64))
     with pytest.raises(BuildError, match="placeholder"):
@@ -253,3 +253,68 @@ def test_reviewed_runtime_file_is_explicit_and_validated(repo, tmp_path):
 def test_runtime_file_must_be_relative_inside_config_directory(repo, tmp_path, runtimes):
     with pytest.raises(BuildError):
         build_snapshot(config(tmp_path, runtimes=runtimes), tmp_path / "out", repo=repo)
+
+
+def publish_runtime(repo, version):
+    runtime = repo / "runtimes/universal/runtime.yaml"
+    doc = yaml.safe_load(runtime.read_text())
+    runtime.write_text(yaml.safe_dump({**doc, "version": version}))
+    git(repo, "add", "runtimes/universal/runtime.yaml")
+    git(repo, "commit", "-qm", f"runtime {version}")
+    git(repo, "tag", f"runtimes/universal/v{version}")
+
+
+def test_runtime_older_than_the_newest_release_fails(repo, tmp_path):
+    publish_runtime(repo, "1.4.0")
+    with pytest.raises(
+        BuildError, match=r"universal 1.3.0 is not the newest released universal runtime \(1.4.0\)"
+    ):
+        build_snapshot(config(tmp_path), tmp_path / "out", repo=repo)
+    assert not (tmp_path / "out/snapshot.tar").exists()
+    manifest = build_snapshot(
+        config(tmp_path, runtimes=["runtimes/universal/v1.4.0"]), tmp_path / "out", repo=repo
+    )
+    assert [r["version"] for r in manifest["runtimes"]] == ["1.4.0"]
+
+
+def test_prereleases_and_other_majors_do_not_count_as_newer(repo, tmp_path):
+    publish_runtime(repo, "1.4.0-rc.1")
+    publish_runtime(repo, "2.0.0")
+    manifest = build_snapshot(config(tmp_path), tmp_path / "out", repo=repo)
+    assert [r["version"] for r in manifest["runtimes"]] == ["1.3.0"]
+
+
+def test_runtime_below_the_platform_floor_fails():
+    # universal 1.2.0's lease schema refuses authPlan.materialize (RW-1668).
+    with pytest.raises(BuildError, match="universal 1.2.0 is older than 1.3.0"):
+        check_runtime_versions([("universal", "1.2.0")], {("universal", 1): "1.2.0"})
+    with pytest.raises(BuildError, match="no universal runtime is listed"):
+        check_runtime_versions([("other", "1.0.0")], {})
+    check_runtime_versions([("universal", "1.3.0")], {("universal", 1): "1.3.0"})
+
+
+def test_floor_applies_to_a_reviewed_runtime_file(repo, tmp_path):
+    runtime_path = tmp_path / "snapshot-runtimes.yaml"
+    runtime_path.write_text(
+        yaml.safe_dump(
+            [
+                {
+                    "name": "universal",
+                    "version": "1.2.0",
+                    "image": "example.com/pinned-runtime",
+                    "digests": {"index": "sha256:" + "c" * 64},
+                    "tools": {"python": "3.12"},
+                }
+            ]
+        )
+    )
+    with pytest.raises(BuildError, match="older than 1.3.0"):
+        build_snapshot(config(tmp_path, runtimes=runtime_path.name), tmp_path / "out", repo=repo)
+
+
+def test_repository_snapshot_runtimes_meet_the_floor_and_newest_release():
+    # The checked-in allowlist itself: a fresh install gets exactly these runtimes.
+    from build_snapshot import _listed_runtimes, _released_runtimes, read_config
+
+    cfg = ROOT / "snapshot.yaml"
+    check_runtime_versions(_listed_runtimes(read_config(cfg), cfg), _released_runtimes(ROOT))

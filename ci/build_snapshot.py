@@ -9,6 +9,7 @@ import importlib
 import json
 import os
 import re
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -29,13 +30,19 @@ from plugin_tools.runtimes import (
     PLACEHOLDER_DIGEST,
     parse_runtime_yaml,
 )
-from plugin_tools.semver import parse_semver
+from plugin_tools.semver import compare_versions, parse_semver
 from plugin_tools.snapshot import export_snapshot
 
 _NAME = r"[a-z][a-z0-9-]{0,62}"
 _PLUGIN_TAG = re.compile(rf"({_NAME})/v(.+)")
 _RUNTIME_TAG = re.compile(rf"runtimes/({_NAME})/v(.+)")
 _DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
+
+# The oldest runtime of each name the platform release this snapshot serves can run.
+# papi writes leases whose authPlan carries `materialize`; universal 1.2.0's lease
+# schema refuses that, so every task fails inside the runtime (RW-1668). Keep this in
+# step with papi's MIN_UNIVERSAL_RUNTIME_VERSION (papi/registry/runtimes.py).
+MIN_RUNTIME_VERSIONS = {"universal": "1.3.0"}
 
 
 class BuildError(Exception):
@@ -209,6 +216,72 @@ def _export(args, config):
             )
 
 
+def _listed_runtimes(doc, config):
+    """(name, version) of every runtime a snapshot carries."""
+    if isinstance(doc["runtimes"], str):
+        specs = _runtime_file(Path(config).resolve().parent / doc["runtimes"])
+        return [(spec.name, spec.version) for spec in specs]
+    return [tuple(_RUNTIME_TAG.fullmatch(tag).groups()) for tag in doc["runtimes"]]
+
+
+def _released_runtimes(repo):
+    """{(name, major): newest released version} from the repository's runtime tags."""
+    try:
+        out = subprocess.run(
+            ["git", "tag", "--list", "runtimes/*"],
+            cwd=repo,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise BuildError(f"cannot list runtime tags: {exc}") from exc
+    newest = {}
+    for tag in out.split():
+        match = _RUNTIME_TAG.fullmatch(tag)
+        if not match:
+            continue
+        name, version = match.groups()
+        try:
+            major, _, _, prerelease = parse_semver(version)
+        except ValueError:
+            continue
+        if prerelease is not None:
+            continue
+        key = (name, major)
+        if key not in newest or compare_versions(version, newest[key]) > 0:
+            newest[key] = version
+    return newest
+
+
+def check_runtime_versions(listed, released, minimums=MIN_RUNTIME_VERSIONS):
+    """Refuse a snapshot whose runtime is older than the platform's floor or the newest release.
+
+    A fresh install that takes its plugins from a snapshot gets exactly these runtimes,
+    so an old one here is a platform on which every task fails. `released` is
+    {(name, major): newest released version}; a runtime must be the newest release of
+    its major, so a new runtime tag is a snapshot change, not something to forget.
+    """
+    problems = []
+    names = {name for name, _ in listed}
+    for name, version in listed:
+        floor = minimums.get(name)
+        if floor is not None and compare_versions(version, floor) < 0:
+            problems.append(
+                f"{name} {version} is older than {floor}, the oldest the platform can run"
+            )
+        newest = released.get((name, parse_semver(version)[0]))
+        if newest is not None and compare_versions(version, newest) < 0:
+            problems.append(
+                f"{name} {version} is not the newest released {name} runtime ({newest})"
+            )
+    for name, floor in minimums.items():
+        if name not in names:
+            problems.append(f"no {name} runtime is listed; the platform needs {name} >= {floor}")
+    if problems:
+        raise BuildError("snapshot runtimes are too old:\n" + "\n".join(problems))
+
+
 def build_snapshot(config, output_dir, *, repo=ROOT, release=None, image=None, verify_papi=None):
     """Build both output files, refusing the whole allowlist if any listed tag fails.
 
@@ -222,6 +295,7 @@ def build_snapshot(config, output_dir, *, repo=ROOT, release=None, image=None, v
         (out / name).unlink(missing_ok=True)
     try:
         doc = read_config(config)
+        check_runtime_versions(_listed_runtimes(doc, config), _released_runtimes(repo))
         _image_digest(image)
         with tempfile.TemporaryDirectory(prefix=".snapshot-", dir=out) as temporary:
             staging = Path(temporary)
