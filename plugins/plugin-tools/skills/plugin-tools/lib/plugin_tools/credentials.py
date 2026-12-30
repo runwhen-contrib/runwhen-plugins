@@ -56,16 +56,29 @@ def credential_from_env(environ: Mapping[str, str]) -> GitCredential | None:
 
 
 def askpass_command() -> str:
-    """The `GIT_ASKPASS` value: this interpreter, isolated, running askpass.py (git uses a shell)."""
+    """A shell command line that runs askpass.py with this interpreter, isolated (for tests and shells)."""
     return f"{shlex.quote(sys.executable)} -I {shlex.quote(str(ASKPASS_PATH))}"
 
 
-def auth_env(cred: GitCredential | None) -> dict[str, str]:
+def write_askpass(directory: Path) -> Path:
+    """Write the `GIT_ASKPASS` program into ``directory`` and return its path.
+
+    git execs `GIT_ASKPASS` as one program path with the prompt as its argument, not through a
+    shell, so the value cannot be a command line such as `python3 -I askpass.py`. This writes a
+    two-line executable shell script that execs this interpreter, isolated, on askpass.py.
+    """
+    program = directory / "askpass"
+    program.write_text(f'#!/bin/sh\nexec {askpass_command()} "$@"\n')
+    program.chmod(0o700)
+    return program
+
+
+def auth_env(cred: GitCredential | None, askpass_dir: Path) -> dict[str, str]:
     """The environment that lets git answer its username and password prompts; {} without one."""
     if cred is None:
         return {}
     return {
-        "GIT_ASKPASS": askpass_command(),
+        "GIT_ASKPASS": str(write_askpass(askpass_dir)),
         ENV_USERNAME: cred.username,
         ENV_PASSWORD: cred.password,
     }

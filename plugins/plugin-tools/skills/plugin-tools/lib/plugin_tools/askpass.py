@@ -1,7 +1,8 @@
 """The `GIT_ASKPASS` program: answers git's credential prompts from the environment.
 
-git runs it as `python3 -I askpass.py "Username for 'https://host': "` (through a shell, so
-`GIT_ASKPASS` may be a command line) and reads one line from stdout. It never writes the secret
+git runs it as `<GIT_ASKPASS> "Username for 'https://host': "`, where `GIT_ASKPASS` is the small
+wrapper `credentials.write_askpass` writes (git execs one program, not a command line), and reads
+one line from stdout. It never writes the secret
 anywhere else and prints nothing about it on failure. Self-contained on purpose: it runs as a
 script under `-I`, so it imports nothing from this package.
 """

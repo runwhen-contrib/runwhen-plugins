@@ -1,5 +1,7 @@
 """The hardening helper: the exact -c flags and environment of every git call."""
 
+import os
+import pathlib
 import subprocess
 
 import pytest
@@ -248,23 +250,40 @@ def test_a_multi_line_credential_is_refused_without_echoing_it(env):
     assert "a\nb" not in str(exc.value)
 
 
-def test_askpass_runs_the_way_git_runs_it():
-    """git runs GIT_ASKPASS through a shell with the prompt as its argument."""
-    env = auth_env(GitCredential("bot", TOKEN))
+def test_askpass_runs_the_way_git_runs_it(tmp_path):
+    """git execs GIT_ASKPASS as one program, without a shell, with the prompt as its argument."""
+    env = auth_env(GitCredential("bot", TOKEN), tmp_path)
+    program = env["GIT_ASKPASS"]
+    assert " " not in program and os.access(program, os.X_OK)
     base = {"PATH": "/usr/bin:/bin"}
     for prompt, want in (
         ("Username for 'https://h': ", "bot"),
         ("Password for 'https://bot@h': ", TOKEN),
     ):
         out = subprocess.run(
-            f'{env["GIT_ASKPASS"]} "{prompt}"',
-            shell=True,
-            env={**base, **env},
-            capture_output=True,
-            text=True,
-            check=True,
+            [program, prompt], env={**base, **env}, capture_output=True, text=True, check=True
         )
         assert out.stdout == want + "\n"
+
+
+def test_git_itself_gets_the_credential_from_askpass(tmp_path):
+    """Real git asks GIT_ASKPASS for both prompts: `git credential fill` uses the same prompt code."""
+    env = auth_env(GitCredential("bot", TOKEN), tmp_path)
+    out = subprocess.run(
+        ["git", "-c", "credential.helper=", "credential", "fill"],
+        input="protocol=https\nhost=example.invalid\n\n",
+        env={"PATH": os.environ["PATH"], "HOME": str(tmp_path), "GIT_TERMINAL_PROMPT": "0", **env},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "username=bot\n" in out.stdout and f"password={TOKEN}\n" in out.stdout
+
+
+def test_askpass_wrapper_is_private(tmp_path):
+    env = auth_env(GitCredential("bot", TOKEN), tmp_path)
+    assert pathlib.Path(env["GIT_ASKPASS"]).stat().st_mode & 0o077 == 0
+    assert TOKEN not in pathlib.Path(env["GIT_ASKPASS"]).read_text()
 
 
 def test_askpass_without_credential_environment_fails_quietly():
@@ -279,7 +298,7 @@ def test_askpass_without_credential_environment_fails_quietly():
 
 
 def test_auth_env_is_empty_without_a_credential():
-    assert auth_env(None) == {}
+    assert auth_env(None, pathlib.Path('/nonexistent')) == {}
 
 
 def test_public_credential_ignores_an_ambient_token():
