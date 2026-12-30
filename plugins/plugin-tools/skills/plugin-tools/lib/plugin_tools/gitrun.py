@@ -197,7 +197,7 @@ class GitRunner:
         env["TMPDIR"] = str(self.run_dir.tmp)
         env["GIT_DIR"] = str(self.gitdir)
         if remote:
-            env.update(auth_env(self.credential))
+            env.update(auth_env(self.credential, self.run_dir.root))
         env.update(extra or {})
         return env
 

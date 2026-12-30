@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.3.2
+
+- Token git syncs can authenticate. `GIT_ASKPASS` was the command line
+  `<python> -I <path>/askpass.py`, but git execs `GIT_ASKPASS` as a single program path, not through
+  a shell, so every sync through a connection with a credential failed with `cannot exec
+  '<python> -I .../askpass.py': No such file or directory` and then `could not read Username`
+  (sdlc, 2026-12-30, RW-1725). Public syncs never call askpass, so they were unaffected. Each run now
+  writes a two-line executable wrapper into its private run directory (mode 0700, removed with it)
+  and points `GIT_ASKPASS` at that file.
+
 ## 2.3.1
 
 - The git connector's `token` auth method reads the credential fields under the names the platform
