@@ -28,7 +28,7 @@ def _env(tmp_path, files, **inputs):
     return env
 
 
-@pytest.mark.parametrize("key", ["token", "GIT_TOKEN", "value"])
+@pytest.mark.parametrize("key", ["token", "GIT_TOKEN", "gitToken", "value"])
 def test_token_from_any_accepted_key(tmp_path, key):
     env = _env(tmp_path, {key: TOKEN + "\n"})
     assert auth.main(env) == 0
@@ -43,7 +43,7 @@ def test_username_input(tmp_path):
 
 @pytest.mark.parametrize(
     "files",
-    [{}, {"token": ""}, {"token": TOKEN, "value": TOKEN}, {"token": "a\nb"}],
+    [{}, {"token": ""}, {"token": TOKEN, "value": TOKEN}, {"gitToken": TOKEN, "GIT_TOKEN": TOKEN}, {"token": "a\nb"}],
 )
 def test_bad_reference_is_invalid_input_and_never_echoes_the_token(tmp_path, files, capsys):
     env = _env(tmp_path, files)
@@ -51,6 +51,31 @@ def test_bad_reference_is_invalid_input_and_never_echoes_the_token(tmp_path, fil
     err = (tmp_path / "err.json").read_text()
     assert '"code": "invalid_input"' in err and TOKEN not in err
     assert TOKEN not in capsys.readouterr().err
+    assert not (tmp_path / "out.env").exists()
+
+
+def test_papi_store_fields(tmp_path):
+    """A connection whose token went to papi's store as secretValues: every field camel-cased."""
+    env = _env(tmp_path, {"gitToken": TOKEN, "gitUsername": "lift-sync", "gitAuthMethod": "token"})
+    assert auth.main(env) == 0
+    assert (tmp_path / "out.env").read_text() == f"GIT_USERNAME=lift-sync\nGIT_TOKEN={TOKEN}\n"
+
+
+def test_username_input_wins_over_the_stored_one(tmp_path):
+    env = _env(tmp_path, {"gitToken": TOKEN, "gitUsername": "stored"}, username="deploy-bot")
+    assert auth.main(env) == 0
+    assert "GIT_USERNAME=deploy-bot\n" in (tmp_path / "out.env").read_text()
+
+
+def test_empty_stored_username_falls_back_to_x_access_token(tmp_path):
+    env = _env(tmp_path, {"gitToken": TOKEN, "gitUsername": ""})
+    assert auth.main(env) == 0
+    assert "GIT_USERNAME=x-access-token\n" in (tmp_path / "out.env").read_text()
+
+
+def test_multiline_stored_username_is_refused(tmp_path):
+    env = _env(tmp_path, {"gitToken": TOKEN, "gitUsername": "a\nGIT_TOKEN=evil"})
+    assert auth.main(env) == 1
     assert not (tmp_path / "out.env").exists()
 
 

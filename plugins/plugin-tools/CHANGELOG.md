@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.3.1
+
+- The git connector's `token` auth method reads a token kept in papi's own store. papi stores a
+  connection's `secretValues` under the credential type's variables camel-cased (`gitToken`,
+  `gitUsername`, `gitAuthMethod`), and the auth script accepted only `token`, `GIT_TOKEN` or `value`,
+  so every sync through such a connection failed with `invalid_input: the credential reference must
+  hold exactly one of the keys ...`. The script now also accepts `gitToken`, and takes the user name
+  from the reference's `gitUsername` (or `GIT_USERNAME`) when the connection has no `username` input.
+  Kubernetes Secret references are unchanged.
+
 ## 2.3.0
 
 - No change to the sync or validate-upload tasks. This release moves the SDK that gates the release
