@@ -7,10 +7,12 @@ by writing `NAME=value` lines to $RW_AUTH_OUT_ENV:
     GIT_USERNAME GIT_TOKEN
 
 Reference: the token is the key `token`, `GIT_TOKEN`, `gitToken` or `value` of $RW_AUTH_REF_DIR;
-exactly one of them must exist. `gitToken` is the name papi's own store gives the field: a connection
-whose token was sent as `secretValues` holds `gitToken`, `gitUsername` and `gitAuthMethod`, the
-credential type's variables camel-cased. Input: $RW_AUTH_INPUT_USERNAME (optional); else the
-reference's `gitUsername` or `GIT_USERNAME`; else `x-access-token`.
+exactly one of them must exist. `gitToken` is the name the platform gives the field: papi requires a
+token connection's credential reference to name the credential type's variables camel-cased
+(`gitToken`, `gitUsername`, `gitAuthMethod`), whether each field comes from a Kubernetes Secret or
+papi's store, and the runner materializes each field as a file of that name. Input:
+$RW_AUTH_INPUT_USERNAME (optional); else the reference's `gitUsername` or `GIT_USERNAME`; else
+`x-access-token`.
 On a bad reference or input it writes one `{code, message}` JSON line to $RW_AUTH_OUT_ERROR and
 exits 1. It never prints the token, and no message it writes contains it.
 """
@@ -54,7 +56,7 @@ def _read_value(path, key):
 
 
 def read_username(ref_dir):
-    """A user name stored with the token (papi's store keeps it as `gitUsername`), or None."""
+    """A user name carried in the reference (the platform names that field `gitUsername`), or None."""
     if not ref_dir or not os.path.isdir(ref_dir):
         return None
     for key in USERNAME_KEYS:
